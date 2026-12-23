@@ -338,10 +338,10 @@ def test_sorted_by_runs_the_key_once_per_element_in_order():
     assert "key 7\n[7]\nkey 5\nkey 5\n[5, 5]\n" in out  # control: a one-element list still runs its key
 
 
-def test_try_then_method_has_a_clear_message():
-    """Found by the generator: `f()?.m()` lexes as `?.` (safe navigation) and said only "unexpected token ')'"."""
+def test_try_then_method():
+    """Found by the generator: `f()?.m()` lexes as `?.` (safe navigation) and said only "unexpected token ')'". It means (f()?).m()."""
     src = ("fn f() -> Int throws {\n    return 1\n}\n\nfn main() throws {\n"
            "    print(f()?.toFloat())\n}\n")
-    with pytest.raises(naya.NayaError, match=r"\(f\(\)\?\)\.toFloat\(\)"):
-        naya.compile_source(src, "t.naya")
-    naya.compile_source(src.replace("f()?.toFloat()", "(f()?).toFloat()"), "t.naya")  # control: the advice compiles
+    assert naya.compile_source(src, "t.naya").rust == naya.compile_source(src.replace("f()?.toFloat()", "(f()?).toFloat()"), "t.naya").rust
+    with pytest.raises(naya.NayaError, match="can only follow|a method call cannot follow|needs an optional"):
+        naya.compile_source(src.replace(" throws", "").replace("f() -> Int", "f() -> Int?"), "t.naya")  # control: f cannot fail

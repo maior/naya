@@ -1,0 +1,24 @@
+// and, or, xor, shl and shr work on the bits of an Int. Here each bit is one permission.
+fn show(rights: Int) -> String {
+    var parts: List<String> = []
+    if rights.and(1) != 0 {
+        parts.add("read")
+    }
+    if rights.and(2) != 0 {
+        parts.add("write")
+    }
+    if rights.and(4) != 0 {
+        parts.add("share")
+    }
+    return parts.joinToString(", ")
+}
+
+fn main() {
+    let read = 1
+    let share = 1.shl(2)
+    let mine = read.or(share)
+    print(mine)
+    print(show(mine))
+    print(show(mine.xor(share)))
+    print(1000.shr(3))
+}

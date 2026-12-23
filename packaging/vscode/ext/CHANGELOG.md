@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.17.0
+
+- `naya-lang` 0.17.0 knows the bits of an Int (`a.and(b)`, `n.shl(k)`), `xs.take(n)`, a Float as the key of `sortedBy`, and `load(path)?.size`.
+  The extension itself has not changed.
+
 ## 0.16.0
 
 - `naya-lang` 0.16.0 knows defaults of struct fields, `struct Search(word: String, page: Int = 1)`, and shows them when you point at the struct.

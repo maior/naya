@@ -24,6 +24,7 @@ INDEX = [
         ("hello", "Hello", "첫 프로그램", "프로그램은 main에서 시작합니다."),
         ("values", "Values", "값과 변수", "let은 바뀌지 않는 값, var는 바뀔 수 있는 값입니다."),
         ("numbers", "Numbers", "숫자", "Int는 정수, Float는 소수입니다. 둘은 저절로 섞이지 않습니다."),
+        ("bits", "Bits", "비트", "정수의 비트를 다룹니다. 여기서는 비트 하나가 권한 하나입니다."),
         ("overflow", "Too large a number", "너무 큰 수", "수가 범위를 넘으면 틀린 값이 되지 않고 프로그램이 멈춥니다."),
         ("text", "Text", "글자", "글자를 자르고, 찾고, 바꿉니다. 원래 글자는 그대로 남습니다."),
         ("conditions", "Conditions", "조건", "if, else if, else로 나눕니다."),
@@ -33,7 +34,7 @@ INDEX = [
     ("data", "Data", "데이터", [
         ("lists", "Lists", "목록", "같은 타입의 값을 차례로 담습니다. 번호는 0부터입니다."),
         ("listfunctions", "Asking a list", "목록에 묻기", "블록 안의 it은 목록의 값 하나하나를 뜻합니다."),
-        ("sorting", "Sorting", "정렬", "sorted는 값으로, sortedBy는 기준으로 정렬한 새 목록을 만듭니다."),
+        ("sorting", "Sorting", "정렬", "sorted는 값으로, sortedBy는 기준으로 정렬한 새 목록을 만듭니다. take는 앞의 몇 개만 꺼냅니다."),
         ("maps", "Maps", "맵", "키로 값을 찾습니다. 키는 언제나 차례대로 나옵니다."),
         ("structs", "Structs", "구조체", "여러 값을 이름을 붙여 한데 묶습니다."),
         ("changing", "Changing and copying", "바꾸기와 복사", "함수가 바꾼 값은 부른 쪽에도 보이고, 복사본은 따로입니다."),

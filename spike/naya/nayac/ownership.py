@@ -463,6 +463,8 @@ class Ownership:
             for a in e.args:
                 self.owned(a, f"{src_of(e.obj)}.{e.name}")
         elif isinstance(e, MethodCall):  # a read method only looks at its arguments
+            if e.name == "take":  # a function in Rust: lends the list
+                self.borrow(e.obj)
             for a, want in zip(e.args, e.method.args):
                 self.borrow(a, want)
         elif isinstance(e, ListLit):

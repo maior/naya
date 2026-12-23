@@ -33,6 +33,9 @@ def map_kv(t):
     raise ValueError(t)
 
 
+BITS = {"and": "&", "or": "|", "xor": "^"}  # methods of Int that are an operator in Rust
+
+
 def method(t, name):
     """The Method `name` on a value of Naya type t, or None."""
     if t == "String":
@@ -48,7 +51,12 @@ def method(t, name):
             "split": Method(("String",), "List<String>"),
         }.get(name)
     if t == "Int":
-        return {"toFloat": Method((), "Float")}.get(name)
+        return {
+            "toFloat": Method((), "Float"),
+            **dict.fromkeys(BITS, Method(("Int",), "Int")),
+            "shl": Method(("Int",), "Int"),  # the bits that leave on the left are gone, this is no overflow
+            "shr": Method(("Int",), "Int"),  # keeps the sign
+        }.get(name)
     if t == "Float":
         return {
             "toInt": Method((), "Int"),  # truncates toward zero (saturating, like Rust's `as`)
@@ -63,6 +71,7 @@ def method(t, name):
             "isEmpty": Method((), "Bool"),
             "add": Method((e,), "Unit", "mut"),
             "getOrNull": Method(("Int",), f"{e}?"),
+            "take": Method(("Int",), t),  # all of them when there are fewer; stops below 0
         }
         if e == "String":
             table["joinToString"] = Method(("String",), "String")
@@ -124,7 +133,14 @@ WEB = {
 # powf hides its numbers from the optimizer (black_box): what LLVM knows beforehand it works out in another way (x * x,
 # exp2, sqrt), and the last bit would depend on it. The interpreter calls the same C function.
 PLACES = 300
+SHIFT = '    assert!((0..64).contains(&places), "a number is shifted by 0 to 63 places");'
 HELPERS = {
+    "shl": ("shl", ["fn shl(n: i64, places: i64) -> i64 {", SHIFT, "    n << places", "}", ""]),
+    "shr": ("shr", ["fn shr(n: i64, places: i64) -> i64 {", SHIFT, "    n >> places", "}", ""]),
+    "take": ("take", ["fn take<T: Clone>(xs: &[T], n: i64) -> Vec<T> {",
+                      '    assert!(n >= 0, "take({n}): a list has no fewer than 0 items");',
+                      "    xs.iter().take(n as usize).cloned().collect()",
+                      "}", ""]),
     "pow": ("pow", ["fn pow(x: f64, y: f64) -> f64 {",
                     "    use std::hint::black_box;",
                     "    black_box(x).powf(black_box(y))",
@@ -175,6 +191,8 @@ def rust_method(name, recv, args, recv_ty, arg_tys, copy):
         return f"{{ let mut v = {recv}.to_vec(); {how}; v }}"
     if name == "toFloat":  # a literal gets a suffix: `7 as f64` is clippy's unnecessary_cast
         return f"{recv}_f64" if recv.isdigit() else f"{recv} as f64"
+    if name in BITS:
+        return f"{recv} {BITS[name]} {a[0]}"
     if name in HELPERS:
         return f"{HELPERS[name][0]}({', '.join([recv, *a])})"
     if name == "toInt":

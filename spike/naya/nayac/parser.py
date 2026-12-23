@@ -426,8 +426,9 @@ class Parser:
         e = self.expr()
         self.in_head = was
         for x in walk_exprs(e):
+            x.in_address = isinstance(x, SafeNav)
             if isinstance(x, Try) or isinstance(x, Catch) and x.rethrow:
-                self.whole(x.pos, "turn the error into a Response with 'catch e -> ...'")
+                self.whole(x.pos, NO_ERROR_OUT)
         for st in walk_stmts([ExprStmt(e, pos=e.pos)]):
             if isinstance(st, (Return, Throw)):
                 self.whole(st.pos, "write an expression here, or call a function that has the return")
@@ -485,15 +486,19 @@ class Parser:
                 continue
             if self.at("KW", "catch"):  # call() catch e -> fallback | throw X: handle the error here (I6)
                 return self.catch(e)
-            safe = self.at("QDOT")
+            safe, q = self.at("QDOT"), self.peek()
             self.i += 1
             name = self.eat("IDENT")
+            block = name.value in LAMBDA_METHODS and self.at("LBRACE") and self.takes_block()
+            if safe and (block or self.at("LPAREN")):  # `f()?.m()` lexes as ?. (found by the J3 generator): an optional has no methods,
+                if not isinstance(e, Call):            # so this passes the error of f on; the checker knows whether f can fail
+                    self.err(NO_METHOD.format(src_of(e), name.value))
+                e, safe = Try(e, pos=(q.line, q.col)), False
+                e.joined = name.value
             if safe:
-                if self.at("LPAREN"):  # found by the J3 generator: `f()?.m()` lexes as ?. and said "expected COMMA"
-                    self.err(f"`?.` reads a field of an optional; a method call cannot follow it. To propagate an "
-                             f"error and then call a method, write ({src_of(e)}?).{name.value}()")
                 e = SafeNav(e, name.value, pos=e.pos)
-            elif name.value in LAMBDA_METHODS and self.at("LBRACE") and self.takes_block():  # trailing lambda: xs.first { it > 1 }
+                e.question = (q.line, q.col)
+            elif block:  # trailing lambda: xs.first { it > 1 }
                 self.eat("LBRACE")
                 body = self.expr()
                 self.eat("RBRACE")

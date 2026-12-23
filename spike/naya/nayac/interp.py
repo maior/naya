@@ -690,6 +690,8 @@ class Interp:
             return self.parallel([copy(x) for x in xs], f)
         if e.name == "sortedBy":
             keys = [f(x) for x in xs]  # exactly once per element, in list order (the meaning J3 fixed)
+            if e.body.ty == "Float":
+                keys = [total_key(k) for k in keys]
             return [copy(xs[i]) for i in sorted(range(len(xs)), key=lambda i: (keys[i], i))]
         raise AssertionError(e.name)
 
@@ -752,6 +754,12 @@ class Interp:
                 return ["", *recv, ""] if a[0] == "" else recv.split(a[0])
         if t == "Int" and n == "toFloat":
             return float(recv)
+        if t == "Int" and n in ("shl", "shr"):
+            if not 0 <= a[0] < 64:
+                raise Panic("a number is shifted by 0 to 63 places")
+            return recv >> a[0] if n == "shr" else ((recv << a[0]) - I64_MIN) % 2**64 + I64_MIN
+        if t == "Int":
+            return recv & a[0] if n == "and" else recv | a[0] if n == "or" else recv ^ a[0]
         if t == "Float" and n == "round":
             if not (math.isfinite(recv) and I64_MIN <= round(recv) <= I64_MAX):
                 raise Panic("a rounded number does not fit an Int")
@@ -778,6 +786,10 @@ class Interp:
                 return None
             if n == "getOrNull":
                 return copy(recv[a[0]]) if 0 <= a[0] < len(recv) else None
+            if n == "take":
+                if a[0] < 0:
+                    raise Panic(f"take({a[0]}): a list has no fewer than 0 items")
+                return copy(recv[:a[0]])
             if n == "joinToString":
                 return a[0].join(recv)
             if n == "sorted":

@@ -14,8 +14,11 @@ METHODS = {
     "isNotEmpty": "`!xs.isEmpty()`", "reversed": "a loop that counts the index down", "insert": "`m.put(k, v)`",
     "toUpperCase": "`s.uppercase()`", "toLowerCase": "`s.lowercase()`", "clone": "nothing: Naya copies where it must",
     **dict.fromkeys(("roundToInt", "roundToLong", "round_ties_even"), "`x.round()`"), **dict.fromkeys(("powf", "powi"), "`x.pow(y)`, both Float"), "sqrt": "`x.pow(0.5)`",
+    "inv": "`n.xor(-1)`", "ushr": "`n.shr(k)` (keeps the sign)", "limit": "`xs.take(n)`", "subList": "`xs.take(n)` for the first n; a loop for others",
     "unwrap": "`x ?: fallback` or `if x != none { .. }`", "values": "`for k in m.keys { m.get(k) ?: 0 }`",
 }
+BOOL = {"and": "`a && b`", "or": "`a || b`", "xor": "`a != b`", "not": "`!a`"}
+BITS = {"&": "and", "|": "or", "^": "xor", "<<": "shl", ">>": "shr"}
 ADD = "`+` does not join texts: write `\"${a}${b}\"`"
 CODE = [(re.compile(p), a) for p, a in [
     (r"^\s*val\b", "`let b = ...` (fixed) or `var b = ...` (can change)"),
@@ -48,7 +51,7 @@ def advice(msg, line):
     """What to write instead, or None. msg: the error's own words; line: the source line it is on."""
     m = re.match(r"(?:unknown method|type \S.* has no field) '(\w+)'|unknown method '(\w+)'", msg)
     if m:
-        return METHODS.get(m[1])
+        return BOOL.get(m[1]) if msg.endswith(" on Bool") else METHODS.get(m[1])
     if msg.startswith("operator '+' cannot be applied to") and "String" in msg:
         return ADD
     if msg.startswith("for-in needs a List, found Map"):
@@ -63,5 +66,9 @@ def advice(msg, line):
     for pattern, answer in CODE:
         if pattern.search(code):
             return answer
+    m = re.search(r"[\w)\]]\s*(<<|>>|[&|^])\s*[\w(-]|[\w)\]]\s+(and|or|xor|shl|shr)\s+[\w(-]", code)
+    if m:
+        name = BITS.get(m[1], m[2])
+        return f"`a.{name}({'n' if name.startswith('sh') else 'b'})`" + (", or `&&` and `||` for conditions" if name in ("and", "or") else "")
     m = re.search(r"\.(find|all)\s*\{", code)
     return METHODS[m[1]] if m else None

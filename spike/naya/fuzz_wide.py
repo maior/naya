@@ -232,6 +232,8 @@ class Wide(fuzz.Gen):
                 lambda: f"(strict({self.expr(INT, d)}) catch e -> match e {{ Negative(k) -> k, TooBig -> 9 }})",
                 lambda: f"{self.recv(LP, d)}[{self.index()}].x", lambda: f"{self.recv(FLT, d)}.round()",
                 lambda: f"{self.opt(d)}.by", lambda: f"({self.opt(d)}.top ?: {self.lit_int()})", lambda: f"{self.opt(d)}.xs.size"]
+        opts += [lambda: f"{self.recv(INT, d)}.{self.pick('and', 'or', 'xor')}({self.expr(INT, d)})",
+                 lambda: f"{self.recv(INT, d)}.{self.pick('shl', 'shr')}({self.pick('0', '1', '7', '63')})"]
         if not self.in_lambda:
             logs, pts = self.vars(LI, assignable=True), self.vars(PT, assignable=True)
             opts += [lambda: f"{self.recv(LP, d)}.sumOf {{ {self.lam(PT, INT, d)} }}",
@@ -319,7 +321,8 @@ class Wide(fuzz.Gen):
                 lambda: f"{self.recv(TM, d)}.pts"]
         if not self.in_lambda:
             opts += [lambda: f"{self.recv(LP, d)}.filter {{ {self.lam(PT, BOOL, d)} }}",
-                     lambda: f"{self.recv(LP, d)}.sortedBy {{ {self.lam(PT, INT, 0)} }}",
+                     lambda: f"{self.recv(LP, d)}.sortedBy {{ {self.lam(PT, self.pick(INT, FLT), 0)} }}",
+                     lambda: f"{self.recv(LP, d)}.take({self.pick('0', '1', '2', '9223372036854775807')})",
                      lambda: f"{self.recv(LI, d)}.map {{ {self.lam(INT, PT, 0)} }}"]
         return self.pick(*opts)()
 

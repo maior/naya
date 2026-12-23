@@ -129,6 +129,11 @@ def root_var(e):
     return e if isinstance(e, Var) else None
 
 
+# said by the parser, and by the checker where only it knows that f in `f()?.x` can fail
+NO_ERROR_OUT = "turn the error into a Response with 'catch e -> ...'"
+NO_METHOD = "`?.` reads a field of an optional; a method call cannot follow it. Bind the value, then: if x != none {{ x.{1}(..) }} (here x is {0})"
+
+
 def fails(e):
     """Can an error leave the function from inside e? Then e cannot stand in a Rust closure of its own."""
     return any(isinstance(x, Try) or isinstance(x, Catch) and x.rethrow for x in walk_exprs(e))

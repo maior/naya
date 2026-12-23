@@ -532,6 +532,10 @@ class Checker:
             if s.base is not None:  # a use of the narrowed value is also a use of the optional it unwraps
                 s.base.uses.append((e.pos, self.depth))
             return s.ty
+        if isinstance(e, SafeNav) and isinstance(e.obj, Call) and self.throws(e.obj.name):  # f()?.x passes the error on, then reads x
+            if getattr(e, "in_address", False):
+                self.err(f"every request gets an answer: {NO_ERROR_OUT}", e.question)
+            e.__class__, e.obj = FieldGet, Try(e.obj, pos=e.question)
         if isinstance(e, FieldGet):
             t = self.expr(e.obj, scopes)
             m = method(t, e.name)
@@ -601,6 +605,8 @@ class Checker:
                 inner.tried = True
             t = self.expr(inner, scopes)
             if not (isinstance(inner, Call) and self.throws(inner.name)):
+                if joined := getattr(e, "joined", None):  # f()?.m() where f cannot fail
+                    self.err(NO_METHOD.format(src_of(inner), joined) if is_opt(t) else f"'?.' needs an optional value, found {t} (use '.')", e.pos)
                 self.err("'?' can only follow a call to a throwing function", e.pos)
             if not self.cur.throws:
                 self.err(f"'?' is only allowed inside a 'throws' fn (declare '{self.cur.name}' with 'throws')", e.pos)
@@ -628,8 +634,8 @@ class Checker:
                 self.depth -= 1
             if e.name == NAME:
                 self.at_once(e, elem(t), bt)
-            if e.name == "sortedBy" and bt not in ("Int", "String", "Bool"):
-                self.err(f"the key of 'sortedBy' must be Int, String or Bool, found {bt}", e.pos)
+            if e.name == "sortedBy" and bt not in ("Int", "Float", "String", "Bool"):
+                self.err(f"the key of 'sortedBy' must be Int, Float, String or Bool, found {bt}", e.pos)
             if e.name == "sumOf" and bt != "Int":
                 self.err(f"the lambda of 'sumOf' must return Int, found {bt}", e.pos)
             if e.name not in ("map", NAME, "sortedBy", "sumOf") and bt != "Bool":

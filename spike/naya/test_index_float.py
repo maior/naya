@@ -118,8 +118,6 @@ def test_float_mistakes():
         "fn main() {\n    print(1 + 2.0)\n}\n")
     assert "map keys must be Int, String or Bool, found Float" in err(
         "fn main() {\n    var m: Map<Float, Int> = mapOf()\n    print(m.size)\n}\n")
-    assert "the key of 'sortedBy' must be Int, String or Bool, found Float" in err(
-        "fn main() {\n    print([1.0].sortedBy { it }.size)\n}\n")
     # control: the same operator on two Floats is fine
     assert naya.compile_source("fn main() {\n    print(1.0 + 2.0)\n}\n", "t.naya")
 

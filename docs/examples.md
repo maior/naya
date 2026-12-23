@@ -1,13 +1,13 @@
 # Naya by example
 
 <!-- made by packaging/examples.py: do not edit -->
-65 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
+66 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
 look for what you need. The files are in [`samples/examples`](../samples/examples); `naya samples` copies them to your computer.
 
 Every output here comes from running the program twice, once as Rust and once in a second implementation that shares no code with
 the first. A test runs them again and compares. `naya run` prints one more line before it, `ok: wrote out/ ..`, which is left out here.
 
-- **Basics**: [Hello](#hello), [Values](#values), [Numbers](#numbers), [Too large a number](#too-large-a-number), [Text](#text), [Conditions](#conditions), [Loops](#loops), [Functions](#functions), [Requirements and tests](#requirements-and-tests)
+- **Basics**: [Hello](#hello), [Values](#values), [Numbers](#numbers), [Bits](#bits), [Too large a number](#too-large-a-number), [Text](#text), [Conditions](#conditions), [Loops](#loops), [Functions](#functions), [Requirements and tests](#requirements-and-tests)
 - **Data**: [Lists](#lists), [Asking a list](#asking-a-list), [Sorting](#sorting), [Maps](#maps), [Structs](#structs), [Changing and copying](#changing-and-copying), [A value or none](#a-value-or-none), [Enums and match](#enums-and-match), [States](#states), [Any type](#any-type)
 - **Errors**: [Throwing and catching](#throwing-and-catching), [Passing an error on](#passing-an-error-on), [Kinds of errors](#kinds-of-errors), [Translating errors](#translating-errors), [When main fails](#when-main-fails)
 - **Programs**: [Arguments](#arguments), [Reading input](#reading-input), [Several files](#several-files), [Recursion](#recursion)
@@ -83,6 +83,44 @@ $ naya run numbers.naya
 3.14
 1024.0
 -3
+```
+
+### Bits
+
+<!-- example: basics/bits -->
+```naya
+// and, or, xor, shl and shr work on the bits of an Int. Here each bit is one permission.
+fn show(rights: Int) -> String {
+    var parts: List<String> = []
+    if rights.and(1) != 0 {
+        parts.add("read")
+    }
+    if rights.and(2) != 0 {
+        parts.add("write")
+    }
+    if rights.and(4) != 0 {
+        parts.add("share")
+    }
+    return parts.joinToString(", ")
+}
+
+fn main() {
+    let read = 1
+    let share = 1.shl(2)
+    let mine = read.or(share)
+    print(mine)
+    print(show(mine))
+    print(show(mine.xor(share)))
+    print(1000.shr(3))
+}
+```
+
+```console
+$ naya run bits.naya
+5
+read, share
+read
+125
 ```
 
 ### Too large a number
@@ -315,7 +353,7 @@ true
 
 <!-- example: data/sorting -->
 ```naya
-// sorted puts values in order, sortedBy goes by a key. Both give a new list.
+// sorted puts values in order, sortedBy goes by a key. Both give a new list, and so does take: the first ones.
 struct Runner(name: String, seconds: Int)
 
 fn main() {
@@ -327,6 +365,8 @@ fn main() {
     }
     let slowest = runners.sortedBy { -it.seconds }
     print(slowest[0].name)
+    print(runners.sortedBy { 100.0 / it.seconds.toFloat() }.map { it.name })
+    print(ranking.take(2).map { it.name })
 }
 ```
 
@@ -337,6 +377,8 @@ $ naya run sorting.naya
 71 Ara
 75 Mina
 Mina
+["Mina", "Ara", "Joon"]
+["Joon", "Ara"]
 ```
 
 ### Maps

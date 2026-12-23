@@ -46,7 +46,7 @@ figure pre{padding:2px 16px 16px}code{font:inherit}
 </head>
 <body>
 <header><div class="first"><div><h1>예제로 배우는 Naya</h1>
-<p>짧은 프로그램 65개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
+<p>짧은 프로그램 66개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
 <p>출력은 모두 실제로 실행한 결과입니다. 프로그램마다 서로 다른 두 구현으로 돌려 같은지 확인했습니다. naya run은 그 앞에 ok: wrote out/ 줄을 하나 더 찍습니다.</p></div>
 <pre>$ naya samples
 $ cd naya-samples/examples/json
@@ -89,6 +89,33 @@ fn main() {
 3.14
 1024.0
 -3</pre></div></div></article>
+<article id="basics-bits"><h3>비트</h3><p>정수의 비트를 다룹니다. 여기서는 비트 하나가 권한 하나입니다.</p><div class="pair"><div><figure><figcaption>bits.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// and, or, xor, shl and shr work on the bits of an Int. Here each bit is one permission.
+fn show(rights: Int) -&gt; String {
+    var parts: List&lt;String&gt; = []
+    if rights.and(1) != 0 {
+        parts.add(&quot;read&quot;)
+    }
+    if rights.and(2) != 0 {
+        parts.add(&quot;write&quot;)
+    }
+    if rights.and(4) != 0 {
+        parts.add(&quot;share&quot;)
+    }
+    return parts.joinToString(&quot;, &quot;)
+}
+
+fn main() {
+    let read = 1
+    let share = 1.shl(2)
+    let mine = read.or(share)
+    print(mine)
+    print(show(mine))
+    print(show(mine.xor(share)))
+    print(1000.shr(3))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run bits.naya</p><pre>5
+read, share
+read
+125</pre></div></div></article>
 <article id="basics-overflow"><h3>너무 큰 수</h3><p>수가 범위를 넘으면 틀린 값이 되지 않고 프로그램이 멈춥니다.</p><div class="pair"><div><figure><figcaption>overflow.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A number that grows too large stops the program. It never turns into a wrong one.
 fn main() {
     let largest = 9223372036854775807
@@ -225,7 +252,7 @@ true
 2
 42
 11</pre></div></div></article>
-<article id="data-sorting"><h3>정렬</h3><p>sorted는 값으로, sortedBy는 기준으로 정렬한 새 목록을 만듭니다.</p><div class="pair"><div><figure><figcaption>sorting.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// sorted puts values in order, sortedBy goes by a key. Both give a new list.
+<article id="data-sorting"><h3>정렬</h3><p>sorted는 값으로, sortedBy는 기준으로 정렬한 새 목록을 만듭니다. take는 앞의 몇 개만 꺼냅니다.</p><div class="pair"><div><figure><figcaption>sorting.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// sorted puts values in order, sortedBy goes by a key. Both give a new list, and so does take: the first ones.
 struct Runner(name: String, seconds: Int)
 
 fn main() {
@@ -237,11 +264,15 @@ fn main() {
     }
     let slowest = runners.sortedBy { -it.seconds }
     print(slowest[0].name)
+    print(runners.sortedBy { 100.0 / it.seconds.toFloat() }.map { it.name })
+    print(ranking.take(2).map { it.name })
 }</code></pre></figure></div><div class="run"><p class="cmd">$ naya run sorting.naya</p><pre>[1, 2, 3]
 68 Joon
 71 Ara
 75 Mina
-Mina</pre></div></div></article>
+Mina
+[&quot;Mina&quot;, &quot;Ara&quot;, &quot;Joon&quot;]
+[&quot;Joon&quot;, &quot;Ara&quot;]</pre></div></div></article>
 <article id="data-maps"><h3>맵</h3><p>키로 값을 찾습니다. 키는 언제나 차례대로 나옵니다.</p><div class="pair"><div><figure><figcaption>maps.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A Map finds a value by its key. Its keys come in order.
 fn main() {
     var stock: Map&lt;String, Int&gt; = mapOf()

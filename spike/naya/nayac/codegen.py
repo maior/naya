@@ -14,7 +14,7 @@ from .ownership import SUFFIX
 from .places import Places
 from .prec import OPERAND, Side, is_empty_str, splits_after_block, starts_struct
 from .sourcemap import mark, plain
-from .stdlib import FILES, FUNCTIONS, HELPERS, JSON, TIME, WEB, is_map, rust_method
+from .stdlib import BITS, FILES, FUNCTIONS, HELPERS, JSON, TIME, WEB, is_map, rust_method
 
 
 class Codegen:
@@ -61,7 +61,7 @@ class Codegen:
     def stdlib_call(self, e):
         """recv.name(args) through stdlib.rust_method, with placeholders so only the method's own Rust is marked."""
         recv = self.expr(e.obj, OPERAND) if isinstance(e.obj, IntLit) else self.pin(e.obj, OPERAND)  # 7.toFloat() is 7_f64
-        args = [self.pin(a) for a in e.args]  # getOrNull(9223372036854775807): a bare literal would be i32 there
+        args = [self.pin(a, OPERAND if e.name in BITS else 0) for a in e.args]  # getOrNull(9223372036854775807): a bare literal would be i32 there
         if e.name in ("contains", "startsWith", "endsWith") or is_map(e.obj.ty) and e.name in ("get", "containsKey") \
                 and e.args[0].ty == "String":
             args[0] = self.str_arg(e.args[0], args[0])
@@ -232,6 +232,8 @@ class Codegen:
             self.lines += helper("helper.ix", helper_lines(IX, "ix", self.names))
         if getattr(self, "uses_sorted_by", False):
             self.lines += helper("helper.sorted_by_key", helper_lines(SORTED_BY_KEY, "sorted_by_key", self.names))
+        if getattr(self, "uses_sorted_by_float", False):
+            self.lines += helper("helper.sorted_by_float", helper_lines(SORTED_BY_FLOAT, "sorted_by_float", self.names))
         if getattr(self, "uses_parallel", False):
             self.lines += helper("helper.parallel_map", [*helper_lines(together.RUST, "parallel_map", self.names), ""])
         for name in sorted(self.uses_numbers):
@@ -598,8 +600,9 @@ class Codegen:
 
     def lambda_call(self, e):
         if e.name == "sortedBy":  # a sorted copy; the helper is emitted once (SORTED_BY_KEY)
-            self.uses_sorted_by = True
-            return self.glue("lambda.sortedBy", f"{self.names.fresh('sorted_by_key')}(§, §)", self.expr(e.obj),
+            by_float = e.body.ty == "Float"
+            setattr(self, "uses_sorted_by_float" if by_float else "uses_sorted_by", True)
+            return self.glue("lambda.sortedBy", f"{self.names.fresh('sorted_by_float' if by_float else 'sorted_by_key')}(§, §)", self.expr(e.obj),
                              self.closure(e, elem(e.obj.ty)))
         if e.name == together.NAME:
             return self.parallel(e)
@@ -1000,6 +1003,12 @@ SORTED_BY_KEY = ["fn sorted_by_key<T: Clone, K: Ord>(xs: &[T], key: impl FnMut(&
                  "    let mut keyed: Vec<(K, usize)> = xs.iter().map(key).zip(0..).collect();",
                  "    keyed.sort();",
                  "    keyed.into_iter().map(|(_, i)| xs[i].clone()).collect()", "}", ""]
+
+# The same for a Float, which is not Ord: in the order of xs.sorted(), total_cmp (NaN last).
+SORTED_BY_FLOAT = ["fn sorted_by_float<T: Clone>(xs: &[T], key: impl FnMut(&T) -> f64) -> Vec<T> {",
+                   "    let mut keyed: Vec<(f64, usize)> = xs.iter().map(key).zip(0..).collect();",
+                   "    keyed.sort_by(|a, b| a.0.total_cmp(&b.0));",
+                   "    keyed.into_iter().map(|(_, i)| xs[i].clone()).collect()", "}", ""]
 
 # Rust side of the built-in `toInt(s: String) -> Int throws`, appended only when a program uses it.
 TO_INT = ["fn to_int(s: &str) -> Result<i64, String> {",

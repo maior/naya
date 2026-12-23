@@ -439,7 +439,7 @@ A field that may be left out has a `?` or a default, as in `struct Search(word: 
 1, and `{"word": "pear", "page": null}` is refused. In code, `Search("pear")` is enough. After an agent has verified a program, the result page lists the defaults and marks those
 that differ from the earlier version.
 
-This program is one of 65 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
+This program is one of 66 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
 with their output.
 
 ### A server

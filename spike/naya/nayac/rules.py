@@ -50,7 +50,8 @@ RULES = {
     "lambda.unused_param": "a lambda body that never reads `it` binds `|_|` (rustc unused_variables)",
     "lambda.sumOf": "sumOf -> .map(..).sum::<i64>()",
     "helper.to_int": "the to_int helper behind toInt(s)",
-    "helper.numbers": "the round, round_to and pow helpers behind x.round(), x.roundTo(n) and x.pow(y)",
+    "helper.numbers": "the helpers behind x.round(), x.roundTo(n), x.pow(y), n.shl(k), n.shr(k) and xs.take(n)",
+    "helper.sorted_by_float": "the sorted_by_float helper behind sortedBy with a Float key",
     "helper.files": "readFile, writeFile and the other file functions -> helpers over std::fs that word their own errors",
     "helper.time": "now, sleep, timeText and the other time functions -> helpers over std::time",
     "helper.sorted_by_key": "the sorted_by_key helper behind sortedBy",
@@ -78,9 +79,9 @@ RULES = {
 # every String/List/Map method is a rule of its own: stdlib.<Type>.<name>
 for _t, _names in {"String": ["length", "isEmpty", "trim", "uppercase", "lowercase", "contains", "startsWith",
                               "endsWith", "split"],
-                   "List": ["size", "isEmpty", "add", "getOrNull", "joinToString", "sorted"],
+                   "List": ["size", "isEmpty", "add", "getOrNull", "take", "joinToString", "sorted"],
                    "Map": ["size", "isEmpty", "keys", "put", "get", "containsKey"],
-                   "Int": ["toFloat"], "Float": ["toInt", "round", "roundTo", "pow"]}.items():
+                   "Int": ["toFloat", "and", "or", "xor", "shl", "shr"], "Float": ["toInt", "round", "roundTo", "pow"]}.items():
     for _n in _names:
         RULES[f"stdlib.{_t}.{_n}"] = f"{_t}.{_n} -> its Rust translation in nayac/stdlib.py"
 

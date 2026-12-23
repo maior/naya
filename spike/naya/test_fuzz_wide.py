@@ -2,6 +2,7 @@
 so 1000 of them met none of the defects K6 found by hand. The wide generator writes those shapes, over one or more
 files, with generated arguments and stdin. The measure of a generator is what it finds: with a K6 fix undone, fuzzing
 must find the defect again."""
+import functools
 import re
 import shutil
 
@@ -40,7 +41,7 @@ def test_the_j3_generator_is_unchanged():
 def test_almost_every_program_is_valid_naya(programs, healthy):
     bad = []
     for s in programs:
-        got = healthy[s]
+        got = healthy(s)
         if not got.startswith("// Generated"):
             bad.append((s, got))
     assert len(bad) <= len(SEEDS) * 0.05, bad
@@ -128,26 +129,32 @@ def rust_of(seed, workdir):
 
 @pytest.fixture(scope="module")
 def healthy(tmp_path_factory):
+    """seed -> the Rust of the real compiler, worked out once."""
     d = tmp_path_factory.mktemp("healthy")
-    return {s: rust_of(s, d) for s in SEEDS}
+    return functools.cache(lambda seed: rust_of(seed, d))
 
 
 @needs_rustc
 @pytest.mark.parametrize("name", UNDONE)
 def test_fuzzing_finds_an_undone_k6_fix(name, healthy, tmp_path):
-    """Only a seed whose Rust the undone fix changes can show it, so only those are built and run."""
-    with pytest.MonkeyPatch.context() as mp:
-        undo(name, mp)
-        broken = {s: rust_of(s, tmp_path) for s in SEEDS}
-    touched = [s for s in SEEDS if healthy[s] != broken[s]]
-    assert touched, "no program meets the shape"
-    for seed in touched:
+    """Only a seed whose Rust the undone fix changes can show it, so only those are built and run. The rarest shape shows
+    in about one program of 100, so when the first SEEDS do not have it the next ones are asked."""
+    touched, found = 0, None
+    for start in range(0, 4 * len(SEEDS), len(SEEDS)):
         with pytest.MonkeyPatch.context() as mp:
             undo(name, mp)
-            r = fuzz.classify(fuzz.generate_wide(seed), tmp_path / "p", inputs=fuzz.inputs(seed))
-        if r["category"] == UNDONE[name]:
+            broken = {s: rust_of(s, tmp_path) for s in range(start, start + len(SEEDS))}
+        for seed in [s for s, rust in broken.items() if healthy(s) != rust]:
+            touched += 1
+            with pytest.MonkeyPatch.context() as mp:
+                undo(name, mp)
+                r = fuzz.classify(fuzz.generate_wide(seed), tmp_path / "p", inputs=fuzz.inputs(seed))
+            if r["category"] == UNDONE[name]:
+                found = seed
+                break
+        if found is not None:
             break
-    else:
-        pytest.fail(f"not found: {len(touched)} programs differ, none shows it")
+    assert touched, "no program meets the shape"
+    assert found is not None, f"not found: {touched} programs differ, none shows it"
     # control: the same seed agrees on the real compiler
-    assert fuzz.classify(fuzz.generate_wide(seed), tmp_path / "q", inputs=fuzz.inputs(seed))["category"] == "agree"
+    assert fuzz.classify(fuzz.generate_wide(found), tmp_path / "q", inputs=fuzz.inputs(found))["category"] == "agree"

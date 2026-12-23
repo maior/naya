@@ -36,7 +36,8 @@ STMT
 
 EXPRS = {
     "Int": ["xs.size", "s.length", "f.toInt()", "xs.count { it > 1 }", "xs.sumOf { it }", "-n", "n + 1", "n - 1",
-            "n * 2", "n / 2", "n % 2", "m ?: 4", "xs[1]", "pick(n)", "7"],
+            "n * 2", "n / 2", "n % 2", "m ?: 4", "xs[1]", "pick(n)", "7",
+            "n.and(6)", "n.or(4)", "n.xor(1)", "n.shl(1)", "n.shr(1)"],
     "Float": ["n.toFloat()", "7.toFloat()", "f * 2.0", "-f", "f - 1.0", "f.pow(2.0)", "f.roundTo(1)"],
     "Bool": ["n > 1", "s == \"\"", "m == none", "!b", "xs.any { it > 1 }", "b && c", "b || c", "n == 3"],
 }
@@ -44,7 +45,7 @@ CONTEXTS = {
     "Int": ["print(E + 1)", "print(1 + E)", "print(E * 2)", "print(2 * E)", "print(E - 1)", "print(10 - E)",
             "print(E / 2)", "print(100 / E)", "print(E % 2)", "print(E < 3)", "print(3 < E)", "print(E == 3)",
             "print(-E)", "print(E.toFloat())", "print(xs[E % 3])", "if E > 1 {\n        print(1)\n    }",
-            "print(E)"],
+            "print(E)", "print(E.and(3))", "print(5.and(E))", "print(E.or(8))", "print(E.xor(E))", "print(n.shl(E % 8))"],
     "Float": ["print(E + 1.0)", "print(E < 2.0)", "print(-E)", "print(E.toInt())", "print(E * E)", "print(E.round())", "print(E.pow(E))"],
     "Bool": ["print(!E)", "print(E && true)", "print(false || E)", "print(E == false)",
              "if E {\n        print(1)\n    }", "print(E != b)"],

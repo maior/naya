@@ -16,9 +16,11 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .nodes import Binary, Call, Elvis, FieldGet, Index, IntLit, LambdaCall, MethodCall, NoneLit, SafeNav, StrLit, Unary
+from .stdlib import BITS
 
 # Naya's binding strength (Kotlin's: equality below comparison), used for the operator a node is written with
-BINARY = {"||": 1, "&&": 2, "==": 3, "!=": 3, "<": 4, ">": 4, "<=": 4, ">=": 4, "+": 5, "-": 5, "*": 6, "/": 6, "%": 6}
+BINARY = {"||": 1, "&&": 2, "==": 3, "!=": 3, "<": 4, ">": 4, "<=": 4, ">=": 4, "+": 5, "-": 5, "*": 6, "/": 6, "%": 6,
+          "|": 4.2, "^": 4.4, "&": 4.6}  # a.or(b), a.xor(b), a.and(b): Rust has them between the comparisons and `+`
 COMPARE = {"==", "!=", "<", ">", "<=", ">="}
 OPERAND = 99
 # stdlib methods whose Rust ends in a cast (stdlib.rust_method): `.len() as i64`, `as f64`; toFloat of a literal is 7_f64
@@ -37,6 +39,11 @@ def ends_in_cast(e):
     return isinstance(e, LambdaCall) and e.name == "count"  # `.filter(..).count() as i64`
 
 
+def is_bits(e):
+    """a.and(b), a.or(b), a.xor(b): a method in Naya, an operator between two operands in Rust."""
+    return isinstance(e, MethodCall) and e.name in BITS
+
+
 def is_empty_str(e):
     return isinstance(e, StrLit) and all(isinstance(x, str) and x == "" for x in e.parts)
 
@@ -51,6 +58,8 @@ def top(e):
         return e.op
     if isinstance(e, Unary):
         return "unary"
+    if is_bits(e):
+        return BITS[e.name]
     return "cast" if ends_in_cast(e) else "postfix"
 
 
@@ -93,7 +102,7 @@ def splits_after_block(e, starts):
         elif isinstance(e, Elvis):
             first = e.left
         elif isinstance(e, (FieldGet, MethodCall, SafeNav, LambdaCall, Index)):
-            first, split = e.obj, split or isinstance(e, Index)
+            first, split = e.obj, split or isinstance(e, Index) or is_bits(e)
         else:
             return False
         if parens(first, ctx) or getattr(first, "coerce", None) in ("ref", "mutref"):
@@ -112,6 +121,8 @@ def starts_struct(e, structs, variants):
         return starts_struct(e.expr, structs, variants)
     if isinstance(e, Elvis):
         return starts_struct(e.left, structs, variants)
+    if is_bits(e) and starts_struct(e.args[0], structs, variants):
+        return True
     if isinstance(e, (FieldGet, MethodCall, Index, SafeNav, LambdaCall)):
         return starts_struct(e.obj, structs, variants)
     return False

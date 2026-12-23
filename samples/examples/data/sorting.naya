@@ -1,4 +1,4 @@
-// sorted puts values in order, sortedBy goes by a key. Both give a new list.
+// sorted puts values in order, sortedBy goes by a key. Both give a new list, and so does take: the first ones.
 struct Runner(name: String, seconds: Int)
 
 fn main() {
@@ -10,4 +10,6 @@ fn main() {
     }
     let slowest = runners.sortedBy { -it.seconds }
     print(slowest[0].name)
+    print(runners.sortedBy { 100.0 / it.seconds.toFloat() }.map { it.name })
+    print(ranking.take(2).map { it.name })
 }

@@ -93,6 +93,9 @@ The left column is refused by the compiler. Write the right one.
 | `print(o!!)` | `print(o ?: 0)` |
 | `if o != none && o > 1 { print(o) }` | `if o != none { if o > 1 { print(o) } }` |
 | `print(n.toString())` | `print("${n}")` |
+| `print(6 & 3)` | `print(6.and(3))` |
+| `print(1 << 4)` | `print(1.shl(4))` |
+| `print(xs[0..2])` | `print(xs.take(2))` |
 | `print(1 + 1.5)` | `print(1.toFloat() + 1.5)` |
 | `match n { 1 -> print("one"), _ -> print("other") }` | `if n == 1 { print("one") } else { print("other") }` |
 | `let k = Color.Red` | `let k = Red` |
@@ -333,6 +336,9 @@ negative: -1
 0
 ```
 
+`?` can be followed at once: `load(path)?.size` and `load(path)?.map { it + 1 }` pass the error on, then read the value. After anything that
+cannot fail, `?.` reads a field of an optional. `find(x)??.name` does both: `find` throws and gives a `T?`.
+
 What follows `catch e ->` is one expression of the same type as the call's result, or `throw ..`; not a block. For a call without
 a result it may be `print(..)`. `fn main() throws`: an error that reaches `main` prints `Error: ".."` to standard error and exits
 with code 1. There is no other way to choose the exit code.
@@ -341,10 +347,10 @@ with code 1. There is no other way to choose the exit code.
 
 | On | Available |
 |---|---|
-| `List<T>` | `xs.size`, `xs[i]`, `xs[i] = v`, `.add(x)`, `.isEmpty()`, `.getOrNull(i)` (`T?`), `.first { }` (`T?`), `.filter { }`, `.map { }`, `.any { }`, `.count { }`, `.sortedBy { }`, `.sumOf { }` (Int), `.parallelMap { }` (many items at once); `.sorted()` for Int, String and Float; `.joinToString(sep)` for String |
+| `List<T>` | `xs.size`, `xs[i]`, `xs[i] = v`, `.add(x)`, `.isEmpty()`, `.getOrNull(i)` (`T?`), `.take(n)` (the first n, or all when there are fewer; stops the program below 0), `.first { }` (`T?`), `.filter { }`, `.map { }`, `.any { }`, `.count { }`, `.sortedBy { }`, `.sumOf { }` (Int), `.parallelMap { }` (many items at once); `.sorted()` for Int, String and Float; `.joinToString(sep)` for String |
 | `Map<K, V>` | `m.size`, `m.keys` (a sorted List), `.put(k, v)`, `.get(k)` (`V?`), `.containsKey(k)`, `.isEmpty()` |
 | `String` | `s.length` (characters), `.isEmpty()`, `.trim()`, `.uppercase()`, `.lowercase()`, `.contains(x)`, `.startsWith(x)`, `.endsWith(x)`, `.split(sep)` |
-| `Int` | `n.toFloat()` |
+| `Int` | `n.toFloat()`; the bits: `a.and(b)`, `a.or(b)`, `a.xor(b)`, `n.shl(k)`, `n.shr(k)` (keeps the sign). Bits that leave on the left are gone, which is no overflow; a shift by fewer than 0 or more than 63 places stops the program |
 | `Float` | `x.toInt()`, `x.round()` (Int; a half goes to the even number: `2.5` gives 2, `3.5` gives 4; stops the program when it fits no Int), `x.roundTo(2)` (Float, to two places), `x.pow(y)` (`y` is a Float: `x.pow(2.0)`; a root is `x.pow(0.5)`) |
 | free | `print(x)`, `toInt(s)` (throws), `args()`, `readLines()`, `mapOf()` |
 | files | `readFile(path)` (String), `writeFile(path, text)`, `appendFile(path, text)`, `removeFile(path)`, `listFiles(folder)` (`List<String>`, sorted): all throw; `fileExists(path)` (Bool, false for a folder) |
@@ -442,8 +448,8 @@ When a program uses files or time, `run` shows the real run, and `tests` are jud
 
 `size`, `length` and `keys` have no parentheses. A block `{ .. }` is one expression in which `it` is the element. `xs[i]` out of range
 stops the program. The expression may use variables from outside and call functions that do not throw (or `catch` with a value); it
-may not change anything. A result may go back into the list it came from: `xs = xs.filter { it > low }`. `sortedBy` needs an Int, String or Bool key and sorts upwards, equal keys staying in order; for the largest
-first use `{ 0 - it.n }`. `.sorted()`, `.filter` and the rest return a new list.
+may not change anything. A result may go back into the list it came from: `xs = xs.filter { it > low }`. `sortedBy` needs an Int, Float, String or Bool key and sorts upwards, equal keys staying in order; for the largest
+first use `{ -it.n }`, for the three largest `xs.sortedBy { -it.n }.take(3)`. `.sorted()`, `.filter` and the rest return a new list.
 
 `xs.parallelMap { fetch(it)? }` is `map` with up to 16 items worked on at once: for asking several servers, or for long calculations. The
 results stay in the order of the list. Only here may `?` (or `catch e -> throw ..`) stand in a block: every item is worked out, then the

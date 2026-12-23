@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0
+
+- New: the bits of an Int. `a.and(b)`, `a.or(b)`, `a.xor(b)`, `n.shl(k)` and `n.shr(k)` (keeps the sign). Bits that leave on the left are gone, which is
+  no overflow; a shift by fewer than 0 or more than 63 places stops the program.
+- New: `xs.take(n)`, the first n of a list, or all when there are fewer.
+- New: `sortedBy` takes a Float as its key, in the order of `sorted()`.
+- New: `load(path)?.size` and `load(path)?.map { .. }` pass the error of `load` on and then read the value. They were refused, and the advice did not help.
+- `&`, `|`, `^`, `<<`, `>>`, `inv`, `ushr`, `limit` and `subList` are answered with what to write in Naya.
+
 ## 0.16.0
 
 - New: a struct field can have a default, `struct Search(word: String, page: Int = 1)`. `fromJson` and `pickJson` use it for a missing field and

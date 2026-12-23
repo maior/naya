@@ -56,6 +56,23 @@
     "checked_clock": false
    },
    {
+    "key": "basics/bits",
+    "title": "Bits",
+    "ko": "비트",
+    "says": "정수의 비트를 다룹니다. 여기서는 비트 하나가 권한 하나입니다.",
+    "command": "naya run bits.naya",
+    "output": "5\nread, share\nread\n125\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "bits.naya",
+      "text": "// and, or, xor, shl and shr work on the bits of an Int. Here each bit is one permission.\nfn show(rights: Int) -> String {\n    var parts: List<String> = []\n    if rights.and(1) != 0 {\n        parts.add(\"read\")\n    }\n    if rights.and(2) != 0 {\n        parts.add(\"write\")\n    }\n    if rights.and(4) != 0 {\n        parts.add(\"share\")\n    }\n    return parts.joinToString(\", \")\n}\n\nfn main() {\n    let read = 1\n    let share = 1.shl(2)\n    let mine = read.or(share)\n    print(mine)\n    print(show(mine))\n    print(show(mine.xor(share)))\n    print(1000.shr(3))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
     "key": "basics/overflow",
     "title": "Too large a number",
     "ko": "너무 큰 수",
@@ -202,15 +219,15 @@
     "key": "data/sorting",
     "title": "Sorting",
     "ko": "정렬",
-    "says": "sorted는 값으로, sortedBy는 기준으로 정렬한 새 목록을 만듭니다.",
+    "says": "sorted는 값으로, sortedBy는 기준으로 정렬한 새 목록을 만듭니다. take는 앞의 몇 개만 꺼냅니다.",
     "command": "naya run sorting.naya",
-    "output": "[1, 2, 3]\n68 Joon\n71 Ara\n75 Mina\nMina\n",
+    "output": "[1, 2, 3]\n68 Joon\n71 Ara\n75 Mina\nMina\n[\"Mina\", \"Ara\", \"Joon\"]\n[\"Joon\", \"Ara\"]\n",
     "exit": 0,
     "why": "",
     "files": [
      {
       "name": "sorting.naya",
-      "text": "// sorted puts values in order, sortedBy goes by a key. Both give a new list.\nstruct Runner(name: String, seconds: Int)\n\nfn main() {\n    print([3, 1, 2].sorted())\n    let runners = [Runner(\"Mina\", 75), Runner(\"Joon\", 68), Runner(\"Ara\", 71)]\n    let ranking = runners.sortedBy { it.seconds }\n    for r in ranking {\n        print(\"${r.seconds} ${r.name}\")\n    }\n    let slowest = runners.sortedBy { -it.seconds }\n    print(slowest[0].name)\n}\n"
+      "text": "// sorted puts values in order, sortedBy goes by a key. Both give a new list, and so does take: the first ones.\nstruct Runner(name: String, seconds: Int)\n\nfn main() {\n    print([3, 1, 2].sorted())\n    let runners = [Runner(\"Mina\", 75), Runner(\"Joon\", 68), Runner(\"Ara\", 71)]\n    let ranking = runners.sortedBy { it.seconds }\n    for r in ranking {\n        print(\"${r.seconds} ${r.name}\")\n    }\n    let slowest = runners.sortedBy { -it.seconds }\n    print(slowest[0].name)\n    print(runners.sortedBy { 100.0 / it.seconds.toFloat() }.map { it.name })\n    print(ranking.take(2).map { it.name })\n}\n"
      }
     ],
     "checked_clock": false
