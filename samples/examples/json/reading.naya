@@ -1,0 +1,9 @@
+// fromJson reads the type that the place asks for: here the type of the let.
+struct Ask(item: String, count: Int)
+
+fn main() throws {
+    let ask: Ask = fromJson("{\"item\": \"fig\", \"count\": 3}")?
+    print("${ask.count} x ${ask.item}")
+    let numbers: List<Int> = fromJson("[1, 2, 3]")?
+    print(numbers.sumOf { it })
+}

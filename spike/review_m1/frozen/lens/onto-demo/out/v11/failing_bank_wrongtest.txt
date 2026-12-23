@@ -1,0 +1,6 @@
+failing tests in bank_wrongtest@v11: 1
+  test:T2  verifies req:R1  송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다
+      expected: '김 60, 이 90'
+      actual:   '김 70, 이 80'
+      implemented by: transfer
+      decisions to check (6): decision:param:transfer.accounts, decision:param:transfer.from, decision:param:transfer.to, decision:param:transfer.amount, decision:cmp:transfer:a.owner == from#1, decision:cmp:transfer:a.owner == to#1

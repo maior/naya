@@ -1,0 +1,20 @@
+// What comes in is read as a struct. A wrong request gets the reason, not a guess.
+struct Ask(item: String, count: Int)
+
+struct Bill(item: String, total: Int)
+
+struct Problem(error: String)
+
+fn bill(body: String) -> Response throws {
+    let ask: Ask = fromJson(body)?
+    return Response(201, toJson(Bill(ask.item, ask.count * 300)))
+}
+
+// call C1: POST /bills {"item": "fig", "count": 4}
+// call C2: POST /bills {"item": "fig", "count": "4"}
+// call C3: POST /bills {"item": "fig"}
+fn main() throws {
+    serve(8080) {
+        "POST /bills" -> bill(request.body) catch e -> Response(400, toJson(Problem(e)))
+    }?
+}

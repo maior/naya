@@ -1,0 +1,17 @@
+// {name} is one step of the address; request.query holds what follows the question mark.
+fn greeting(name: String, language: String) -> Response {
+    if language == "ko" {
+        return Response(200, toJson("안녕하세요, ${name}"))
+    }
+    return Response(200, toJson("Hello, ${name}"))
+}
+
+// call C1: GET /hello/Mina
+// call C2: GET /hello/Mina?language=ko
+// call C3: GET /hello/everyone
+fn main() throws {
+    serve(8080) {
+        "GET /hello/{name}"    -> greeting(name, request.query.get("language") ?: "en")
+        "GET /hello/everyone"  -> Response(200, toJson("Hello, all of you"))
+    }?
+}

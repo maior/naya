@@ -1,0 +1,69 @@
+# Changelog
+
+## 0.13.0
+
+- `naya-lang` 0.13.0 knows `parallelMap`, and marks a `// test` line that names no requirement: such a line was never compared.
+
+## 0.12.0
+
+- Colours `// call C1 x 60: ...`. With `naya-lang` 0.12.0 a server works on several requests at once, and `naya verify` checks that nothing goes wrong by it.
+
+## 0.11.0
+
+- Colours `reads only`. `naya-lang` 0.11.0 knows it: a Rust function that changes nothing.
+
+## 0.10.0
+
+- With `naya-lang` 0.10.0 the result page shows a table of a server's addresses: what each one does, what was tried, and what was not.
+
+## 0.9.0
+
+- With `naya-lang` 0.9.0 the editor knows `httpGet`, `httpSend`, `urlPart` and `pickJson`, and points at mistakes in the prepared answers of a program.
+
+## 0.8.0
+
+- Colours `serve` and `// call`. With `naya-lang` 0.8.0 the editor knows servers, and errors show up faster in long programs.
+
+## 0.7.0
+
+- With `naya-lang` 0.7.0 the editor knows `toJson` and `fromJson`, and `naya samples` brings 48 short examples.
+
+## 0.6.0
+
+- With `naya-lang` 0.6.0 a condition may end with a field named `count`, `first` or `map`, and a requirement may stand in another file
+  than its test.
+
+## 0.5.0
+
+- With `naya-lang` 0.5.0 the editor knows the functions for files and time (`readFile`, `now` and others), and VS Code's agent can check
+  programs that use them.
+
+## 0.4.0
+
+- Colours `extern`, `uses` and `checked by`, the declarations of functions from Rust libraries. Needs `naya-lang` 0.4.0.
+
+## 0.3.1
+
+- The guide names `naya samples`, which copies sample programs to try.
+
+## 0.3.0
+
+- The agent in VS Code is offered Naya's MCP tools: language guide, compile, run, decisions, verify. Needs `naya-lang` 0.3.0.
+- Errors caused by Kotlin or Rust habits say what to write in Naya.
+
+## 0.2.0
+
+Needs `naya-lang` 0.2.0: `pip install -U naya-lang`.
+
+- Errors are underlined while you type, all of them at once, also when a file is not saved yet.
+- Hover over a name to see its type, what the compiler decided about it, and why.
+- Go to definition, across files, and an outline of the open file.
+- Misspelt names get a suggestion.
+
+## 0.1.1
+
+- The result page follows the language of your requirements: English or Korean.
+
+## 0.1.0
+
+- First version: colouring, errors on save, running a file, opening the result page.

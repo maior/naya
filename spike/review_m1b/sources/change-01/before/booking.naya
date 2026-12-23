@@ -1,0 +1,52 @@
+// booking: 예매, 취소, 대기자 승급
+import model
+
+fn confirm(show: Show, party: Party, how: String) {
+    show.confirmed.add(party)
+    print("${how} ${show.title} ${party.name} ${party.size}")
+}
+
+// req R2: "book 공연 이름 인원" 은 대기자가 한 명도 없고 인원이 남은 좌석 이하이면 확정하고 "확정 공연 이름 인원" 을,
+// req R2: 그렇지 않으면 대기 줄 맨 뒤에 세우고 "대기 공연 이름 인원" 을 출력한다
+fn book(show: Show, name: String, size: Int) {
+    let party = Party(name, size)
+    if show.waiting.isEmpty() && size <= freeSeats(show) {
+        confirm(show, party, "확정")
+    } else {
+        show.waiting.add(party)
+        print("대기 ${show.title} ${name} ${size}")
+    }
+}
+
+// req R3: 좌석이 비거나 늘면 대기 줄 앞에서부터 인원이 남은 좌석 이하인 동안 차례로 확정하고 "승급 공연 이름 인원" 을
+// req R3: 출력한다. 맨 앞 사람이 들어갈 수 없으면 거기서 멈춘다 (뒷사람이 들어갈 수 있어도 건너뛰지 않는다)
+fn promote(show: Show) {
+    var blocked = false
+    var rest: List<Party> = []
+    let queue = show.waiting
+    for party in queue {
+        if !blocked && party.size <= freeSeats(show) {
+            confirm(show, party, "승급")
+        } else {
+            blocked = true
+            rest.add(party)
+        }
+    }
+    show.waiting = rest
+}
+
+// req R4: "cancel 공연 이름" 은 그 사람을 확정 또는 대기에서 빼고 "취소 공연 이름 인원" 을 출력한 뒤 R3 대로 승급한다
+fn cancel(show: Show, name: String) {
+    let size = sizeFor(show.confirmed, name) + sizeFor(show.waiting, name)
+    show.confirmed = without(show.confirmed, name)
+    show.waiting = without(show.waiting, name)
+    print("취소 ${show.title} ${name} ${size}")
+    promote(show)
+}
+
+// req R5: "extend 공연 좌석" 은 좌석수를 그만큼 늘리고 "증석 공연 전체좌석수" 를 출력한 뒤 R3 대로 승급한다
+fn extend(show: Show, more: Int) {
+    show.seats = show.seats + more
+    print("증석 ${show.title} ${show.seats}")
+    promote(show)
+}

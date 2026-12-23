@@ -1,0 +1,44 @@
+// deductions: 연금, 소득세, 지방세
+import text
+
+struct Bracket(upTo: Int, percent: Int)
+
+fn brackets() -> List<Bracket> {
+    return [
+        Bracket(1200000, 6),
+        Bracket(4000000, 15),
+        Bracket(1000000000000, 24)
+    ]
+}
+
+// req R3: 연금은 그 달 지급액의 4.5%이고 10원 미만은 버린다. 지급액이 5,900,000원을 넘으면 5,900,000원으로 보고 계산한다
+fn pensionOf(gross: Int) -> Int {
+    var base = gross
+    if base > 5900000 {
+        base = 5900000
+    }
+    return cutTo(base * 45 / 1000, 10)
+}
+
+// req R4: 소득세는 그 달 지급액 중 1,200,000원까지에 6%, 그 위 4,000,000원까지에 15%, 그 위에 24%를 매긴 합이다.
+// req R4: 구간별 세액을 모두 더한 뒤에 원 미만을 한 번 버린다 (누계 정산을 켜면 R9 를 따른다)
+fn incomeTax(gross: Int) -> Int = taxOver(gross, 1)
+
+fn taxOver(gross: Int, months: Int) -> Int {
+    var hundredths = 0
+    var floor = 0
+    for b in brackets() {
+        if gross > floor {
+            var top = b.upTo * months
+            if gross < top {
+                top = gross
+            }
+            hundredths = hundredths + (top - floor) * b.percent
+        }
+        floor = b.upTo * months
+    }
+    return hundredths / 100
+}
+
+// req R5: 지방세는 소득세의 10%이고 10원 미만은 버린다 (누계 정산을 켜면 R10 을 따른다)
+fn localTax(tax: Int) -> Int = cutTo(tax / 10, 10)

@@ -1,0 +1,15 @@
+enum Shape {
+    Circle(r: Int),
+    Rect(w: Int, h: Int),
+    Empty
+}
+
+fn area(s: Shape) -> Int {
+    return match s {
+        Circle(r) -> 3 * r * r
+    }
+}
+
+fn main() {
+    print(area(Circle(1)))
+}

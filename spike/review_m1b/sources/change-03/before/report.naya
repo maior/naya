@@ -1,0 +1,33 @@
+// report: 품목별 현황
+import lots
+import store
+
+fn itemNames(lots: List<Lot>) -> List<String> {
+    var seen: Map<String, Bool> = mapOf()
+    for lot in lots {
+        seen.put(lot.item, true)
+    }
+    return seen.keys
+}
+
+// req R5: 입력이 끝나면 한 번이라도 입고된 품목을 이름 순서대로 "품목 재고 q 금액 v 판매 s 원가 c" 로 출력한다.
+// req R5: 금액은 남은 묶음의 수량×단가의 합, 판매와 원가는 판매 누계의 수량과 원가이다
+fn printReport(store: Store) {
+    for item in itemNames(store.lots) {
+        let stock = "재고 ${stockOf(store.lots, item)} 금액 ${valueOf(store.lots, item)}"
+        let sold = store.sales.qty.get(item) ?: 0
+        let cost = store.sales.cost.get(item) ?: 0
+        print("${item} ${stock} 판매 ${sold} 원가 ${cost}")
+    }
+}
+
+// req R6: "show 품목" 은 남은 수량이 있는 묶음을 들어온 순서대로 "묶음 품목 수량@단가 수량@단가 ..." 로 출력한다.
+// req R6: 남은 수량이 있는 묶음이 없으면 "묶음 품목 없음" 을 출력한다
+fn lotLine(lots: List<Lot>, item: String) -> String {
+    let open = lots.filter { it.item == item && it.qty > 0 }
+    if open.isEmpty() {
+        return "묶음 ${item} 없음"
+    }
+    let shown = open.map { "${it.qty}@${it.price}" }.joinToString(" ")
+    return "묶음 ${item} ${shown}"
+}

@@ -1,0 +1,202 @@
+Program  @1:1
+  fns:
+    FnDecl area -> Int  @10:1
+      params:
+        Param s: Shape  @10:9
+      body:
+        Return  @11:5
+          Match  : Int  @11:12
+            Var s  : Shape  @11:18
+            arms:
+              Arm Circle(r)  @12:9
+                body:
+                  ExprStmt  @12:28
+                    Binary *  : Int  @12:28
+                      Binary *  : Int  @12:24
+                        IntLit 3  : Int  @12:22
+                        Var r  : Int  @12:26
+                      Var r  : Int  @12:30
+              Arm Rect(w, h)  @13:9
+                body:
+                  ExprStmt  @13:25
+                    Binary *  : Int  @13:25
+                      Var w  : Int  @13:23
+                      Var h  : Int  @13:27
+              Arm Label(_)  @14:9
+                body:
+                  ExprStmt  @14:21
+                    IntLit 0  : Int  @14:21
+              Arm Empty  @15:9
+                body:
+                  ExprStmt  @15:18
+                    IntLit 0  : Int  @15:18
+    FnDecl describe -> String  @20:1
+      params:
+        Param s: Shape  @20:13
+      body:
+        Return  @21:5
+          Match  : String  @21:12
+            Var s  : Shape  @21:18
+            arms:
+              Arm Circle(r)  @22:9
+                body:
+                  ExprStmt  @22:22
+                    StrLit  : String  @22:22
+                      Text 'circle r='
+                      Var r  : Int  @22:34
+              Arm Rect(w, h)  @23:9
+                body:
+                  Let a  @24:13
+                    Binary *  : Int  @24:23
+                      Var w  : Int  @24:21
+                      Var h  : Int  @24:25
+                  ExprStmt  @25:13
+                    StrLit  : String  @25:13
+                      Text 'rect '
+                      Var w  : Int  @25:21
+                      Text 'x'
+                      Var h  : Int  @25:26
+                      Text ' area='
+                      Var a  : Int  @25:36
+              Arm Label(text)  @27:9
+                body:
+                  ExprStmt  @27:24
+                    StrLit  : String  @27:24
+                      Text "label '"
+                      Var text  : String  @27:34
+                      Text "'"
+              Arm _  @28:9
+                body:
+                  ExprStmt  @28:14
+                    StrLit  : String  @28:14
+                      Text 'empty'
+    FnDecl grow -> Shape  @32:1
+      params:
+        Param s: Shape  @32:9
+      body:
+        Return  @33:5
+          Match  : Shape  @33:12
+            Var s  : Shape  @33:18
+            arms:
+              Arm Circle(r)  @34:9
+                body:
+                  ExprStmt  @34:22
+                    Call Circle  : Shape  @34:22
+                      args:
+                        Binary +  : Int  @34:31
+                          Var r  : Int  @34:29
+                          IntLit 1  : Int  @34:33
+              Arm Rect(w, h)  @35:9
+                body:
+                  ExprStmt  @35:23
+                    Call Rect  : Shape  @35:23
+                      args:
+                        Binary +  : Int  @35:30
+                          Var w  : Int  @35:28
+                          IntLit 1  : Int  @35:32
+                        Binary +  : Int  @35:37
+                          Var h  : Int  @35:35
+                          IntLit 1  : Int  @35:39
+              Arm Label(text)  @36:9
+                body:
+                  ExprStmt  @36:24
+                    Call Label  : Shape  @36:24
+                      args:
+                        Var text  : String  @36:30
+              Arm Empty  @37:9
+                body:
+                  ExprStmt  @37:18
+                    Call Empty  : Shape  @37:18
+    FnDecl main -> Unit  @41:1
+      body:
+        Let shapes  @42:5
+          ListLit  : List<Shape>  @42:18
+            items:
+              Call Circle  : Shape  @42:19
+                args:
+                  IntLit 2  : Int  @42:26
+              Call Rect  : Shape  @42:30
+                args:
+                  IntLit 3  : Int  @42:35
+                  IntLit 4  : Int  @42:38
+              Call Label  : Shape  @42:42
+                args:
+                  StrLit  : String  @42:48
+                    Text 'hi'
+              Call Empty  : Shape  @42:55
+        Var total  @43:5
+          IntLit 0  : Int  @43:17
+        For s  @44:5
+          Var shapes  : List<Shape>  @44:14
+          body:
+            Assign  @45:9
+              Var total  : Int  @45:9
+              Binary +  : Int  @45:23
+                Var total  : Int  @45:17
+                Call area  : Int  @45:25
+                  args:
+                    Var s  : Shape  @45:30
+            ExprStmt  @46:9
+              Call print  : Unit  @46:9
+                args:
+                  Call describe  : String  @46:15
+                    args:
+                      Var s  : Shape  @46:24
+        ExprStmt  @48:5
+          Call print  : Unit  @48:5
+            args:
+              StrLit  : String  @48:11
+                Text 'total area: '
+                Var total  : Int  @48:26
+        Let big  @49:5
+          Call grow  : Shape  @49:15
+            args:
+              Call Rect  : Shape  @49:20
+                args:
+                  IntLit 1  : Int  @49:25
+                  IntLit 2  : Int  @49:28
+        ExprStmt  @50:5
+          Call print  : Unit  @50:5
+            args:
+              Var big  : Shape  @50:11
+        ExprStmt  @51:5
+          Match  : Unit  @51:5
+            Var big  : Shape  @51:11
+            arms:
+              Arm Rect(w, h)  @52:9
+                body:
+                  ExprStmt  @52:23
+                    Call print  : Unit  @52:23
+                      args:
+                        StrLit  : String  @52:29
+                          Text 'w+h = '
+                          Binary +  : Int  @52:40
+                            Var w  : Int  @52:38
+                            Var h  : Int  @52:42
+              Arm Circle(r)  @53:9
+                body:
+                  ExprStmt  @53:22
+                    Call print  : Unit  @53:22
+                      args:
+                        StrLit  : String  @53:28
+                          Text 'r = '
+                          Var r  : Int  @53:35
+              Arm Label(t)  @54:9
+                body:
+                  ExprStmt  @54:21
+                    Call print  : Unit  @54:21
+                      args:
+                        Var t  : String  @54:27
+              Arm Empty  @55:9
+                body:
+                  ExprStmt  @56:13
+                    Call print  : Unit  @56:13
+                      args:
+                        StrLit  : String  @56:19
+                          Text 'nothing'
+  enums:
+    EnumDecl Shape  @2:1
+      Variant Circle(r: Int)
+      Variant Rect(w: Int, h: Int)
+      Variant Label(text: String)
+      Variant Empty()

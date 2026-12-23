@@ -1,0 +1,31 @@
+// 선입선출 재고 장부
+import lots
+import store
+import order
+import report
+
+fn handle(store: Store, line: String) {
+    let command = word(line, 0)
+    let item = word(line, 1)
+    let qty = number(line, 2)
+    if command == "in" {
+        receive(store, item, qty, number(line, 3))
+    } else if command == "out" {
+        let result = sell(store, item, qty) catch e -> e
+        print(result)
+    } else if command == "loss" {
+        print(discard(store, item, qty))
+    } else if command == "order" {
+        fulfil(store, line)
+    } else if command == "show" {
+        print(lotLine(store.lots, item))
+    }
+}
+
+fn main() {
+    var store = emptyStore()
+    for line in readLines() {
+        handle(store, line.trim())
+    }
+    printReport(store)
+}

@@ -1,0 +1,4 @@
+POST http://127.0.0.1:8080/mcp
+has mcp-name: order
+200
+{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","content":[{"type":"text","text":"only 3 fig left"}],"isError":true}}

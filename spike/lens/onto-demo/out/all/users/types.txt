@@ -1,0 +1,57 @@
+struct User(name: String, age: Int)
+fn greet(u: User) -> String
+fn birthday(u: User) -> Unit
+fn rename(u: User, name: String) -> User
+fn main() -> Unit
+
+-- fn greet
+-- fn birthday
+-- fn rename
+-- fn main
+  16:5  var users: List<User>
+  18:5  loop u: User
+  23:5  var kim: User
+  26:5  let newName: String
+  27:5  let k2: User
+
+-- expression types
+  4:12  "안녕하세요, ${u.name}님" : String
+  4:22  u.name : String
+  4:22  u : User
+  8:5  u.age : Int
+  8:5  u : User
+  8:13  u.age : Int
+  8:13  u : User
+  12:12  User(name, u.age) : User
+  12:17  name : String
+  12:23  u.age : Int
+  12:23  u : User
+  16:18  User("김", 30) : User
+  16:23  "김" : String
+  16:33  User("이", 25) : User
+  16:38  "이" : String
+  17:5  users : List<User>
+  17:15  User("박", 41) : User
+  17:20  "박" : String
+  18:14  users : List<User>
+  19:12  u.age : Int
+  19:12  u : User
+  20:13  print(greet(u)) : Unit
+  20:19  greet(u) : String
+  20:25  u : User
+  23:15  User("김", 30) : User
+  23:20  "김" : String
+  24:5  birthday(kim) : Unit
+  24:14  kim : User
+  25:5  print(kim.age) : Unit
+  25:11  kim.age : Int
+  25:11  kim : User
+  26:19  "킴" : String
+  27:14  rename(kim, newName) : User
+  27:21  kim : User
+  27:26  newName : String
+  28:5  print(k2.name) : Unit
+  28:11  k2.name : String
+  28:11  k2 : User
+  29:5  print(newName) : Unit
+  29:11  newName : String

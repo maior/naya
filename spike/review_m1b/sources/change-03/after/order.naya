@@ -1,0 +1,51 @@
+// order: 여러 품목을 한 번에 내보내는 주문
+import lots
+import store
+
+struct OrderLine(item: String, qty: Int)
+
+fn orderLines(line: String) -> List<OrderLine> {
+    var out: List<OrderLine> = []
+    let words = line.split(" ")
+    for i in 2 until words.size {
+        out.add(OrderLine(part(words[i], ":", 0), asNumber(part(words[i], ":", 1))))
+    }
+    return out
+}
+
+fn outOfStock(store: Store, wanted: List<OrderLine>) -> Bool {
+    for w in wanted {
+        if stockOf(store.lots, w.item) < w.qty {
+            return true
+        }
+    }
+    return false
+}
+
+fn issueAll(lots: List<Lot>, sales: Sales, wanted: List<OrderLine>) -> Int throws {
+    var cost = 0
+    for w in wanted {
+        cost = cost + issue(lots, sales, w.item, w.qty)?
+    }
+    return cost
+}
+
+// req R7: "order 번호 품목:수량 품목:수량 ..." 은 여러 줄짜리 판매다. 적힌 순서대로 R2 처럼 내보내 판매 누계에 더하고
+// req R7: "주문 번호 원가 c" 를 출력한다. c 는 모든 줄의 원가 합이다. 같은 품목이 두 번 나오면 뒷줄은 앞줄이 쓰고 남은 것을 쓴다
+// req R8: 한 줄이라도 재고가 모자라면 주문 전체를 하지 않고 "주문 번호 취소" 만 출력한다. 재고도 판매 누계도 주문 전과 같다
+fn fulfil(store: Store, line: String) {
+    let id = word(line, 1)
+    let wanted = orderLines(line)
+    if outOfStock(store, wanted) {
+        print("주문 ${id} 취소")
+        return
+    }
+    var lots = store.lots
+    let cost = issueAll(lots, store.sales, wanted) catch e -> -1
+    if cost < 0 {
+        print("주문 ${id} 취소")
+        return
+    }
+    store.lots = lots
+    print("주문 ${id} 원가 ${cost}")
+}

@@ -1,0 +1,14 @@
+// An answer that breaks off is a 500. The server goes on when nothing was being changed.
+fn share(total: Int, people: String) -> Response {
+    let n = toInt(people) catch e -> 0
+    return Response(200, toJson(total / n))
+}
+
+// call C1: GET /share/4
+// call C2: GET /share/0
+// call C3: GET /share/3
+fn main() throws {
+    serve(8080) {
+        "GET /share/{people}" -> share(12, people)
+    }?
+}

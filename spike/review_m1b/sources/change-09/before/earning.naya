@@ -1,0 +1,18 @@
+// earning: 구매 적립
+import members
+
+fn addPoints(member: Member, day: Int, points: Int) {
+    member.lots.add(Lot(day, points))
+    print("적립 ${member.name} ${points}")
+}
+
+// req R2: "buy 날 회원 금액" 은 구매이다. 구매 금액 1,000원마다 10점을 그날 적립하고 "적립 회원 점수" 를 출력한다.
+// req R2: 1,000원에 못 미치는 금액에는 점수가 없다. 적립할 점수가 0이면 "적립 없음 회원" 을 출력한다
+fn buy(member: Member, day: Int, amount: Int) {
+    let points = amount / 1000 * 10
+    if points == 0 {
+        print("적립 없음 ${member.name}")
+        return
+    }
+    addPoints(member, day, points)
+}

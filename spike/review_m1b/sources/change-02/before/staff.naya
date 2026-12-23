@@ -1,0 +1,33 @@
+// staff: 직원과 직원별 누계
+struct Worker(name: String, wage: Int, months: Int, gross: Int, tax: Int, local: Int, pension: Int)
+
+struct Payslip(gross: Int, pension: Int, tax: Int, local: Int)
+
+// req R1: "emp 이름 시급" 은 직원을 등록한다. 모든 누계는 0에서 시작한다. "raise 이름 시급" 은
+// req R1: 그다음 work 부터 쓸 시급을 바꾼다. 이미 계산한 급여는 다시 계산하지 않는다
+fn hire(workers: List<Worker>, name: String, wage: Int) {
+    workers.add(Worker(name, wage, 0, 0, 0, 0, 0))
+}
+
+fn changeWage(worker: Worker, wage: Int) {
+    worker.wage = wage
+}
+
+fn workerIndex(workers: List<Worker>, name: String) -> Int {
+    for i in 0 until workers.size {
+        if workers[i].name == name {
+            return i
+        }
+    }
+    return -1
+}
+
+fn takeHome(slip: Payslip) -> Int = slip.gross - slip.pension - slip.tax - slip.local
+
+fn book(worker: Worker, slip: Payslip) {
+    worker.months = worker.months + 1
+    worker.gross = worker.gross + slip.gross
+    worker.pension = worker.pension + slip.pension
+    worker.tax = worker.tax + slip.tax
+    worker.local = worker.local + slip.local
+}

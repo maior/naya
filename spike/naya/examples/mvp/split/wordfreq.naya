@@ -1,0 +1,11 @@
+// wordfreq (two files): the CLI here, the counting in counting.naya
+import counting
+
+fn main() throws {
+    let n = toInt(args().getOrNull(0) ?: "2")?
+    let m = count(readLines())
+    for w in frequent(m, n) {
+        print("${w}: ${m.get(w) ?: 0}")
+    }
+    print("${m.size} distinct words")
+}

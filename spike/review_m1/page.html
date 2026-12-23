@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>코드 리뷰 __FORM__</title>
+<style>
+body{margin:0;font:16px/1.65 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:#1c2430;background:#fff}
+main{max-width:1000px;margin:0 auto;padding:24px 20px 80px}
+h1{font-size:26px}h2{font-size:22px;margin:8px 0}h3{font-size:18px;margin:24px 0 8px}
+.mute{color:#5a6573;font-size:14px}
+code,pre{font:14px/1.5 ui-monospace,Menlo,Consolas,monospace}
+pre{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.diff{border-collapse:collapse;width:100%;border:1px solid #cfd6de}
+.diff td{padding:1px 8px;vertical-align:top}.diff td:nth-child(-n+3){color:#5a6573;font:13px/1.6 ui-monospace,Menlo,monospace;text-align:right;width:1%;user-select:none}
+.diff .del{background:#fdecec}.diff .add{background:#e8f6ec}
+details{border:1px solid #cfd6de;margin:8px 0}summary{cursor:pointer;padding:8px 12px;font-weight:600}
+.lens{padding:12px;background:#f4f6f8;border-top:1px solid #cfd6de}
+.ref{background:#f4f6f8;padding:12px 16px;margin:16px 0}
+table.g td{padding:4px 12px 4px 0;vertical-align:top}
+#bar{position:sticky;top:0;background:#fff;border-bottom:1px solid #cfd6de;padding:10px 0;display:flex;gap:16px;justify-content:space-between}
+form{border-top:2px solid #1c2430;margin-top:28px;padding-top:12px}
+label{display:block;margin:10px 0}input[type=text],textarea{font:inherit;padding:8px;border:1px solid #8b96a3;width:100%;box-sizing:border-box}
+input.short{width:9em!important}
+button{font:inherit;font-weight:600;padding:10px 20px;border:0;background:#1d5fbf;color:#fff;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid #f0a020}
+#msg{color:#b3261e;min-height:1.6em}
+</style></head><body><main id="m"></main>
+<template id="guide">
+<div class="ref"><b>Naya 읽는 법.</b> Kotlin과 비슷합니다. 리뷰 중에도 볼 수 있습니다.
+<table class="g">
+<tr><td><code>let</code> / <code>var</code></td><td>바뀌지 않는 이름 / 바뀌는 이름</td></tr>
+<tr><td><code>let a = xs[0]</code></td><td>목록의 원소를 이름에 담으면 <b>사본</b>입니다. 사본을 고쳐도 목록은 그대로입니다</td></tr>
+<tr><td><code>for x in xs</code></td><td><code>x</code>는 목록의 원소 자체입니다. <code>x.f = ..</code>는 목록을 고칩니다</td></tr>
+<tr><td><code>f(xs)</code></td><td>함수가 매개변수를 고치면 부른 쪽의 값도 바뀝니다</td></tr>
+<tr><td><code>f() catch e -&gt; v</code></td><td><code>f</code>가 오류를 내면 대신 <code>v</code>를 씁니다. <code>f()?</code>는 오류를 위로 넘깁니다</td></tr>
+<tr><td><code>1 until n</code></td><td>1부터 n-1까지</td></tr>
+<tr><td><code>T?</code>, <code>none</code></td><td>없을 수도 있는 값</td></tr>
+<tr><td><code>7 / 2</code></td><td>정수 나눗셈은 버림입니다 (3)</td></tr></table></div>
+</template>
+<template id="lensguide">
+<div class="ref"><b>Lens 출력 읽는 법.</b> 도구가 두 버전을 비교한 결과입니다. 버그를 직접 알려 주지는 않으며, 틀린 경고가 있을 수 있습니다.
+<table class="g">
+<tr><td><code>+ − ~</code></td><td>생김, 없어짐, 바뀜</td></tr>
+<tr><td><code>borrow</code> / <code>mut_borrow</code> / <code>move</code></td><td>매개변수를 읽기만 함 / 고침 / 넘겨받음</td></tr>
+<tr><td>효과 <code>mutates:x</code></td><td>함수가 매개변수 x를 고침</td></tr>
+<tr><td>복사, <code>.clone()</code></td><td>값의 사본을 만듦</td></tr>
+<tr><td>판단 설명</td><td>컴파일러가 왜 그렇게 정했고 코드 어디를 근거로 했는지</td></tr>
+<tr><td>그래프 검사</td><td>판단이 근거와 맞는지 도구가 스스로 확인한 결과</td></tr></table></div>
+</template>
+<script>
+const FORM="__FORM__",LIMIT=__LIMIT__,ITEMS=__ITEMS__;
+const F=["participant","form","change","condition","seconds","verdict","line","note"],M=document.getElementById("m"),K="review-form-"+FORM;
+let S=JSON.parse(localStorage.getItem(K)||"null")||{who:"",rows:[],open:null},tick=null;
+const save=()=>localStorage.setItem(K,JSON.stringify(S));
+const tpl=id=>document.getElementById(id).innerHTML;
+const secs=()=>(Date.now()-S.open)/1000;
+function start(){
+ if(S.who)return next();
+ M.innerHTML=`<h1>코드 변경 리뷰</h1><p>코드 변경 8개를 하나씩 봅니다. 앞에 연습이 하나 있습니다. 변경마다 <b>요구사항을 어기게 되었는지</b> 판단해 주세요. 문제가 있는 변경도, 없는 변경도 있습니다.</p>
+<ul><li>변경 하나에 최대 8분입니다. 시간은 자동으로 잽니다. 도중에 쉬지 말고, 쉬려면 변경과 변경 사이에 쉬어 주세요.</li><li>코드를 실행하거나 검색하거나 AI에게 묻지 말아 주세요. 읽기만 합니다.</li><li>빠르기보다 정확하게 보되, 확신이 서면 바로 제출하세요.</li><li>절반은 도구(Lens)의 출력이 함께 나옵니다. 도구를 재는 것이지 사람을 재는 것이 아닙니다.</li></ul>${tpl("guide")}
+<form id="f"><label>참가자 번호 (이름 말고 받은 번호)<input type="text" class="short" name="who" required pattern="[A-Za-z0-9_\\-]+"></label><button>연습 시작</button></form>`;
+ document.getElementById("f").onsubmit=e=>{e.preventDefault();S.who=e.target.who.value;save();next()};
+}
+function next(){
+ const n=S.rows.length;
+ if(n>=ITEMS.length)return finish();
+ if(S.open)return review();
+ const it=ITEMS[n],lens=it.cond=="lens";
+ M.innerHTML=`<h1>${n?`변경 ${n} / ${ITEMS.length-1}`:"연습"}</h1><p>${n?"":"연습은 채점하지 않습니다. Lens 출력이 어떻게 생겼는지도 보세요. "}${lens?"이번에는 Lens 출력이 함께 나옵니다.":"이번에는 코드 변경만 나옵니다."}</p>${lens?tpl("lensguide"):""}<p>준비되면 시작하세요. 누르는 순간부터 시간을 잽니다.</p><button id="go">시작</button>`;
+ document.getElementById("go").onclick=()=>{S.open=Date.now();save();review()};
+ scrollTo(0,0);
+}
+function review(){
+ const n=S.rows.length,it=ITEMS[n];
+ M.innerHTML=`<div id="bar"><b>${n?`변경 ${n} / ${ITEMS.length-1}`:"연습"}</b><span id="t"></span></div><div id="body">${it.html}<details><summary>Naya 읽는 법</summary>${tpl("guide")}</details></div>
+<form id="f"><b>이 변경은 요구사항을 어기나요?</b>
+<label><input type="radio" name="v" value="ok" required> 문제없음</label><label><input type="radio" name="v" value="bug"> 문제 있음</label>
+<div id="d" hidden><label>문제의 줄 번호 (오른쪽, 바뀐 뒤 코드)<input type="text" class="short" name="line" inputmode="numeric" pattern="[0-9]+"></label><label>무엇이 잘못되나요? 어떤 입력에서 틀리는지도 적어 주세요<textarea name="note" rows="3"></textarea></label></div>
+<p id="msg"></p><button>제출</button></form>`;
+ const f=document.getElementById("f"),d=document.getElementById("d");
+ f.onchange=()=>{const b=f.v.value=="bug";d.hidden=!b;f.line.required=f.note.required=b};
+ const step=()=>{const s=secs(),left=Math.max(0,Math.ceil(LIMIT-s));document.getElementById("t").textContent=`남은 시간 ${Math.floor(left/60)}:${String(left%60).padStart(2,"0")}`;
+  if(!left){document.getElementById("body").hidden=true;document.getElementById("msg").textContent="8분이 지나 코드를 닫았습니다. 지금까지의 판단으로 답해 주세요.";clearInterval(tick)}};
+ clearInterval(tick);tick=setInterval(step,500);step();
+ f.onsubmit=e=>{e.preventDefault();clearInterval(tick);const b=f.v.value=="bug";
+  S.rows.push({participant:S.who,form:FORM,change:it.id,condition:it.cond,seconds:Math.min(LIMIT,secs()).toFixed(1),verdict:f.v.value,line:b?f.line.value:"",note:b?f.note.value:""});S.open=null;save();next()};
+ scrollTo(0,0);
+}
+const q=x=>`"${String(x).replace(/"/g,'""')}"`;
+function finish(){
+ const csv="\ufeff"+[F.join(","),...S.rows.map(r=>F.map(k=>q(r[k])).join(","))].join("\r\n")+"\r\n";
+ M.innerHTML=`<h1>끝났습니다. 고맙습니다</h1><p>아래 버튼으로 응답 파일을 저장해 진행자에게 전해 주세요. 응답은 이 컴퓨터에만 있고 어디로도 보내지 않았습니다.</p><p><a id="a"><button type="button">응답 저장</button></a></p>`;
+ const a=document.getElementById("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`response-${FORM}-${S.who}.csv`;
+}
+start();
+</script></body></html>

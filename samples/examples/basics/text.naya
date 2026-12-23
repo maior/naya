@@ -1,0 +1,10 @@
+// A String has properties and functions; the text itself never changes.
+fn main() {
+    let line = "  Fig, Pear, 배  "
+    let clean = line.trim()
+    print(clean.length)
+    print(clean.uppercase())
+    print(clean.contains("Pear"))
+    print(clean.split(", "))
+    print("say \"hi\"\tand \${this}")
+}

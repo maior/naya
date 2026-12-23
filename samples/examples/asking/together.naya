@@ -1,0 +1,34 @@
+// Three shops are asked at once: it takes as long as the slowest, not as all of them. The answers stay in the order of the list.
+struct Offer(shop: String, price: Int)
+
+fn ask(shop: String) -> Offer throws {
+    let answer = httpGet("https://${shop}.example/price/fig")?
+    if answer.status != 200 {
+        throw "${shop} answered ${answer.status}"
+    }
+    return Offer(shop, toInt(answer.body)?)
+}
+
+// req R1: every shop is asked, and the cheapest is named
+// test T1 R1: north 420
+// test T2 R1: south 390
+// test T3 R1: harbour 450
+// test T4 R1: cheapest: south
+// req R2: a shop that fails is told by its name
+// test T5 R2: hill answered 503
+fn main() throws {
+    let offers = ["north", "south", "harbour"].parallelMap { ask(it)? }
+    for offer in offers {
+        print("${offer.shop} ${offer.price}")
+    }
+    print("cheapest: ${offers.sortedBy { it.price }[0].shop}")
+    print(told(["north", "hill", "nowhere"]))
+}
+
+fn told(shops: List<String>) -> String {
+    let offers = all(shops) catch e -> [Offer(e, 0)]
+    return offers[0].shop
+}
+
+// The first error in the order of the list leaves the block with `?`.
+fn all(shops: List<String>) -> List<Offer> throws = shops.parallelMap { ask(it)? }

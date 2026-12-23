@@ -1,0 +1,41 @@
+// lots: 입고 묶음과 선입선출, 입력 읽기
+struct Lot(item: String, qty: Int, price: Int)
+
+fn stockOf(lots: List<Lot>, item: String) -> Int {
+    return lots.filter { it.item == item }.sumOf { it.qty }
+}
+
+fn valueOf(lots: List<Lot>, item: String) -> Int {
+    return lots.filter { it.item == item }.sumOf { it.qty * it.price }
+}
+
+// req R2: 재고를 내보낼 때는 그 품목의 먼저 들어온 묶음부터 쓴다. 원가는 묶음마다 (쓴 수량 × 그 묶음의 단가)를 더한 값이다
+fn takeOldest(lots: List<Lot>, item: String, qty: Int) -> Int {
+    var left = qty
+    var cost = 0
+    for lot in lots {
+        if lot.item == item && left > 0 {
+            var used = lot.qty
+            if left < used {
+                used = left
+            }
+            lot.qty = lot.qty - used
+            left = left - used
+            cost = cost + used * lot.price
+        }
+    }
+    return cost
+}
+
+fn part(text: String, sep: String, i: Int) -> String {
+    return text.split(sep).getOrNull(i) ?: ""
+}
+
+fn asNumber(text: String) -> Int {
+    let n = toInt(text) catch e -> 0
+    return n
+}
+
+fn word(line: String, i: Int) -> String = part(line, " ", i)
+
+fn number(line: String, i: Int) -> Int = asNumber(word(line, i))

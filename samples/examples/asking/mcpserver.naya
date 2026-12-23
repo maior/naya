@@ -1,0 +1,109 @@
+// The other side: an MCP server whose tools are functions of this program. mcp.naya and AI programs can call it.
+struct Arguments(item: String?, count: Int?)
+
+struct Params(name: String?, arguments: Arguments?)
+
+struct Call(id: Int?, method: String, params: Params?)
+
+struct Field(type: String)
+
+struct Schema(type: String, properties: Map<String, Field>, required: List<String>)
+
+struct Tool(name: String, description: String, inputSchema: Schema)
+
+struct Listed(resultType: String, ttlMs: Int, cacheScope: String, tools: List<Tool>)
+
+struct Part(type: String, text: String)
+
+struct Done(resultType: String, content: List<Part>, isError: Bool)
+
+fn stockTool() -> Tool {
+    var takes: Map<String, Field> = mapOf()
+    takes.put("item", Field("string"))
+    return Tool("stock", "How many of an item are there", Schema("object", takes, ["item"]))
+}
+
+fn orderTool() -> Tool {
+    var takes: Map<String, Field> = mapOf()
+    takes.put("item", Field("string"))
+    takes.put("count", Field("integer"))
+    return Tool("order", "Order an item", Schema("object", takes, ["item", "count"]))
+}
+
+fn stock(shop: Map<String, Int>, item: String) -> Int throws {
+    let left = shop.get(item)
+    if left != none {
+        return left
+    }
+    throw "there is no ${item}"
+}
+
+fn order(shop: Map<String, Int>, item: String, count: Int) -> String throws {
+    let left = stock(shop, item)?
+    if count < 1 || count > left {
+        throw "only ${left} ${item} left"
+    }
+    shop.put(item, left - count)
+    return "${count} x ${item} ordered"
+}
+
+fn use(shop: Map<String, Int>, name: String, a: Arguments) -> String throws {
+    let item = a.item ?: ""
+    if name == "stock" {
+        return "${stock(shop, item)?}"
+    }
+    if name == "order" {
+        return order(shop, item, a.count ?: 1)?
+    }
+    throw "there is no tool ${name}"
+}
+
+fn called(shop: Map<String, Int>, p: Params) -> Done throws {
+    let text = use(shop, p.name ?: "", p.arguments ?: Arguments(none, none))?
+    return Done("complete", [Part("text", text)], false)
+}
+
+fn result(id: Int, json: String) -> Response = Response(200, "{\"jsonrpc\":\"2.0\",\"id\":${id},\"result\":${json}}")
+
+fn refusal(status: Int, id: Int?, code: Int, why: String) -> Response =
+    Response(status, "{\"jsonrpc\":\"2.0\",\"id\":${toJson(id)},\"error\":{\"code\":${code},\"message\":${toJson(why)}}}")
+
+fn answer(shop: Map<String, Int>, r: Request) -> Response throws {
+    if r.headers.containsKey("origin") {
+        return refusal(403, none, -32600, "not for web pages")
+    }
+    let c: Call = pickJson(r.body)?
+    if (r.headers.get("mcp-method") ?: c.method) != c.method {
+        return refusal(400, c.id, -32020, "the header Mcp-Method names another method")
+    }
+    let id = c.id
+    if id != none {
+        return reply(shop, id, c)
+    }
+    return Response(202, "")
+}
+
+fn reply(shop: Map<String, Int>, id: Int, c: Call) -> Response {
+    if c.method == "server/discover" {
+        return result(id, "{\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"supportedVersions\":[\"2026-07-28\"],\"capabilities\":{\"tools\":{}}}")
+    }
+    if c.method == "tools/list" {
+        return result(id, toJson(Listed("complete", 0, "private", [stockTool(), orderTool()])))
+    }
+    if c.method == "tools/call" {
+        return result(id, toJson(called(shop, c.params ?: Params(none, none)) catch e -> Done("complete", [Part("text", e)], true)))
+    }
+    return refusal(404, id, -32601, "there is no method ${c.method}")
+}
+
+// call C1: POST /mcp {"jsonrpc":"2.0","id":1,"method":"tools/list"}
+// call C2: POST /mcp {"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"order","arguments":{"item":"fig","count":2}}}
+// call C3: POST /mcp {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"order","arguments":{"item":"fig","count":9}}}
+// call C4: POST /mcp {"jsonrpc":"2.0","id":4,"method":"tools/drop"}
+fn main() throws {
+    var shop: Map<String, Int> = mapOf()
+    shop.put("fig", 5)
+    serve(8080) {
+        "POST /mcp" -> answer(shop, request) catch e -> refusal(400, none, -32700, e)
+    }?
+}

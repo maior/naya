@@ -1,0 +1,10 @@
+// toJson turns any value into JSON, under the names that the program uses.
+struct Line(item: String, count: Int)
+
+struct Order(id: Int, unitPrice: Float, gift: Bool, note: String?, lines: List<Line>)
+
+fn main() {
+    let o = Order(7, 2.5, true, none, [Line("fig", 2), Line("배", 1)])
+    print(toJson(o))
+    print(toJson(["a", "b"]))
+}

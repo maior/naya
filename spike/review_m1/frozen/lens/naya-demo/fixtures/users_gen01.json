@@ -1,0 +1,289 @@
+{
+  "source": "examples/users.naya",
+  "generator": "naya-spike 0.1",
+  "symbols": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "age",
+          "type": "Int"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          1,
+          1
+        ],
+        "end": [
+          1,
+          35
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 7
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "greet",
+      "rust_name": "greet",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "naya_span": {
+        "start": [
+          3,
+          1
+        ],
+        "end": [
+          5,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 9,
+        "end_line": 11
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "birthday",
+      "rust_name": "birthday",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "mut_borrow",
+          "rust_type": "&mut User",
+          "reason": "mutated: assignment to u.age at 8:5"
+        }
+      ],
+      "returns": "Unit",
+      "naya_span": {
+        "start": [
+          7,
+          1
+        ],
+        "end": [
+          9,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 13,
+        "end_line": 15
+      },
+      "effects": [
+        "mutates:u"
+      ],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "rename",
+      "rust_name": "rename",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "move",
+          "rust_type": "String",
+          "reason": "escapes: stored into constructor User(...) at 12:12"
+        }
+      ],
+      "returns": "User",
+      "naya_span": {
+        "start": [
+          11,
+          1
+        ],
+        "end": [
+          13,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 17,
+        "end_line": 19
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "naya_span": {
+        "start": [
+          15,
+          1
+        ],
+        "end": [
+          30,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 21,
+        "end_line": 51
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "main",
+      "callee": "greet",
+      "naya_pos": [
+        20,
+        19
+      ],
+      "args": [
+        {
+          "expr": "u",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "birthday",
+      "naya_pos": [
+        24,
+        5
+      ],
+      "args": [
+        {
+          "expr": "kim",
+          "param": "u",
+          "mode": "mut_borrow",
+          "passed": "&mut"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "rename",
+      "naya_pos": [
+        27,
+        14
+      ],
+      "args": [
+        {
+          "expr": "kim",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "newName",
+          "param": "name",
+          "mode": "move",
+          "passed": "clone"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        20,
+        13
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        25,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        28,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        29,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [
+    {
+      "fn": "main",
+      "naya_pos": [
+        27,
+        26
+      ],
+      "expr": "newName",
+      "rust": ".clone()",
+      "reason": "'newName' used again at 29:11"
+    }
+  ],
+  "clone_count": 1,
+  "mutable_bindings": [
+    {
+      "fn": "main",
+      "name": "users",
+      "reason": ".add() at 17:11"
+    },
+    {
+      "fn": "main",
+      "name": "kim",
+      "reason": "passed as &mut to birthday at 24:14"
+    }
+  ],
+  "_note": "reconstructed generator-0.1 shape: spike/naya/out/lens.json (now 0.2) with the 0.2-only fields returns_rust/throws/return_borrow/borrows removed"
+}

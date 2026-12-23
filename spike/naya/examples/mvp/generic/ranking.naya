@@ -1,0 +1,25 @@
+// ranking: generic helpers + sortedBy / sumOf
+struct Player(name: String, score: Int)
+
+fn largest<T>(xs: List<T>, first: T) -> T {
+    var best = first
+    for x in xs {
+        if x > best {
+            best = x
+        }
+    }
+    return best
+}
+
+fn countOf<T>(xs: List<T>, v: T) -> Int = xs.count { it == v }
+
+fn main() {
+    let ps = [Player("kim", 70), Player("lee", 95), Player("ahn", 82)]
+    for p in ps.sortedBy { 0 - it.score } {
+        print("${p.name} ${p.score}")
+    }
+    print(ps.sumOf { it.score })
+    print(largest(ps.map { it.score }, 0))
+    print(largest(ps.map { it.name }, ""))
+    print(countOf([1, 2, 1, 3], 1))
+}

@@ -1,0 +1,15 @@
+// fees: 금액 계산
+
+// req R3: 계약의 요금은 월요금 × 인원일 ÷ 그 달의 일수이다. 나누기는 마지막에 한 번만 하고 원 미만은 버린다
+fn prorated(price: Int, seatDays: Int, monthDays: Int) -> Int = price * seatDays / monthDays
+
+// req R10: "credit 고객 금액" 은 고객의 크레딧이고 여러 번이면 더한다. 청구할 때 u 와 크레딧 중 작은 금액을 쓴다
+fn creditUsed(due: Int, credit: Int) -> Int {
+    if credit < due {
+        return credit
+    }
+    return due
+}
+
+// req R4: 고객의 공급가는 그 고객의 계약 요금(쿠폰이 있으면 할인가)을 모두 더한 값이고, 세액은 공급가의 10%이며 원 미만은 버린다
+fn vat(supply: Int) -> Int = supply / 10

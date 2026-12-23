@@ -1,0 +1,10 @@
+struct User(name: String, nick: String?)
+
+fn shout(s: String) -> String {
+    return s
+}
+
+fn main() {
+    let u = User("a", none)
+    print(shout(u.nick))
+}

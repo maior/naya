@@ -1,0 +1,11 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+parseAge.s : String -> borrow (&str)   reason: only read in the body
+
+== call sites (how each argument is passed) ==
+parseAge 3:13 toInt(...): s -> s [borrow] passed as-is (already a reference)
+main 11:11 parseAge(...): "30" -> s [borrow] passed as-is (&str literal)
+main 12:11 parseAge(...): "-5" -> s [borrow] passed as-is (&str literal)
+
+== clones inserted (0) ==
+
+== mutable bindings ==

@@ -1,0 +1,8 @@
+rent = 900
+food = 14.5 * days
+days = 30
+trips = 2 * (45 + 12)
+total = rent + food + trips
+share = total / people
+people = 3
+left = 1000 - share

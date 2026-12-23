@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "naya-lang"
+dynamic = ["version"]
+description = "Naya, a small language that compiles to Rust, with Naya Lens: recorded decisions, checks by agents (MCP) and a result page for people"
+readme = "README.md"
+license = { text = "MIT OR Apache-2.0" }
+keywords = ["compiler", "language", "rust", "mcp", "verification", "ai-agents"]
+requires-python = ">=3.11"
+classifiers = ["Development Status :: 2 - Pre-Alpha", "Intended Audience :: Developers", "Environment :: Console", "Operating System :: MacOS", "Programming Language :: Python :: 3", "Programming Language :: Python :: 3 :: Only", "Programming Language :: Rust", "Topic :: Software Development :: Compilers"]
+
+[project.scripts]
+naya = "naya_lang.cli:naya"
+naya-lens = "naya_lang.cli:lens"
+naya-mcp = "naya_lang.cli:mcp"
+
+[tool.setuptools]
+packages = ["naya_lang"]
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+include-package-data = false
+
+[tool.setuptools.dynamic]
+version = {attr = "naya_lang.__version__"}
+
+[tool.setuptools.package-data]
+naya_lang = ["naya/**/*.py", "lens/*", "agent/*", "samples/**/*"]

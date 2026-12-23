@@ -1,0 +1,9 @@
+// args() are the words after the program's name:  naya run arguments.naya -- 3 4
+// Args: 3 4
+fn main() {
+    var sum = 0
+    for a in args() {
+        sum = sum + (toInt(a) catch e -> 0)
+    }
+    print("${args().size} numbers, ${sum} together")
+}

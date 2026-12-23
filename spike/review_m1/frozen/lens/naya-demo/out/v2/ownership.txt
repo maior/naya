@@ -1,0 +1,24 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+rename.u : User -> borrow (&User)   reason: only read in the body
+rename.name : String -> move (String)   reason: escapes: stored into constructor User(...) at 6:12
+lookup.users : List<User> -> borrow (&'a [User])   reason: only read in the body
+lookup.name : String -> borrow (&str)   reason: only read in the body
+birthday.u : User -> mut_borrow (&mut User)   reason: mutated: assignment to u.age at 21:5
+
+== call sites (how each argument is passed) ==
+main 29:14 rename(...): kim -> u [borrow] passed &; newName -> name [move] passed clone
+main 32:17 lookup(...): users -> users [borrow] passed &; "lee" -> name [borrow] passed as-is (&str literal)
+main 36:5 birthday(...): kim -> u [mut_borrow] passed &mut
+
+== clones inserted (1) ==
+main 29:26 newName.clone()   because 'newName' used again at 31:11
+
+== returned references (lifetimes inferred) ==
+lookup -> Option<&'a User>   borrows from 'users' (lifetime 'a on that param only)
+
+== borrowed bindings (checked: the source is not changed while they are used) ==
+main found borrows 'users' via lookup() at 32:17 (last use 34:15)
+
+== mutable bindings ==
+main.users -> let mut   reason: .add() at 26:11
+main.kim -> let mut   reason: passed as &mut to birthday at 36:14

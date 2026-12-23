@@ -1,0 +1,78 @@
+Program  @1:1
+  structs:
+    StructDecl Employee  @1:1
+      Field name: String
+      Field boss: String?
+  fns:
+    FnDecl chain -> String  @3:1
+      params:
+        Param emps: List<Employee>  @3:10
+        Param name: String  @3:32
+      body:
+        Let e  @4:5
+          LambdaCall .first { it -> ... }  : Employee?  @4:18
+            Var emps  : List<Employee>  @4:13
+            Binary ==  : Bool  @4:34
+              FieldGet .name  : String  @4:26
+                Var it  : Employee  @4:26
+              Var name  : String  @4:37
+        If  @5:5
+          Binary !=  : Bool  @5:10
+            Var e  : Employee?  @5:8
+            NoneLit  : None  @5:13
+          then:
+            Let b  @6:9
+              FieldGet .boss  : String?  @6:17
+                Var e  : Employee  @6:17
+            If  @7:9
+              Binary !=  : Bool  @7:14
+                Var b  : String?  @7:12
+                NoneLit  : None  @7:17
+              then:
+                Return  @8:13
+                  StrLit  : String  @8:20
+                    FieldGet .name  : String  @8:23
+                      Var e  : Employee  @8:23
+                    Text ' > '
+                    Call chain  : String  @8:35
+                      args:
+                        Var emps  : List<Employee>  @8:41
+                        Var b  : String  @8:47
+            Return  @10:9
+              FieldGet .name  : String  @10:16
+                Var e  : Employee  @10:16
+        Return  @12:5
+          StrLit  : String  @12:12
+            Text '없음'
+    FnDecl main -> Unit  @15:1
+      body:
+        Let emps  @16:5
+          ListLit  : List<Employee>  @16:16
+            items:
+              Call Employee  : Employee  @16:17
+                args:
+                  StrLit  : String  @16:26
+                    Text '최'
+                  NoneLit  : None  @16:31
+              Call Employee  : Employee  @16:38
+                args:
+                  StrLit  : String  @16:47
+                    Text '김'
+                  StrLit  : String  @16:52
+                    Text '최'
+        ExprStmt  @17:5
+          Call print  : Unit  @17:5
+            args:
+              Call chain  : String  @17:11
+                args:
+                  Var emps  : List<Employee>  @17:17
+                  StrLit  : String  @17:23
+                    Text '김'
+        ExprStmt  @18:5
+          Call print  : Unit  @18:5
+            args:
+              Call chain  : String  @18:11
+                args:
+                  Var emps  : List<Employee>  @18:17
+                  StrLit  : String  @18:23
+                    Text '한'

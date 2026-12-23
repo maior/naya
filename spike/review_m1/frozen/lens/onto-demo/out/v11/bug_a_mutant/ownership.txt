@@ -1,0 +1,7 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+
+== call sites (how each argument is passed) ==
+
+== clones inserted (0) ==
+
+== mutable bindings ==

@@ -1,0 +1,27 @@
+// 출석부: 입력 한 줄에 "이름 출석일수", 평균과 우수 출석자를 출력한다
+struct Student(name: String, days: Int)
+
+fn number(s: String) -> Int {
+    return toInt(s) catch e -> 0
+}
+
+// req R1: 평균 출석일수를 소수로 출력한다. 학생이 없으면 0.0이다
+// req R2: 20일 이상 출석한 학생만 입력 순서대로 출력한다
+fn main() {
+    var students: List<Student> = []
+    for line in readLines() {
+        let parts = line.split(" ")
+        students.add(Student(parts[0], number(parts[1])))
+    }
+    var average = 0.0
+    if students.size > 0 {
+        let total = students.sumOf { it.days }
+        average = total.toFloat() / students.size.toFloat()
+    }
+    print("평균 ${average}")
+    for s in students {
+        if s.days >= 20 {
+            print("우수 ${s.name}")
+        }
+    }
+}

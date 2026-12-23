@@ -1,0 +1,24 @@
+enum Shape {
+    Circle(r: Int),
+    Rect(w: Int, h: Int),
+    Empty
+}
+
+fn area(s: Shape) -> Int {
+    return match s {
+        Circle(r) -> 3 * r * r,
+        Rect(w, h) -> w * h,
+        Empty -> 0
+    }
+}
+
+fn main() {
+    let shapes = [Circle(2), Rect(3, 4), Empty, Circle(1)]
+    var total = 0
+    for s in shapes {
+        let a = area(s)
+        print(a)
+        total = total + a
+    }
+    print(total)
+}

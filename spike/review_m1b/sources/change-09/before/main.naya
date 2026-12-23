@@ -1,0 +1,33 @@
+// 포인트 장부
+import members
+import earning
+import spending
+import report
+
+fn handle(members: List<Member>, line: String) {
+    let command = word(line, 0)
+    let day = number(line, 1)
+    if command == "end" {
+        printMembers(members, day)
+        return
+    }
+    let who = memberIndex(members, word(line, 2))
+    if command == "buy" {
+        buy(members[who], day, number(line, 3))
+    } else if command == "use" {
+        spend(members[who], day, number(line, 3))
+    } else if command == "gift" {
+        let to = memberIndex(members, word(line, 3))
+        gift(members, day, who, to, number(line, 4))
+    }
+}
+
+fn main() {
+    var members: List<Member> = []
+    for raw in readLines() {
+        let line = raw.trim()
+        if !line.isEmpty() {
+            handle(members, line)
+        }
+    }
+}

@@ -1,0 +1,15 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+parseAge.s : String -> borrow (&str)   reason: only read in the body
+makeUser.name : String -> move (String)   reason: escapes: stored into constructor User(...) at 13:12
+makeUser.age : String -> borrow (&str)   reason: only read in the body
+
+== call sites (how each argument is passed) ==
+parseAge 5:13 toInt(...): s -> s [borrow] passed as-is (already a reference)
+makeUser 13:23 parseAge(...): age -> s [borrow] passed as-is (already a reference)
+main 17:13 makeUser(...): "kim" -> name [move] passed to_string; "42" -> age [borrow] passed as-is (&str literal)
+main 19:17 parseAge(...): "7" -> s [borrow] passed as-is (&str literal)
+main 19:34 parseAge(...): " 8 " -> s [borrow] passed as-is (&str literal)
+
+== clones inserted (0) ==
+
+== mutable bindings ==

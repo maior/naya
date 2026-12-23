@@ -1,0 +1,15 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+area.s : Shape -> borrow (&Shape)   reason: only read in the body
+describe.s : Shape -> borrow (&Shape)   reason: only read in the body
+grow.s : Shape -> borrow (&Shape)   reason: only read in the body
+
+== call sites (how each argument is passed) ==
+main 45:25 area(...): s -> s [borrow] passed as-is (already a reference)
+main 46:15 describe(...): s -> s [borrow] passed as-is (already a reference)
+main 49:15 grow(...): Rect(1, 2) -> s [borrow] passed &
+
+== clones inserted (1) ==
+grow 36:30 text.clone()   because 'text' is only borrowed here (Label(...) field)
+
+== mutable bindings ==
+main.total -> let mut   reason: assigned at 45:9

@@ -1,0 +1,1256 @@
+[
+ {
+  "id": "basics",
+  "title": "Basics",
+  "ko": "기초",
+  "items": [
+   {
+    "key": "basics/hello",
+    "title": "Hello",
+    "ko": "첫 프로그램",
+    "says": "프로그램은 main에서 시작합니다.",
+    "command": "naya run hello.naya",
+    "output": "Hello, Naya!\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "hello.naya",
+      "text": "// A program starts in main.\nfn main() {\n    print(\"Hello, Naya!\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "basics/values",
+    "title": "Values",
+    "ko": "값과 변수",
+    "says": "let은 바뀌지 않는 값, var는 바뀔 수 있는 값입니다.",
+    "command": "naya run values.naya",
+    "output": "fig: 3 left, 300 each, 900 in all\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "values.naya",
+      "text": "// let names a value for good; var names one that can change.\nfn main() {\n    let name = \"fig\"\n    var stock = 5\n    stock = stock - 2\n    let price: Int = 300 // the type may be written, but need not be\n    print(\"${name}: ${stock} left, ${price} each, ${stock * price} in all\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "basics/numbers",
+    "title": "Numbers",
+    "ko": "숫자",
+    "says": "Int는 정수, Float는 소수입니다. 둘은 저절로 섞이지 않습니다.",
+    "command": "naya run numbers.naya",
+    "output": "3\n1\n3.5\n3.5\n3\n-3\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "numbers.naya",
+      "text": "// Int is a whole number, Float has a fraction. They are never mixed by accident.\nfn main() {\n    print(7 / 2)\n    print(7 % 2)\n    print(7.0 / 2.0)\n    print(7.toFloat() / 2.0)\n    print(3.9.toInt())\n    print(-7 / 2)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "basics/overflow",
+    "title": "Too large a number",
+    "ko": "너무 큰 수",
+    "says": "수가 범위를 넘으면 틀린 값이 되지 않고 프로그램이 멈춥니다.",
+    "command": "naya run overflow.naya",
+    "output": "9223372036854775807\n",
+    "exit": 101,
+    "why": "attempt to add with overflow",
+    "files": [
+     {
+      "name": "overflow.naya",
+      "text": "// A number that grows too large stops the program. It never turns into a wrong one.\nfn main() {\n    let largest = 9223372036854775807\n    print(largest)\n    print(largest + 1)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "basics/text",
+    "title": "Text",
+    "ko": "글자",
+    "says": "글자를 자르고, 찾고, 바꿉니다. 원래 글자는 그대로 남습니다.",
+    "command": "naya run text.naya",
+    "output": "12\nFIG, PEAR, 배\ntrue\n[\"Fig\", \"Pear\", \"배\"]\nsay \"hi\"\tand ${this}\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "text.naya",
+      "text": "// A String has properties and functions; the text itself never changes.\nfn main() {\n    let line = \"  Fig, Pear, 배  \"\n    let clean = line.trim()\n    print(clean.length)\n    print(clean.uppercase())\n    print(clean.contains(\"Pear\"))\n    print(clean.split(\", \"))\n    print(\"say \\\"hi\\\"\\tand \\${this}\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "basics/conditions",
+    "title": "Conditions",
+    "ko": "조건",
+    "says": "if, else if, else로 나눕니다.",
+    "command": "naya run conditions.naya",
+    "output": "none\nfew\nmany\ncome in\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "conditions.naya",
+      "text": "// if, else if and else; && is and, || is or, ! is not.\nfn size(count: Int) -> String {\n    if count == 0 {\n        return \"none\"\n    } else if count < 10 {\n        return \"few\"\n    }\n    return \"many\"\n}\n\nfn main() {\n    for n in [0, 3, 40] {\n        print(size(n))\n    }\n    let open = true\n    let full = false\n    if open && !full {\n        print(\"come in\")\n    }\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "basics/loops",
+    "title": "Loops",
+    "ko": "반복",
+    "says": "for는 목록이나 범위를 돌고, while은 조건이 맞는 동안 되풀이합니다.",
+    "command": "naya run loops.naya",
+    "output": "fig\npear\nuntil 0\nuntil 1\nuntil 2\nto 1\nto 2\nto 3\n25\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "loops.naya",
+      "text": "// for goes over a list or a range, while repeats as long as something holds.\nfn main() {\n    for name in [\"fig\", \"pear\"] {\n        print(name)\n    }\n    for i in 0 until 3 {\n        print(\"until ${i}\")\n    }\n    for i in 1..3 {\n        print(\"to ${i}\")\n    }\n    var n = 100\n    while n > 1 {\n        n = n / 2\n        if n % 2 == 1 {\n            break\n        }\n    }\n    print(n)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "basics/functions",
+    "title": "Functions",
+    "ko": "함수",
+    "says": "받는 값과 돌려주는 값의 타입을 적습니다.",
+    "command": "naya run functions.naya",
+    "output": "a square of 9\na rectangle of 10\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "functions.naya",
+      "text": "// A function names its parameters and what it returns. A short one is a single expression.\nfn area(width: Int, height: Int) -> Int = width * height\n\nfn describe(width: Int, height: Int) -> String {\n    let a = area(width, height)\n    if width == height {\n        return \"a square of ${a}\"\n    }\n    return \"a rectangle of ${a}\"\n}\n\nfn main() {\n    print(describe(3, 3))\n    print(describe(2, 5))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "basics/tests",
+    "title": "Requirements and tests",
+    "ko": "요구사항과 시험",
+    "says": "요구사항과 시험을 코드 옆에 적으면 naya verify가 확인합니다.",
+    "command": "naya run tests.naya",
+    "output": "500\n800\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "tests.naya",
+      "text": "// A requirement and its tests stand next to the code. `naya verify` runs them.\n\n// req R1: parcels over 1000 grams cost 300 more\nfn postage(grams: Int) -> Int {\n    if grams > 1000 {\n        return 800\n    }\n    return 500\n}\n\n// test T1 R1: 500\n// test T2 R1: 800\nfn main() {\n    print(postage(1000))\n    print(postage(1001))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ },
+ {
+  "id": "data",
+  "title": "Data",
+  "ko": "데이터",
+  "items": [
+   {
+    "key": "data/lists",
+    "title": "Lists",
+    "ko": "목록",
+    "says": "같은 타입의 값을 차례로 담습니다. 번호는 0부터입니다.",
+    "command": "naya run lists.naya",
+    "output": "[\"date\", \"pear\", \"plum\"]\n3\nplum\nnothing there\ndate and pear and plum\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "lists.naya",
+      "text": "// A List holds values of one type, counted from 0.\nfn main() {\n    var goods = [\"fig\", \"pear\"]\n    goods.add(\"plum\")\n    goods[0] = \"date\"\n    print(goods)\n    print(goods.size)\n    print(goods[2])\n    print(goods.getOrNull(9) ?: \"nothing there\")\n    print(goods.joinToString(\" and \"))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "data/listfunctions",
+    "title": "Asking a list",
+    "ko": "목록에 묻기",
+    "says": "블록 안의 it은 목록의 값 하나하나를 뜻합니다.",
+    "command": "naya run listfunctions.naya",
+    "output": "[11, 7, 20]\n[8, 22, 14, 40]\ntrue\n2\n42\n11\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "listfunctions.naya",
+      "text": "// Ask a list with a block. `it` is each item in turn.\nfn main() {\n    let counts = [4, 11, 7, 20]\n    print(counts.filter { it > 5 })\n    print(counts.map { it * 2 })\n    print(counts.any { it > 15 })\n    print(counts.count { it % 2 == 0 })\n    print(counts.sumOf { it })\n    print(counts.first { it > 5 } ?: 0)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "data/sorting",
+    "title": "Sorting",
+    "ko": "정렬",
+    "says": "sorted는 값으로, sortedBy는 기준으로 정렬한 새 목록을 만듭니다.",
+    "command": "naya run sorting.naya",
+    "output": "[1, 2, 3]\n68 Joon\n71 Ara\n75 Mina\nMina\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "sorting.naya",
+      "text": "// sorted puts values in order, sortedBy goes by a key. Both give a new list.\nstruct Runner(name: String, seconds: Int)\n\nfn main() {\n    print([3, 1, 2].sorted())\n    let runners = [Runner(\"Mina\", 75), Runner(\"Joon\", 68), Runner(\"Ara\", 71)]\n    let ranking = runners.sortedBy { it.seconds }\n    for r in ranking {\n        print(\"${r.seconds} ${r.name}\")\n    }\n    let slowest = runners.sortedBy { -it.seconds }\n    print(slowest[0].name)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "data/maps",
+    "title": "Maps",
+    "ko": "맵",
+    "says": "키로 값을 찾습니다. 키는 언제나 차례대로 나옵니다.",
+    "command": "naya run maps.naya",
+    "output": "{\"fig\": 5, \"pear\": 4}\n5\n0\nfalse\nfig: 5\npear: 4\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "maps.naya",
+      "text": "// A Map finds a value by its key. Its keys come in order.\nfn main() {\n    var stock: Map<String, Int> = mapOf()\n    stock.put(\"pear\", 3)\n    stock.put(\"fig\", 5)\n    stock.put(\"pear\", 4)\n    print(stock)\n    print(stock.get(\"fig\") ?: 0)\n    print(stock.get(\"plum\") ?: 0)\n    print(stock.containsKey(\"plum\"))\n    for name in stock.keys {\n        print(\"${name}: ${stock.get(name) ?: 0}\")\n    }\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "data/structs",
+    "title": "Structs",
+    "ko": "구조체",
+    "says": "여러 값을 이름을 붙여 한데 묶습니다.",
+    "command": "naya run structs.naya",
+    "output": "Person { name: \"Mina\", age: 31, home: Address { city: \"Busan\", street: \"Hill 2\" } }\nMina lives in Busan\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "structs.naya",
+      "text": "// A struct puts values together under names.\nstruct Address(city: String, street: String)\n\nstruct Person(name: String, age: Int, home: Address)\n\nfn main() {\n    var p = Person(\"Mina\", 30, Address(\"Seoul\", \"Hill 2\"))\n    p.age = p.age + 1\n    p.home.city = \"Busan\"\n    print(p)\n    print(\"${p.name} lives in ${p.home.city}\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "data/changing",
+    "title": "Changing and copying",
+    "ko": "바꾸기와 복사",
+    "says": "함수가 바꾼 값은 부른 쪽에도 보이고, 복사본은 따로입니다.",
+    "command": "naya run changing.naya",
+    "output": "Cart { items: [\"fig\"], total: 300 }\nCart { items: [\"fig\", \"pear\"], total: 800 }\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "changing.naya",
+      "text": "// A function may change what it is given: the caller sees it. A copy is separate.\nstruct Cart(items: List<String>, total: Int)\n\nfn put(cart: Cart, item: String, price: Int) {\n    cart.items.add(item)\n    cart.total = cart.total + price\n}\n\nfn main() {\n    var cart = Cart([], 0)\n    put(cart, \"fig\", 300)\n    var other = cart\n    put(other, \"pear\", 500)\n    print(cart)\n    print(other)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "data/optionals",
+    "title": "A value or none",
+    "ko": "없을 수도 있는 값",
+    "says": "타입에 ?가 붙으면 값이 없을 수 있고, 그 경우를 꼭 다뤄야 합니다.",
+    "command": "naya run optionals.naya",
+    "output": "found Mina\nMina: mina@example.com\nJoon: no address\nAra: no address\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "optionals.naya",
+      "text": "// A type with ? may be none. The compiler asks for the case where it is.\nstruct User(name: String, email: String?)\n\nfn find(users: List<User>, name: String) -> User? {\n    return users.first { it.name == name }\n}\n\nfn main() {\n    let users = [User(\"Mina\", \"mina@example.com\"), User(\"Joon\", none)]\n    let mina = find(users, \"Mina\")\n    if mina != none {\n        print(\"found ${mina.name}\")\n    }\n    for name in [\"Mina\", \"Joon\", \"Ara\"] {\n        let user = find(users, name)\n        print(\"${name}: ${user?.email ?: \"no address\"}\")\n    }\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "data/enums",
+    "title": "Enums and match",
+    "ko": "이넘과 match",
+    "says": "match에서 한 경우라도 빠뜨리면 컴파일되지 않습니다.",
+    "command": "naya run enums.naya",
+    "output": "Circle { radius: 2.0 } has 12.56\nBox { width: 2.0, height: 3.5 } has 7.0\nPoint has 0.0\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "enums.naya",
+      "text": "// An enum value is one of a few things, and each may carry its own data.\nenum Shape { Circle(radius: Float), Box(width: Float, height: Float), Point }\n\n// match must name every case. Add one to Shape and this no longer compiles.\nfn area(shape: Shape) -> Float = match shape {\n    Circle(r) -> 3.14 * r * r\n    Box(w, h) -> w * h\n    Point -> 0.0\n}\n\nfn main() {\n    for shape in [Circle(2.0), Box(2.0, 3.5), Point] {\n        print(\"${shape} has ${area(shape)}\")\n    }\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "data/states",
+    "title": "States",
+    "ko": "상태",
+    "says": "주문은 한 번에 한 상태만 가지며, 상태마다 필요한 값이 다릅니다.",
+    "command": "naya run states.naya",
+    "output": "waits for payment\npaid by card\non its way as 4711\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "states.naya",
+      "text": "// An order can only be in one state, and each state knows what belongs to it.\nenum State { Open, Paid(by: String), Sent(tracking: Int) }\n\nstruct Order(id: Int, state: State)\n\nfn told(o: Order) -> String = match o.state {\n    Open -> \"waits for payment\"\n    Paid(by) -> \"paid by ${by}\"\n    Sent(number) -> \"on its way as ${number}\"\n}\n\nfn main() {\n    var o = Order(1, Open)\n    print(told(o))\n    o.state = Paid(\"card\")\n    print(told(o))\n    o.state = Sent(4711)\n    print(told(o))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "data/generics",
+    "title": "Any type",
+    "ko": "여러 타입에 쓰는 함수",
+    "says": "T에 필요한 조건은 함수 내용을 보고 컴파일러가 알아냅니다.",
+    "command": "naya run generics.naya",
+    "output": "9\n0.5\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "generics.naya",
+      "text": "// A function for any type T. What T must be able to do is worked out from the body.\nfn largest<T>(items: List<T>, start: T) -> T {\n    var best = start\n    for x in items {\n        if x > best {\n            best = x\n        }\n    }\n    return best\n}\n\nfn main() {\n    print(largest([3, 9, 4], 0))\n    print(largest([0.5, 0.25], 0.0))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ },
+ {
+  "id": "errors",
+  "title": "Errors",
+  "ko": "오류",
+  "items": [
+   {
+    "key": "errors/throwing",
+    "title": "Throwing and catching",
+    "ko": "오류를 내고 받기",
+    "says": "실패할 수 있는 함수는 throws라고 적고, 부르는 쪽은 꼭 처리합니다.",
+    "command": "naya run throwing.naya",
+    "output": "4\n0\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "throwing.naya",
+      "text": "// A function that can fail says throws. Its caller cannot forget that.\nfn half(n: Int) -> Int throws {\n    if n % 2 == 1 {\n        throw \"${n} is odd\"\n    }\n    return n / 2\n}\n\nfn main() {\n    print(half(8) catch e -> 0)\n    print(half(7) catch e -> 0)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "errors/passing",
+    "title": "Passing an error on",
+    "ko": "오류 넘기기",
+    "says": "?는 오류를 부른 쪽으로 넘겨서 단계가 차례로 읽힙니다.",
+    "command": "naya run passing.naya",
+    "output": "3*500 is 1500\nwrite it like 3*500\ncannot convert \"three\" to Int: invalid digit found in string\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "passing.naya",
+      "text": "// ? passes an error on to the caller, so the steps read one after another.\nfn price(text: String) -> Int throws {\n    let parts = text.split(\"*\")\n    if parts.size != 2 {\n        throw \"write it like 3*500\"\n    }\n    let count = toInt(parts[0])?\n    let each = toInt(parts[1])?\n    return count * each\n}\n\nfn show(text: String) {\n    let p = price(text) catch e -> tell(e)\n    if p >= 0 {\n        print(\"${text} is ${p}\")\n    }\n}\n\nfn tell(why: String) -> Int {\n    print(why)\n    return -1\n}\n\nfn main() {\n    show(\"3*500\")\n    show(\"3\")\n    show(\"three*500\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "errors/kinds",
+    "title": "Kinds of errors",
+    "ko": "오류의 종류",
+    "says": "오류를 이넘으로 만들면 종류별로 다르게 다룰 수 있습니다.",
+    "command": "naya run kinds.naya",
+    "output": "welcome\ncome back in 2 years\nwait outside\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "kinds.naya",
+      "text": "// An error can be an enum: then the caller can tell one kind from another.\nenum Refused { TooYoung(missing: Int), Full }\n\nfn enter(age: Int, inside: Int) -> String throws Refused {\n    if age < 18 {\n        throw TooYoung(18 - age)\n    }\n    if inside >= 100 {\n        throw Full\n    }\n    return \"welcome\"\n}\n\nfn answer(e: Refused) -> String = match e {\n    TooYoung(years) -> \"come back in ${years} years\"\n    Full -> \"wait outside\"\n}\n\nfn main() {\n    print(enter(20, 5) catch e -> answer(e))\n    print(enter(16, 5) catch e -> answer(e))\n    print(enter(20, 100) catch e -> answer(e))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "errors/translating",
+    "title": "Translating errors",
+    "ko": "오류 바꾸기",
+    "says": "아래에서 온 오류를 이 자리에 맞는 오류로 바꿉니다.",
+    "command": "naya run translating.naya",
+    "output": "fig x 2 = 600\n'two' is not a number\nwe have no kiwi\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "translating.naya",
+      "text": "// catch e -> throw turns an error from below into one that fits here.\nenum OrderError { BadCount(text: String), Unknown(item: String) }\n\nfn count(text: String) -> Int throws OrderError {\n    return toInt(text) catch e -> throw BadCount(text)\n}\n\nfn total(item: String, text: String) -> Int throws OrderError {\n    if item != \"fig\" {\n        throw Unknown(item)\n    }\n    let n = count(text)?\n    return n * 300\n}\n\nfn told(e: OrderError) -> String = match e {\n    BadCount(text) -> \"'${text}' is not a number\"\n    Unknown(item) -> \"we have no ${item}\"\n}\n\nfn line(item: String, text: String) -> String {\n    let t = total(item, text) catch e -> 0\n    return \"${item} x ${text} = ${t}\"\n}\n\nfn why(item: String, text: String) -> String throws {\n    let t = total(item, text) catch e -> throw told(e)\n    return \"fine: ${t}\"\n}\n\nfn main() {\n    print(line(\"fig\", \"2\"))\n    print(why(\"fig\", \"two\") catch e -> e)\n    print(why(\"kiwi\", \"2\") catch e -> e)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "errors/ending",
+    "title": "When main fails",
+    "ko": "main이 실패하면",
+    "says": "오류를 보여 주고 종료 코드 1로 끝납니다.",
+    "command": "naya run ending.naya",
+    "output": "before\n",
+    "exit": 1,
+    "why": "Error: \"cannot convert \\\"many\\\" to Int: invalid digit found in string\"",
+    "files": [
+     {
+      "name": "ending.naya",
+      "text": "// When main itself fails, the program ends with the error and exit code 1.\nfn main() throws {\n    print(\"before\")\n    let n = toInt(\"many\")?\n    print(n)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ },
+ {
+  "id": "programs",
+  "title": "Programs",
+  "ko": "프로그램",
+  "items": [
+   {
+    "key": "programs/arguments",
+    "title": "Arguments",
+    "ko": "인자 받기",
+    "says": "실행할 때 붙인 낱말을 args()로 받습니다.",
+    "command": "naya run arguments.naya -- 3 4",
+    "output": "2 numbers, 7 together\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "arguments.naya",
+      "text": "// args() are the words after the program's name:  naya run arguments.naya -- 3 4\n// Args: 3 4\nfn main() {\n    var sum = 0\n    for a in args() {\n        sum = sum + (toInt(a) catch e -> 0)\n    }\n    print(\"${args().size} numbers, ${sum} together\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "programs/input",
+    "title": "Reading input",
+    "ko": "입력 읽기",
+    "says": "입력되거나 이어 준 줄을 readLines()로 읽습니다.",
+    "command": "printf 'Mina\\n\\nJoon\\n' | naya run input.naya",
+    "output": "Hello, Mina\nHello, Joon\n2 people\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "input.naya",
+      "text": "// readLines() reads what is typed or piped in:  cat names.txt | naya run input.naya\n// Input: Mina\n// Input:\n// Input: Joon\nfn main() {\n    let names = readLines().filter { !it.isEmpty() }\n    for name in names {\n        print(\"Hello, ${name}\")\n    }\n    print(\"${names.size} people\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "programs/importing",
+    "title": "Several files",
+    "ko": "여러 파일로 나누기",
+    "says": "import로 같은 폴더의 다른 파일에 있는 함수를 씁니다.",
+    "command": "naya run importing.naya",
+    "output": "550 won\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "importing.naya",
+      "text": "// import money finds money.naya in the same folder and makes its functions known here.\nimport money\n\nfn main() {\n    print(told(withTax(500)))\n}\n"
+     },
+     {
+      "name": "money.naya",
+      "text": "// This file has no main: another program imports it.\nfn withTax(price: Int) -> Int = price + price / 10\n\nfn told(price: Int) -> String = \"${price} won\"\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "programs/recursion",
+    "title": "Recursion",
+    "ko": "재귀",
+    "says": "폴더 안의 폴더처럼 자기와 같은 것을 담은 구조를 다룹니다.",
+    "command": "naya run recursion.naya",
+    "output": "home 767\n- photos 760\n- - 2025 300\n- - 2026 450\n- notes 2\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "recursion.naya",
+      "text": "// A function may call itself, and a struct may hold more of its own kind in a list.\nstruct Folder(name: String, size: Int, inside: List<Folder>)\n\nfn total(f: Folder) -> Int = f.size + f.inside.sumOf { total(it) }\n\nfn show(f: Folder, margin: String) {\n    print(\"${margin}${f.name} ${total(f)}\")\n    for g in f.inside {\n        show(g, \"${margin}- \")\n    }\n}\n\nfn main() {\n    let photos = Folder(\"photos\", 10, [Folder(\"2025\", 300, []), Folder(\"2026\", 450, [])])\n    show(Folder(\"home\", 5, [photos, Folder(\"notes\", 2, [])]), \"\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ },
+ {
+  "id": "files",
+  "title": "Files and time",
+  "ko": "파일과 시간",
+  "items": [
+   {
+    "key": "files/writing",
+    "title": "Writing and reading",
+    "ko": "쓰고 읽기",
+    "says": "파일에 쓰고, 덧붙이고, 읽고, 지웁니다.",
+    "command": "naya run writing.naya",
+    "output": "[\"buy figs\", \"call Mina\"]\nfalse\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "writing.naya",
+      "text": "// Write a text to a file and read it back. Every step can fail, so main throws.\nfn main() throws {\n    writeFile(\"note.txt\", \"buy figs\\n\")?\n    appendFile(\"note.txt\", \"call Mina\\n\")?\n    let text = readFile(\"note.txt\")?\n    let lines = text.split(\"\\n\").filter { !it.isEmpty() }\n    print(lines)\n    removeFile(\"note.txt\")?\n    print(fileExists(\"note.txt\"))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "files/missing",
+    "title": "A missing file",
+    "ko": "파일이 없을 때",
+    "says": "먼저 물어보거나, 오류를 받아 처리합니다.",
+    "command": "naya run missing.naya",
+    "output": "false\nsize=10\ncannot read settings.txt: not found\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "missing.naya",
+      "text": "// A missing file is an ordinary case: ask first, or catch the error.\nfn main() {\n    print(fileExists(\"settings.txt\"))\n    let size = readFile(\"settings.txt\") catch e -> \"size=10\"\n    print(size)\n    print(readFile(\"settings.txt\") catch e -> e)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "files/csv",
+    "title": "A table in a file",
+    "ko": "파일의 표 읽기",
+    "says": "쉼표로 나눈 표를 구조체 목록으로 읽습니다.",
+    "command": "cd csv.files && naya run ../csv.naya",
+    "output": "3 sales, 2200 won\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "csv.naya",
+      "text": "// Read a table. The file is in csv.files/, where a checked run finds what it starts with.\nstruct Sale(item: String, count: Int, price: Int)\n\nfn sale(line: String) -> Sale throws {\n    let cells = line.split(\",\")\n    if cells.size != 3 {\n        throw \"three columns, not ${cells.size}: ${line}\"\n    }\n    let count = toInt(cells[1])?\n    let price = toInt(cells[2])?\n    return Sale(cells[0], count, price)\n}\n\nfn main() throws {\n    let text = readFile(\"sales.csv\")?\n    let lines = text.split(\"\\n\").filter { !it.isEmpty() }\n    var sales: List<Sale> = []\n    for line in lines {\n        let s = sale(line)?\n        sales.add(s)\n    }\n    print(\"${sales.size} sales, ${sales.sumOf { it.count * it.price }} won\")\n}\n"
+     },
+     {
+      "name": "csv.files/sales.csv",
+      "text": "fig,3,300\npear,2,500\nfig,1,300\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "files/folders",
+    "title": "Folders",
+    "ko": "폴더",
+    "says": "폴더에 있는 이름을 차례대로 봅니다.",
+    "command": "naya run folders.naya",
+    "output": "[\"a.txt\", \"b.txt\"]\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "folders.naya",
+      "text": "// listFiles gives the names in a folder in order. \".\" is the folder where the program runs.\nfn main() throws {\n    writeFile(\"b.txt\", \"2\")?\n    writeFile(\"a.txt\", \"1\")?\n    writeFile(\"c.md\", \"3\")?\n    let texts = listFiles(\".\")?\n    print(texts.filter { it.endsWith(\".txt\") })\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "files/time",
+    "title": "Dates and times",
+    "ko": "날짜와 시각",
+    "says": "시각은 1970년부터 센 밀리초입니다. 검사할 때는 시작 시각이 정해져 있습니다.",
+    "command": "naya run time.naya",
+    "output": "2026-01-01T00:00:00Z\n2026-01-31T00:00:00Z\n44 days to go\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "time.naya",
+      "text": "// Times are milliseconds since 1970 in UTC. A checked run starts at 2026-01-01, so its output is known.\nfn main() throws {\n    let day = 24 * 60 * 60 * 1000\n    let start = now()\n    print(timeText(start))\n    print(timeText(start + 30 * day))\n    let party = parseTime(\"2026-02-14T18:00:00Z\")?\n    print(\"${(party - start) / day} days to go\")\n}\n"
+     }
+    ],
+    "checked_clock": true
+   },
+   {
+    "key": "files/waiting",
+    "title": "Waiting and measuring",
+    "ko": "기다리기와 재기",
+    "says": "검사할 때는 기다리지 않고 시계만 앞으로 갑니다.",
+    "command": "naya run waiting.naya",
+    "output": "true\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "waiting.naya",
+      "text": "// ticks() measures how long something took, sleep(ms) waits. A checked run jumps ahead instead of waiting.\nfn main() {\n    let start = ticks()\n    sleep(1500)\n    let took = ticks() - start\n    print(took >= 1500)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ },
+ {
+  "id": "json",
+  "title": "JSON",
+  "ko": "JSON",
+  "items": [
+   {
+    "key": "json/writing",
+    "title": "Writing JSON",
+    "ko": "JSON 쓰기",
+    "says": "toJson은 어떤 값이든 프로그램에 적힌 이름 그대로 JSON으로 바꿉니다.",
+    "command": "naya run writing.naya",
+    "output": "{\"id\":7,\"unitPrice\":2.5,\"gift\":true,\"note\":null,\"lines\":[{\"item\":\"fig\",\"count\":2},{\"item\":\"배\",\"count\":1}]}\n[\"a\",\"b\"]\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "writing.naya",
+      "text": "// toJson turns any value into JSON, under the names that the program uses.\nstruct Line(item: String, count: Int)\n\nstruct Order(id: Int, unitPrice: Float, gift: Bool, note: String?, lines: List<Line>)\n\nfn main() {\n    let o = Order(7, 2.5, true, none, [Line(\"fig\", 2), Line(\"배\", 1)])\n    print(toJson(o))\n    print(toJson([\"a\", \"b\"]))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "json/reading",
+    "title": "Reading JSON",
+    "ko": "JSON 읽기",
+    "says": "fromJson은 받는 자리에 적힌 타입으로 읽습니다.",
+    "command": "naya run reading.naya",
+    "output": "3 x fig\n6\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "reading.naya",
+      "text": "// fromJson reads the type that the place asks for: here the type of the let.\nstruct Ask(item: String, count: Int)\n\nfn main() throws {\n    let ask: Ask = fromJson(\"{\\\"item\\\": \\\"fig\\\", \\\"count\\\": 3}\")?\n    print(\"${ask.count} x ${ask.item}\")\n    let numbers: List<Int> = fromJson(\"[1, 2, 3]\")?\n    print(numbers.sumOf { it })\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "json/mistakes",
+    "title": "Wrong JSON",
+    "ko": "잘못된 JSON",
+    "says": "맞지 않으면 어느 칸이 왜 틀렸는지 알려 줍니다. 짐작해서 넘어가지 않습니다.",
+    "command": "naya run mistakes.naya",
+    "output": "fine: 1 lines\ncannot read JSON: lines[0].count must be a whole number, not a text\ncannot read JSON: lines is missing\ncannot read JSON: the value has an unknown field \"line\"\ncannot read JSON: this is not JSON (or it is nested more than 128 deep)\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "mistakes.naya",
+      "text": "// What does not fit the type is refused, with the field and the reason. Nothing is guessed.\nstruct Line(item: String, count: Int)\n\nstruct Ask(name: String, lines: List<Line>)\n\nfn read(text: String) -> String throws {\n    let ask: Ask = fromJson(text)?\n    return \"fine: ${ask.lines.size} lines\"\n}\n\nfn main() {\n    print(read(\"{\\\"name\\\": \\\"Mina\\\", \\\"lines\\\": [{\\\"item\\\": \\\"fig\\\", \\\"count\\\": 1}]}\") catch e -> e)\n    print(read(\"{\\\"name\\\": \\\"Mina\\\", \\\"lines\\\": [{\\\"item\\\": \\\"fig\\\", \\\"count\\\": \\\"1\\\"}]}\") catch e -> e)\n    print(read(\"{\\\"name\\\": \\\"Mina\\\"}\") catch e -> e)\n    print(read(\"{\\\"name\\\": \\\"Mina\\\", \\\"lines\\\": [], \\\"line\\\": 1}\") catch e -> e)\n    print(read(\"two figs please\") catch e -> e)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "json/optional",
+    "title": "Optional fields",
+    "ko": "빠져도 되는 칸",
+    "says": "?가 붙은 칸만 빠질 수 있습니다.",
+    "command": "naya run optional.naya",
+    "output": "Seoul\nsomewhere\ncannot read JSON: name is missing\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "optional.naya",
+      "text": "// Only a field with ? may be left out.\nstruct Profile(name: String, city: String?)\n\nfn city(text: String) -> String throws {\n    let p: Profile = fromJson(text)?\n    return p.city ?: \"somewhere\"\n}\n\nfn main() {\n    print(city(\"{\\\"name\\\": \\\"Mina\\\", \\\"city\\\": \\\"Seoul\\\"}\") catch e -> e)\n    print(city(\"{\\\"name\\\": \\\"Joon\\\"}\") catch e -> e)\n    print(city(\"{\\\"city\\\": \\\"Busan\\\"}\") catch e -> e)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "json/variants",
+    "title": "Enums in JSON",
+    "ko": "JSON 속의 이넘",
+    "says": "값이 없는 경우는 이름으로, 있는 경우는 객체로 적습니다.",
+    "command": "naya run variants.naya",
+    "output": "[\"Cash\",{\"Card\":{\"number\":\"1234\",\"months\":3}}]\nCard { number: \"9\", months: 1 }\nCash\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "variants.naya",
+      "text": "// An enum value is its name; with data it is an object with that one name.\nenum Payment { Cash, Card(number: String, months: Int) }\n\nfn main() throws {\n    print(toJson([Cash, Card(\"1234\", 3)]))\n    let p: Payment = fromJson(\"{\\\"Card\\\": {\\\"number\\\": \\\"9\\\", \\\"months\\\": 1}}\")?\n    print(p)\n    let known: Payment = fromJson(\"\\\"Coin\\\"\") catch e -> Cash\n    print(known)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "json/settings",
+    "title": "A settings file",
+    "ko": "설정 파일",
+    "says": "설정을 읽고, 없으면 기본값으로 만들어 둡니다.",
+    "command": "naya run settings.naya",
+    "output": "8080\nSettings { port: 9000, names: {\"owner\": \"Mina\"} }\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "settings.naya",
+      "text": "// Settings in a JSON file: read them, or start with the usual ones and keep them.\nstruct Settings(port: Int, names: Map<String, String>)\n\nfn load(path: String) -> Settings throws {\n    if !fileExists(path) {\n        let usual = Settings(8080, mapOf())\n        writeFile(path, toJson(usual))?\n    }\n    let text = readFile(path)?\n    let settings: Settings = fromJson(text)?\n    return settings\n}\n\nfn main() throws {\n    var s = load(\"settings.json\")?\n    print(s.port)\n    s.port = 9000\n    s.names.put(\"owner\", \"Mina\")\n    writeFile(\"settings.json\", toJson(s))?\n    print(load(\"settings.json\")?)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ },
+ {
+  "id": "server",
+  "title": "Servers",
+  "ko": "서버",
+  "items": [
+   {
+    "key": "server/hello",
+    "title": "A first server",
+    "ko": "첫 서버",
+    "says": "주소와 답을 한 줄에 적습니다. 모르는 주소는 Naya가 404로 답합니다.",
+    "command": "naya run --calls hello.naya",
+    "output": "200 \"Hello!\"\n404 {\"error\":\"there is no such address\"}\n405 {\"error\":\"this address does not take POST\"}\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "hello.naya",
+      "text": "// call C1: GET /\n// call C2: GET /missing\n// call C3: POST /\nfn main() throws {\n    serve(8080) {\n        \"GET /\" -> Response(200, toJson(\"Hello!\"))\n    }?\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "server/addresses",
+    "title": "Parts of an address",
+    "ko": "주소에서 값 받기",
+    "says": "{name}은 주소의 한 칸, request.query는 물음표 뒤의 값입니다.",
+    "command": "naya run --calls addresses.naya",
+    "output": "200 \"Hello, Mina\"\n200 \"안녕하세요, Mina\"\n200 \"Hello, all of you\"\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "addresses.naya",
+      "text": "// {name} is one step of the address; request.query holds what follows the question mark.\nfn greeting(name: String, language: String) -> Response {\n    if language == \"ko\" {\n        return Response(200, toJson(\"안녕하세요, ${name}\"))\n    }\n    return Response(200, toJson(\"Hello, ${name}\"))\n}\n\n// call C1: GET /hello/Mina\n// call C2: GET /hello/Mina?language=ko\n// call C3: GET /hello/everyone\nfn main() throws {\n    serve(8080) {\n        \"GET /hello/{name}\"    -> greeting(name, request.query.get(\"language\") ?: \"en\")\n        \"GET /hello/everyone\"  -> Response(200, toJson(\"Hello, all of you\"))\n    }?\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "server/posting",
+    "title": "Taking JSON",
+    "ko": "JSON 받기",
+    "says": "받은 글을 구조체로 읽고, 틀리면 이유를 답합니다.",
+    "command": "naya run --calls posting.naya",
+    "output": "201 {\"item\":\"fig\",\"total\":1200}\n400 {\"error\":\"cannot read JSON: count must be a whole number, not a text\"}\n400 {\"error\":\"cannot read JSON: count is missing\"}\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "posting.naya",
+      "text": "// What comes in is read as a struct. A wrong request gets the reason, not a guess.\nstruct Ask(item: String, count: Int)\n\nstruct Bill(item: String, total: Int)\n\nstruct Problem(error: String)\n\nfn bill(body: String) -> Response throws {\n    let ask: Ask = fromJson(body)?\n    return Response(201, toJson(Bill(ask.item, ask.count * 300)))\n}\n\n// call C1: POST /bills {\"item\": \"fig\", \"count\": 4}\n// call C2: POST /bills {\"item\": \"fig\", \"count\": \"4\"}\n// call C3: POST /bills {\"item\": \"fig\"}\nfn main() throws {\n    serve(8080) {\n        \"POST /bills\" -> bill(request.body) catch e -> Response(400, toJson(Problem(e)))\n    }?\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "server/remembering",
+    "title": "Remembering",
+    "ko": "기억하기",
+    "says": "앞의 요청이 바꾼 것을 다음 요청이 봅니다. 잠금은 적지 않습니다.",
+    "command": "naya run --calls remembering.naya",
+    "output": "201 {\"id\":1,\"what\":\"buy figs\",\"done\":false}\n201 {\"id\":2,\"what\":\"call Lee\",\"done\":false}\n200 {\"id\":2,\"what\":\"call Lee\",\"done\":true}\n404 \"no task 9\"\n200 [{\"id\":1,\"what\":\"buy figs\",\"done\":false},{\"id\":2,\"what\":\"call Lee\",\"done\":true}]\n2 tasks when the server ended\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "remembering.naya",
+      "text": "// An answer sees what the ones before it changed: a list of things to do.\nstruct Task(id: Int, what: String, done: Bool)\n\nfn add(tasks: List<Task>, what: String) -> Response {\n    let made = Task(tasks.size + 1, what, false)\n    tasks.add(made)\n    return Response(201, toJson(made))\n}\n\nfn finish(tasks: List<Task>, id: String) -> Response {\n    for t in tasks {\n        if \"${t.id}\" == id {\n            t.done = true\n            return Response(200, toJson(t))\n        }\n    }\n    return Response(404, toJson(\"no task ${id}\"))\n}\n\n// call C1: POST /tasks buy figs\n// call C2: POST /tasks call Lee\n// call C3: PUT /tasks/2/done\n// call C4: PUT /tasks/9/done\n// call C5: GET /tasks\nfn main() throws {\n    var tasks: List<Task> = []\n    serve(8080) {\n        \"GET /tasks\"           -> Response(200, toJson(tasks))\n        \"POST /tasks\"          -> add(tasks, request.body)\n        \"PUT /tasks/{id}/done\" -> finish(tasks, id)\n    }?\n    print(\"${tasks.size} tasks when the server ended\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "server/rush",
+    "title": "Many at once",
+    "ko": "한꺼번에 몰릴 때",
+    "says": "보기만 하는 요청은 겹쳐 처리하고, 바꾸는 요청은 하나씩 처리합니다. x 60은 요청 60개를 한꺼번에 넣어 확인합니다.",
+    "command": "naya run --calls rush.naya",
+    "output": "50 x 201, 10 x 409\n20 x 200\n200 0 left\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "rush.naya",
+      "text": "// Sixty people want the last fifty tickets, and others look on. `x 60` puts sixty requests in at once.\nstruct Show(left: Int)\n\n// req R1: a ticket is sold once\nfn buy(show: Show) -> Response {\n    if show.left == 0 {\n        return Response(409, \"sold out\")\n    }\n    show.left = show.left - 1\n    return Response(201, \"ticket ${show.left + 1}\")\n}\n\n// call C1 x 60: POST /tickets\n// call C2 x 20: GET /tickets\n// call C3: GET /tickets\n// test T1 R1: 50 x 201, 10 x 409\n// test T2 R1: 20 x 200\n// test T3 R1: 200 0 left\nfn main() throws {\n    var show = Show(50)\n    serve(8080) {\n        \"GET /tickets\"  -> Response(200, \"${show.left} left\")\n        \"POST /tickets\" -> buy(show)\n    }?\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "server/refusing",
+    "title": "Refusing",
+    "ko": "거절하기",
+    "says": "거절의 종류마다 상태 번호를 한곳에서 정합니다.",
+    "command": "naya run --calls refusing.naya",
+    "output": "200 1\n409 {\"error\":\"only 1 left\"}\n404 {\"error\":\"there is no plum\"}\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "refusing.naya",
+      "text": "// Each kind of refusal has its status, in one place.\nenum Refusal { Unknown(item: String), TooFew(left: Int) }\n\nstruct Problem(error: String)\n\nfn take(stock: Map<String, Int>, item: String, count: Int) -> Int throws Refusal {\n    let left = stock.get(item)\n    if left != none {\n        if count > left {\n            throw TooFew(left)\n        }\n        stock.put(item, left - count)\n        return left - count\n    }\n    throw Unknown(item)\n}\n\nfn answerTo(r: Refusal) -> Response = match r {\n    Unknown(item) -> Response(404, toJson(Problem(\"there is no ${item}\")))\n    TooFew(left) -> Response(409, toJson(Problem(\"only ${left} left\")))\n}\n\nfn buy(stock: Map<String, Int>, item: String) -> Response throws Refusal {\n    let left = take(stock, item, 2)?\n    return Response(200, toJson(left))\n}\n\n// call C1: POST /buy/fig\n// call C2: POST /buy/fig\n// call C3: POST /buy/plum\nfn main() throws {\n    var stock: Map<String, Int> = mapOf()\n    stock.put(\"fig\", 3)\n    serve(8080) {\n        \"POST /buy/{item}\" -> buy(stock, item) catch e -> answerTo(e)\n    }?\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "server/saving",
+    "title": "Keeping it in a file",
+    "ko": "파일에 남기기",
+    "says": "서버를 꺼도 남아야 하는 값은 파일에 둡니다.",
+    "command": "naya run --calls saving.naya",
+    "output": "200 \"visit 1\"\n200 \"visit 2\"\n2\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "saving.naya",
+      "text": "// What must outlive the server goes into a file. The server starts with what is there.\nfn visits() -> Int throws {\n    if fileExists(\"visits.txt\") {\n        let text = readFile(\"visits.txt\")?\n        return toInt(text.trim())?\n    }\n    return 0\n}\n\nfn visit() -> Int throws {\n    let n = visits()? + 1\n    writeFile(\"visits.txt\", \"${n}\\n\")?\n    return n\n}\n\nfn answer() -> Response {\n    let n = visit() catch e -> 0\n    if n == 0 {\n        return Response(500, toJson(\"the visits cannot be kept\"))\n    }\n    return Response(200, toJson(\"visit ${n}\"))\n}\n\n// call C1: GET /\n// call C2: GET /\nfn main() throws {\n    serve(8080) {\n        \"GET /\" -> answer()\n    }?\n    print(visits()?)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "server/stopping",
+    "title": "When an answer breaks off",
+    "ko": "답하다 멈추면",
+    "says": "계산이 멈추면 500으로 답합니다. 바꾸던 것이 없으면 서버는 계속 돕니다.",
+    "command": "naya run --calls stopping.naya",
+    "output": "200 3\n500 {\"error\":\"the server could not finish this\"}\n200 4\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "stopping.naya",
+      "text": "// An answer that breaks off is a 500. The server goes on when nothing was being changed.\nfn share(total: Int, people: String) -> Response {\n    let n = toInt(people) catch e -> 0\n    return Response(200, toJson(total / n))\n}\n\n// call C1: GET /share/4\n// call C2: GET /share/0\n// call C3: GET /share/3\nfn main() throws {\n    serve(8080) {\n        \"GET /share/{people}\" -> share(12, people)\n    }?\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ },
+ {
+  "id": "asking",
+  "title": "Asking other servers",
+  "ko": "다른 서버에 묻기",
+  "items": [
+   {
+    "key": "asking/rates",
+    "title": "Asking for data",
+    "ko": "값 물어보기",
+    "says": "httpGet으로 묻고, pickJson으로 필요한 칸만 읽습니다. 검사할 때는 옆 폴더에 준비한 답을 씁니다.",
+    "command": "naya run --calls rates.naya",
+    "output": "1 USD is 0.85 EUR\n1 USD is 1441.5 KRW\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "rates.naya",
+      "text": "// httpGet asks another server. pickJson takes the fields that the type names and passes over the rest.\nstruct Rates(base: String, rates: Map<String, Float>)\n\nfn main() throws {\n    let day = \"2026-01-02\"\n    let answer = httpGet(\"https://rates.example/v1/${urlPart(day)}?base=${urlPart(\"USD\")}\")?\n    if answer.status != 200 {\n        throw \"the server answered ${answer.status}\"\n    }\n    let today: Rates = pickJson(answer.body)?\n    for name in today.rates.keys {\n        print(\"1 ${today.base} is ${today.rates.get(name) ?: 0.0} ${name}\")\n    }\n}\n"
+     },
+     {
+      "name": "rates.web/day.http",
+      "text": "GET https://rates.example/v1/2026-01-02?base=USD\n200\n{\"source\": \"example\", \"base\": \"USD\", \"rates\": {\"EUR\": 0.85, \"KRW\": 1441.5}, \"links\": [\"/v1/2026-01-01\"]}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "asking/sending",
+    "title": "Sending something",
+    "ko": "보내기",
+    "says": "httpSend에는 방법, 주소, 헤더, 본문을 차례로 적습니다.",
+    "command": "naya run --calls sending.naya",
+    "output": "order number 17\nnot ordered: 409 only 5 left\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "sending.naya",
+      "text": "// httpSend names the method, the address, the headers and the body.\nstruct Order(item: String, count: Int)\n\nstruct Receipt(number: Int)\n\nfn order(o: Order, key: String) -> Int throws {\n    var headers: Map<String, String> = mapOf()\n    headers.put(\"Authorization\", \"Bearer ${key}\")\n    let answer = httpSend(\"POST\", \"https://shop.example/orders\", headers, toJson(o))?\n    if answer.status != 201 {\n        throw \"not ordered: ${answer.status} ${answer.body}\"\n    }\n    let receipt: Receipt = fromJson(answer.body)?\n    return receipt.number\n}\n\nfn try(o: Order) throws {\n    print(\"order number ${order(o, \"test-key\")?}\")\n}\n\nfn main() {\n    for o in [Order(\"fig\", 2), Order(\"fig\", 900)] {\n        try(o) catch e -> print(e)\n    }\n}\n"
+     },
+     {
+      "name": "sending.web/1-taken.http",
+      "text": "POST https://shop.example/orders\nhas authorization: Bearer test-key\nhas \"count\":2\n201\n{\"number\": 17}\n"
+     },
+     {
+      "name": "sending.web/2-refused.http",
+      "text": "POST https://shop.example/orders\n409\nonly 5 left\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "asking/failing",
+    "title": "When no answer comes",
+    "ko": "답이 없을 때",
+    "says": "404는 답이고, 늦거나 끊긴 것은 오류입니다. 둘 다 미리 준비해서 시험합니다.",
+    "command": "naya run --calls failing.naya",
+    "output": "here says 200\nnowhere says 404\ncannot reach https://pages.example/slow: no answer within 10 seconds\ncannot reach https://pages.example/broken: the connection broke off\ncannot reach https://pages.example/off: nobody answers there\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "failing.naya",
+      "text": "// A status such as 404 is an answer. No answer at all is an error, and each kind can be prepared and tried.\nfn look(page: String) -> String throws {\n    let answer = httpGet(\"https://pages.example/${page}\")?\n    return \"${page} says ${answer.status}\"\n}\n\nfn main() {\n    for page in [\"here\", \"nowhere\", \"slow\", \"broken\", \"off\"] {\n        print(look(page) catch e -> e)\n    }\n}\n"
+     },
+     {
+      "name": "failing.web/here.http",
+      "text": "GET https://pages.example/here\n200\nhello\n"
+     },
+     {
+      "name": "failing.web/nowhere.http",
+      "text": "GET https://pages.example/nowhere\n404\n"
+     },
+     {
+      "name": "failing.web/slow.http",
+      "text": "GET https://pages.example/slow\nfails: late\n"
+     },
+     {
+      "name": "failing.web/broken.http",
+      "text": "GET https://pages.example/broken\nfails: cut\n"
+     },
+     {
+      "name": "failing.web/off.http",
+      "text": "GET https://pages.example/off\nfails: gone\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "asking/again",
+    "title": "Asking again",
+    "ko": "다시 묻기",
+    "says": "바쁜 서버에는 조금씩 더 기다렸다가 다시 묻습니다.",
+    "command": "naya run --calls again.naya",
+    "output": "busy, turn 1\nbusy, turn 2\nfigs are ripe\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "again.naya",
+      "text": "// A busy server is asked again, a little later each time.\nfn patient(url: String) -> String throws {\n    for turn in 1..4 {\n        let answer = httpGet(url)?\n        if answer.status != 503 {\n            return answer.body\n        }\n        print(\"busy, turn ${turn}\")\n        sleep(turn * 500)\n    }\n    throw \"still busy\"\n}\n\nfn main() throws {\n    print(patient(\"https://busy.example/news\")?)\n}\n"
+     },
+     {
+      "name": "again.web/1.http",
+      "text": "GET https://busy.example/news\nonce\n503\n"
+     },
+     {
+      "name": "again.web/2.http",
+      "text": "GET https://busy.example/news\nonce\n503\n"
+     },
+     {
+      "name": "again.web/3.http",
+      "text": "GET https://busy.example/news\n200\nfigs are ripe\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "asking/together",
+    "title": "Asking many at once",
+    "ko": "여럿에게 한꺼번에 묻기",
+    "says": "parallelMap은 여러 서버에 함께 묻습니다. 답은 목록 차례 그대로이고, 오류가 여럿이면 앞의 것을 알려 줍니다.",
+    "command": "naya run --calls together.naya",
+    "output": "north 420\nsouth 390\nharbour 450\ncheapest: south\nhill answered 503\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "together.naya",
+      "text": "// Three shops are asked at once: it takes as long as the slowest, not as all of them. The answers stay in the order of the list.\nstruct Offer(shop: String, price: Int)\n\nfn ask(shop: String) -> Offer throws {\n    let answer = httpGet(\"https://${shop}.example/price/fig\")?\n    if answer.status != 200 {\n        throw \"${shop} answered ${answer.status}\"\n    }\n    return Offer(shop, toInt(answer.body)?)\n}\n\n// req R1: every shop is asked, and the cheapest is named\n// test T1 R1: north 420\n// test T2 R1: south 390\n// test T3 R1: harbour 450\n// test T4 R1: cheapest: south\n// req R2: a shop that fails is told by its name\n// test T5 R2: hill answered 503\nfn main() throws {\n    let offers = [\"north\", \"south\", \"harbour\"].parallelMap { ask(it)? }\n    for offer in offers {\n        print(\"${offer.shop} ${offer.price}\")\n    }\n    print(\"cheapest: ${offers.sortedBy { it.price }[0].shop}\")\n    print(told([\"north\", \"hill\", \"nowhere\"]))\n}\n\nfn told(shops: List<String>) -> String {\n    let offers = all(shops) catch e -> [Offer(e, 0)]\n    return offers[0].shop\n}\n\n// The first error in the order of the list leaves the block with `?`.\nfn all(shops: List<String>) -> List<Offer> throws = shops.parallelMap { ask(it)? }\n"
+     },
+     {
+      "name": "together.web/north.http",
+      "text": "GET https://north.example/price/fig\n200\n420\n"
+     },
+     {
+      "name": "together.web/south.http",
+      "text": "GET https://south.example/price/fig\n200\n390\n"
+     },
+     {
+      "name": "together.web/harbour.http",
+      "text": "GET https://harbour.example/price/fig\n200\n450\n"
+     },
+     {
+      "name": "together.web/hill.http",
+      "text": "GET https://hill.example/price/fig\n503\nclosed\n"
+     },
+     {
+      "name": "together.web/nowhere.http",
+      "text": "GET https://nowhere.example/price/fig\nfails: gone\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "asking/mcp",
+    "title": "Calling an MCP server",
+    "ko": "MCP 도구 부르기",
+    "says": "MCP 서버에 무슨 도구가 있는지 묻고, 그중 하나를 부릅니다. 둘 다 POST 한 번입니다.",
+    "command": "naya run --calls mcp.naya",
+    "output": "stock: How many of an item are there\norder: Order an item\n2 x fig ordered\nthe tool failed: only 3 fig left\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "mcp.naya",
+      "text": "// Calling an MCP server. It offers tools; each question is one POST, and the answer is JSON.\nstruct Tool(name: String, description: String?)\n\nstruct Part(type: String, text: String?)\n\nstruct Outcome(tools: List<Tool>?, content: List<Part>?, isError: Bool?)\n\nstruct Problem(message: String)\n\nstruct Reply(result: Outcome?, error: Problem?)\n\nstruct Order(item: String, count: Int)\n\n// A server may answer with one JSON text, or with a stream in which every message stands on a line after \"data:\".\nfn messages(body: String) -> List<String> {\n    if body.trim().startsWith(\"{\") {\n        return [body]\n    }\n    return body.split(\"\\n\").filter { it.startsWith(\"data:\") }.map { afterFirst(it, \":\") }\n}\n\nfn afterFirst(line: String, mark: String) -> String {\n    let parts = line.split(mark)\n    var rest: List<String> = []\n    for k in 1 until parts.size {\n        rest.add(parts[k])\n    }\n    return rest.joinToString(mark)\n}\n\nfn ask(url: String, method: String, tool: String, params: String) -> Outcome throws {\n    var headers: Map<String, String> = mapOf()\n    headers.put(\"Accept\", \"application/json, text/event-stream\")\n    headers.put(\"MCP-Protocol-Version\", \"2026-07-28\")\n    headers.put(\"Mcp-Method\", method)\n    if tool != \"\" {\n        headers.put(\"Mcp-Name\", tool)\n    }\n    let about = \"\\\"_meta\\\":{\\\"io.modelcontextprotocol/protocolVersion\\\":\\\"2026-07-28\\\",\\\"io.modelcontextprotocol/clientCapabilities\\\":{}}\"\n    let body = \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":1,\\\"method\\\":${toJson(method)},\\\"params\\\":{${params}${about}}}\"\n    let answer = httpSend(\"POST\", url, headers, body)?\n    for message in messages(answer.body) {\n        let reply: Reply = pickJson(message)?\n        let problem = reply.error\n        if problem != none {\n            throw \"refused: ${problem.message}\"\n        }\n        let result = reply.result\n        if result != none {\n            return result\n        }\n    }\n    throw \"no result came, only the status ${answer.status}\"\n}\n\nfn tools(url: String) -> List<Tool> throws {\n    let found = ask(url, \"tools/list\", \"\", \"\")?\n    return found.tools ?: []\n}\n\nfn call(url: String, tool: String, arguments: String) -> String throws {\n    let done = ask(url, \"tools/call\", tool, \"\\\"name\\\":${toJson(tool)},\\\"arguments\\\":${arguments},\")?\n    let parts = done.content ?: []\n    let text = parts.map { it.text ?: \"(${it.type})\" }.joinToString(\"\\n\")\n    if done.isError ?: false {\n        throw \"the tool failed: ${text}\"\n    }\n    return text\n}\n\nfn main() throws {\n    let url = \"http://127.0.0.1:8080/mcp\"\n    for t in tools(url)? {\n        print(\"${t.name}: ${t.description ?: \"\"}\")\n    }\n    print(call(url, \"order\", toJson(Order(\"fig\", 2)))?)\n    print(call(url, \"order\", toJson(Order(\"fig\", 9))) catch e -> e)\n}\n"
+     },
+     {
+      "name": "mcp.web/1-list.http",
+      "text": "POST http://127.0.0.1:8080/mcp\nhas mcp-method: tools/list\n200\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"resultType\":\"complete\",\"tools\":[{\"name\":\"stock\",\"description\":\"How many of an item are there\",\"inputSchema\":{\"type\":\"object\"}},{\"name\":\"order\",\"description\":\"Order an item\",\"inputSchema\":{\"type\":\"object\"}}]}}\n"
+     },
+     {
+      "name": "mcp.web/2-order.http",
+      "text": "POST http://127.0.0.1:8080/mcp\nhas mcp-name: order\nhas \"arguments\":{\"item\":\"fig\",\"count\":2}\n200\nevent: message\ndata: {\"jsonrpc\":\"2.0\",\"method\":\"notifications/progress\",\"params\":{\"progressToken\":1,\"progress\":1,\"total\":2}}\n\nevent: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"resultType\":\"complete\",\"content\":[{\"type\":\"text\",\"text\":\"2 x fig ordered\"}],\"isError\":false}}\n\n"
+     },
+     {
+      "name": "mcp.web/3-too-many.http",
+      "text": "POST http://127.0.0.1:8080/mcp\nhas mcp-name: order\n200\n{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"resultType\":\"complete\",\"content\":[{\"type\":\"text\",\"text\":\"only 3 fig left\"}],\"isError\":true}}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "asking/mcpserver",
+    "title": "Being an MCP server",
+    "ko": "MCP 서버 되기",
+    "says": "Naya 함수를 AI가 부를 수 있는 도구로 내놓습니다. 위 예제가 이 서버를 부를 수 있습니다.",
+    "command": "naya run --calls mcpserver.naya",
+    "output": "200 {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"resultType\":\"complete\",\"ttlMs\":0,\"cacheScope\":\"private\",\"tools\":[{\"name\":\"stock\",\"description\":\"How many of an item are there\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"item\":{\"type\":\"string\"}},\"required\":[\"item\"]}},{\"name\":\"order\",\"description\":\"Order an item\",\"inputSchema\":{\"type\":\"object\",\"properties\":{\"count\":{\"type\":\"integer\"},\"item\":{\"type\":\"string\"}},\"required\":[\"item\",\"count\"]}}]}}\n200 {\"jsonrpc\":\"2.0\",\"id\":2,\"result\":{\"resultType\":\"complete\",\"content\":[{\"type\":\"text\",\"text\":\"2 x fig ordered\"}],\"isError\":false}}\n200 {\"jsonrpc\":\"2.0\",\"id\":3,\"result\":{\"resultType\":\"complete\",\"content\":[{\"type\":\"text\",\"text\":\"only 3 fig left\"}],\"isError\":true}}\n404 {\"jsonrpc\":\"2.0\",\"id\":4,\"error\":{\"code\":-32601,\"message\":\"there is no method tools/drop\"}}\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "mcpserver.naya",
+      "text": "// The other side: an MCP server whose tools are functions of this program. mcp.naya and AI programs can call it.\nstruct Arguments(item: String?, count: Int?)\n\nstruct Params(name: String?, arguments: Arguments?)\n\nstruct Call(id: Int?, method: String, params: Params?)\n\nstruct Field(type: String)\n\nstruct Schema(type: String, properties: Map<String, Field>, required: List<String>)\n\nstruct Tool(name: String, description: String, inputSchema: Schema)\n\nstruct Listed(resultType: String, ttlMs: Int, cacheScope: String, tools: List<Tool>)\n\nstruct Part(type: String, text: String)\n\nstruct Done(resultType: String, content: List<Part>, isError: Bool)\n\nfn stockTool() -> Tool {\n    var takes: Map<String, Field> = mapOf()\n    takes.put(\"item\", Field(\"string\"))\n    return Tool(\"stock\", \"How many of an item are there\", Schema(\"object\", takes, [\"item\"]))\n}\n\nfn orderTool() -> Tool {\n    var takes: Map<String, Field> = mapOf()\n    takes.put(\"item\", Field(\"string\"))\n    takes.put(\"count\", Field(\"integer\"))\n    return Tool(\"order\", \"Order an item\", Schema(\"object\", takes, [\"item\", \"count\"]))\n}\n\nfn stock(shop: Map<String, Int>, item: String) -> Int throws {\n    let left = shop.get(item)\n    if left != none {\n        return left\n    }\n    throw \"there is no ${item}\"\n}\n\nfn order(shop: Map<String, Int>, item: String, count: Int) -> String throws {\n    let left = stock(shop, item)?\n    if count < 1 || count > left {\n        throw \"only ${left} ${item} left\"\n    }\n    shop.put(item, left - count)\n    return \"${count} x ${item} ordered\"\n}\n\nfn use(shop: Map<String, Int>, name: String, a: Arguments) -> String throws {\n    let item = a.item ?: \"\"\n    if name == \"stock\" {\n        return \"${stock(shop, item)?}\"\n    }\n    if name == \"order\" {\n        return order(shop, item, a.count ?: 1)?\n    }\n    throw \"there is no tool ${name}\"\n}\n\nfn called(shop: Map<String, Int>, p: Params) -> Done throws {\n    let text = use(shop, p.name ?: \"\", p.arguments ?: Arguments(none, none))?\n    return Done(\"complete\", [Part(\"text\", text)], false)\n}\n\nfn result(id: Int, json: String) -> Response = Response(200, \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":${id},\\\"result\\\":${json}}\")\n\nfn refusal(status: Int, id: Int?, code: Int, why: String) -> Response =\n    Response(status, \"{\\\"jsonrpc\\\":\\\"2.0\\\",\\\"id\\\":${toJson(id)},\\\"error\\\":{\\\"code\\\":${code},\\\"message\\\":${toJson(why)}}}\")\n\nfn answer(shop: Map<String, Int>, r: Request) -> Response throws {\n    if r.headers.containsKey(\"origin\") {\n        return refusal(403, none, -32600, \"not for web pages\")\n    }\n    let c: Call = pickJson(r.body)?\n    if (r.headers.get(\"mcp-method\") ?: c.method) != c.method {\n        return refusal(400, c.id, -32020, \"the header Mcp-Method names another method\")\n    }\n    let id = c.id\n    if id != none {\n        return reply(shop, id, c)\n    }\n    return Response(202, \"\")\n}\n\nfn reply(shop: Map<String, Int>, id: Int, c: Call) -> Response {\n    if c.method == \"server/discover\" {\n        return result(id, \"{\\\"resultType\\\":\\\"complete\\\",\\\"ttlMs\\\":0,\\\"cacheScope\\\":\\\"private\\\",\\\"supportedVersions\\\":[\\\"2026-07-28\\\"],\\\"capabilities\\\":{\\\"tools\\\":{}}}\")\n    }\n    if c.method == \"tools/list\" {\n        return result(id, toJson(Listed(\"complete\", 0, \"private\", [stockTool(), orderTool()])))\n    }\n    if c.method == \"tools/call\" {\n        return result(id, toJson(called(shop, c.params ?: Params(none, none)) catch e -> Done(\"complete\", [Part(\"text\", e)], true)))\n    }\n    return refusal(404, id, -32601, \"there is no method ${c.method}\")\n}\n\n// call C1: POST /mcp {\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}\n// call C2: POST /mcp {\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"order\",\"arguments\":{\"item\":\"fig\",\"count\":2}}}\n// call C3: POST /mcp {\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"order\",\"arguments\":{\"item\":\"fig\",\"count\":9}}}\n// call C4: POST /mcp {\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/drop\"}\nfn main() throws {\n    var shop: Map<String, Int> = mapOf()\n    shop.put(\"fig\", 5)\n    serve(8080) {\n        \"POST /mcp\" -> answer(shop, request) catch e -> refusal(400, none, -32700, e)\n    }?\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ },
+ {
+  "id": "rust",
+  "title": "Rust libraries",
+  "ko": "Rust와 함께",
+  "items": [
+   {
+    "key": "rust/calling",
+    "title": "Calling Rust",
+    "ko": "Rust 함수 부르기",
+    "says": "옆에 둔 Rust 파일의 함수를 이름과 타입만 적고 씁니다.",
+    "command": "naya run calling.naya",
+    "output": "ayan\n4\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "calling.naya",
+      "text": "// A function written in Rust, in the file next to this one. Naya sees only its name and types.\nextern \"words.rs\" {\n    fn reversed(text: String) -> String\n    fn vowels(text: String) -> Int\n}\n\nfn main() {\n    print(reversed(\"naya\"))\n    print(vowels(\"naya and rust\"))\n}\n"
+     },
+     {
+      "name": "words.rs",
+      "text": "// Ordinary Rust. Naya's String comes as &str and Int is i64.\npub fn reversed(text: &str) -> String {\n    text.chars().rev().collect()\n}\n\npub fn vowels(text: &str) -> i64 {\n    text.chars().filter(|c| \"aeiou\".contains(*c)).count() as i64\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "rust/checking",
+    "title": "Checking its answers",
+    "ko": "답 확인하기",
+    "says": "checked by로 Rust 함수의 답을 하나하나 확인합니다.",
+    "command": "naya run checking.naya",
+    "output": "4\n1000\n-1\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "checking.naya",
+      "text": "// checked by: Naya judges every answer of the Rust function, and stops at a wrong one.\nextern \"root.rs\" {\n    fn root(n: Int) -> Int throws checked by isRoot\n}\n\nfn isRoot(n: Int, answer: Int) -> Bool = answer * answer <= n && (answer + 1) * (answer + 1) > n\n\nfn main() {\n    print(root(17) catch e -> -1)\n    print(root(1000000) catch e -> -1)\n    print(root(-4) catch e -> -1)\n}\n"
+     },
+     {
+      "name": "root.rs",
+      "text": "pub fn root(n: i64) -> Result<i64, String> {\n    if n < 0 {\n        return Err(\"no root of a negative number\".to_string());\n    }\n    Ok((n as f64).sqrt() as i64)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "rust/promise",
+    "title": "Only reading",
+    "ko": "읽기만 한다는 약속",
+    "says": "reads only라고 적으면, 검사할 때 Rust 함수가 정말 파일을 바꾸지 않는지 지켜봅니다.",
+    "command": "naya run promise.naya",
+    "output": "2\n-1\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "promise.naya",
+      "text": "// reads only: this Rust function changes nothing. A checked run compares the files before and after every call.\nextern \"count.rs\" {\n    fn longLines(path: String, least: Int) -> Int throws reads only checked by isCount\n}\n\nfn isCount(path: String, least: Int, answer: Int) -> Bool = answer >= 0\n\nfn main() throws {\n    writeFile(\"notes.txt\", \"fig\\nsalmon and rice\\npear\\nbread with cheese\\n\")?\n    print(longLines(\"notes.txt\", 10) catch e -> -1)\n    print(longLines(\"gone.txt\", 10) catch e -> -1)\n}\n"
+     },
+     {
+      "name": "count.rs",
+      "text": "pub fn long_lines(path: &str, least: i64) -> Result<i64, String> {\n    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;\n    Ok(text.lines().filter(|l| l.chars().count() as i64 >= least).count() as i64)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ },
+ {
+  "id": "puzzles",
+  "title": "Small problems",
+  "ko": "작은 문제",
+  "items": [
+   {
+    "key": "puzzles/fizzbuzz",
+    "title": "FizzBuzz",
+    "ko": "피즈버즈",
+    "says": "3의 배수와 5의 배수를 다른 말로 바꿉니다.",
+    "command": "naya run fizzbuzz.naya",
+    "output": "1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "fizzbuzz.naya",
+      "text": "// Every third number is Fizz, every fifth Buzz, both together FizzBuzz.\nfn word(n: Int) -> String {\n    if n % 15 == 0 {\n        return \"FizzBuzz\"\n    } else if n % 3 == 0 {\n        return \"Fizz\"\n    } else if n % 5 == 0 {\n        return \"Buzz\"\n    }\n    return \"${n}\"\n}\n\nfn main() {\n    var words: List<String> = []\n    for n in 1..15 {\n        words.add(word(n))\n    }\n    print(words.joinToString(\" \"))\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "puzzles/primes",
+    "title": "Primes",
+    "ko": "소수 찾기",
+    "says": "에라토스테네스의 체로 소수를 찾습니다.",
+    "command": "naya run primes.naya",
+    "output": "[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]\n1229\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "primes.naya",
+      "text": "// The sieve: strike out the multiples of every number that is still there.\nfn primes(limit: Int) -> List<Int> {\n    var struck: List<Bool> = []\n    for i in 0..limit {\n        struck.add(i < 2)\n    }\n    var found: List<Int> = []\n    for i in 2..limit {\n        if !struck[i] {\n            found.add(i)\n            var k = i * i\n            while k <= limit {\n                struck[k] = true\n                k = k + i\n            }\n        }\n    }\n    return found\n}\n\nfn main() {\n    print(primes(50))\n    print(primes(10000).size)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "puzzles/search",
+    "title": "Binary search",
+    "ko": "이진 탐색",
+    "says": "정렬된 목록을 반씩 줄여 가며 찾습니다.",
+    "command": "naya run search.naya",
+    "output": "5\n-1\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "search.naya",
+      "text": "// Binary search: halve the part of a sorted list where the number can be.\nfn place(sorted: List<Int>, wanted: Int) -> Int? {\n    var low = 0\n    var high = sorted.size - 1\n    while low <= high {\n        let middle = (low + high) / 2\n        if sorted[middle] == wanted {\n            return middle\n        } else if sorted[middle] < wanted {\n            low = middle + 1\n        } else {\n            high = middle - 1\n        }\n    }\n    return none\n}\n\nfn main() {\n    let numbers = [2, 5, 8, 12, 16, 23, 38]\n    print(place(numbers, 23) ?: -1)\n    print(place(numbers, 7) ?: -1)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "puzzles/wordfrequency",
+    "title": "Counting words",
+    "ko": "낱말 세기",
+    "says": "맵으로 세고, 많은 차례로 정렬합니다.",
+    "command": "naya run wordfrequency.naya",
+    "output": "the 3\nand 2\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "wordfrequency.naya",
+      "text": "// Which words come most often? Count in a map, then sort the words by their counts.\nfn main() {\n    let text = \"the fig and the pear and the plum\"\n    var counts: Map<String, Int> = mapOf()\n    for word in text.split(\" \") {\n        counts.put(word, (counts.get(word) ?: 0) + 1)\n    }\n    let ranking = counts.keys.sortedBy { -(counts.get(it) ?: 0) }\n    for word in ranking.filter { (counts.get(it) ?: 0) > 1 } {\n        print(\"${word} ${counts.get(word) ?: 0}\")\n    }\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "puzzles/change",
+    "title": "Giving change",
+    "ko": "거스름돈",
+    "says": "큰 동전부터 써서 개수를 줄입니다.",
+    "command": "naya run change.naya",
+    "output": "3 x 500\n2 x 100\n1 x 50\n3 x 10\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "change.naya",
+      "text": "// Give change with as few coins as possible, the largest first.\nstruct Coins(value: Int, count: Int)\n\nfn change(amount: Int) -> List<Coins> {\n    var left = amount\n    var out: List<Coins> = []\n    for value in [500, 100, 50, 10] {\n        let n = left / value\n        if n > 0 {\n            out.add(Coins(value, n))\n        }\n        left = left - n * value\n    }\n    return out\n}\n\nfn main() {\n    for c in change(1780) {\n        print(\"${c.count} x ${c.value}\")\n    }\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "puzzles/route",
+    "title": "Shortest way",
+    "ko": "가장 짧은 길",
+    "says": "한 걸음씩 넓혀 가며 역 사이의 길을 찾습니다.",
+    "command": "naya run route.naya",
+    "output": "3\n-1\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "route.naya",
+      "text": "// The shortest way through a network of stations: look at all places one step away, then two, and so on.\nstruct Link(from: String, to: String)\n\nfn steps(links: List<Link>, start: String, goal: String) -> Int? {\n    var distance: Map<String, Int> = mapOf()\n    distance.put(start, 0)\n    var edge = [start]\n    var n = 0\n    while !edge.isEmpty() {\n        if distance.containsKey(goal) {\n            return distance.get(goal)\n        }\n        n = n + 1\n        var next: List<String> = []\n        for here in edge {\n            for link in links {\n                if link.from == here && !distance.containsKey(link.to) {\n                    distance.put(link.to, n)\n                    next.add(link.to)\n                }\n            }\n        }\n        edge = next\n    }\n    return none\n}\n\nfn main() {\n    let links = [Link(\"home\", \"park\"), Link(\"park\", \"market\"), Link(\"home\", \"bridge\"), Link(\"bridge\", \"market\"), Link(\"market\", \"harbour\")]\n    print(steps(links, \"home\", \"harbour\") ?: -1)\n    print(steps(links, \"harbour\", \"home\") ?: -1)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   }
+  ]
+ }
+]

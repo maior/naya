@@ -1,0 +1,52 @@
+// summary: 교사별 수업 시간
+import lessons
+
+fn teachers(lessons: List<Lesson>) -> List<String> {
+    var seen: Map<String, Bool> = mapOf()
+    for l in lessons {
+        seen.put(l.teacher, true)
+    }
+    return seen.keys
+}
+
+fn daysOf(lessons: List<Lesson>) -> Int {
+    var count = 0
+    for day in 0 until 5 {
+        if lessons.any { it.day == day } {
+            count = count + 1
+        }
+    }
+    return count
+}
+
+// req R5: 충돌 다음에 교사를 이름 순서대로 "교사 수업 n개 d일 m분" 으로 출력한다. d 는 수업이 있는 요일 수이고
+// req R5: m 은 수업 길이의 합이다 (겹친 시간도 각각 더한다)
+fn printTeachers(lessons: List<Lesson>) {
+    for teacher in teachers(lessons) {
+        let own = lessons.filter { it.teacher == teacher }
+        let total = own.sumOf { it.end - it.start }
+        print("${teacher} 수업 ${own.size}개 ${daysOf(own)}일 ${total}분")
+    }
+}
+
+// req R7: 교사 다음에 교실을 이름 순서대로 "교실 이름 사용 m분" 으로 출력한다. m 은 그 교실에 수업이 하나라도 있는 시간이고
+// req R7: 겹친 시간은 한 번만 센다
+fn printRooms(sorted: List<Lesson>) {
+    var used: Map<String, Int> = mapOf()
+    var busyUntil: Map<String, Int> = mapOf()
+    for l in sorted {
+        let end = startsAt(l) + l.end - l.start
+        var from = startsAt(l)
+        let busy = busyUntil.get(l.room) ?: 0
+        if busy > from {
+            from = busy
+        }
+        if end > from {
+            used.put(l.room, (used.get(l.room) ?: 0) + end - from)
+            busyUntil.put(l.room, end)
+        }
+    }
+    for room in used.keys {
+        print("교실 ${room} 사용 ${used.get(room) ?: 0}분")
+    }
+}

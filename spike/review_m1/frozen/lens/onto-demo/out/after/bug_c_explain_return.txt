@@ -1,0 +1,8 @@
+decision:return:chain  (bug_c@after)
+  decides   fn:chain  [return] = 'owned'
+  because   also returns a newly built value (string interpolation) at 8:20
+    at      bug_c.naya:8:20
+  at        bug_c.naya:3:1
+  at        src/main.rs:9
+  produced_by naya-spike 0.3
+  contradicted_by (none)

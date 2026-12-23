@@ -1,0 +1,43 @@
+// parcels: 접수된 소포
+
+struct Parcel(id: Int, customer: String, day: Int, region: String, weight: Int)
+
+fn larger(a: Int, b: Int) -> Int {
+    if a > b {
+        return a
+    }
+    return b
+}
+
+// req R1: "send 고객 날짜 지역 무게 가로 세로 높이" 는 소포 하나다. 무게는 g, 길이는 cm 이다. 접수번호는 입력 순서대로 1부터 붙인다.
+// req R1: 청구무게는 실제 무게와 부피무게 중 큰 쪽이고, 부피무게는 가로×세로×높이 ÷ 6 의 g 미만을 버린 값이다
+fn parseParcel(line: String, id: Int) -> Parcel {
+    let customer = word(line, 1)
+    let day = number(line, 2)
+    let region = word(line, 3)
+    let actual = number(line, 4)
+    let width = number(line, 5)
+    let depth = number(line, 6)
+    let height = number(line, 7)
+    let volume = width * depth * height / 6
+    return Parcel(id, customer, day, region, larger(actual, volume))
+}
+
+fn senders(parcels: List<Parcel>) -> List<String> {
+    var names: List<String> = []
+    for p in parcels {
+        if !names.any { it == p.customer } {
+            names.add(p.customer)
+        }
+    }
+    return names
+}
+
+fn word(line: String, i: Int) -> String {
+    return line.split(" ").getOrNull(i) ?: ""
+}
+
+fn number(line: String, i: Int) -> Int {
+    let n = toInt(word(line, i)) catch e -> 0
+    return n
+}

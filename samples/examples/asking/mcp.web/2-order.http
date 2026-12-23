@@ -1,0 +1,10 @@
+POST http://127.0.0.1:8080/mcp
+has mcp-name: order
+has "arguments":{"item":"fig","count":2}
+200
+event: message
+data: {"jsonrpc":"2.0","method":"notifications/progress","params":{"progressToken":1,"progress":1,"total":2}}
+
+event: message
+data: {"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","content":[{"type":"text","text":"2 x fig ordered"}],"isError":false}}
+

@@ -1,0 +1,603 @@
+{
+  "source": "bank.naya",
+  "generator": "naya-spike 0.4",
+  "symbols": [
+    {
+      "kind": "struct",
+      "name": "Account",
+      "fields": [
+        {
+          "name": "owner",
+          "type": "String"
+        },
+        {
+          "name": "balance",
+          "type": "Int"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          2,
+          1
+        ],
+        "end": [
+          2,
+          43
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 7
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "transfer",
+      "rust_name": "transfer",
+      "params": [
+        {
+          "name": "accounts",
+          "type": "List<Account>",
+          "mode": "mut_borrow",
+          "rust_type": "&mut [Account]",
+          "reason": "mutated: assignment to a.balance at 8:13; only its elements change (no .add), so &mut [T] is enough (clippy::ptr_arg)"
+        },
+        {
+          "name": "from",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "to",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "amount",
+          "type": "Int",
+          "mode": "copy",
+          "rust_type": "i64",
+          "reason": "Copy type, passed by value"
+        }
+      ],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          5,
+          1
+        ],
+        "end": [
+          14,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 9,
+        "end_line": 18
+      },
+      "effects": [
+        "mutates:accounts"
+      ],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "summary",
+      "rust_name": "summary",
+      "params": [
+        {
+          "name": "accounts",
+          "type": "List<Account>",
+          "mode": "borrow",
+          "rust_type": "&[Account]",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "String",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          17,
+          1
+        ],
+        "end": [
+          27,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 20,
+        "end_line": 30
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          31,
+          1
+        ],
+        "end": [
+          36,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 32,
+        "end_line": 46
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "main",
+      "callee": "summary",
+      "naya_pos": [
+        33,
+        11
+      ],
+      "args": [
+        {
+          "expr": "accounts",
+          "param": "accounts",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "transfer",
+      "naya_pos": [
+        34,
+        5
+      ],
+      "args": [
+        {
+          "expr": "accounts",
+          "param": "accounts",
+          "mode": "mut_borrow",
+          "passed": "&mut"
+        },
+        {
+          "expr": "\"김\"",
+          "param": "from",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        },
+        {
+          "expr": "\"이\"",
+          "param": "to",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        },
+        {
+          "expr": "30",
+          "param": "amount",
+          "mode": "copy",
+          "passed": "copy"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "summary",
+      "naya_pos": [
+        35,
+        11
+      ],
+      "args": [
+        {
+          "expr": "accounts",
+          "param": "accounts",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        33,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        35,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [],
+  "clone_count": 0,
+  "mutable_bindings": [
+    {
+      "fn": "summary",
+      "name": "s",
+      "reason": "assigned at 21:13"
+    },
+    {
+      "fn": "main",
+      "name": "accounts",
+      "reason": "passed as &mut to transfer at 34:14"
+    }
+  ],
+  "borrows": [],
+  "decisions": [
+    {
+      "id": "decision:param:transfer.accounts",
+      "kind": "param_mode",
+      "fn": "transfer",
+      "subject": "param:transfer.accounts",
+      "value": "mut_borrow",
+      "reason": "mutated: assignment to a.balance at 8:13; only its elements change (no .add), so &mut [T] is enough (clippy::ptr_arg)",
+      "naya_span": {
+        "start": [
+          5,
+          13
+        ]
+      },
+      "reason_span": {
+        "start": [
+          8,
+          13
+        ]
+      },
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 13,
+          "end": 37
+        }
+      ],
+      "rust": "&mut [Account]"
+    },
+    {
+      "id": "decision:param:transfer.from",
+      "kind": "param_mode",
+      "fn": "transfer",
+      "subject": "param:transfer.from",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          5,
+          38
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 39,
+          "end": 49
+        }
+      ],
+      "rust": "&str"
+    },
+    {
+      "id": "decision:param:transfer.to",
+      "kind": "param_mode",
+      "fn": "transfer",
+      "subject": "param:transfer.to",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          5,
+          52
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 51,
+          "end": 59
+        }
+      ],
+      "rust": "&str"
+    },
+    {
+      "id": "decision:param:transfer.amount",
+      "kind": "param_mode",
+      "fn": "transfer",
+      "subject": "param:transfer.amount",
+      "value": "copy",
+      "reason": "Copy type, passed by value",
+      "naya_span": {
+        "start": [
+          5,
+          64
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 61,
+          "end": 72
+        }
+      ],
+      "rust": "i64"
+    },
+    {
+      "id": "decision:param:summary.accounts",
+      "kind": "param_mode",
+      "fn": "summary",
+      "subject": "param:summary.accounts",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          17,
+          12
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        20
+      ],
+      "rust_cols": [
+        {
+          "line": 20,
+          "start": 12,
+          "end": 32
+        }
+      ],
+      "rust": "&[Account]"
+    },
+    {
+      "id": "decision:mut:summary.s",
+      "kind": "mut_binding",
+      "fn": "summary",
+      "subject": "local:summary.s",
+      "value": "let mut",
+      "reason": "assigned at 21:13",
+      "naya_span": {
+        "start": [
+          18,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          21,
+          13
+        ]
+      },
+      "rust_lines": [
+        21
+      ],
+      "rust_cols": [
+        {
+          "line": 21,
+          "start": 5,
+          "end": 14
+        }
+      ]
+    },
+    {
+      "id": "decision:mut:main.accounts",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.accounts",
+      "value": "let mut",
+      "reason": "passed as &mut to transfer at 34:14",
+      "naya_span": {
+        "start": [
+          32,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          34,
+          14
+        ]
+      },
+      "rust_lines": [
+        33
+      ],
+      "rust_cols": [
+        {
+          "line": 33,
+          "start": 5,
+          "end": 21
+        }
+      ]
+    },
+    {
+      "id": "decision:cmp:transfer:a.owner == from#1",
+      "kind": "compare",
+      "fn": "transfer",
+      "subject": "fn:transfer",
+      "value": "no deref",
+      "reason": "left 'a.owner' is String, right 'from' is &str; compared as String == &str (Rust has PartialEq for it as is)",
+      "naya_span": {
+        "start": [
+          7,
+          20
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        11
+      ],
+      "rust_cols": [
+        {
+          "line": 11,
+          "start": 12,
+          "end": 27
+        }
+      ],
+      "expr": "a.owner == from",
+      "depends_on": []
+    },
+    {
+      "id": "decision:cmp:transfer:a.owner == to#1",
+      "kind": "compare",
+      "fn": "transfer",
+      "subject": "fn:transfer",
+      "value": "no deref",
+      "reason": "left 'a.owner' is String, right 'to' is &str; compared as String == &str (Rust has PartialEq for it as is)",
+      "naya_span": {
+        "start": [
+          10,
+          20
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        14
+      ],
+      "rust_cols": [
+        {
+          "line": 14,
+          "start": 12,
+          "end": 25
+        }
+      ],
+      "expr": "a.owner == to",
+      "depends_on": []
+    },
+    {
+      "id": "decision:cmp:summary:s == \"\"#1",
+      "kind": "compare",
+      "fn": "summary",
+      "subject": "fn:summary",
+      "value": "is_empty",
+      "reason": "compared with \"\": written as s.is_empty() (clippy::comparison_to_empty)",
+      "naya_span": {
+        "start": [
+          20,
+          14
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        23
+      ],
+      "rust_cols": [
+        {
+          "line": 23,
+          "start": 12,
+          "end": 24
+        }
+      ],
+      "expr": "s == \"\"",
+      "depends_on": []
+    },
+    {
+      "id": "decision:list:main.accounts",
+      "kind": "list",
+      "fn": "main",
+      "subject": "local:main.accounts",
+      "value": "vec",
+      "reason": "needs a growable, owned list: passed as &mut to transfer(accounts)",
+      "naya_span": {
+        "start": [
+          32,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        33
+      ],
+      "rust_cols": [
+        {
+          "line": 33,
+          "start": 5,
+          "end": 21
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "req:R1",
+      "name": "R1",
+      "text": "송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다",
+      "naya_line": 4,
+      "fns": [
+        "transfer"
+      ]
+    },
+    {
+      "id": "req:R2",
+      "name": "R2",
+      "text": "잔액 목록은 \"이름 잔액\" 형식으로 쉼표로 이어 출력한다",
+      "naya_line": 16,
+      "fns": [
+        "summary"
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "id": "test:T1",
+      "name": "T1",
+      "requirement": "req:R2",
+      "expect": "김 100, 이 50",
+      "order": 1,
+      "naya_line": 29
+    },
+    {
+      "id": "test:T2",
+      "name": "T2",
+      "requirement": "req:R1",
+      "expect": "김 70, 이 80",
+      "order": 2,
+      "naya_line": 30
+    }
+  ]
+}

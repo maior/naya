@@ -1,0 +1,2 @@
+contradicted decisions in bug_a@after: 0
+  (none)

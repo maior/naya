@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "errors": [],
+  "run": {
+    "exit": 0,
+    "tests": [
+      {
+        "id": "test:T1",
+        "expect": "김 100, 이 50",
+        "actual": "김 100, 이 50",
+        "pass": true
+      },
+      {
+        "id": "test:T2",
+        "expect": "김 70, 이 80",
+        "actual": "김 70, 이 80",
+        "pass": true
+      }
+    ]
+  }
+}

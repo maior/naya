@@ -1,0 +1,3 @@
+GET https://rates.example/v1/2026-01-02?base=USD
+200
+{"source": "example", "base": "USD", "rates": {"EUR": 0.85, "KRW": 1441.5}, "links": ["/v1/2026-01-01"]}

@@ -1,0 +1,32 @@
+// report: 마감 보고
+import model
+
+fn ticketSales(show: Show) -> Int = seatsOf(show.confirmed) * show.price
+
+fn partyList(parties: List<Party>) -> String {
+    if parties.isEmpty() {
+        return "없음"
+    }
+    return parties.map { "${it.name}(${it.size})" }.joinToString(" ")
+}
+
+// req R6: 입력이 끝나면 연 순서대로 공연마다 세 줄을 출력한다. "[공연] 좌석 확정인원합/좌석수 매출 확정인원합×단가",
+// req R6: "  확정 이름(인원) 이름(인원)", "  대기 이름(인원)". 확정은 확정된 순서, 대기는 줄 순서이고 비었으면 "없음"
+// req R10: 그 공연에서 매긴 수수료의 합이 0보다 크면 네 번째 줄에 "  수수료 합계" 를 출력한다. 매출에는 넣지 않는다
+fn reportShow(show: Show) {
+    print("[${show.title}] 좌석 ${seatsOf(show.confirmed)}/${show.seats} 매출 ${ticketSales(show)}")
+    print("  확정 ${partyList(show.confirmed)}")
+    print("  대기 ${partyList(show.waiting)}")
+    if show.fees > 0 {
+        print("  수수료 ${show.fees}")
+    }
+}
+
+// req R7: "ask 공연 인원" 은 문의다. 대기자가 없고 인원이 남은 좌석 이하이면 "가능 공연 남은좌석" 을, 아니면
+// req R7: "불가 공연 앞선대기인원" 을 출력한다. 앞선대기인원은 대기 줄에 있는 인원의 합이다. 상태는 바뀌지 않는다
+fn answer(show: Show, size: Int) -> String {
+    if show.waiting.isEmpty() && size <= freeSeats(show) {
+        return "가능 ${show.title} ${freeSeats(show)}"
+    }
+    return "불가 ${show.title} ${seatsOf(show.waiting)}"
+}

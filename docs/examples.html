@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>예제로 배우는 Naya</title>
+<meta name="claude:search" content="Naya 언어를 짧은 프로그램으로 배우는 예제 모음입니다. 기초, 데이터, 오류, 파일과 시간, JSON, 서버, Rust 라이브러리까지 주제마다 코드와 실행 결과를 나란히 보여 줍니다. 낱말로 예제를 찾고 코드를 복사할 수 있습니다. Go by Example, Rust by Example과 같은 종류의 페이지입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151312);--ink:light-dark(#1b1817,#f1ece8);--soft:light-dark(#625a56,#b3a9a3);--code:light-dark(#f6f1ed,#211d1b);--line:light-dark(#e0d6cf,#3a332f);--top:light-dark(#d9431e,#8f2a12);--on:#fff;--acc:light-dark(#b93212,#ff8d6b);--run:light-dark(#1f2a30,#0c1114);--runink:#e6eef0;--str:light-dark(#22694a,#8fd0ac);--num:light-dark(#7a3d9c,#d3a6ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+header,main,nav{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+header{background:var(--top);color:var(--on);padding-block:clamp(28px,4vw,56px)}
+.first{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.08;margin:0 0 14px}
+header p{margin:0 0 12px;max-width:34em}
+header pre{background:var(--run);color:var(--runink);padding:20px;border-radius:6px;margin:0;font-size:15px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-block:8px}
+nav>div{max-width:1240px;margin:auto;display:flex;gap:16px;align-items:center}
+.scroll{display:flex;gap:4px;overflow-x:auto;flex:1}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 10px;border-radius:4px}nav a:hover{background:var(--code)}
+input{font:16px/1.2 inherit;font-family:inherit;width:190px;height:44px;padding:0 12px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:calc(1240px + 8vw);margin:auto;padding-bottom:64px}
+h2{font-size:clamp(28px,3.4vw,38px);line-height:1.15;margin:56px 0 0;padding-bottom:10px;border-bottom:3px solid var(--top)}
+article{padding:28px 0 8px}
+h3{font-size:21px;line-height:1.3;margin:0}
+article>p{margin:4px 0 14px;color:var(--soft);max-width:46em}
+.pair{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}
+figure{margin:0 0 12px;background:var(--code);border-radius:6px}
+figcaption{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 0 16px;font-size:14px;color:var(--soft)}
+button{font:14px inherit;font-family:inherit;color:var(--acc);background:none;border:0;min-height:44px;padding:0 12px;cursor:pointer}
+pre{margin:0;overflow-x:auto;font:14px/1.6 "IBM Plex Mono",ui-monospace,Menlo,monospace}
+figure pre{padding:2px 16px 16px}code{font:inherit}
+.run pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.run{background:var(--run);color:var(--runink);border-radius:6px;padding:14px 16px}
+.cmd{margin:0 0 8px;font:14px/1.5 "IBM Plex Mono",ui-monospace,Menlo,monospace;color:#9fb6bd;overflow-wrap:anywhere}
+.end{margin:10px 0 0;font-size:14px;color:#ffb59e;overflow-wrap:anywhere}.note{margin:10px 0 0;font-size:14px;color:#9fb6bd}
+.c{color:var(--soft)}.k{color:var(--acc);font-weight:600}.s{color:var(--str)}.n{color:var(--num)}
+[hidden]{display:none!important}#none{padding:48px 0}
+@media(max-width:820px){.first,.pair{grid-template-columns:minmax(0,1fr)}nav>div{flex-wrap:wrap;gap:4px 12px}.scroll{flex:1 1 100%}input{width:100%}html{scroll-padding-top:124px}}
+</style>
+</head>
+<body>
+<header><div class="first"><div><h1>예제로 배우는 Naya</h1>
+<p>짧은 프로그램 64개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
+<p>출력은 모두 실제로 실행한 결과입니다. 프로그램마다 서로 다른 두 구현으로 돌려 같은지 확인했습니다. naya run은 그 앞에 ok: wrote out/ 줄을 하나 더 찍습니다.</p></div>
+<pre>$ naya samples
+$ cd naya-samples/examples/json
+$ naya run reading.naya
+ok: wrote out/ …
+3 x fig
+6</pre></div></header>
+<nav aria-label="주제"><div><div class="scroll" id="topics"></div><input id="find" type="search" placeholder="예제 찾기" aria-label="예제 찾기"></div></nav>
+<main>
+<section id="basics"><h2>기초</h2>
+<article id="basics-hello"><h3>첫 프로그램</h3><p>프로그램은 main에서 시작합니다.</p><div class="pair"><div><figure><figcaption>hello.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A program starts in main.
+fn main() {
+    print(&quot;Hello, Naya!&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run hello.naya</p><pre>Hello, Naya!</pre></div></div></article>
+<article id="basics-values"><h3>값과 변수</h3><p>let은 바뀌지 않는 값, var는 바뀔 수 있는 값입니다.</p><div class="pair"><div><figure><figcaption>values.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// let names a value for good; var names one that can change.
+fn main() {
+    let name = &quot;fig&quot;
+    var stock = 5
+    stock = stock - 2
+    let price: Int = 300 // the type may be written, but need not be
+    print(&quot;${name}: ${stock} left, ${price} each, ${stock * price} in all&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run values.naya</p><pre>fig: 3 left, 300 each, 900 in all</pre></div></div></article>
+<article id="basics-numbers"><h3>숫자</h3><p>Int는 정수, Float는 소수입니다. 둘은 저절로 섞이지 않습니다.</p><div class="pair"><div><figure><figcaption>numbers.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Int is a whole number, Float has a fraction. They are never mixed by accident.
+fn main() {
+    print(7 / 2)
+    print(7 % 2)
+    print(7.0 / 2.0)
+    print(7.toFloat() / 2.0)
+    print(3.9.toInt())
+    print(-7 / 2)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run numbers.naya</p><pre>3
+1
+3.5
+3.5
+3
+-3</pre></div></div></article>
+<article id="basics-overflow"><h3>너무 큰 수</h3><p>수가 범위를 넘으면 틀린 값이 되지 않고 프로그램이 멈춥니다.</p><div class="pair"><div><figure><figcaption>overflow.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A number that grows too large stops the program. It never turns into a wrong one.
+fn main() {
+    let largest = 9223372036854775807
+    print(largest)
+    print(largest + 1)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run overflow.naya</p><pre>9223372036854775807</pre><p class="end">종료 코드 101: attempt to add with overflow</p></div></div></article>
+<article id="basics-text"><h3>글자</h3><p>글자를 자르고, 찾고, 바꿉니다. 원래 글자는 그대로 남습니다.</p><div class="pair"><div><figure><figcaption>text.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A String has properties and functions; the text itself never changes.
+fn main() {
+    let line = &quot;  Fig, Pear, 배  &quot;
+    let clean = line.trim()
+    print(clean.length)
+    print(clean.uppercase())
+    print(clean.contains(&quot;Pear&quot;))
+    print(clean.split(&quot;, &quot;))
+    print(&quot;say \&quot;hi\&quot;\tand \${this}&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run text.naya</p><pre>12
+FIG, PEAR, 배
+true
+[&quot;Fig&quot;, &quot;Pear&quot;, &quot;배&quot;]
+say &quot;hi&quot;	and ${this}</pre></div></div></article>
+<article id="basics-conditions"><h3>조건</h3><p>if, else if, else로 나눕니다.</p><div class="pair"><div><figure><figcaption>conditions.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// if, else if and else; &amp;&amp; is and, || is or, ! is not.
+fn size(count: Int) -&gt; String {
+    if count == 0 {
+        return &quot;none&quot;
+    } else if count &lt; 10 {
+        return &quot;few&quot;
+    }
+    return &quot;many&quot;
+}
+
+fn main() {
+    for n in [0, 3, 40] {
+        print(size(n))
+    }
+    let open = true
+    let full = false
+    if open &amp;&amp; !full {
+        print(&quot;come in&quot;)
+    }
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run conditions.naya</p><pre>none
+few
+many
+come in</pre></div></div></article>
+<article id="basics-loops"><h3>반복</h3><p>for는 목록이나 범위를 돌고, while은 조건이 맞는 동안 되풀이합니다.</p><div class="pair"><div><figure><figcaption>loops.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// for goes over a list or a range, while repeats as long as something holds.
+fn main() {
+    for name in [&quot;fig&quot;, &quot;pear&quot;] {
+        print(name)
+    }
+    for i in 0 until 3 {
+        print(&quot;until ${i}&quot;)
+    }
+    for i in 1..3 {
+        print(&quot;to ${i}&quot;)
+    }
+    var n = 100
+    while n &gt; 1 {
+        n = n / 2
+        if n % 2 == 1 {
+            break
+        }
+    }
+    print(n)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run loops.naya</p><pre>fig
+pear
+until 0
+until 1
+until 2
+to 1
+to 2
+to 3
+25</pre></div></div></article>
+<article id="basics-functions"><h3>함수</h3><p>받는 값과 돌려주는 값의 타입을 적습니다.</p><div class="pair"><div><figure><figcaption>functions.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A function names its parameters and what it returns. A short one is a single expression.
+fn area(width: Int, height: Int) -&gt; Int = width * height
+
+fn describe(width: Int, height: Int) -&gt; String {
+    let a = area(width, height)
+    if width == height {
+        return &quot;a square of ${a}&quot;
+    }
+    return &quot;a rectangle of ${a}&quot;
+}
+
+fn main() {
+    print(describe(3, 3))
+    print(describe(2, 5))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run functions.naya</p><pre>a square of 9
+a rectangle of 10</pre></div></div></article>
+<article id="basics-tests"><h3>요구사항과 시험</h3><p>요구사항과 시험을 코드 옆에 적으면 naya verify가 확인합니다.</p><div class="pair"><div><figure><figcaption>tests.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A requirement and its tests stand next to the code. `naya verify` runs them.
+
+// req R1: parcels over 1000 grams cost 300 more
+fn postage(grams: Int) -&gt; Int {
+    if grams &gt; 1000 {
+        return 800
+    }
+    return 500
+}
+
+// test T1 R1: 500
+// test T2 R1: 800
+fn main() {
+    print(postage(1000))
+    print(postage(1001))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run tests.naya</p><pre>500
+800</pre></div></div></article>
+</section>
+<section id="data"><h2>데이터</h2>
+<article id="data-lists"><h3>목록</h3><p>같은 타입의 값을 차례로 담습니다. 번호는 0부터입니다.</p><div class="pair"><div><figure><figcaption>lists.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A List holds values of one type, counted from 0.
+fn main() {
+    var goods = [&quot;fig&quot;, &quot;pear&quot;]
+    goods.add(&quot;plum&quot;)
+    goods[0] = &quot;date&quot;
+    print(goods)
+    print(goods.size)
+    print(goods[2])
+    print(goods.getOrNull(9) ?: &quot;nothing there&quot;)
+    print(goods.joinToString(&quot; and &quot;))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run lists.naya</p><pre>[&quot;date&quot;, &quot;pear&quot;, &quot;plum&quot;]
+3
+plum
+nothing there
+date and pear and plum</pre></div></div></article>
+<article id="data-listfunctions"><h3>목록에 묻기</h3><p>블록 안의 it은 목록의 값 하나하나를 뜻합니다.</p><div class="pair"><div><figure><figcaption>listfunctions.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Ask a list with a block. `it` is each item in turn.
+fn main() {
+    let counts = [4, 11, 7, 20]
+    print(counts.filter { it &gt; 5 })
+    print(counts.map { it * 2 })
+    print(counts.any { it &gt; 15 })
+    print(counts.count { it % 2 == 0 })
+    print(counts.sumOf { it })
+    print(counts.first { it &gt; 5 } ?: 0)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run listfunctions.naya</p><pre>[11, 7, 20]
+[8, 22, 14, 40]
+true
+2
+42
+11</pre></div></div></article>
+<article id="data-sorting"><h3>정렬</h3><p>sorted는 값으로, sortedBy는 기준으로 정렬한 새 목록을 만듭니다.</p><div class="pair"><div><figure><figcaption>sorting.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// sorted puts values in order, sortedBy goes by a key. Both give a new list.
+struct Runner(name: String, seconds: Int)
+
+fn main() {
+    print([3, 1, 2].sorted())
+    let runners = [Runner(&quot;Mina&quot;, 75), Runner(&quot;Joon&quot;, 68), Runner(&quot;Ara&quot;, 71)]
+    let ranking = runners.sortedBy { it.seconds }
+    for r in ranking {
+        print(&quot;${r.seconds} ${r.name}&quot;)
+    }
+    let slowest = runners.sortedBy { -it.seconds }
+    print(slowest[0].name)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run sorting.naya</p><pre>[1, 2, 3]
+68 Joon
+71 Ara
+75 Mina
+Mina</pre></div></div></article>
+<article id="data-maps"><h3>맵</h3><p>키로 값을 찾습니다. 키는 언제나 차례대로 나옵니다.</p><div class="pair"><div><figure><figcaption>maps.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A Map finds a value by its key. Its keys come in order.
+fn main() {
+    var stock: Map&lt;String, Int&gt; = mapOf()
+    stock.put(&quot;pear&quot;, 3)
+    stock.put(&quot;fig&quot;, 5)
+    stock.put(&quot;pear&quot;, 4)
+    print(stock)
+    print(stock.get(&quot;fig&quot;) ?: 0)
+    print(stock.get(&quot;plum&quot;) ?: 0)
+    print(stock.containsKey(&quot;plum&quot;))
+    for name in stock.keys {
+        print(&quot;${name}: ${stock.get(name) ?: 0}&quot;)
+    }
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run maps.naya</p><pre>{&quot;fig&quot;: 5, &quot;pear&quot;: 4}
+5
+0
+false
+fig: 5
+pear: 4</pre></div></div></article>
+<article id="data-structs"><h3>구조체</h3><p>여러 값을 이름을 붙여 한데 묶습니다.</p><div class="pair"><div><figure><figcaption>structs.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A struct puts values together under names.
+struct Address(city: String, street: String)
+
+struct Person(name: String, age: Int, home: Address)
+
+fn main() {
+    var p = Person(&quot;Mina&quot;, 30, Address(&quot;Seoul&quot;, &quot;Hill 2&quot;))
+    p.age = p.age + 1
+    p.home.city = &quot;Busan&quot;
+    print(p)
+    print(&quot;${p.name} lives in ${p.home.city}&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run structs.naya</p><pre>Person { name: &quot;Mina&quot;, age: 31, home: Address { city: &quot;Busan&quot;, street: &quot;Hill 2&quot; } }
+Mina lives in Busan</pre></div></div></article>
+<article id="data-changing"><h3>바꾸기와 복사</h3><p>함수가 바꾼 값은 부른 쪽에도 보이고, 복사본은 따로입니다.</p><div class="pair"><div><figure><figcaption>changing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A function may change what it is given: the caller sees it. A copy is separate.
+struct Cart(items: List&lt;String&gt;, total: Int)
+
+fn put(cart: Cart, item: String, price: Int) {
+    cart.items.add(item)
+    cart.total = cart.total + price
+}
+
+fn main() {
+    var cart = Cart([], 0)
+    put(cart, &quot;fig&quot;, 300)
+    var other = cart
+    put(other, &quot;pear&quot;, 500)
+    print(cart)
+    print(other)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run changing.naya</p><pre>Cart { items: [&quot;fig&quot;], total: 300 }
+Cart { items: [&quot;fig&quot;, &quot;pear&quot;], total: 800 }</pre></div></div></article>
+<article id="data-optionals"><h3>없을 수도 있는 값</h3><p>타입에 ?가 붙으면 값이 없을 수 있고, 그 경우를 꼭 다뤄야 합니다.</p><div class="pair"><div><figure><figcaption>optionals.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A type with ? may be none. The compiler asks for the case where it is.
+struct User(name: String, email: String?)
+
+fn find(users: List&lt;User&gt;, name: String) -&gt; User? {
+    return users.first { it.name == name }
+}
+
+fn main() {
+    let users = [User(&quot;Mina&quot;, &quot;mina@example.com&quot;), User(&quot;Joon&quot;, none)]
+    let mina = find(users, &quot;Mina&quot;)
+    if mina != none {
+        print(&quot;found ${mina.name}&quot;)
+    }
+    for name in [&quot;Mina&quot;, &quot;Joon&quot;, &quot;Ara&quot;] {
+        let user = find(users, name)
+        print(&quot;${name}: ${user?.email ?: &quot;no address&quot;}&quot;)
+    }
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run optionals.naya</p><pre>found Mina
+Mina: mina@example.com
+Joon: no address
+Ara: no address</pre></div></div></article>
+<article id="data-enums"><h3>이넘과 match</h3><p>match에서 한 경우라도 빠뜨리면 컴파일되지 않습니다.</p><div class="pair"><div><figure><figcaption>enums.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// An enum value is one of a few things, and each may carry its own data.
+enum Shape { Circle(radius: Float), Box(width: Float, height: Float), Point }
+
+// match must name every case. Add one to Shape and this no longer compiles.
+fn area(shape: Shape) -&gt; Float = match shape {
+    Circle(r) -&gt; 3.14 * r * r
+    Box(w, h) -&gt; w * h
+    Point -&gt; 0.0
+}
+
+fn main() {
+    for shape in [Circle(2.0), Box(2.0, 3.5), Point] {
+        print(&quot;${shape} has ${area(shape)}&quot;)
+    }
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run enums.naya</p><pre>Circle { radius: 2.0 } has 12.56
+Box { width: 2.0, height: 3.5 } has 7.0
+Point has 0.0</pre></div></div></article>
+<article id="data-states"><h3>상태</h3><p>주문은 한 번에 한 상태만 가지며, 상태마다 필요한 값이 다릅니다.</p><div class="pair"><div><figure><figcaption>states.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// An order can only be in one state, and each state knows what belongs to it.
+enum State { Open, Paid(by: String), Sent(tracking: Int) }
+
+struct Order(id: Int, state: State)
+
+fn told(o: Order) -&gt; String = match o.state {
+    Open -&gt; &quot;waits for payment&quot;
+    Paid(by) -&gt; &quot;paid by ${by}&quot;
+    Sent(number) -&gt; &quot;on its way as ${number}&quot;
+}
+
+fn main() {
+    var o = Order(1, Open)
+    print(told(o))
+    o.state = Paid(&quot;card&quot;)
+    print(told(o))
+    o.state = Sent(4711)
+    print(told(o))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run states.naya</p><pre>waits for payment
+paid by card
+on its way as 4711</pre></div></div></article>
+<article id="data-generics"><h3>여러 타입에 쓰는 함수</h3><p>T에 필요한 조건은 함수 내용을 보고 컴파일러가 알아냅니다.</p><div class="pair"><div><figure><figcaption>generics.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A function for any type T. What T must be able to do is worked out from the body.
+fn largest&lt;T&gt;(items: List&lt;T&gt;, start: T) -&gt; T {
+    var best = start
+    for x in items {
+        if x &gt; best {
+            best = x
+        }
+    }
+    return best
+}
+
+fn main() {
+    print(largest([3, 9, 4], 0))
+    print(largest([0.5, 0.25], 0.0))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run generics.naya</p><pre>9
+0.5</pre></div></div></article>
+</section>
+<section id="errors"><h2>오류</h2>
+<article id="errors-throwing"><h3>오류를 내고 받기</h3><p>실패할 수 있는 함수는 throws라고 적고, 부르는 쪽은 꼭 처리합니다.</p><div class="pair"><div><figure><figcaption>throwing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A function that can fail says throws. Its caller cannot forget that.
+fn half(n: Int) -&gt; Int throws {
+    if n % 2 == 1 {
+        throw &quot;${n} is odd&quot;
+    }
+    return n / 2
+}
+
+fn main() {
+    print(half(8) catch e -&gt; 0)
+    print(half(7) catch e -&gt; 0)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run throwing.naya</p><pre>4
+0</pre></div></div></article>
+<article id="errors-passing"><h3>오류 넘기기</h3><p>?는 오류를 부른 쪽으로 넘겨서 단계가 차례로 읽힙니다.</p><div class="pair"><div><figure><figcaption>passing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// ? passes an error on to the caller, so the steps read one after another.
+fn price(text: String) -&gt; Int throws {
+    let parts = text.split(&quot;*&quot;)
+    if parts.size != 2 {
+        throw &quot;write it like 3*500&quot;
+    }
+    let count = toInt(parts[0])?
+    let each = toInt(parts[1])?
+    return count * each
+}
+
+fn show(text: String) {
+    let p = price(text) catch e -&gt; tell(e)
+    if p &gt;= 0 {
+        print(&quot;${text} is ${p}&quot;)
+    }
+}
+
+fn tell(why: String) -&gt; Int {
+    print(why)
+    return -1
+}
+
+fn main() {
+    show(&quot;3*500&quot;)
+    show(&quot;3&quot;)
+    show(&quot;three*500&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run passing.naya</p><pre>3*500 is 1500
+write it like 3*500
+cannot convert &quot;three&quot; to Int: invalid digit found in string</pre></div></div></article>
+<article id="errors-kinds"><h3>오류의 종류</h3><p>오류를 이넘으로 만들면 종류별로 다르게 다룰 수 있습니다.</p><div class="pair"><div><figure><figcaption>kinds.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// An error can be an enum: then the caller can tell one kind from another.
+enum Refused { TooYoung(missing: Int), Full }
+
+fn enter(age: Int, inside: Int) -&gt; String throws Refused {
+    if age &lt; 18 {
+        throw TooYoung(18 - age)
+    }
+    if inside &gt;= 100 {
+        throw Full
+    }
+    return &quot;welcome&quot;
+}
+
+fn answer(e: Refused) -&gt; String = match e {
+    TooYoung(years) -&gt; &quot;come back in ${years} years&quot;
+    Full -&gt; &quot;wait outside&quot;
+}
+
+fn main() {
+    print(enter(20, 5) catch e -&gt; answer(e))
+    print(enter(16, 5) catch e -&gt; answer(e))
+    print(enter(20, 100) catch e -&gt; answer(e))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run kinds.naya</p><pre>welcome
+come back in 2 years
+wait outside</pre></div></div></article>
+<article id="errors-translating"><h3>오류 바꾸기</h3><p>아래에서 온 오류를 이 자리에 맞는 오류로 바꿉니다.</p><div class="pair"><div><figure><figcaption>translating.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// catch e -&gt; throw turns an error from below into one that fits here.
+enum OrderError { BadCount(text: String), Unknown(item: String) }
+
+fn count(text: String) -&gt; Int throws OrderError {
+    return toInt(text) catch e -&gt; throw BadCount(text)
+}
+
+fn total(item: String, text: String) -&gt; Int throws OrderError {
+    if item != &quot;fig&quot; {
+        throw Unknown(item)
+    }
+    let n = count(text)?
+    return n * 300
+}
+
+fn told(e: OrderError) -&gt; String = match e {
+    BadCount(text) -&gt; &quot;&#x27;${text}&#x27; is not a number&quot;
+    Unknown(item) -&gt; &quot;we have no ${item}&quot;
+}
+
+fn line(item: String, text: String) -&gt; String {
+    let t = total(item, text) catch e -&gt; 0
+    return &quot;${item} x ${text} = ${t}&quot;
+}
+
+fn why(item: String, text: String) -&gt; String throws {
+    let t = total(item, text) catch e -&gt; throw told(e)
+    return &quot;fine: ${t}&quot;
+}
+
+fn main() {
+    print(line(&quot;fig&quot;, &quot;2&quot;))
+    print(why(&quot;fig&quot;, &quot;two&quot;) catch e -&gt; e)
+    print(why(&quot;kiwi&quot;, &quot;2&quot;) catch e -&gt; e)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run translating.naya</p><pre>fig x 2 = 600
+&#x27;two&#x27; is not a number
+we have no kiwi</pre></div></div></article>
+<article id="errors-ending"><h3>main이 실패하면</h3><p>오류를 보여 주고 종료 코드 1로 끝납니다.</p><div class="pair"><div><figure><figcaption>ending.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// When main itself fails, the program ends with the error and exit code 1.
+fn main() throws {
+    print(&quot;before&quot;)
+    let n = toInt(&quot;many&quot;)?
+    print(n)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run ending.naya</p><pre>before</pre><p class="end">종료 코드 1: Error: &quot;cannot convert \&quot;many\&quot; to Int: invalid digit found in string&quot;</p></div></div></article>
+</section>
+<section id="programs"><h2>프로그램</h2>
+<article id="programs-arguments"><h3>인자 받기</h3><p>실행할 때 붙인 낱말을 args()로 받습니다.</p><div class="pair"><div><figure><figcaption>arguments.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// args() are the words after the program&#x27;s name:  naya run arguments.naya -- 3 4
+// Args: 3 4
+fn main() {
+    var sum = 0
+    for a in args() {
+        sum = sum + (toInt(a) catch e -&gt; 0)
+    }
+    print(&quot;${args().size} numbers, ${sum} together&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run arguments.naya -- 3 4</p><pre>2 numbers, 7 together</pre></div></div></article>
+<article id="programs-input"><h3>입력 읽기</h3><p>입력되거나 이어 준 줄을 readLines()로 읽습니다.</p><div class="pair"><div><figure><figcaption>input.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// readLines() reads what is typed or piped in:  cat names.txt | naya run input.naya
+// Input: Mina
+// Input:
+// Input: Joon
+fn main() {
+    let names = readLines().filter { !it.isEmpty() }
+    for name in names {
+        print(&quot;Hello, ${name}&quot;)
+    }
+    print(&quot;${names.size} people&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ printf &#x27;Mina\n\nJoon\n&#x27; | naya run input.naya</p><pre>Hello, Mina
+Hello, Joon
+2 people</pre></div></div></article>
+<article id="programs-importing"><h3>여러 파일로 나누기</h3><p>import로 같은 폴더의 다른 파일에 있는 함수를 씁니다.</p><div class="pair"><div><figure><figcaption>importing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// import money finds money.naya in the same folder and makes its functions known here.
+import money
+
+fn main() {
+    print(told(withTax(500)))
+}</code></pre></figure><figure><figcaption>money.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// This file has no main: another program imports it.
+fn withTax(price: Int) -&gt; Int = price + price / 10
+
+fn told(price: Int) -&gt; String = &quot;${price} won&quot;</code></pre></figure></div><div class="run"><p class="cmd">$ naya run importing.naya</p><pre>550 won</pre></div></div></article>
+<article id="programs-recursion"><h3>재귀</h3><p>폴더 안의 폴더처럼 자기와 같은 것을 담은 구조를 다룹니다.</p><div class="pair"><div><figure><figcaption>recursion.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A function may call itself, and a struct may hold more of its own kind in a list.
+struct Folder(name: String, size: Int, inside: List&lt;Folder&gt;)
+
+fn total(f: Folder) -&gt; Int = f.size + f.inside.sumOf { total(it) }
+
+fn show(f: Folder, margin: String) {
+    print(&quot;${margin}${f.name} ${total(f)}&quot;)
+    for g in f.inside {
+        show(g, &quot;${margin}- &quot;)
+    }
+}
+
+fn main() {
+    let photos = Folder(&quot;photos&quot;, 10, [Folder(&quot;2025&quot;, 300, []), Folder(&quot;2026&quot;, 450, [])])
+    show(Folder(&quot;home&quot;, 5, [photos, Folder(&quot;notes&quot;, 2, [])]), &quot;&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run recursion.naya</p><pre>home 767
+- photos 760
+- - 2025 300
+- - 2026 450
+- notes 2</pre></div></div></article>
+</section>
+<section id="files"><h2>파일과 시간</h2>
+<article id="files-writing"><h3>쓰고 읽기</h3><p>파일에 쓰고, 덧붙이고, 읽고, 지웁니다.</p><div class="pair"><div><figure><figcaption>writing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Write a text to a file and read it back. Every step can fail, so main throws.
+fn main() throws {
+    writeFile(&quot;note.txt&quot;, &quot;buy figs\n&quot;)?
+    appendFile(&quot;note.txt&quot;, &quot;call Mina\n&quot;)?
+    let text = readFile(&quot;note.txt&quot;)?
+    let lines = text.split(&quot;\n&quot;).filter { !it.isEmpty() }
+    print(lines)
+    removeFile(&quot;note.txt&quot;)?
+    print(fileExists(&quot;note.txt&quot;))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run writing.naya</p><pre>[&quot;buy figs&quot;, &quot;call Mina&quot;]
+false</pre></div></div></article>
+<article id="files-missing"><h3>파일이 없을 때</h3><p>먼저 물어보거나, 오류를 받아 처리합니다.</p><div class="pair"><div><figure><figcaption>missing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A missing file is an ordinary case: ask first, or catch the error.
+fn main() {
+    print(fileExists(&quot;settings.txt&quot;))
+    let size = readFile(&quot;settings.txt&quot;) catch e -&gt; &quot;size=10&quot;
+    print(size)
+    print(readFile(&quot;settings.txt&quot;) catch e -&gt; e)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run missing.naya</p><pre>false
+size=10
+cannot read settings.txt: not found</pre></div></div></article>
+<article id="files-csv"><h3>파일의 표 읽기</h3><p>쉼표로 나눈 표를 구조체 목록으로 읽습니다.</p><div class="pair"><div><figure><figcaption>csv.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Read a table. The file is in csv.files/, where a checked run finds what it starts with.
+struct Sale(item: String, count: Int, price: Int)
+
+fn sale(line: String) -&gt; Sale throws {
+    let cells = line.split(&quot;,&quot;)
+    if cells.size != 3 {
+        throw &quot;three columns, not ${cells.size}: ${line}&quot;
+    }
+    let count = toInt(cells[1])?
+    let price = toInt(cells[2])?
+    return Sale(cells[0], count, price)
+}
+
+fn main() throws {
+    let text = readFile(&quot;sales.csv&quot;)?
+    let lines = text.split(&quot;\n&quot;).filter { !it.isEmpty() }
+    var sales: List&lt;Sale&gt; = []
+    for line in lines {
+        let s = sale(line)?
+        sales.add(s)
+    }
+    print(&quot;${sales.size} sales, ${sales.sumOf { it.count * it.price }} won&quot;)
+}</code></pre></figure><figure><figcaption>csv.files/sales.csv<button type="button">복사</button></figcaption><pre><code data-of="text">fig,3,300
+pear,2,500
+fig,1,300</code></pre></figure></div><div class="run"><p class="cmd">$ cd csv.files &amp;&amp; naya run ../csv.naya</p><pre>3 sales, 2200 won</pre></div></div></article>
+<article id="files-folders"><h3>폴더</h3><p>폴더에 있는 이름을 차례대로 봅니다.</p><div class="pair"><div><figure><figcaption>folders.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// listFiles gives the names in a folder in order. &quot;.&quot; is the folder where the program runs.
+fn main() throws {
+    writeFile(&quot;b.txt&quot;, &quot;2&quot;)?
+    writeFile(&quot;a.txt&quot;, &quot;1&quot;)?
+    writeFile(&quot;c.md&quot;, &quot;3&quot;)?
+    let texts = listFiles(&quot;.&quot;)?
+    print(texts.filter { it.endsWith(&quot;.txt&quot;) })
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run folders.naya</p><pre>[&quot;a.txt&quot;, &quot;b.txt&quot;]</pre></div></div></article>
+<article id="files-time"><h3>날짜와 시각</h3><p>시각은 1970년부터 센 밀리초입니다. 검사할 때는 시작 시각이 정해져 있습니다.</p><div class="pair"><div><figure><figcaption>time.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Times are milliseconds since 1970 in UTC. A checked run starts at 2026-01-01, so its output is known.
+fn main() throws {
+    let day = 24 * 60 * 60 * 1000
+    let start = now()
+    print(timeText(start))
+    print(timeText(start + 30 * day))
+    let party = parseTime(&quot;2026-02-14T18:00:00Z&quot;)?
+    print(&quot;${(party - start) / day} days to go&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run time.naya</p><pre>2026-01-01T00:00:00Z
+2026-01-31T00:00:00Z
+44 days to go</pre><p class="note">검사할 때의 출력입니다. naya run은 실제 시계를 씁니다.</p></div></div></article>
+<article id="files-waiting"><h3>기다리기와 재기</h3><p>검사할 때는 기다리지 않고 시계만 앞으로 갑니다.</p><div class="pair"><div><figure><figcaption>waiting.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// ticks() measures how long something took, sleep(ms) waits. A checked run jumps ahead instead of waiting.
+fn main() {
+    let start = ticks()
+    sleep(1500)
+    let took = ticks() - start
+    print(took &gt;= 1500)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run waiting.naya</p><pre>true</pre></div></div></article>
+</section>
+<section id="json"><h2>JSON</h2>
+<article id="json-writing"><h3>JSON 쓰기</h3><p>toJson은 어떤 값이든 프로그램에 적힌 이름 그대로 JSON으로 바꿉니다.</p><div class="pair"><div><figure><figcaption>writing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// toJson turns any value into JSON, under the names that the program uses.
+struct Line(item: String, count: Int)
+
+struct Order(id: Int, unitPrice: Float, gift: Bool, note: String?, lines: List&lt;Line&gt;)
+
+fn main() {
+    let o = Order(7, 2.5, true, none, [Line(&quot;fig&quot;, 2), Line(&quot;배&quot;, 1)])
+    print(toJson(o))
+    print(toJson([&quot;a&quot;, &quot;b&quot;]))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run writing.naya</p><pre>{&quot;id&quot;:7,&quot;unitPrice&quot;:2.5,&quot;gift&quot;:true,&quot;note&quot;:null,&quot;lines&quot;:[{&quot;item&quot;:&quot;fig&quot;,&quot;count&quot;:2},{&quot;item&quot;:&quot;배&quot;,&quot;count&quot;:1}]}
+[&quot;a&quot;,&quot;b&quot;]</pre></div></div></article>
+<article id="json-reading"><h3>JSON 읽기</h3><p>fromJson은 받는 자리에 적힌 타입으로 읽습니다.</p><div class="pair"><div><figure><figcaption>reading.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// fromJson reads the type that the place asks for: here the type of the let.
+struct Ask(item: String, count: Int)
+
+fn main() throws {
+    let ask: Ask = fromJson(&quot;{\&quot;item\&quot;: \&quot;fig\&quot;, \&quot;count\&quot;: 3}&quot;)?
+    print(&quot;${ask.count} x ${ask.item}&quot;)
+    let numbers: List&lt;Int&gt; = fromJson(&quot;[1, 2, 3]&quot;)?
+    print(numbers.sumOf { it })
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run reading.naya</p><pre>3 x fig
+6</pre></div></div></article>
+<article id="json-mistakes"><h3>잘못된 JSON</h3><p>맞지 않으면 어느 칸이 왜 틀렸는지 알려 줍니다. 짐작해서 넘어가지 않습니다.</p><div class="pair"><div><figure><figcaption>mistakes.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// What does not fit the type is refused, with the field and the reason. Nothing is guessed.
+struct Line(item: String, count: Int)
+
+struct Ask(name: String, lines: List&lt;Line&gt;)
+
+fn read(text: String) -&gt; String throws {
+    let ask: Ask = fromJson(text)?
+    return &quot;fine: ${ask.lines.size} lines&quot;
+}
+
+fn main() {
+    print(read(&quot;{\&quot;name\&quot;: \&quot;Mina\&quot;, \&quot;lines\&quot;: [{\&quot;item\&quot;: \&quot;fig\&quot;, \&quot;count\&quot;: 1}]}&quot;) catch e -&gt; e)
+    print(read(&quot;{\&quot;name\&quot;: \&quot;Mina\&quot;, \&quot;lines\&quot;: [{\&quot;item\&quot;: \&quot;fig\&quot;, \&quot;count\&quot;: \&quot;1\&quot;}]}&quot;) catch e -&gt; e)
+    print(read(&quot;{\&quot;name\&quot;: \&quot;Mina\&quot;}&quot;) catch e -&gt; e)
+    print(read(&quot;{\&quot;name\&quot;: \&quot;Mina\&quot;, \&quot;lines\&quot;: [], \&quot;line\&quot;: 1}&quot;) catch e -&gt; e)
+    print(read(&quot;two figs please&quot;) catch e -&gt; e)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run mistakes.naya</p><pre>fine: 1 lines
+cannot read JSON: lines[0].count must be a whole number, not a text
+cannot read JSON: lines is missing
+cannot read JSON: the value has an unknown field &quot;line&quot;
+cannot read JSON: this is not JSON (or it is nested more than 128 deep)</pre></div></div></article>
+<article id="json-optional"><h3>빠져도 되는 칸</h3><p>?가 붙은 칸만 빠질 수 있습니다.</p><div class="pair"><div><figure><figcaption>optional.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Only a field with ? may be left out.
+struct Profile(name: String, city: String?)
+
+fn city(text: String) -&gt; String throws {
+    let p: Profile = fromJson(text)?
+    return p.city ?: &quot;somewhere&quot;
+}
+
+fn main() {
+    print(city(&quot;{\&quot;name\&quot;: \&quot;Mina\&quot;, \&quot;city\&quot;: \&quot;Seoul\&quot;}&quot;) catch e -&gt; e)
+    print(city(&quot;{\&quot;name\&quot;: \&quot;Joon\&quot;}&quot;) catch e -&gt; e)
+    print(city(&quot;{\&quot;city\&quot;: \&quot;Busan\&quot;}&quot;) catch e -&gt; e)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run optional.naya</p><pre>Seoul
+somewhere
+cannot read JSON: name is missing</pre></div></div></article>
+<article id="json-variants"><h3>JSON 속의 이넘</h3><p>값이 없는 경우는 이름으로, 있는 경우는 객체로 적습니다.</p><div class="pair"><div><figure><figcaption>variants.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// An enum value is its name; with data it is an object with that one name.
+enum Payment { Cash, Card(number: String, months: Int) }
+
+fn main() throws {
+    print(toJson([Cash, Card(&quot;1234&quot;, 3)]))
+    let p: Payment = fromJson(&quot;{\&quot;Card\&quot;: {\&quot;number\&quot;: \&quot;9\&quot;, \&quot;months\&quot;: 1}}&quot;)?
+    print(p)
+    let known: Payment = fromJson(&quot;\&quot;Coin\&quot;&quot;) catch e -&gt; Cash
+    print(known)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run variants.naya</p><pre>[&quot;Cash&quot;,{&quot;Card&quot;:{&quot;number&quot;:&quot;1234&quot;,&quot;months&quot;:3}}]
+Card { number: &quot;9&quot;, months: 1 }
+Cash</pre></div></div></article>
+<article id="json-settings"><h3>설정 파일</h3><p>설정을 읽고, 없으면 기본값으로 만들어 둡니다.</p><div class="pair"><div><figure><figcaption>settings.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Settings in a JSON file: read them, or start with the usual ones and keep them.
+struct Settings(port: Int, names: Map&lt;String, String&gt;)
+
+fn load(path: String) -&gt; Settings throws {
+    if !fileExists(path) {
+        let usual = Settings(8080, mapOf())
+        writeFile(path, toJson(usual))?
+    }
+    let text = readFile(path)?
+    let settings: Settings = fromJson(text)?
+    return settings
+}
+
+fn main() throws {
+    var s = load(&quot;settings.json&quot;)?
+    print(s.port)
+    s.port = 9000
+    s.names.put(&quot;owner&quot;, &quot;Mina&quot;)
+    writeFile(&quot;settings.json&quot;, toJson(s))?
+    print(load(&quot;settings.json&quot;)?)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run settings.naya</p><pre>8080
+Settings { port: 9000, names: {&quot;owner&quot;: &quot;Mina&quot;} }</pre></div></div></article>
+</section>
+<section id="server"><h2>서버</h2>
+<article id="server-hello"><h3>첫 서버</h3><p>주소와 답을 한 줄에 적습니다. 모르는 주소는 Naya가 404로 답합니다.</p><div class="pair"><div><figure><figcaption>hello.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// call C1: GET /
+// call C2: GET /missing
+// call C3: POST /
+fn main() throws {
+    serve(8080) {
+        &quot;GET /&quot; -&gt; Response(200, toJson(&quot;Hello!&quot;))
+    }?
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls hello.naya</p><pre>200 &quot;Hello!&quot;
+404 {&quot;error&quot;:&quot;there is no such address&quot;}
+405 {&quot;error&quot;:&quot;this address does not take POST&quot;}</pre><p class="note">--calls는 포트를 열지 않고 // call에 적은 요청을 넣습니다. --calls를 빼면 http://127.0.0.1:8080 에서 진짜 서버가 돕니다.</p></div></div></article>
+<article id="server-addresses"><h3>주소에서 값 받기</h3><p>{name}은 주소의 한 칸, request.query는 물음표 뒤의 값입니다.</p><div class="pair"><div><figure><figcaption>addresses.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// {name} is one step of the address; request.query holds what follows the question mark.
+fn greeting(name: String, language: String) -&gt; Response {
+    if language == &quot;ko&quot; {
+        return Response(200, toJson(&quot;안녕하세요, ${name}&quot;))
+    }
+    return Response(200, toJson(&quot;Hello, ${name}&quot;))
+}
+
+// call C1: GET /hello/Mina
+// call C2: GET /hello/Mina?language=ko
+// call C3: GET /hello/everyone
+fn main() throws {
+    serve(8080) {
+        &quot;GET /hello/{name}&quot;    -&gt; greeting(name, request.query.get(&quot;language&quot;) ?: &quot;en&quot;)
+        &quot;GET /hello/everyone&quot;  -&gt; Response(200, toJson(&quot;Hello, all of you&quot;))
+    }?
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls addresses.naya</p><pre>200 &quot;Hello, Mina&quot;
+200 &quot;안녕하세요, Mina&quot;
+200 &quot;Hello, all of you&quot;</pre></div></div></article>
+<article id="server-posting"><h3>JSON 받기</h3><p>받은 글을 구조체로 읽고, 틀리면 이유를 답합니다.</p><div class="pair"><div><figure><figcaption>posting.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// What comes in is read as a struct. A wrong request gets the reason, not a guess.
+struct Ask(item: String, count: Int)
+
+struct Bill(item: String, total: Int)
+
+struct Problem(error: String)
+
+fn bill(body: String) -&gt; Response throws {
+    let ask: Ask = fromJson(body)?
+    return Response(201, toJson(Bill(ask.item, ask.count * 300)))
+}
+
+// call C1: POST /bills {&quot;item&quot;: &quot;fig&quot;, &quot;count&quot;: 4}
+// call C2: POST /bills {&quot;item&quot;: &quot;fig&quot;, &quot;count&quot;: &quot;4&quot;}
+// call C3: POST /bills {&quot;item&quot;: &quot;fig&quot;}
+fn main() throws {
+    serve(8080) {
+        &quot;POST /bills&quot; -&gt; bill(request.body) catch e -&gt; Response(400, toJson(Problem(e)))
+    }?
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls posting.naya</p><pre>201 {&quot;item&quot;:&quot;fig&quot;,&quot;total&quot;:1200}
+400 {&quot;error&quot;:&quot;cannot read JSON: count must be a whole number, not a text&quot;}
+400 {&quot;error&quot;:&quot;cannot read JSON: count is missing&quot;}</pre></div></div></article>
+<article id="server-remembering"><h3>기억하기</h3><p>앞의 요청이 바꾼 것을 다음 요청이 봅니다. 잠금은 적지 않습니다.</p><div class="pair"><div><figure><figcaption>remembering.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// An answer sees what the ones before it changed: a list of things to do.
+struct Task(id: Int, what: String, done: Bool)
+
+fn add(tasks: List&lt;Task&gt;, what: String) -&gt; Response {
+    let made = Task(tasks.size + 1, what, false)
+    tasks.add(made)
+    return Response(201, toJson(made))
+}
+
+fn finish(tasks: List&lt;Task&gt;, id: String) -&gt; Response {
+    for t in tasks {
+        if &quot;${t.id}&quot; == id {
+            t.done = true
+            return Response(200, toJson(t))
+        }
+    }
+    return Response(404, toJson(&quot;no task ${id}&quot;))
+}
+
+// call C1: POST /tasks buy figs
+// call C2: POST /tasks call Lee
+// call C3: PUT /tasks/2/done
+// call C4: PUT /tasks/9/done
+// call C5: GET /tasks
+fn main() throws {
+    var tasks: List&lt;Task&gt; = []
+    serve(8080) {
+        &quot;GET /tasks&quot;           -&gt; Response(200, toJson(tasks))
+        &quot;POST /tasks&quot;          -&gt; add(tasks, request.body)
+        &quot;PUT /tasks/{id}/done&quot; -&gt; finish(tasks, id)
+    }?
+    print(&quot;${tasks.size} tasks when the server ended&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls remembering.naya</p><pre>201 {&quot;id&quot;:1,&quot;what&quot;:&quot;buy figs&quot;,&quot;done&quot;:false}
+201 {&quot;id&quot;:2,&quot;what&quot;:&quot;call Lee&quot;,&quot;done&quot;:false}
+200 {&quot;id&quot;:2,&quot;what&quot;:&quot;call Lee&quot;,&quot;done&quot;:true}
+404 &quot;no task 9&quot;
+200 [{&quot;id&quot;:1,&quot;what&quot;:&quot;buy figs&quot;,&quot;done&quot;:false},{&quot;id&quot;:2,&quot;what&quot;:&quot;call Lee&quot;,&quot;done&quot;:true}]
+2 tasks when the server ended</pre></div></div></article>
+<article id="server-rush"><h3>한꺼번에 몰릴 때</h3><p>보기만 하는 요청은 겹쳐 처리하고, 바꾸는 요청은 하나씩 처리합니다. x 60은 요청 60개를 한꺼번에 넣어 확인합니다.</p><div class="pair"><div><figure><figcaption>rush.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Sixty people want the last fifty tickets, and others look on. `x 60` puts sixty requests in at once.
+struct Show(left: Int)
+
+// req R1: a ticket is sold once
+fn buy(show: Show) -&gt; Response {
+    if show.left == 0 {
+        return Response(409, &quot;sold out&quot;)
+    }
+    show.left = show.left - 1
+    return Response(201, &quot;ticket ${show.left + 1}&quot;)
+}
+
+// call C1 x 60: POST /tickets
+// call C2 x 20: GET /tickets
+// call C3: GET /tickets
+// test T1 R1: 50 x 201, 10 x 409
+// test T2 R1: 20 x 200
+// test T3 R1: 200 0 left
+fn main() throws {
+    var show = Show(50)
+    serve(8080) {
+        &quot;GET /tickets&quot;  -&gt; Response(200, &quot;${show.left} left&quot;)
+        &quot;POST /tickets&quot; -&gt; buy(show)
+    }?
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls rush.naya</p><pre>50 x 201, 10 x 409
+20 x 200
+200 0 left</pre></div></div></article>
+<article id="server-refusing"><h3>거절하기</h3><p>거절의 종류마다 상태 번호를 한곳에서 정합니다.</p><div class="pair"><div><figure><figcaption>refusing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Each kind of refusal has its status, in one place.
+enum Refusal { Unknown(item: String), TooFew(left: Int) }
+
+struct Problem(error: String)
+
+fn take(stock: Map&lt;String, Int&gt;, item: String, count: Int) -&gt; Int throws Refusal {
+    let left = stock.get(item)
+    if left != none {
+        if count &gt; left {
+            throw TooFew(left)
+        }
+        stock.put(item, left - count)
+        return left - count
+    }
+    throw Unknown(item)
+}
+
+fn answerTo(r: Refusal) -&gt; Response = match r {
+    Unknown(item) -&gt; Response(404, toJson(Problem(&quot;there is no ${item}&quot;)))
+    TooFew(left) -&gt; Response(409, toJson(Problem(&quot;only ${left} left&quot;)))
+}
+
+fn buy(stock: Map&lt;String, Int&gt;, item: String) -&gt; Response throws Refusal {
+    let left = take(stock, item, 2)?
+    return Response(200, toJson(left))
+}
+
+// call C1: POST /buy/fig
+// call C2: POST /buy/fig
+// call C3: POST /buy/plum
+fn main() throws {
+    var stock: Map&lt;String, Int&gt; = mapOf()
+    stock.put(&quot;fig&quot;, 3)
+    serve(8080) {
+        &quot;POST /buy/{item}&quot; -&gt; buy(stock, item) catch e -&gt; answerTo(e)
+    }?
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls refusing.naya</p><pre>200 1
+409 {&quot;error&quot;:&quot;only 1 left&quot;}
+404 {&quot;error&quot;:&quot;there is no plum&quot;}</pre></div></div></article>
+<article id="server-saving"><h3>파일에 남기기</h3><p>서버를 꺼도 남아야 하는 값은 파일에 둡니다.</p><div class="pair"><div><figure><figcaption>saving.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// What must outlive the server goes into a file. The server starts with what is there.
+fn visits() -&gt; Int throws {
+    if fileExists(&quot;visits.txt&quot;) {
+        let text = readFile(&quot;visits.txt&quot;)?
+        return toInt(text.trim())?
+    }
+    return 0
+}
+
+fn visit() -&gt; Int throws {
+    let n = visits()? + 1
+    writeFile(&quot;visits.txt&quot;, &quot;${n}\n&quot;)?
+    return n
+}
+
+fn answer() -&gt; Response {
+    let n = visit() catch e -&gt; 0
+    if n == 0 {
+        return Response(500, toJson(&quot;the visits cannot be kept&quot;))
+    }
+    return Response(200, toJson(&quot;visit ${n}&quot;))
+}
+
+// call C1: GET /
+// call C2: GET /
+fn main() throws {
+    serve(8080) {
+        &quot;GET /&quot; -&gt; answer()
+    }?
+    print(visits()?)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls saving.naya</p><pre>200 &quot;visit 1&quot;
+200 &quot;visit 2&quot;
+2</pre></div></div></article>
+<article id="server-stopping"><h3>답하다 멈추면</h3><p>계산이 멈추면 500으로 답합니다. 바꾸던 것이 없으면 서버는 계속 돕니다.</p><div class="pair"><div><figure><figcaption>stopping.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// An answer that breaks off is a 500. The server goes on when nothing was being changed.
+fn share(total: Int, people: String) -&gt; Response {
+    let n = toInt(people) catch e -&gt; 0
+    return Response(200, toJson(total / n))
+}
+
+// call C1: GET /share/4
+// call C2: GET /share/0
+// call C3: GET /share/3
+fn main() throws {
+    serve(8080) {
+        &quot;GET /share/{people}&quot; -&gt; share(12, people)
+    }?
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls stopping.naya</p><pre>200 3
+500 {&quot;error&quot;:&quot;the server could not finish this&quot;}
+200 4</pre></div></div></article>
+</section>
+<section id="asking"><h2>다른 서버에 묻기</h2>
+<article id="asking-rates"><h3>값 물어보기</h3><p>httpGet으로 묻고, pickJson으로 필요한 칸만 읽습니다. 검사할 때는 옆 폴더에 준비한 답을 씁니다.</p><div class="pair"><div><figure><figcaption>rates.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// httpGet asks another server. pickJson takes the fields that the type names and passes over the rest.
+struct Rates(base: String, rates: Map&lt;String, Float&gt;)
+
+fn main() throws {
+    let day = &quot;2026-01-02&quot;
+    let answer = httpGet(&quot;https://rates.example/v1/${urlPart(day)}?base=${urlPart(&quot;USD&quot;)}&quot;)?
+    if answer.status != 200 {
+        throw &quot;the server answered ${answer.status}&quot;
+    }
+    let today: Rates = pickJson(answer.body)?
+    for name in today.rates.keys {
+        print(&quot;1 ${today.base} is ${today.rates.get(name) ?: 0.0} ${name}&quot;)
+    }
+}</code></pre></figure><figure><figcaption>rates.web/day.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://rates.example/v1/2026-01-02?base=USD
+200
+{&quot;source&quot;: &quot;example&quot;, &quot;base&quot;: &quot;USD&quot;, &quot;rates&quot;: {&quot;EUR&quot;: 0.85, &quot;KRW&quot;: 1441.5}, &quot;links&quot;: [&quot;/v1/2026-01-01&quot;]}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls rates.naya</p><pre>1 USD is 0.85 EUR
+1 USD is 1441.5 KRW</pre><p class="note">--calls는 연결하지 않고 옆 폴더에 준비한 답을 씁니다. --calls를 빼면 진짜 서버에 묻습니다.</p></div></div></article>
+<article id="asking-sending"><h3>보내기</h3><p>httpSend에는 방법, 주소, 헤더, 본문을 차례로 적습니다.</p><div class="pair"><div><figure><figcaption>sending.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// httpSend names the method, the address, the headers and the body.
+struct Order(item: String, count: Int)
+
+struct Receipt(number: Int)
+
+fn order(o: Order, key: String) -&gt; Int throws {
+    var headers: Map&lt;String, String&gt; = mapOf()
+    headers.put(&quot;Authorization&quot;, &quot;Bearer ${key}&quot;)
+    let answer = httpSend(&quot;POST&quot;, &quot;https://shop.example/orders&quot;, headers, toJson(o))?
+    if answer.status != 201 {
+        throw &quot;not ordered: ${answer.status} ${answer.body}&quot;
+    }
+    let receipt: Receipt = fromJson(answer.body)?
+    return receipt.number
+}
+
+fn try(o: Order) throws {
+    print(&quot;order number ${order(o, &quot;test-key&quot;)?}&quot;)
+}
+
+fn main() {
+    for o in [Order(&quot;fig&quot;, 2), Order(&quot;fig&quot;, 900)] {
+        try(o) catch e -&gt; print(e)
+    }
+}</code></pre></figure><figure><figcaption>sending.web/1-taken.http<button type="button">복사</button></figcaption><pre><code data-of="text">POST https://shop.example/orders
+has authorization: Bearer test-key
+has &quot;count&quot;:2
+201
+{&quot;number&quot;: 17}</code></pre></figure><figure><figcaption>sending.web/2-refused.http<button type="button">복사</button></figcaption><pre><code data-of="text">POST https://shop.example/orders
+409
+only 5 left</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls sending.naya</p><pre>order number 17
+not ordered: 409 only 5 left</pre></div></div></article>
+<article id="asking-failing"><h3>답이 없을 때</h3><p>404는 답이고, 늦거나 끊긴 것은 오류입니다. 둘 다 미리 준비해서 시험합니다.</p><div class="pair"><div><figure><figcaption>failing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A status such as 404 is an answer. No answer at all is an error, and each kind can be prepared and tried.
+fn look(page: String) -&gt; String throws {
+    let answer = httpGet(&quot;https://pages.example/${page}&quot;)?
+    return &quot;${page} says ${answer.status}&quot;
+}
+
+fn main() {
+    for page in [&quot;here&quot;, &quot;nowhere&quot;, &quot;slow&quot;, &quot;broken&quot;, &quot;off&quot;] {
+        print(look(page) catch e -&gt; e)
+    }
+}</code></pre></figure><figure><figcaption>failing.web/here.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://pages.example/here
+200
+hello</code></pre></figure><figure><figcaption>failing.web/nowhere.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://pages.example/nowhere
+404</code></pre></figure><figure><figcaption>failing.web/slow.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://pages.example/slow
+fails: late</code></pre></figure><figure><figcaption>failing.web/broken.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://pages.example/broken
+fails: cut</code></pre></figure><figure><figcaption>failing.web/off.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://pages.example/off
+fails: gone</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls failing.naya</p><pre>here says 200
+nowhere says 404
+cannot reach https://pages.example/slow: no answer within 10 seconds
+cannot reach https://pages.example/broken: the connection broke off
+cannot reach https://pages.example/off: nobody answers there</pre></div></div></article>
+<article id="asking-again"><h3>다시 묻기</h3><p>바쁜 서버에는 조금씩 더 기다렸다가 다시 묻습니다.</p><div class="pair"><div><figure><figcaption>again.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A busy server is asked again, a little later each time.
+fn patient(url: String) -&gt; String throws {
+    for turn in 1..4 {
+        let answer = httpGet(url)?
+        if answer.status != 503 {
+            return answer.body
+        }
+        print(&quot;busy, turn ${turn}&quot;)
+        sleep(turn * 500)
+    }
+    throw &quot;still busy&quot;
+}
+
+fn main() throws {
+    print(patient(&quot;https://busy.example/news&quot;)?)
+}</code></pre></figure><figure><figcaption>again.web/1.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://busy.example/news
+once
+503</code></pre></figure><figure><figcaption>again.web/2.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://busy.example/news
+once
+503</code></pre></figure><figure><figcaption>again.web/3.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://busy.example/news
+200
+figs are ripe</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls again.naya</p><pre>busy, turn 1
+busy, turn 2
+figs are ripe</pre></div></div></article>
+<article id="asking-together"><h3>여럿에게 한꺼번에 묻기</h3><p>parallelMap은 여러 서버에 함께 묻습니다. 답은 목록 차례 그대로이고, 오류가 여럿이면 앞의 것을 알려 줍니다.</p><div class="pair"><div><figure><figcaption>together.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Three shops are asked at once: it takes as long as the slowest, not as all of them. The answers stay in the order of the list.
+struct Offer(shop: String, price: Int)
+
+fn ask(shop: String) -&gt; Offer throws {
+    let answer = httpGet(&quot;https://${shop}.example/price/fig&quot;)?
+    if answer.status != 200 {
+        throw &quot;${shop} answered ${answer.status}&quot;
+    }
+    return Offer(shop, toInt(answer.body)?)
+}
+
+// req R1: every shop is asked, and the cheapest is named
+// test T1 R1: north 420
+// test T2 R1: south 390
+// test T3 R1: harbour 450
+// test T4 R1: cheapest: south
+// req R2: a shop that fails is told by its name
+// test T5 R2: hill answered 503
+fn main() throws {
+    let offers = [&quot;north&quot;, &quot;south&quot;, &quot;harbour&quot;].parallelMap { ask(it)? }
+    for offer in offers {
+        print(&quot;${offer.shop} ${offer.price}&quot;)
+    }
+    print(&quot;cheapest: ${offers.sortedBy { it.price }[0].shop}&quot;)
+    print(told([&quot;north&quot;, &quot;hill&quot;, &quot;nowhere&quot;]))
+}
+
+fn told(shops: List&lt;String&gt;) -&gt; String {
+    let offers = all(shops) catch e -&gt; [Offer(e, 0)]
+    return offers[0].shop
+}
+
+// The first error in the order of the list leaves the block with `?`.
+fn all(shops: List&lt;String&gt;) -&gt; List&lt;Offer&gt; throws = shops.parallelMap { ask(it)? }</code></pre></figure><figure><figcaption>together.web/north.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://north.example/price/fig
+200
+420</code></pre></figure><figure><figcaption>together.web/south.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://south.example/price/fig
+200
+390</code></pre></figure><figure><figcaption>together.web/harbour.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://harbour.example/price/fig
+200
+450</code></pre></figure><figure><figcaption>together.web/hill.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://hill.example/price/fig
+503
+closed</code></pre></figure><figure><figcaption>together.web/nowhere.http<button type="button">복사</button></figcaption><pre><code data-of="text">GET https://nowhere.example/price/fig
+fails: gone</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls together.naya</p><pre>north 420
+south 390
+harbour 450
+cheapest: south
+hill answered 503</pre></div></div></article>
+<article id="asking-mcp"><h3>MCP 도구 부르기</h3><p>MCP 서버에 무슨 도구가 있는지 묻고, 그중 하나를 부릅니다. 둘 다 POST 한 번입니다.</p><div class="pair"><div><figure><figcaption>mcp.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Calling an MCP server. It offers tools; each question is one POST, and the answer is JSON.
+struct Tool(name: String, description: String?)
+
+struct Part(type: String, text: String?)
+
+struct Outcome(tools: List&lt;Tool&gt;?, content: List&lt;Part&gt;?, isError: Bool?)
+
+struct Problem(message: String)
+
+struct Reply(result: Outcome?, error: Problem?)
+
+struct Order(item: String, count: Int)
+
+// A server may answer with one JSON text, or with a stream in which every message stands on a line after &quot;data:&quot;.
+fn messages(body: String) -&gt; List&lt;String&gt; {
+    if body.trim().startsWith(&quot;{&quot;) {
+        return [body]
+    }
+    return body.split(&quot;\n&quot;).filter { it.startsWith(&quot;data:&quot;) }.map { afterFirst(it, &quot;:&quot;) }
+}
+
+fn afterFirst(line: String, mark: String) -&gt; String {
+    let parts = line.split(mark)
+    var rest: List&lt;String&gt; = []
+    for k in 1 until parts.size {
+        rest.add(parts[k])
+    }
+    return rest.joinToString(mark)
+}
+
+fn ask(url: String, method: String, tool: String, params: String) -&gt; Outcome throws {
+    var headers: Map&lt;String, String&gt; = mapOf()
+    headers.put(&quot;Accept&quot;, &quot;application/json, text/event-stream&quot;)
+    headers.put(&quot;MCP-Protocol-Version&quot;, &quot;2026-07-28&quot;)
+    headers.put(&quot;Mcp-Method&quot;, method)
+    if tool != &quot;&quot; {
+        headers.put(&quot;Mcp-Name&quot;, tool)
+    }
+    let about = &quot;\&quot;_meta\&quot;:{\&quot;io.modelcontextprotocol/protocolVersion\&quot;:\&quot;2026-07-28\&quot;,\&quot;io.modelcontextprotocol/clientCapabilities\&quot;:{}}&quot;
+    let body = &quot;{\&quot;jsonrpc\&quot;:\&quot;2.0\&quot;,\&quot;id\&quot;:1,\&quot;method\&quot;:${toJson(method)},\&quot;params\&quot;:{${params}${about}}}&quot;
+    let answer = httpSend(&quot;POST&quot;, url, headers, body)?
+    for message in messages(answer.body) {
+        let reply: Reply = pickJson(message)?
+        let problem = reply.error
+        if problem != none {
+            throw &quot;refused: ${problem.message}&quot;
+        }
+        let result = reply.result
+        if result != none {
+            return result
+        }
+    }
+    throw &quot;no result came, only the status ${answer.status}&quot;
+}
+
+fn tools(url: String) -&gt; List&lt;Tool&gt; throws {
+    let found = ask(url, &quot;tools/list&quot;, &quot;&quot;, &quot;&quot;)?
+    return found.tools ?: []
+}
+
+fn call(url: String, tool: String, arguments: String) -&gt; String throws {
+    let done = ask(url, &quot;tools/call&quot;, tool, &quot;\&quot;name\&quot;:${toJson(tool)},\&quot;arguments\&quot;:${arguments},&quot;)?
+    let parts = done.content ?: []
+    let text = parts.map { it.text ?: &quot;(${it.type})&quot; }.joinToString(&quot;\n&quot;)
+    if done.isError ?: false {
+        throw &quot;the tool failed: ${text}&quot;
+    }
+    return text
+}
+
+fn main() throws {
+    let url = &quot;http://127.0.0.1:8080/mcp&quot;
+    for t in tools(url)? {
+        print(&quot;${t.name}: ${t.description ?: &quot;&quot;}&quot;)
+    }
+    print(call(url, &quot;order&quot;, toJson(Order(&quot;fig&quot;, 2)))?)
+    print(call(url, &quot;order&quot;, toJson(Order(&quot;fig&quot;, 9))) catch e -&gt; e)
+}</code></pre></figure><figure><figcaption>mcp.web/1-list.http<button type="button">복사</button></figcaption><pre><code data-of="text">POST http://127.0.0.1:8080/mcp
+has mcp-method: tools/list
+200
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;resultType&quot;:&quot;complete&quot;,&quot;tools&quot;:[{&quot;name&quot;:&quot;stock&quot;,&quot;description&quot;:&quot;How many of an item are there&quot;,&quot;inputSchema&quot;:{&quot;type&quot;:&quot;object&quot;}},{&quot;name&quot;:&quot;order&quot;,&quot;description&quot;:&quot;Order an item&quot;,&quot;inputSchema&quot;:{&quot;type&quot;:&quot;object&quot;}}]}}</code></pre></figure><figure><figcaption>mcp.web/2-order.http<button type="button">복사</button></figcaption><pre><code data-of="text">POST http://127.0.0.1:8080/mcp
+has mcp-name: order
+has &quot;arguments&quot;:{&quot;item&quot;:&quot;fig&quot;,&quot;count&quot;:2}
+200
+event: message
+data: {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;method&quot;:&quot;notifications/progress&quot;,&quot;params&quot;:{&quot;progressToken&quot;:1,&quot;progress&quot;:1,&quot;total&quot;:2}}
+
+event: message
+data: {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;resultType&quot;:&quot;complete&quot;,&quot;content&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;2 x fig ordered&quot;}],&quot;isError&quot;:false}}</code></pre></figure><figure><figcaption>mcp.web/3-too-many.http<button type="button">복사</button></figcaption><pre><code data-of="text">POST http://127.0.0.1:8080/mcp
+has mcp-name: order
+200
+{&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;resultType&quot;:&quot;complete&quot;,&quot;content&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;only 3 fig left&quot;}],&quot;isError&quot;:true}}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls mcp.naya</p><pre>stock: How many of an item are there
+order: Order an item
+2 x fig ordered
+the tool failed: only 3 fig left</pre><p class="note">진짜로 주고받는 것을 보려면 한 터미널에서 naya run mcpserver.naya, 다른 터미널에서 naya run mcp.naya를 실행합니다.</p></div></div></article>
+<article id="asking-mcpserver"><h3>MCP 서버 되기</h3><p>Naya 함수를 AI가 부를 수 있는 도구로 내놓습니다. 위 예제가 이 서버를 부를 수 있습니다.</p><div class="pair"><div><figure><figcaption>mcpserver.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// The other side: an MCP server whose tools are functions of this program. mcp.naya and AI programs can call it.
+struct Arguments(item: String?, count: Int?)
+
+struct Params(name: String?, arguments: Arguments?)
+
+struct Call(id: Int?, method: String, params: Params?)
+
+struct Field(type: String)
+
+struct Schema(type: String, properties: Map&lt;String, Field&gt;, required: List&lt;String&gt;)
+
+struct Tool(name: String, description: String, inputSchema: Schema)
+
+struct Listed(resultType: String, ttlMs: Int, cacheScope: String, tools: List&lt;Tool&gt;)
+
+struct Part(type: String, text: String)
+
+struct Done(resultType: String, content: List&lt;Part&gt;, isError: Bool)
+
+fn stockTool() -&gt; Tool {
+    var takes: Map&lt;String, Field&gt; = mapOf()
+    takes.put(&quot;item&quot;, Field(&quot;string&quot;))
+    return Tool(&quot;stock&quot;, &quot;How many of an item are there&quot;, Schema(&quot;object&quot;, takes, [&quot;item&quot;]))
+}
+
+fn orderTool() -&gt; Tool {
+    var takes: Map&lt;String, Field&gt; = mapOf()
+    takes.put(&quot;item&quot;, Field(&quot;string&quot;))
+    takes.put(&quot;count&quot;, Field(&quot;integer&quot;))
+    return Tool(&quot;order&quot;, &quot;Order an item&quot;, Schema(&quot;object&quot;, takes, [&quot;item&quot;, &quot;count&quot;]))
+}
+
+fn stock(shop: Map&lt;String, Int&gt;, item: String) -&gt; Int throws {
+    let left = shop.get(item)
+    if left != none {
+        return left
+    }
+    throw &quot;there is no ${item}&quot;
+}
+
+fn order(shop: Map&lt;String, Int&gt;, item: String, count: Int) -&gt; String throws {
+    let left = stock(shop, item)?
+    if count &lt; 1 || count &gt; left {
+        throw &quot;only ${left} ${item} left&quot;
+    }
+    shop.put(item, left - count)
+    return &quot;${count} x ${item} ordered&quot;
+}
+
+fn use(shop: Map&lt;String, Int&gt;, name: String, a: Arguments) -&gt; String throws {
+    let item = a.item ?: &quot;&quot;
+    if name == &quot;stock&quot; {
+        return &quot;${stock(shop, item)?}&quot;
+    }
+    if name == &quot;order&quot; {
+        return order(shop, item, a.count ?: 1)?
+    }
+    throw &quot;there is no tool ${name}&quot;
+}
+
+fn called(shop: Map&lt;String, Int&gt;, p: Params) -&gt; Done throws {
+    let text = use(shop, p.name ?: &quot;&quot;, p.arguments ?: Arguments(none, none))?
+    return Done(&quot;complete&quot;, [Part(&quot;text&quot;, text)], false)
+}
+
+fn result(id: Int, json: String) -&gt; Response = Response(200, &quot;{\&quot;jsonrpc\&quot;:\&quot;2.0\&quot;,\&quot;id\&quot;:${id},\&quot;result\&quot;:${json}}&quot;)
+
+fn refusal(status: Int, id: Int?, code: Int, why: String) -&gt; Response =
+    Response(status, &quot;{\&quot;jsonrpc\&quot;:\&quot;2.0\&quot;,\&quot;id\&quot;:${toJson(id)},\&quot;error\&quot;:{\&quot;code\&quot;:${code},\&quot;message\&quot;:${toJson(why)}}}&quot;)
+
+fn answer(shop: Map&lt;String, Int&gt;, r: Request) -&gt; Response throws {
+    if r.headers.containsKey(&quot;origin&quot;) {
+        return refusal(403, none, -32600, &quot;not for web pages&quot;)
+    }
+    let c: Call = pickJson(r.body)?
+    if (r.headers.get(&quot;mcp-method&quot;) ?: c.method) != c.method {
+        return refusal(400, c.id, -32020, &quot;the header Mcp-Method names another method&quot;)
+    }
+    let id = c.id
+    if id != none {
+        return reply(shop, id, c)
+    }
+    return Response(202, &quot;&quot;)
+}
+
+fn reply(shop: Map&lt;String, Int&gt;, id: Int, c: Call) -&gt; Response {
+    if c.method == &quot;server/discover&quot; {
+        return result(id, &quot;{\&quot;resultType\&quot;:\&quot;complete\&quot;,\&quot;ttlMs\&quot;:0,\&quot;cacheScope\&quot;:\&quot;private\&quot;,\&quot;supportedVersions\&quot;:[\&quot;2026-07-28\&quot;],\&quot;capabilities\&quot;:{\&quot;tools\&quot;:{}}}&quot;)
+    }
+    if c.method == &quot;tools/list&quot; {
+        return result(id, toJson(Listed(&quot;complete&quot;, 0, &quot;private&quot;, [stockTool(), orderTool()])))
+    }
+    if c.method == &quot;tools/call&quot; {
+        return result(id, toJson(called(shop, c.params ?: Params(none, none)) catch e -&gt; Done(&quot;complete&quot;, [Part(&quot;text&quot;, e)], true)))
+    }
+    return refusal(404, id, -32601, &quot;there is no method ${c.method}&quot;)
+}
+
+// call C1: POST /mcp {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;method&quot;:&quot;tools/list&quot;}
+// call C2: POST /mcp {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;order&quot;,&quot;arguments&quot;:{&quot;item&quot;:&quot;fig&quot;,&quot;count&quot;:2}}}
+// call C3: POST /mcp {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:3,&quot;method&quot;:&quot;tools/call&quot;,&quot;params&quot;:{&quot;name&quot;:&quot;order&quot;,&quot;arguments&quot;:{&quot;item&quot;:&quot;fig&quot;,&quot;count&quot;:9}}}
+// call C4: POST /mcp {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:4,&quot;method&quot;:&quot;tools/drop&quot;}
+fn main() throws {
+    var shop: Map&lt;String, Int&gt; = mapOf()
+    shop.put(&quot;fig&quot;, 5)
+    serve(8080) {
+        &quot;POST /mcp&quot; -&gt; answer(shop, request) catch e -&gt; refusal(400, none, -32700, e)
+    }?
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls mcpserver.naya</p><pre>200 {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:1,&quot;result&quot;:{&quot;resultType&quot;:&quot;complete&quot;,&quot;ttlMs&quot;:0,&quot;cacheScope&quot;:&quot;private&quot;,&quot;tools&quot;:[{&quot;name&quot;:&quot;stock&quot;,&quot;description&quot;:&quot;How many of an item are there&quot;,&quot;inputSchema&quot;:{&quot;type&quot;:&quot;object&quot;,&quot;properties&quot;:{&quot;item&quot;:{&quot;type&quot;:&quot;string&quot;}},&quot;required&quot;:[&quot;item&quot;]}},{&quot;name&quot;:&quot;order&quot;,&quot;description&quot;:&quot;Order an item&quot;,&quot;inputSchema&quot;:{&quot;type&quot;:&quot;object&quot;,&quot;properties&quot;:{&quot;count&quot;:{&quot;type&quot;:&quot;integer&quot;},&quot;item&quot;:{&quot;type&quot;:&quot;string&quot;}},&quot;required&quot;:[&quot;item&quot;,&quot;count&quot;]}}]}}
+200 {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:2,&quot;result&quot;:{&quot;resultType&quot;:&quot;complete&quot;,&quot;content&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;2 x fig ordered&quot;}],&quot;isError&quot;:false}}
+200 {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:3,&quot;result&quot;:{&quot;resultType&quot;:&quot;complete&quot;,&quot;content&quot;:[{&quot;type&quot;:&quot;text&quot;,&quot;text&quot;:&quot;only 3 fig left&quot;}],&quot;isError&quot;:true}}
+404 {&quot;jsonrpc&quot;:&quot;2.0&quot;,&quot;id&quot;:4,&quot;error&quot;:{&quot;code&quot;:-32601,&quot;message&quot;:&quot;there is no method tools/drop&quot;}}</pre></div></div></article>
+</section>
+<section id="rust"><h2>Rust와 함께</h2>
+<article id="rust-calling"><h3>Rust 함수 부르기</h3><p>옆에 둔 Rust 파일의 함수를 이름과 타입만 적고 씁니다.</p><div class="pair"><div><figure><figcaption>calling.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A function written in Rust, in the file next to this one. Naya sees only its name and types.
+extern &quot;words.rs&quot; {
+    fn reversed(text: String) -&gt; String
+    fn vowels(text: String) -&gt; Int
+}
+
+fn main() {
+    print(reversed(&quot;naya&quot;))
+    print(vowels(&quot;naya and rust&quot;))
+}</code></pre></figure><figure><figcaption>words.rs<button type="button">복사</button></figcaption><pre><code data-of="rs">// Ordinary Rust. Naya&#x27;s String comes as &amp;str and Int is i64.
+pub fn reversed(text: &amp;str) -&gt; String {
+    text.chars().rev().collect()
+}
+
+pub fn vowels(text: &amp;str) -&gt; i64 {
+    text.chars().filter(|c| &quot;aeiou&quot;.contains(*c)).count() as i64
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run calling.naya</p><pre>ayan
+4</pre></div></div></article>
+<article id="rust-checking"><h3>답 확인하기</h3><p>checked by로 Rust 함수의 답을 하나하나 확인합니다.</p><div class="pair"><div><figure><figcaption>checking.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// checked by: Naya judges every answer of the Rust function, and stops at a wrong one.
+extern &quot;root.rs&quot; {
+    fn root(n: Int) -&gt; Int throws checked by isRoot
+}
+
+fn isRoot(n: Int, answer: Int) -&gt; Bool = answer * answer &lt;= n &amp;&amp; (answer + 1) * (answer + 1) &gt; n
+
+fn main() {
+    print(root(17) catch e -&gt; -1)
+    print(root(1000000) catch e -&gt; -1)
+    print(root(-4) catch e -&gt; -1)
+}</code></pre></figure><figure><figcaption>root.rs<button type="button">복사</button></figcaption><pre><code data-of="rs">pub fn root(n: i64) -&gt; Result&lt;i64, String&gt; {
+    if n &lt; 0 {
+        return Err(&quot;no root of a negative number&quot;.to_string());
+    }
+    Ok((n as f64).sqrt() as i64)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run checking.naya</p><pre>4
+1000
+-1</pre></div></div></article>
+<article id="rust-promise"><h3>읽기만 한다는 약속</h3><p>reads only라고 적으면, 검사할 때 Rust 함수가 정말 파일을 바꾸지 않는지 지켜봅니다.</p><div class="pair"><div><figure><figcaption>promise.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// reads only: this Rust function changes nothing. A checked run compares the files before and after every call.
+extern &quot;count.rs&quot; {
+    fn longLines(path: String, least: Int) -&gt; Int throws reads only checked by isCount
+}
+
+fn isCount(path: String, least: Int, answer: Int) -&gt; Bool = answer &gt;= 0
+
+fn main() throws {
+    writeFile(&quot;notes.txt&quot;, &quot;fig\nsalmon and rice\npear\nbread with cheese\n&quot;)?
+    print(longLines(&quot;notes.txt&quot;, 10) catch e -&gt; -1)
+    print(longLines(&quot;gone.txt&quot;, 10) catch e -&gt; -1)
+}</code></pre></figure><figure><figcaption>count.rs<button type="button">복사</button></figcaption><pre><code data-of="rs">pub fn long_lines(path: &amp;str, least: i64) -&gt; Result&lt;i64, String&gt; {
+    let text = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
+    Ok(text.lines().filter(|l| l.chars().count() as i64 &gt;= least).count() as i64)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run promise.naya</p><pre>2
+-1</pre></div></div></article>
+</section>
+<section id="puzzles"><h2>작은 문제</h2>
+<article id="puzzles-fizzbuzz"><h3>피즈버즈</h3><p>3의 배수와 5의 배수를 다른 말로 바꿉니다.</p><div class="pair"><div><figure><figcaption>fizzbuzz.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Every third number is Fizz, every fifth Buzz, both together FizzBuzz.
+fn word(n: Int) -&gt; String {
+    if n % 15 == 0 {
+        return &quot;FizzBuzz&quot;
+    } else if n % 3 == 0 {
+        return &quot;Fizz&quot;
+    } else if n % 5 == 0 {
+        return &quot;Buzz&quot;
+    }
+    return &quot;${n}&quot;
+}
+
+fn main() {
+    var words: List&lt;String&gt; = []
+    for n in 1..15 {
+        words.add(word(n))
+    }
+    print(words.joinToString(&quot; &quot;))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run fizzbuzz.naya</p><pre>1 2 Fizz 4 Buzz Fizz 7 8 Fizz Buzz 11 Fizz 13 14 FizzBuzz</pre></div></div></article>
+<article id="puzzles-primes"><h3>소수 찾기</h3><p>에라토스테네스의 체로 소수를 찾습니다.</p><div class="pair"><div><figure><figcaption>primes.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// The sieve: strike out the multiples of every number that is still there.
+fn primes(limit: Int) -&gt; List&lt;Int&gt; {
+    var struck: List&lt;Bool&gt; = []
+    for i in 0..limit {
+        struck.add(i &lt; 2)
+    }
+    var found: List&lt;Int&gt; = []
+    for i in 2..limit {
+        if !struck[i] {
+            found.add(i)
+            var k = i * i
+            while k &lt;= limit {
+                struck[k] = true
+                k = k + i
+            }
+        }
+    }
+    return found
+}
+
+fn main() {
+    print(primes(50))
+    print(primes(10000).size)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run primes.naya</p><pre>[2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
+1229</pre></div></div></article>
+<article id="puzzles-search"><h3>이진 탐색</h3><p>정렬된 목록을 반씩 줄여 가며 찾습니다.</p><div class="pair"><div><figure><figcaption>search.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Binary search: halve the part of a sorted list where the number can be.
+fn place(sorted: List&lt;Int&gt;, wanted: Int) -&gt; Int? {
+    var low = 0
+    var high = sorted.size - 1
+    while low &lt;= high {
+        let middle = (low + high) / 2
+        if sorted[middle] == wanted {
+            return middle
+        } else if sorted[middle] &lt; wanted {
+            low = middle + 1
+        } else {
+            high = middle - 1
+        }
+    }
+    return none
+}
+
+fn main() {
+    let numbers = [2, 5, 8, 12, 16, 23, 38]
+    print(place(numbers, 23) ?: -1)
+    print(place(numbers, 7) ?: -1)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run search.naya</p><pre>5
+-1</pre></div></div></article>
+<article id="puzzles-wordfrequency"><h3>낱말 세기</h3><p>맵으로 세고, 많은 차례로 정렬합니다.</p><div class="pair"><div><figure><figcaption>wordfrequency.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Which words come most often? Count in a map, then sort the words by their counts.
+fn main() {
+    let text = &quot;the fig and the pear and the plum&quot;
+    var counts: Map&lt;String, Int&gt; = mapOf()
+    for word in text.split(&quot; &quot;) {
+        counts.put(word, (counts.get(word) ?: 0) + 1)
+    }
+    let ranking = counts.keys.sortedBy { -(counts.get(it) ?: 0) }
+    for word in ranking.filter { (counts.get(it) ?: 0) &gt; 1 } {
+        print(&quot;${word} ${counts.get(word) ?: 0}&quot;)
+    }
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run wordfrequency.naya</p><pre>the 3
+and 2</pre></div></div></article>
+<article id="puzzles-change"><h3>거스름돈</h3><p>큰 동전부터 써서 개수를 줄입니다.</p><div class="pair"><div><figure><figcaption>change.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Give change with as few coins as possible, the largest first.
+struct Coins(value: Int, count: Int)
+
+fn change(amount: Int) -&gt; List&lt;Coins&gt; {
+    var left = amount
+    var out: List&lt;Coins&gt; = []
+    for value in [500, 100, 50, 10] {
+        let n = left / value
+        if n &gt; 0 {
+            out.add(Coins(value, n))
+        }
+        left = left - n * value
+    }
+    return out
+}
+
+fn main() {
+    for c in change(1780) {
+        print(&quot;${c.count} x ${c.value}&quot;)
+    }
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run change.naya</p><pre>3 x 500
+2 x 100
+1 x 50
+3 x 10</pre></div></div></article>
+<article id="puzzles-route"><h3>가장 짧은 길</h3><p>한 걸음씩 넓혀 가며 역 사이의 길을 찾습니다.</p><div class="pair"><div><figure><figcaption>route.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// The shortest way through a network of stations: look at all places one step away, then two, and so on.
+struct Link(from: String, to: String)
+
+fn steps(links: List&lt;Link&gt;, start: String, goal: String) -&gt; Int? {
+    var distance: Map&lt;String, Int&gt; = mapOf()
+    distance.put(start, 0)
+    var edge = [start]
+    var n = 0
+    while !edge.isEmpty() {
+        if distance.containsKey(goal) {
+            return distance.get(goal)
+        }
+        n = n + 1
+        var next: List&lt;String&gt; = []
+        for here in edge {
+            for link in links {
+                if link.from == here &amp;&amp; !distance.containsKey(link.to) {
+                    distance.put(link.to, n)
+                    next.add(link.to)
+                }
+            }
+        }
+        edge = next
+    }
+    return none
+}
+
+fn main() {
+    let links = [Link(&quot;home&quot;, &quot;park&quot;), Link(&quot;park&quot;, &quot;market&quot;), Link(&quot;home&quot;, &quot;bridge&quot;), Link(&quot;bridge&quot;, &quot;market&quot;), Link(&quot;market&quot;, &quot;harbour&quot;)]
+    print(steps(links, &quot;home&quot;, &quot;harbour&quot;) ?: -1)
+    print(steps(links, &quot;harbour&quot;, &quot;home&quot;) ?: -1)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run route.naya</p><pre>3
+-1</pre></div></div></article>
+</section>
+<p id="none" hidden>맞는 예제가 없습니다. 다른 낱말로 찾아 보세요.</p>
+</main>
+<script>{
+const all=s=>[...document.querySelectorAll(s)];
+const topics=document.getElementById('topics'),find=document.getElementById('find');
+for(const s of all('main section')){const a=document.createElement('a');a.href='#'+s.id;a.textContent=s.querySelector('h2').textContent;topics.append(a)}
+const words=/(\/\/.*)|("(?:\\.|[^"\\])*")|\b(fn|let|var|if|else|for|in|until|while|return|struct|enum|match|throw|throws|catch|import|extern|uses|reads(?= only\b)|(?<=\breads )only|checked|by|break|true|false|none|pub|as)\b|\b(\d+(?:\.\d+)?)\b/g;
+for(const c of all('code[data-of=naya],code[data-of=rs]')){
+  const t=c.textContent;let at=0;const out=[];
+  for(const m of t.matchAll(words)){out.push(t.slice(at,m.index));const e=document.createElement('span');e.className=m[1]?'c':m[2]?'s':m[3]?'k':'n';e.textContent=m[0];out.push(e);at=m.index+m[0].length}
+  out.push(t.slice(at));c.replaceChildren(...out)}
+for(const b of all('figcaption button'))b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(b.closest('figure').querySelector('code').textContent+'\n');b.textContent='복사했습니다'}catch{b.textContent='복사하지 못했습니다'}
+  setTimeout(()=>b.textContent='복사',1600)});
+find.addEventListener('input',()=>{
+  const q=find.value.trim().toLowerCase();let any=false;
+  for(const s of all('main section')){let some=false;
+    for(const a of s.querySelectorAll('article')){const hit=(a.id+' '+a.textContent).toLowerCase().includes(q);a.hidden=!hit;some=some||hit}
+    s.hidden=!some;any=any||some}
+  document.getElementById('none').hidden=any});
+}</script>
+</body>
+</html>

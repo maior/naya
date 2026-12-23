@@ -1,0 +1,693 @@
+{
+  "rev": "bug_c@after",
+  "nodes": [
+    {
+      "id": "rev:bug_c@after",
+      "kind": "Revision",
+      "label": "bug_c@after",
+      "props": {
+        "source": "bug_c.naya",
+        "lens": "out/after/bug_c/lens.json"
+      }
+    },
+    {
+      "id": "producer:naya-spike 0.3",
+      "kind": "Producer",
+      "label": "naya-spike 0.3",
+      "props": {
+        "exact": true
+      }
+    },
+    {
+      "id": "struct:Employee",
+      "kind": "Symbol",
+      "label": "struct:Employee",
+      "props": {
+        "symbol_kind": "struct",
+        "naya_span": {
+          "start": [
+            1,
+            1
+          ],
+          "end": [
+            1,
+            44
+          ]
+        },
+        "rust_span": {
+          "start_line": 3,
+          "end_line": 7
+        }
+      }
+    },
+    {
+      "id": "fn:chain",
+      "kind": "Symbol",
+      "label": "fn:chain",
+      "props": {
+        "symbol_kind": "fn",
+        "naya_span": {
+          "start": [
+            3,
+            1
+          ],
+          "end": [
+            13,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 9,
+          "end_line": 19
+        }
+      }
+    },
+    {
+      "id": "fn:main",
+      "kind": "Symbol",
+      "label": "fn:main",
+      "props": {
+        "symbol_kind": "fn",
+        "naya_span": {
+          "start": [
+            15,
+            1
+          ],
+          "end": [
+            19,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 21,
+          "end_line": 34
+        }
+      }
+    },
+    {
+      "id": "decision:param:chain.emps",
+      "kind": "Decision",
+      "label": "param_mode param:chain.emps = borrow",
+      "props": {
+        "id": "decision:param:chain.emps",
+        "kind": "param_mode",
+        "fn": "chain",
+        "subject": "param:chain.emps",
+        "value": "borrow",
+        "reason": "only read in the body",
+        "naya_span": {
+          "start": [
+            3,
+            10
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          9
+        ],
+        "rust_cols": [
+          {
+            "line": 9,
+            "start": 10,
+            "end": 27
+          }
+        ],
+        "rust": "&[Employee]"
+      }
+    },
+    {
+      "id": "param:chain.emps",
+      "kind": "Symbol",
+      "label": "param:chain.emps",
+      "props": {
+        "symbol_kind": "param"
+      }
+    },
+    {
+      "id": "reason:decision:param:chain.emps",
+      "kind": "Reason",
+      "label": "only read in the body",
+      "props": {
+        "text": "only read in the body"
+      }
+    },
+    {
+      "id": "span:bug_c.naya:3:10",
+      "kind": "Evidence",
+      "label": "bug_c.naya:3:10",
+      "props": {
+        "side": "naya",
+        "file": "bug_c.naya",
+        "line": 3,
+        "col": 10
+      }
+    },
+    {
+      "id": "rust:main.rs:9",
+      "kind": "Evidence",
+      "label": "main.rs:9",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 9
+      }
+    },
+    {
+      "id": "decision:param:chain.name",
+      "kind": "Decision",
+      "label": "param_mode param:chain.name = borrow",
+      "props": {
+        "id": "decision:param:chain.name",
+        "kind": "param_mode",
+        "fn": "chain",
+        "subject": "param:chain.name",
+        "value": "borrow",
+        "reason": "only read in the body",
+        "naya_span": {
+          "start": [
+            3,
+            32
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          9
+        ],
+        "rust_cols": [
+          {
+            "line": 9,
+            "start": 29,
+            "end": 39
+          }
+        ],
+        "rust": "&str"
+      }
+    },
+    {
+      "id": "param:chain.name",
+      "kind": "Symbol",
+      "label": "param:chain.name",
+      "props": {
+        "symbol_kind": "param"
+      }
+    },
+    {
+      "id": "reason:decision:param:chain.name",
+      "kind": "Reason",
+      "label": "only read in the body",
+      "props": {
+        "text": "only read in the body"
+      }
+    },
+    {
+      "id": "span:bug_c.naya:3:32",
+      "kind": "Evidence",
+      "label": "bug_c.naya:3:32",
+      "props": {
+        "side": "naya",
+        "file": "bug_c.naya",
+        "line": 3,
+        "col": 32
+      }
+    },
+    {
+      "id": "decision:return:chain",
+      "kind": "Decision",
+      "label": "return fn:chain = owned",
+      "props": {
+        "id": "decision:return:chain",
+        "kind": "return",
+        "fn": "chain",
+        "subject": "fn:chain",
+        "value": "owned",
+        "reason": "also returns a newly built value (string interpolation) at 8:20",
+        "naya_span": {
+          "start": [
+            3,
+            1
+          ]
+        },
+        "reason_span": {
+          "start": [
+            8,
+            20
+          ]
+        },
+        "rust_lines": [
+          9
+        ],
+        "rust_cols": [
+          {
+            "line": 9,
+            "start": 41,
+            "end": 50
+          }
+        ],
+        "rust": "String"
+      }
+    },
+    {
+      "id": "reason:decision:return:chain",
+      "kind": "Reason",
+      "label": "also returns a newly built value (string interpolation) at 8:20",
+      "props": {
+        "text": "also returns a newly built value (string interpolation) at 8:20"
+      }
+    },
+    {
+      "id": "span:bug_c.naya:3:1",
+      "kind": "Evidence",
+      "label": "bug_c.naya:3:1",
+      "props": {
+        "side": "naya",
+        "file": "bug_c.naya",
+        "line": 3,
+        "col": 1
+      }
+    },
+    {
+      "id": "span:bug_c.naya:8:20",
+      "kind": "Evidence",
+      "label": "bug_c.naya:8:20",
+      "props": {
+        "side": "naya",
+        "file": "bug_c.naya",
+        "line": 8,
+        "col": 20
+      }
+    },
+    {
+      "id": "decision:clone:chain:e.boss#1",
+      "kind": "Decision",
+      "label": "clone fn:chain = .clone()",
+      "props": {
+        "id": "decision:clone:chain:e.boss#1",
+        "kind": "clone",
+        "fn": "chain",
+        "subject": "fn:chain",
+        "value": ".clone()",
+        "reason": "field of a value that is still in use (let b)",
+        "naya_span": {
+          "start": [
+            6,
+            17
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          12
+        ],
+        "rust_cols": [
+          {
+            "line": 12,
+            "start": 17,
+            "end": 31
+          }
+        ],
+        "expr": "e.boss"
+      }
+    },
+    {
+      "id": "reason:decision:clone:chain:e.boss#1",
+      "kind": "Reason",
+      "label": "field of a value that is still in use (let b)",
+      "props": {
+        "text": "field of a value that is still in use (let b)"
+      }
+    },
+    {
+      "id": "span:bug_c.naya:6:17",
+      "kind": "Evidence",
+      "label": "bug_c.naya:6:17",
+      "props": {
+        "side": "naya",
+        "file": "bug_c.naya",
+        "line": 6,
+        "col": 17
+      }
+    },
+    {
+      "id": "rust:main.rs:12",
+      "kind": "Evidence",
+      "label": "main.rs:12",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 12
+      }
+    },
+    {
+      "id": "decision:clone:chain:e.name#1",
+      "kind": "Decision",
+      "label": "clone fn:chain = .clone()",
+      "props": {
+        "id": "decision:clone:chain:e.name#1",
+        "kind": "clone",
+        "fn": "chain",
+        "subject": "fn:chain",
+        "value": ".clone()",
+        "reason": "field of a value that is still in use (return)",
+        "naya_span": {
+          "start": [
+            10,
+            16
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          16
+        ],
+        "rust_cols": [
+          {
+            "line": 16,
+            "start": 16,
+            "end": 30
+          }
+        ],
+        "expr": "e.name"
+      }
+    },
+    {
+      "id": "reason:decision:clone:chain:e.name#1",
+      "kind": "Reason",
+      "label": "field of a value that is still in use (return)",
+      "props": {
+        "text": "field of a value that is still in use (return)"
+      }
+    },
+    {
+      "id": "span:bug_c.naya:10:16",
+      "kind": "Evidence",
+      "label": "bug_c.naya:10:16",
+      "props": {
+        "side": "naya",
+        "file": "bug_c.naya",
+        "line": 10,
+        "col": 16
+      }
+    },
+    {
+      "id": "rust:main.rs:16",
+      "kind": "Evidence",
+      "label": "main.rs:16",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 16
+      }
+    },
+    {
+      "id": "decision:borrow:chain.e",
+      "kind": "Decision",
+      "label": "borrow local:chain.e = ref <- emps via first",
+      "props": {
+        "id": "decision:borrow:chain.e",
+        "kind": "borrow",
+        "fn": "chain",
+        "subject": "local:chain.e",
+        "value": "ref <- emps via first",
+        "reason": "first() returns a reference into 'emps'; 'emps' is not changed before the last use (10:16)",
+        "naya_span": {
+          "start": [
+            4,
+            5
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          10
+        ],
+        "rust_cols": [
+          {
+            "line": 10,
+            "start": 5,
+            "end": 10
+          }
+        ],
+        "source": "emps",
+        "via": "first"
+      }
+    },
+    {
+      "id": "local:chain.e",
+      "kind": "Symbol",
+      "label": "local:chain.e",
+      "props": {
+        "symbol_kind": "local"
+      }
+    },
+    {
+      "id": "reason:decision:borrow:chain.e",
+      "kind": "Reason",
+      "label": "first() returns a reference into 'emps'; 'emps' is not changed before the last use (10:16)",
+      "props": {
+        "text": "first() returns a reference into 'emps'; 'emps' is not changed before the last use (10:16)"
+      }
+    },
+    {
+      "id": "span:bug_c.naya:4:5",
+      "kind": "Evidence",
+      "label": "bug_c.naya:4:5",
+      "props": {
+        "side": "naya",
+        "file": "bug_c.naya",
+        "line": 4,
+        "col": 5
+      }
+    },
+    {
+      "id": "rust:main.rs:10",
+      "kind": "Evidence",
+      "label": "main.rs:10",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 10
+      }
+    }
+  ],
+  "edges": [
+    {
+      "src": "struct:Employee",
+      "rel": "in_revision",
+      "dst": "rev:bug_c@after",
+      "props": {}
+    },
+    {
+      "src": "fn:chain",
+      "rel": "in_revision",
+      "dst": "rev:bug_c@after",
+      "props": {}
+    },
+    {
+      "src": "fn:main",
+      "rel": "in_revision",
+      "dst": "rev:bug_c@after",
+      "props": {}
+    },
+    {
+      "src": "param:chain.emps",
+      "rel": "part_of",
+      "dst": "fn:chain",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.emps",
+      "rel": "decides",
+      "dst": "param:chain.emps",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.emps",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.3",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.emps",
+      "rel": "because",
+      "dst": "reason:decision:param:chain.emps",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.emps",
+      "rel": "at",
+      "dst": "span:bug_c.naya:3:10",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.emps",
+      "rel": "at",
+      "dst": "rust:main.rs:9",
+      "props": {}
+    },
+    {
+      "src": "param:chain.name",
+      "rel": "part_of",
+      "dst": "fn:chain",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.name",
+      "rel": "decides",
+      "dst": "param:chain.name",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.name",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.3",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.name",
+      "rel": "because",
+      "dst": "reason:decision:param:chain.name",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.name",
+      "rel": "at",
+      "dst": "span:bug_c.naya:3:32",
+      "props": {}
+    },
+    {
+      "src": "decision:param:chain.name",
+      "rel": "at",
+      "dst": "rust:main.rs:9",
+      "props": {}
+    },
+    {
+      "src": "decision:return:chain",
+      "rel": "decides",
+      "dst": "fn:chain",
+      "props": {}
+    },
+    {
+      "src": "decision:return:chain",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.3",
+      "props": {}
+    },
+    {
+      "src": "decision:return:chain",
+      "rel": "because",
+      "dst": "reason:decision:return:chain",
+      "props": {}
+    },
+    {
+      "src": "decision:return:chain",
+      "rel": "at",
+      "dst": "span:bug_c.naya:3:1",
+      "props": {}
+    },
+    {
+      "src": "decision:return:chain",
+      "rel": "at",
+      "dst": "rust:main.rs:9",
+      "props": {}
+    },
+    {
+      "src": "reason:decision:return:chain",
+      "rel": "at",
+      "dst": "span:bug_c.naya:8:20",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.boss#1",
+      "rel": "decides",
+      "dst": "fn:chain",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.boss#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.3",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.boss#1",
+      "rel": "because",
+      "dst": "reason:decision:clone:chain:e.boss#1",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.boss#1",
+      "rel": "at",
+      "dst": "span:bug_c.naya:6:17",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.boss#1",
+      "rel": "at",
+      "dst": "rust:main.rs:12",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.name#1",
+      "rel": "decides",
+      "dst": "fn:chain",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.name#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.3",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.name#1",
+      "rel": "because",
+      "dst": "reason:decision:clone:chain:e.name#1",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.name#1",
+      "rel": "at",
+      "dst": "span:bug_c.naya:10:16",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:chain:e.name#1",
+      "rel": "at",
+      "dst": "rust:main.rs:16",
+      "props": {}
+    },
+    {
+      "src": "local:chain.e",
+      "rel": "part_of",
+      "dst": "fn:chain",
+      "props": {}
+    },
+    {
+      "src": "decision:borrow:chain.e",
+      "rel": "decides",
+      "dst": "local:chain.e",
+      "props": {}
+    },
+    {
+      "src": "decision:borrow:chain.e",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.3",
+      "props": {}
+    },
+    {
+      "src": "decision:borrow:chain.e",
+      "rel": "because",
+      "dst": "reason:decision:borrow:chain.e",
+      "props": {}
+    },
+    {
+      "src": "decision:borrow:chain.e",
+      "rel": "at",
+      "dst": "span:bug_c.naya:4:5",
+      "props": {}
+    },
+    {
+      "src": "decision:borrow:chain.e",
+      "rel": "at",
+      "dst": "rust:main.rs:10",
+      "props": {}
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+// A Map finds a value by its key. Its keys come in order.
+fn main() {
+    var stock: Map<String, Int> = mapOf()
+    stock.put("pear", 3)
+    stock.put("fig", 5)
+    stock.put("pear", 4)
+    print(stock)
+    print(stock.get("fig") ?: 0)
+    print(stock.get("plum") ?: 0)
+    print(stock.containsKey("plum"))
+    for name in stock.keys {
+        print("${name}: ${stock.get(name) ?: 0}")
+    }
+}

@@ -1,0 +1,134 @@
+import formula
+
+struct Cell(name: String, text: String, formula: Formula)
+
+struct Sheet(cells: List<Cell>, values: Map<String, Float>, open: List<String>)
+
+fn parseSheet(text: String) -> Sheet throws {
+    var cells: List<Cell> = []
+    var line = 0
+    for row in text.split("\n") {
+        line = line + 1
+        let part = row.split(" = ")
+        if part.size == 2 {
+            let f = parseFormula(part[1]) catch e -> throw "line ${line}: ${e}"
+            cells.add(Cell(part[0].trim(), part[1], f))
+        } else if !row.trim().isEmpty() {
+            throw "line ${line}: write it as NAME = FORMULA"
+        }
+    }
+    return Sheet(cells, mapOf(), [])
+}
+
+fn compute(op: String, a: Float, b: Float) -> Float throws {
+    if op == "+" {
+        return a + b
+    } else if op == "-" {
+        return a - b
+    } else if op == "*" {
+        return a * b
+    }
+    if b == 0.0 {
+        throw "division by zero"
+    }
+    return a / b
+}
+
+fn eval(sheet: Sheet, f: Formula, at: Int) -> Float throws {
+    match f.nodes[at] {
+        Number(value) -> {
+            return value
+        }
+        Name(name) -> {
+            return valueOf(sheet, name)?
+        }
+        Minus(of) -> {
+            return 0.0 - eval(sheet, f, of)?
+        }
+        Pair(op, left, right) -> {
+            let a = eval(sheet, f, left)?
+            let b = eval(sheet, f, right)?
+            return compute(op, a, b)?
+        }
+    }
+}
+
+// req R2: a cell may use cells that are written later, and each is worked out once
+// req R3: cells that need one another are refused, and the way around is shown
+fn valueOf(sheet: Sheet, name: String) -> Float throws {
+    let known = sheet.values.get(name)
+    if known != none {
+        return known
+    }
+    if sheet.open.any { it == name } {
+        throw "${sheet.open.joinToString(" needs ")} needs ${name}"
+    }
+    let cell = sheet.cells.first { it.name == name }
+    if cell != none {
+        let f = cell.formula
+        sheet.open.add(name)
+        let value = eval(sheet, f, f.root)?
+        sheet.open = sheet.open.filter { it != name }
+        sheet.values.put(name, value)
+        return value
+    }
+    throw "there is no cell ${name}"
+}
+
+// Two decimals, rounded half away from zero.
+fn money(x: Float) -> String {
+    var cents = (x * 100.0 + 0.5).toInt()
+    var sign = ""
+    if x < 0.0 {
+        cents = (0.5 - x * 100.0).toInt()
+        sign = "-"
+    }
+    var rest = "${cents % 100}"
+    if rest.length < 2 {
+        rest = "0${rest}"
+    }
+    return "${sign}${cents / 100}.${rest}"
+}
+
+fn table(text: String) -> List<String> throws {
+    var sheet = parseSheet(text)?
+    var rows: List<String> = []
+    for name in sheet.cells.map { it.name } {
+        let value = valueOf(sheet, name)?
+        rows.add("${name} ${money(value)}")
+    }
+    return rows
+}
+
+fn show(text: String) {
+    let row = tried(text) catch e -> "refused: ${e}"
+    print(row)
+}
+
+fn tried(text: String) -> String throws {
+    let rows = table(text)?
+    return rows.joinToString(", ")
+}
+
+// test T1 R2: rent 900.00
+// test T2 R2: food 435.00
+// test T3 R2: days 30.00
+// test T4 R1: trips 114.00
+// test T5 R2: total 1449.00
+// test T6 R2: share 483.00
+// test T7 R2: people 3.00
+// test T8 R1: left 517.00
+// test T9 R1: a 3.00, b -1.50
+// test T10 R3: refused: a needs b needs c needs a
+// test T11 R1: refused: line 1: a bracket is not closed
+fn main() throws {
+    let words = args()
+    for row in table(readFile(words.getOrNull(0) ?: "budget.txt")?)? {
+        print(row)
+    }
+    if words.isEmpty() {
+        show("a = 10 - 4 - 3\nb = -(a / 2)")
+        show("a = b + 1\nb = c\nc = 2 * a")
+        show("a = 2 * (3 + 4")
+    }
+}

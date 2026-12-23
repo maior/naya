@@ -1,0 +1,59 @@
+// v0.2 step 2: returning references. Naya never writes & or lifetimes;
+// the compiler sees that the result points into a parameter and emits a borrowed return.
+struct User(name: String, age: Int)
+
+fn find(users: List<User>, name: String) -> User? {
+    for u in users {
+        if u.name == name {
+            return u
+        }
+    }
+    return none
+}
+
+fn findKim(users: List<User>) -> User? {
+    return find(users, "kim")
+}
+
+fn nameOf(u: User) -> String {
+    return u.name
+}
+
+// may come from two different params -> returned owned (cloned)
+fn older(a: User, b: User) -> String {
+    if a.age > b.age {
+        return a.name
+    }
+    return b.name
+}
+
+// may be an element of `users` or the owned `fallback` -> returned owned (cloned)
+fn findOr(users: List<User>, name: String, fallback: User) -> User {
+    for u in users {
+        if u.name == name {
+            return u
+        }
+    }
+    return fallback
+}
+
+fn main() {
+    var users = [User("kim", 30), User("lee", 25)]
+    let f = find(users, "lee")
+    if f != none {
+        print("found ${f.name} (${f.age})")
+    }
+    let k = findKim(users)
+    print(k?.age ?: 0)
+    for u in users {
+        print(nameOf(u))
+    }
+    let a = User("choi", 50)
+    print(older(a, User("han", 20)))
+    let missing = find(users, "nobody")
+    let fallback = findOr(users, "nobody", a)
+    print(fallback.name)
+    print(missing ?: User("default", 0))
+    users.add(User("park", 41))
+    print(users)
+}

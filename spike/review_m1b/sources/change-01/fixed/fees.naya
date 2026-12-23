@@ -1,0 +1,12 @@
+// fees: 취소 수수료
+import model
+
+// req R9: 확정 좌석을 취소하거나 축소해 내놓으면 수수료를 매긴다. 내놓은 좌석수에서 그 신청이 들어온 때
+// req R9: 대기 줄에 서 있던 인원의 합을 뺀 만큼(0보다 작으면 0)이 대상이고, 대상 좌석수 × 단가의 20%(원 미만 버림)이다.
+// req R9: 대기 인원의 합에는 자리가 모자라 승급하지 못할 사람도 넣는다. 대기만 하던 사람의 취소에는 수수료가 없다
+fn cancelFee(price: Int, released: Int, queued: Int) -> Int {
+    if queued >= released {
+        return 0
+    }
+    return (released - queued) * price * 20 / 100
+}

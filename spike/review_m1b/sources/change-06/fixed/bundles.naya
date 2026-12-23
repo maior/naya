@@ -1,0 +1,36 @@
+// bundles: 합배송
+import parcels
+import tariff
+
+fn bundleKey(p: Parcel) -> String = "${p.day}/${p.region}"
+
+// req R8: 한 고객이 같은 날 같은 지역으로 보낸 소포들은 합배송이다. 지역 추가요금은 그중 청구무게가 가장 큰 소포 하나에만 붙고
+// req R8: 나머지는 0원이다. 청구무게가 같으면 접수번호가 작은 소포에 붙는다
+fn leaders(parcels: List<Parcel>) -> List<Int> {
+    var heaviest: Map<String, Int> = mapOf()
+    var leader: Map<String, Int> = mapOf()
+    for p in parcels {
+        let key = bundleKey(p)
+        if p.weight > (heaviest.get(key) ?: -1) {
+            heaviest.put(key, p.weight)
+            leader.put(key, p.id)
+        }
+    }
+    return leader.keys.map { leader.get(it) ?: 0 }
+}
+
+fn bundledFare(p: Parcel, paying: List<Int>) -> Int {
+    if paying.any { it == p.id } {
+        return regionFare(p.region)
+    }
+    return 0
+}
+
+// req R9: 합배송으로 덜 낸 추가요금이 있는 고객은 합계 줄 다음에 "  합배송 절감 s" 를 출력한다. s 는 R3 대로 소포마다 붙였을 때의
+// req R9: 추가요금 합에서 실제 추가요금 합 E 를 뺀 금액이다. 0원이면 이 줄이 없다
+fn printSaving(own: List<Parcel>, extra: Int) {
+    let saved = own.sumOf { regionFare(it.region) } - extra
+    if saved > 0 {
+        print("  합배송 절감 ${saved}")
+    }
+}

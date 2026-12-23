@@ -1,0 +1,3 @@
+GET https://south.example/price/fig
+200
+390

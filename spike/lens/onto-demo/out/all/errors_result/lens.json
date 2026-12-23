@@ -1,0 +1,340 @@
+{
+  "source": "../../naya/examples/v02/errors_result.naya",
+  "generator": "naya-spike 0.3",
+  "symbols": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "age",
+          "type": "Int"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          2,
+          1
+        ],
+        "end": [
+          2,
+          35
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 7
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "parseAge",
+      "rust_name": "parse_age",
+      "params": [
+        {
+          "name": "s",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "Int",
+      "returns_rust": "Result<i64, String>",
+      "throws": true,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          4,
+          1
+        ],
+        "end": [
+          10,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 9,
+        "end_line": 15
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "makeUser",
+      "rust_name": "make_user",
+      "params": [
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "move",
+          "rust_type": "String",
+          "reason": "escapes: stored into constructor User(...) at 13:12"
+        },
+        {
+          "name": "age",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "User",
+      "returns_rust": "Result<User, String>",
+      "throws": true,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          12,
+          1
+        ],
+        "end": [
+          14,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 17,
+        "end_line": 22
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "Result<(), String>",
+      "throws": true,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          16,
+          1
+        ],
+        "end": [
+          21,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 24,
+        "end_line": 30
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "parseAge",
+      "callee": "toInt",
+      "naya_pos": [
+        5,
+        13
+      ],
+      "args": [
+        {
+          "expr": "s",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "makeUser",
+      "callee": "parseAge",
+      "naya_pos": [
+        13,
+        23
+      ],
+      "args": [
+        {
+          "expr": "age",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "makeUser",
+      "naya_pos": [
+        17,
+        13
+      ],
+      "args": [
+        {
+          "expr": "\"kim\"",
+          "param": "name",
+          "mode": "move",
+          "passed": "to_string"
+        },
+        {
+          "expr": "\"42\"",
+          "param": "age",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "parseAge",
+      "naya_pos": [
+        19,
+        17
+      ],
+      "args": [
+        {
+          "expr": "\"7\"",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "parseAge",
+      "naya_pos": [
+        19,
+        34
+      ],
+      "args": [
+        {
+          "expr": "\" 8 \"",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        18,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        20,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [],
+  "clone_count": 0,
+  "mutable_bindings": [],
+  "borrows": [],
+  "decisions": [
+    {
+      "id": "decision:param:parseAge.s",
+      "kind": "param_mode",
+      "fn": "parseAge",
+      "subject": "param:parseAge.s",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          4,
+          13
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 14,
+          "end": 21
+        }
+      ],
+      "rust": "&str"
+    },
+    {
+      "id": "decision:param:makeUser.name",
+      "kind": "param_mode",
+      "fn": "makeUser",
+      "subject": "param:makeUser.name",
+      "value": "move",
+      "reason": "escapes: stored into constructor User(...) at 13:12",
+      "naya_span": {
+        "start": [
+          12,
+          13
+        ]
+      },
+      "reason_span": {
+        "start": [
+          13,
+          12
+        ]
+      },
+      "rust_lines": [
+        17
+      ],
+      "rust_cols": [
+        {
+          "line": 17,
+          "start": 14,
+          "end": 26
+        }
+      ],
+      "rust": "String"
+    },
+    {
+      "id": "decision:param:makeUser.age",
+      "kind": "param_mode",
+      "fn": "makeUser",
+      "subject": "param:makeUser.age",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          12,
+          27
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        17
+      ],
+      "rust_cols": [
+        {
+          "line": 17,
+          "start": 28,
+          "end": 37
+        }
+      ],
+      "rust": "&str"
+    }
+  ]
+}

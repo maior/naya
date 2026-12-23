@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Naya Lens</title>
+<meta name="claude:search" content="Result of verifying one program, for a person: whether what was asked for works, bars of values from real runs before and after, open questions with options, and a verdict with evidence for each requirement.">
+<style>
+:root{--bg:#fff;--ink:#1b1d22;--mute:#5f6572;--line:#dfe2e8;--soft:#f3f5f8;--now:#1f5fd6;--start:#b9c1cf;--old:#e0a33a;--ok:#13734a;--ok-bg:#def3e8;--bad:#b42318;--bad-bg:#fde7e4;--ask:#7a4b00;--ask-bg:#fff0cf;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#15171c;--ink:#eceef2;--mute:#a3aab8;--line:#333844;--soft:#1e2128;--now:#7aa7ff;--start:#5a6375;--old:#e0a33a;--ok:#7fdcb0;--ok-bg:#133a2a;--bad:#ff9d92;--bad-bg:#4a1c18;--ask:#ffd27a;--ask-bg:#40300f;color-scheme:dark}}
+:root[data-theme=light]{--bg:#fff;--ink:#1b1d22;--mute:#5f6572;--line:#dfe2e8;--soft:#f3f5f8;--now:#1f5fd6;--start:#b9c1cf;--old:#e0a33a;--ok:#13734a;--ok-bg:#def3e8;--bad:#b42318;--bad-bg:#fde7e4;--ask:#7a4b00;--ask-bg:#fff0cf;color-scheme:light}
+:root[data-theme=dark]{--bg:#15171c;--ink:#eceef2;--mute:#a3aab8;--line:#333844;--soft:#1e2128;--now:#7aa7ff;--start:#5a6375;--old:#e0a33a;--ok:#7fdcb0;--ok-bg:#133a2a;--bad:#ff9d92;--bad-bg:#4a1c18;--ask:#ffd27a;--ask-bg:#40300f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:920px;margin:0 auto;padding:36px 20px 96px}
+h1{font-size:30px;line-height:1.35;margin:0 0 8px;text-wrap:balance}
+h2{font-size:22px;margin:52px 0 14px}
+h3{font-size:18px;line-height:1.5;margin:0}
+p{margin:0 0 10px}
+.mute{color:var(--mute)}.small{font-size:15px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--now);outline-offset:2px}
+.tag{display:inline-block;font-size:14px;font-weight:700;border-radius:4px;padding:1px 8px;white-space:nowrap}
+.met{color:var(--ok);background:var(--ok-bg)}.broken{color:var(--bad);background:var(--bad-bg)}.unsure,.unchecked,.ask{color:var(--ask);background:var(--ask-bg)}
+.q{background:var(--ask-bg);border-radius:8px;padding:18px 20px;margin:0 0 16px}
+.q h3{margin-bottom:12px}
+.q .shot{background:var(--bg);border-radius:6px;padding:14px 16px;margin:12px 0}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{background:var(--bg);border:1.5px solid var(--ask);border-radius:6px;padding:7px 16px}
+.opts button[aria-pressed=true]{background:var(--ask);color:var(--bg);font-weight:700}
+.req{border-top:1px solid var(--line);padding:20px 0 8px}
+.head{display:flex;gap:12px;align-items:baseline}
+.head .tag{flex:none}
+.req>.body{margin:8px 0 0}
+.shots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:12px;margin:14px 0}
+.shots .shot{background:var(--soft);border-radius:8px;padding:14px 16px}
+.shot h4{font-size:16px;margin:0 0 8px;line-height:1.45}
+.bars{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:center;font-size:15px}
+.bars b{font-variant-numeric:tabular-nums;text-align:right;font-weight:600;white-space:nowrap}
+.who{grid-column:1/-1;font-weight:700;margin-top:6px}
+.track{height:14px;position:relative}
+.track i{position:absolute;top:0;bottom:0;border-radius:2px;min-width:2px}
+.track u{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--mute)}
+.s{background:var(--start)}.n{background:var(--now)}.o{background:var(--old)}.d{border:2px dashed var(--bad)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+td,th{text-align:left;vertical-align:top;padding:3px 10px 3px 0;font-weight:400}th{color:var(--mute);white-space:nowrap;width:1%}
+td{overflow-wrap:anywhere;white-space:pre-wrap}
+.kept{margin:12px 0 0}.kept h5{font-size:15px;margin:0 0 6px;overflow-wrap:anywhere}
+.kept>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
+.kept p{margin:0;font-size:14px;color:var(--mute)}.kept pre{background:var(--bg);margin:2px 0 0;white-space:pre-wrap;max-height:260px}
+ins{text-decoration:none;background:var(--ok-bg);color:var(--ok);font-weight:600}del{background:var(--bad-bg);color:var(--bad)}
+.wrong{color:var(--bad);font-weight:600;margin:8px 0 0}
+details{margin:10px 0}summary{cursor:pointer;color:var(--mute);font-size:15px}
+pre{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:12px;border-radius:6px;overflow:auto}
+.checks{list-style:none;margin:0;padding:0}
+.checks li{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--line);align-items:baseline}
+.checks .tag{flex:none;min-width:52px;text-align:center}
+.flow{position:relative;display:flex;gap:44px;align-items:center;overflow-x:auto;padding:6px 2px 12px}
+.flow .col{display:flex;flex-direction:column;gap:16px;flex:none;position:relative}
+.flow .node{border:1.5px solid var(--line);background:var(--bg);border-radius:8px;padding:9px 13px;width:184px;font-size:14px;line-height:1.45}
+.flow .node b{display:block;font-size:15px;overflow-wrap:anywhere}
+.flow .added,.flow .changed{border-color:var(--now);border-width:2.5px}
+.flow .library{border-style:dashed;border-width:2px;border-color:var(--ask)}
+.trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.trust>div{border-radius:8px;padding:16px 18px;border:1.5px solid var(--line)}
+.trust .rely{border:2px dashed var(--ask)}
+.trust h3{margin-bottom:8px}.trust h4{font-size:16px;margin:14px 0 4px}
+.trust ul{margin:0;padding-left:20px}
+.trust td:last-child{font-weight:600}.trust .refused td{color:var(--bad)}
+.addr{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:4px 24px}
+.addr h3{font:600 15px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0 0 4px}.addr p{margin:0}.addr td{padding-bottom:6px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}.addr td:first-child{width:38%}
+.addr.gone h3{text-decoration:line-through;color:var(--mute)}.addr details{margin:0}
+.flow svg{position:absolute;left:0;top:0;pointer-events:none}
+#answer{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-top:4px}
+#answer button{background:var(--now);color:var(--bg);border:0;border-radius:6px;padding:9px 18px;font-weight:700}
+#answer button:disabled{background:var(--start);cursor:default}
+#answer pre{white-space:pre-wrap;font:inherit;font-size:15px}
+a{color:var(--now)}
+@media(max-width:560px){.addr{grid-template-columns:minmax(0,1fr)}h1{font-size:25px}main{padding-top:22px}.flow{gap:40px}}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script type="application/json" id="model">__MODEL__</script>
+<script>
+{
+const TEXT={
+ko:{locale:"ko-KR",word:{met:"지켜짐",broken:"어긋남",unsure:"판단 못 함",unchecked:"확인 안 됨"},title:p=>p+" 결과 확인",request:"요청: ",
+ noRequirements:"적어 둔 요구사항이 없어 확인할 수 없습니다",notBuilt:"프로그램이 만들어지지 않습니다",works:"부탁하신 대로 됩니다",decide:n=>`. 정해 주실 것이 ${n}개 있습니다`,
+ worksBut:old=>"부탁하신 것은 됩니다. "+(old?"그런데 전부터 있던 문제를 찾았습니다":"그런데 다른 것이 잘못되었습니다"),notYet:"부탁하신 것이 아직 되지 않습니다",
+ someBroken:(n,bad)=>`요구사항 ${n}개 중 ${bad}개가 지켜지지 않습니다`,someOpen:(n,met,open)=>`요구사항 ${n}개 중 ${met}개를 확인했고, ${open}개는 아직입니다`,allMet:n=>`요구사항 ${n}개가 모두 지켜집니다`,
+ start:"처음",before:"이전 버전",now:"지금 버전",result:"결과",due:"나와야 할 값",stopped:why=>`(도중에 멈춤: ${why})`,exitCode:n=>"종료 코드 "+n,nothing:"(아무것도 나오지 않음)",
+ notDue:"나와야 할 값과 다릅니다",should:s=>`나와야 할 것: ${s||"없음"}`,andStop:" (그리고 멈춤)",noStop:" (멈추지 않고)",differ:"두 가지 실행 방식의 결과가 서로 다릅니다",
+ since:{before:". 이번 변경 전에도 같았습니다.",now:". 이번 변경으로 생긴 문제입니다."},
+ flow:"함수가 서로 부르는 순서",added:"새로 생김",changed:"고쳐짐",requirements:s=>"요구사항 "+s,sets:s=>s+"의 값을 바꿈",prints:"화면에 출력",touches:{read:"파일을 읽음",write:"파일을 씀",time:"시계를 씀",network:"요청을 받음",asks:"다른 서버에 물음"},pure:"값을 계산만 함",
+ asked:"부탁하신 것",questions:"정해 주세요",tellAI:"정한 내용을 AI에게 전하기",noneChosen:"아직 고르지 않았습니다.",copy:"고른 내용 복사",copied:"복사했습니다",copyYourself:"위 글을 복사해 주세요",decided:p=>`${p} 확인 결과, 이렇게 정했습니다.`,
+ isNew:" (이번에 추가)",nobody:"이 요구사항은 아무도 확인하지 않았습니다.",above:n=>`위에서 보여 드린 실행 ${n}건도 이 요구사항에 대한 것입니다.`,notChecked:"확인하지 못한 것: ",evidence:n=>`실행 ${n}건의 근거 보기`,
+ replaced:(id,why)=>`${id}(으)로 바꿈: ${why}`,asItIs:"프로그램을 그대로 실행",input:"입력:",expected:"기대: ",silent:"요구사항에 정해져 있지 않음",got:"결과: ",
+ sentTo:"다른 서버에 물은 것과 준비한 답",sentBefore:"이전 버전",fileStart:"실행 전",fileEnd:"실행 후",fileBefore:"이전 버전으로 실행한 뒤",noFile:"(파일 없음)",emptyFile:"(비어 있음)",bytes:n=>`(글이 아닌 파일, ${n}바이트)`,folder:"(폴더)",startedAt:t=>`${t}에 시작한 것으로 하고 실행`,
+ clock:t=>`이 프로그램은 시계를 봅니다. 확인하는 동안에는 따로 정한 때가 없으면 ${t}에 시작하는 시계를 주었고, 기다리는 시간은 실제로 기다리지 않고 시계만 보냈습니다.`,
+ noChecks:"아직 만들어 보거나 시험하지 않았습니다.",pass:"통과",fail:"실패",found:"발견",builds:"프로그램이 실행 파일로 만들어집니다",ownTests:(n,ok)=>`작성자가 써 둔 시험 ${n}개 중 ${ok}개 통과`,
+ runs:(n,bad,open)=>`검증 에이전트가 직접 실행한 ${n}건 중 ${bad}건에서 어긋난 결과를 찾음${open?`. 요구사항에 없는 경우 ${open}건은 질문으로 올림`:""}`,twoWays:(n,ok)=>`서로 따로 만든 두 가지 방식으로 ${n}번 실행해 ${ok}번 같은 결과`,
+ lint:n=>n?`컴파일러의 판단 기록에 앞뒤가 맞지 않는 곳 ${n}개`:"컴파일러의 판단 기록에 앞뒤가 맞지 않는 곳 없음",real:"막대의 숫자는 모두 프로그램을 실제로 실행해 나온 값입니다.",
+ trust:"확인한 것과 믿은 것",checked:"Naya가 확인한 부분",relied:"라이브러리를 믿는 부분",library:"라이브러리",ownRust:f=>`직접 쓴 Rust 파일 ${f}`,
+ judged:(n,by,k)=>`${n}의 답 ${k}개가 모두 ${by} 함수의 조건을 지켰습니다.`,refused:(n,by,k)=>`${n}의 답 ${k}개를 ${by} 함수가 거절했습니다. 프로그램은 그 답을 쓰지 않고 멈췄습니다.`,noTrust:"없습니다. 라이브러리의 답은 모두 확인 함수를 거칩니다. 보장하는 것은 그 함수에 적힌 조건까지입니다.",neverAsked:(n,by)=>`${n}은 실행하는 동안 한 번도 묻지 않아, ${by} 함수로 확인한 답이 없습니다.`,
+ safe:"확인하는 동안 프로그램이 이 컴퓨터의 다른 파일을 바꾸거나 네트워크에 연결하지 못하게 막았습니다.",unsafe:"이 컴퓨터에서는 확인하는 동안 라이브러리가 다른 파일이나 네트워크를 건드리지 못하게 막을 수 없었습니다.",
+ notRun:"아직 실행해 보지 않았습니다.",ownFns:n=>`Naya로 쓴 함수 ${n}개의 동작. 실제로 실행한 결과를 요구사항과 견주었습니다.`,sameAsked:"라이브러리에 무엇을 물었는지. 서로 따로 만든 두 가지 방식이 같은 것을 같은 순서로 물었습니다.",otherAsked:"라이브러리에 무엇을 물었는지는 아직 확인되지 않았습니다. 두 가지 방식의 결과가 서로 다릅니다.",
+ timesAsked:n=>n?`실행하는 동안 ${n}번 물었습니다. 물은 것과 받은 답:`:"실행하는 동안 한 번도 묻지 않았습니다.",noAnswer:"(답하지 않고 끝남)",noValue:"(돌려주는 값 없음)",notJudged:"받은 답이 옳은지는 확인하지 않았습니다. 답이 이상해 보이면 AI에게 알려 주세요.",relies:s=>`이 요구사항은 라이브러리의 답을 믿고 확인했습니다: ${s}`,
+ onceSame:n=>`요청 ${n}건을 한꺼번에 넣었습니다. 하나씩 차례로 처리했을 때와 답이 같습니다`,onceDiffers:s=>`한꺼번에 넣으면 답이 달라집니다. 하나씩 처리할 때와 다른 답을 받은 요청: ${s}`,onceUnsure:n=>!n?"parallelMap이 라이브러리에 함께 물은 답을 하나씩 물은 답과 견줄 수 없었습니다. 같은 것을 물어도 라이브러리의 답이 매번 다릅니다":`요청 ${n}건을 한꺼번에 넣었지만 하나씩 처리한 결과와 견줄 수 없었습니다. 같은 것을 물어도 라이브러리의 답이 매번 다릅니다`,
+ addresses:"서버가 답하는 주소",setsNothing:"바꾸는 것 없음",reads:s=>`${s}를 읽음`,promised:s=>`읽기만 한다고 약속함: ${s}`,brokePromise:(n,f)=>`${n}은(는) 읽기만 한다고 적혀 있는데 ${f} 파일을 바꿨습니다. 프로그램은 거기서 멈췄습니다.`,keptPromise:s=>`읽기만 한다고 적은 함수를 부를 때마다 앞뒤로 파일을 비교했고, 바뀐 것이 없었습니다: ${s}`,byLibrary:s=>`라이브러리에 맡김: ${s}`,libraryNote:" 라이브러리에 맡긴 일은 무엇을 바꾸는지 Naya가 알 수 없습니다.",notTried:"보내 보지 않음",moreAsked:n=>`${n}건 더 보기`,gone:"없어짐",others:"그 밖의 주소",othersWhy:"프로그램에 없는 주소와 방법은 Naya가 거절합니다",tableNote:"확인하면서 실제로 보낸 요청과 돌아온 답입니다. 포트를 열지 않고 프로그램에 바로 넣었습니다.",
+ perRequirement:"요구사항마다 확인한 것",whatChanged:"프로그램의 어디가 바뀌었나",structure:"프로그램의 구조",how:"어떻게 확인했나",details:["코드와 컴파일러의 판단까지 보려면 ","상세 화면","을 여세요. 개발자와 에이전트를 위한 화면입니다."]},
+en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked:"Not checked"},title:p=>p+": result",request:"Request: ",
+ noRequirements:"No requirements were written down, so there is nothing to check against",notBuilt:"The program does not build",works:"What you asked for works",decide:n=>`. ${n===1?"One question is":n+" questions are"} left for you`,
+ worksBut:old=>"What you asked for works, but "+(old?"a problem that was there before was found":"something else went wrong"),notYet:"What you asked for does not work yet",
+ someBroken:(n,bad)=>`${bad} of ${n} requirement${n===1?" is":"s are"} not met`,someOpen:(n,met,open)=>`${met} of ${n} requirement${n===1?"":"s"} confirmed, ${open} still open`,allMet:n=>n===1?"The requirement is met":`All ${n} requirements are met`,
+ start:"At first",before:"Before",now:"Now",result:"Result",due:"Should be",stopped:why=>`(stopped: ${why})`,exitCode:n=>"exit code "+n,nothing:"(no output)",
+ notDue:"This is not the value it should be",should:s=>`Should be: ${s||"nothing"}`,andStop:" (and then stop)",noStop:" (without stopping)",differ:"Two ways of running the program give different results",
+ since:{before:". It was the same before this change.",now:". This change caused it."},
+ flow:"Which function calls which",added:"New",changed:"Changed",requirements:s=>(s.includes(",")?"Requirements ":"Requirement ")+s,sets:s=>"changes "+s,prints:"prints output",touches:{read:"reads files",write:"writes files",time:"uses the clock",network:"answers requests",asks:"asks other servers"},pure:"only calculates",
+ asked:"What you asked for",questions:"Please decide",tellAI:"Tell the AI what you decided",noneChosen:"Nothing chosen yet.",copy:"Copy my choices",copied:"Copied",copyYourself:"Please copy the text above",decided:p=>`I have looked at the result for ${p} and decided:`,
+ isNew:" (new in this change)",nobody:"Nobody has checked this requirement.",above:n=>n===1?"One run shown above is about this requirement too.":`${n} runs shown above are about this requirement too.`,notChecked:"Not checked: ",evidence:n=>n===1?"Show the evidence of 1 run":`Show the evidence of ${n} runs`,
+ replaced:(id,why)=>`Replaced by ${id}: ${why}`,asItIs:"The program run as it is",input:"Input:",expected:"Expected: ",silent:"the requirements do not say",got:"Result: ",
+ sentTo:"What it asked other servers, and the prepared answers",sentBefore:"Earlier version",fileStart:"Before the run",fileEnd:"After the run",fileBefore:"Earlier version, after the run",noFile:"(no such file)",emptyFile:"(empty)",bytes:n=>`(not text, ${n} byte${n===1?"":"s"})`,folder:"(a folder)",startedAt:t=>`Started at ${t}`,
+ clock:t=>`This program looks at the clock. While it was checked it had a clock that starts at ${t} unless a run says otherwise, and waiting only moved that clock on.`,
+ noChecks:"The program has not been built or tested yet.",pass:"Passed",fail:"Failed",found:"Found",builds:"The program builds",ownTests:(n,ok)=>`${ok} of ${n} test${n===1?"":"s"} written by the author passed`,
+ runs:(n,bad,open)=>`The verifying agent checked ${n} run${n===1?"":"s"} of its own: ${bad?bad+" gave a wrong result":"none gave a wrong result"}${open?`. ${open} more, where the requirements are silent, became questions`:""}`,twoWays:(n,ok)=>`Run ${n} time${n===1?"":"s"} in two independent ways: ${ok} with the same result`,
+ lint:n=>n?`${n} inconsistenc${n===1?"y":"ies"} in the compiler's record of its decisions`:"No inconsistencies in the compiler's record of its decisions",real:"Every number beside a bar comes from actually running the program.",
+ trust:"What was checked and what was trusted",checked:"Checked by Naya",relied:"Taken on trust",library:"Library",ownRust:f=>`Rust file ${f}, written for this program`,
+ judged:(n,by,k)=>`${k===1?"The 1 answer":`All ${k} answers`} of ${n} meet${k===1?"s":""} the condition of ${by}.`,refused:(n,by,k)=>`${by} refused ${k} answer${k===1?"":"s"} of ${n}. The program stopped and did not use it.`,noTrust:"Nothing. Every answer of the library goes through a check. What is guaranteed is the condition written there.",neverAsked:(n,by)=>`${n} was never asked while running, so ${by} had no answer to judge.`,
+ safe:"While it was checked, the program could not change other files on this computer or use the network.",unsafe:"On this computer the library could not be kept from other files and the network while it was checked.",
+ notRun:"Nothing has been run yet.",ownFns:n=>`What the ${n===1?"function":n+" functions"} written in Naya do${n===1?"es":""}. The results of real runs were compared with the requirements.`,sameAsked:"What the library was asked. Two independent ways of running the program asked the same things in the same order.",otherAsked:"What the library was asked is not confirmed: two ways of running the program give different results.",
+ timesAsked:n=>n?`Asked ${n} time${n===1?"":"s"} while running. Questions and answers:`:"Never asked while running.",noAnswer:"(ended without an answer)",noValue:"(returns nothing)",notJudged:"Whether these answers are right was not checked. If one looks wrong to you, tell the AI.",relies:s=>`This requirement was checked trusting the answers of a library: ${s}`,
+ onceSame:n=>`${n} requests were put in at once. Every answer is the one it gets when they are worked on one at a time`,onceDiffers:s=>`A request gets another answer when many come at once than when they are worked on one at a time: ${s}`,onceUnsure:n=>!n?"What parallelMap asked of a library at once could not be compared with asking one at a time: the library answers the same question differently each time":`${n} requests were put in at once, but they could not be compared with the same requests one at a time: a library answers the same question differently each time`,
+ addresses:"Addresses the server answers",setsNothing:"changes nothing",reads:s=>`reads ${s}`,promised:s=>`promised to read only: ${s}`,brokePromise:(n,f)=>`${n} is declared to read only, and it changed the file ${f}. The program stopped there.`,keptPromise:s=>`The files were compared before and after every call of the functions declared to read only, and nothing had changed: ${s}`,byLibrary:s=>`leaves it to a library: ${s}`,libraryNote:" What a library changes, Naya cannot tell.",notTried:"not tried",moreAsked:n=>`${n} more`,gone:"Removed",others:"Any other address",othersWhy:"Naya refuses addresses and methods that are not in the program",tableNote:"The requests that were made while checking, and the answers. They were given to the program directly, without opening a port.",
+ perRequirement:"What was checked for each requirement",whatChanged:"What changed in the program",structure:"How the program is built up",how:"How it was checked",details:["To see the code and the compiler's decisions, open the ","detail page",". It is meant for developers and agents."]}
+};
+const R=JSON.parse(document.getElementById("model").textContent),S=R.summary,main=document.getElementById("m");
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const k in props)k in e?e[k]=props[k]:e.setAttribute(k,props[k]);e.append(...kids.flat().filter(x=>x!=null&&x!==false));return e};
+const T=TEXT[R.lang],WORD=T.word;
+const all=R.requirements.flatMap(r=>r.attempts),byId=new Map(all.map(a=>[a.id,a])),n=S.met+S.broken+S.unsure+S.unchecked;
+const num=(x,u)=>x.toLocaleString(T.locale)+(u||"");
+
+function headline(){
+ if(!n)return T.noRequirements;
+ if(R.checks&&!R.checks.builds)return T.notBuilt;
+ const A=R.asked,bad=R.requirements.filter(r=>r.status==="broken"),ask=S.questions?T.decide(S.questions):"";
+ if(A.status==="met"){if(!bad.length&&!S.unsure&&!S.unchecked)return T.works+ask;
+  if(bad.length)return T.worksBut(bad.every(r=>r.old_problem))}
+ if(A.status==="broken")return T.notYet;
+ if(S.broken)return T.someBroken(n,S.broken);
+ const open=S.unsure+S.unchecked;
+ return (open?T.someOpen(n,S.met,open):T.allMet(n))+ask;
+}
+// one scale per picture; zero has its own mark so that a negative amount points the other way
+function bars(p){
+ const vals=p.bars.flatMap(b=>[b.start,b.now,b.before,b.due].filter(v=>v!==undefined)),lo=Math.min(0,...vals),hi=Math.max(0,...vals),w=hi-lo||1;
+ const changed=p.bars.some(b=>b.before!==undefined&&b.before!==b.now),row=(name,v,c)=>v===undefined?[]:[el("span",{className:"mute"},name),
+  el("span",{className:"track"},el("i",{className:c,style:`left:${(Math.min(v,0)-lo)/w*100}%;width:${Math.abs(v)/w*100}%`}),lo<0?el("u",{style:`left:${-lo/w*100}%`}):null),el("b",{},num(v,p.unit))];
+ return el("div",{className:"bars"},p.bars.flatMap(b=>[el("span",{className:"who"},b.label),...row(T.start,b.start,"s"),...(changed?row(T.before,b.before,"o"):[]),...row(changed?T.now:T.result,b.now,"n"),...row(T.due,b.due,"d")]));
+}
+const ended=x=>x.exit?[...x.lines,T.stopped(x.detail||T.exitCode(x.exit))].join("\n"):x.lines.join("\n")||T.nothing;
+const same=(a,b)=>a.exit===b.exit&&a.lines.join("\n")===b.lines.join("\n")&&JSON.stringify(a.files)===JSON.stringify(b.files)&&JSON.stringify(a.sent)===JSON.stringify(b.sent);
+const word=x=>x===null?T.noFile:x===""?T.emptyFile:x.bytes?T.bytes(x.bytes):x.folder?T.folder:null;
+// a file with the lines marked that the other one does not have at that place
+function content(x,other,tag){
+ if(word(x))return el("pre",{},x===null||x===""?el("span",{className:"mute"},word(x)):word(x));
+ const a=x.split("\n"),b=typeof other==="string"?other.split("\n"):[];let i=0,j=0;
+ while(i<a.length&&i<b.length&&a[i]===b[i])i++;
+ while(j<a.length-i&&j<b.length-i&&a[a.length-1-j]===b[b.length-1-j])j++;
+ return el("pre",{},a.flatMap((l,k)=>[k>=i&&k<a.length-j&&l?el(tag,{},l):l,k<a.length-1?"\n":""]));
+}
+function kept(a){
+ const now=a.now.files||[],was=a.before&&a.before.files||[],names=[...new Set([...now,...was].map(f=>f.name))].sort();
+ return names.map(n=>{const f=now.find(x=>x.name===n),g=was.find(x=>x.name===n),start=(f||g).start,end=f?f.end:start,old=g?g.end:start;
+  const col=(name,...x)=>el("div",{},el("p",{},name),content(...x));
+  return el("div",{className:"kept"},el("h5",{},n),el("div",{},col(T.fileStart,start,end,"del"),a.before&&JSON.stringify(old)!==JSON.stringify(end)?col(T.fileBefore,old,start,"ins"):null,col(T.fileEnd,end,start,"ins")))});
+}
+function talk(a){
+ const now=a.now.sent||[],was=a.before&&a.before.sent||[],moved=a.before&&JSON.stringify(now)!==JSON.stringify(was);
+ const list=(name,xs)=>el("div",{},name?el("p",{},name):null,el("pre",{},xs.length?xs.map(s=>s.request.trimEnd()+"\n→ "+s.answer).join("\n\n"):T.nothing));
+ return now.length||was.length?[el("div",{className:"kept"},el("h5",{},T.sentTo),el("div",{},moved?list(T.sentBefore,was):null,list(moved?T.now:"",now)))]:[];
+}
+const wrong=a=>a.implementations_agree?(a.picture&&a.picture.bars.some(b=>b.due!==undefined&&b.due!==b.now)?T.notDue:T.should(a.expect.join(", "))+(a.now.exit===a.expect_exit?"":a.expect_exit?T.andStop:T.noStop))+(T.since[a.since]||""):T.differ;
+function shot(a){
+ const p=a.picture,drawn=p&&p.bars.length,old=a.before&&!same(a.before,a.now);
+ return el("div",{className:"shot"},el("h4",{},a.title),drawn?bars(p):el("table",{},el("tbody",{},old?el("tr",{},el("th",{},T.before),el("td",{},ended(a.before))):null,
+  el("tr",{},el("th",{},old?T.now:T.result),el("td",{},ended(a.now))))),
+  drawn&&old&&p.bars.some(b=>b.before===undefined)?el("p",{className:"small mute"},T.before+": "+ended(a.before).replaceAll("\n",", ")):null,
+  a.starts_at?el("p",{className:"small mute",style:"margin:8px 0 0"},T.startedAt(a.starts_at)):null,talk(a),kept(a),a.passed!==false?null:el("p",{className:"wrong"},wrong(a)));
+}
+function flow(){
+ const N=R.flow.nodes,E=R.flow.edges,depth=new Map(N.map(x=>[x.name,0]));
+ for(let k=0;k<N.length;k++)for(const [a,b] of E)if(a!==b&&depth.get(b)<=depth.get(a)&&depth.get(a)<N.length-1)depth.set(b,depth.get(a)+1);
+ const box=el("div",{className:"flow",tabIndex:0,role:"group","aria-label":T.flow}),cols=[...new Set(depth.values())].sort((a,b)=>a-b),at=new Map();
+ box.append(...cols.map(c=>el("div",{className:"col"},N.filter(x=>depth.get(x.name)===c).map(x=>{const d=el("div",{className:"node "+(x.change||"")+(x.library?" library":"")},el("b",{},x.name),
+   x.change?el("span",{className:"tag",style:"color:var(--now);padding:0"},x.change==="added"?T.added:T.changed):null,x.change?el("br"):null,
+   el("span",{className:"mute"},x.library?T.library+": "+x.library:[x.requirements.length?T.requirements(x.requirements.join(", ")):"",x.changes.length?T.sets(x.changes.join(", ")):"",x.prints?T.prints:"",...(x.touches||[]).map(w=>T.touches[w])].filter(Boolean).join(" · ")||T.pure));at.set(x.name,d);return d}))));
+ const NS="http://www.w3.org/2000/svg",svg=document.createElementNS(NS,"svg");box.append(svg);
+ const draw=()=>{const o=box.getBoundingClientRect(),X=x=>x-o.left+box.scrollLeft,Y=y=>y-o.top;svg.setAttribute("width",box.scrollWidth);svg.setAttribute("height",box.clientHeight);
+  svg.replaceChildren(...E.filter(([a,b])=>depth.get(a)<depth.get(b)).map(([a,b])=>{const p=at.get(a).getBoundingClientRect(),q=at.get(b).getBoundingClientRect(),x=X(p.right),y=Y(p.top+p.height/2),u=X(q.left),v=Y(q.top+q.height/2),l=document.createElementNS(NS,"path");
+   l.setAttribute("d",`M${x} ${y}C${(x+u)/2} ${y} ${(x+u)/2} ${v} ${u-3} ${v}M${u-9} ${v-5}L${u-2} ${v}L${u-9} ${v+5}`);l.setAttribute("style","fill:none;stroke:var(--mute);stroke-width:1.5");return l}))};
+ new ResizeObserver(draw).observe(box);return box;
+}
+function requested(){
+ const A=R.asked,a=byId.get(A.attempt);if(!A.requirements.length)return [];
+ return [el("h2",{},T.asked),...R.requirements.filter(r=>r.new).map(r=>el("div",{className:"head",style:"margin-bottom:10px"},el("span",{className:"tag "+r.status},WORD[r.status]),el("h3",{},r.text))),a?el("div",{className:"shots"},shot(a)):null].filter(Boolean);
+}
+const chosen=new Map();
+function answers(){
+ const text=()=>R.questions.filter((q,i)=>chosen.has(i)).map(q=>`- (${q.requirement}) ${q.question} → ${chosen.get(R.questions.indexOf(q))}`).join("\n");
+ const pre=el("pre",{},T.noneChosen),btn=el("button",{type:"button",disabled:true,async onclick(){const t=`${T.decided(R.program)}\n${text()}`;
+  try{await navigator.clipboard.writeText(t);btn.textContent=T.copied}catch(e){const s=getSelection();s.selectAllChildren(pre);btn.textContent=T.copyYourself}}},T.copy);
+ const box=el("div",{id:"answer"},el("h3",{},T.tellAI),pre,btn);
+ box.update=()=>{pre.textContent=text()||T.noneChosen;btn.disabled=!chosen.size;btn.textContent=T.copy};return box;
+}
+function questions(){
+ if(!R.questions.length)return [];
+ const out=answers();
+ return [el("h2",{},T.questions),...R.questions.map((q,i)=>{const bs=q.options.map(o=>el("button",{type:"button","aria-pressed":"false",onclick(){
+   chosen.get(i)===o?chosen.delete(i):chosen.set(i,o);bs.forEach(b=>b.setAttribute("aria-pressed",String(b.textContent===chosen.get(i))));out.update()}},o));
+  return el("section",{className:"q"},el("h3",{},q.question),q.attempt===R.asked.attempt?null:shot(byId.get(q.attempt)),el("div",{className:"opts",role:"group","aria-label":q.question},bs))}),out];
+}
+function requirement(r){
+ const live=r.attempts.filter(a=>!a.replaced_by),gone=r.attempts.filter(a=>a.replaced_by),asked=new Set([...R.questions.map(q=>q.attempt),R.asked.attempt]),shown=live.filter(a=>!asked.has(a.id)),above=live.filter(a=>asked.has(a.id));
+ return el("section",{className:"req"},el("div",{className:"head"},el("span",{className:"tag "+r.status},WORD[r.status]),el("h3",{},r.text,r.new?el("span",{className:"mute"},T.isNew):null)),
+  el("div",{className:"body"},r.said?el("p",{},r.said):r.status==="unchecked"?el("p",{className:"mute"},T.nobody):null,
+   shown.length?el("div",{className:"shots"},shown.map(shot)):null,
+   above.length?el("p",{className:"small mute"},T.above(above.length)):null,
+   relied(r.id).length?el("p",{className:"small mute"},T.relies(relied(r.id).join(", "))):null,
+   r.not_checked.length?el("p",{className:"small"},el("b",{},T.notChecked),r.not_checked.join(", ")):null,
+   r.attempts.length?el("details",{},el("summary",{},T.evidence(r.attempts.length)),r.attempts.map(a=>el("div",{},el("p",{className:"small"},el("b",{},a.title),` (${a.id}) `,a.why),
+     a.replaced_by?el("p",{className:"small mute"},T.replaced(a.replaced_by,a.because)):null,el("pre",{},(a.main||T.asItIs)+(a.stdin?"\n\n"+T.input+"\n"+a.stdin.trimEnd():"")+"\n\n"+T.expected+(a.expect?a.expect.join(" / "):T.silent)+"\n"+T.got+a.now.lines.join(" / "))))):null));
+}
+function addresses(){
+ const A=R.addresses;if(!A)return [];
+ const talk=xs=>el("table",{},el("tbody",{},xs.map(x=>el("tr",{},el("td",{},x.request),el("td",{},"→ "+x.answer))))),FEW=3;
+ const asked=xs=>[talk(xs.slice(0,FEW)),xs.length>FEW?el("details",{},el("summary",{},T.moreAsked(xs.length-FEW)),talk(xs.slice(FEW))):null];
+ const does=a=>[a.sets.length?T.sets(a.sets.join(", ")):"",a.reads.length?T.reads(a.reads.join(", ")):"",...a.touches.map(w=>T.touches[w]),a.libraries.length?T.byLibrary(a.libraries.join(", ")):"",a.promised.length?T.promised(a.promised.join(", ")):""].filter(Boolean),silent=a=>!a.sets.length&&!a.libraries.length&&!a.touches.some(w=>w==="write"||w==="asks");
+ return [el("h2",{},T.addresses),el("p",{className:"small mute"},T.tableNote,A.own.some(a=>a.libraries.length)?T.libraryNote:null),...A.own.map(a=>a.change==="removed"?el("div",{className:"addr gone"},el("h3",{},a.address),el("p",{className:"small"},T.gone)):
+  el("div",{className:"addr"},el("div",{},el("h3",{},a.address,a.change?el("span",{className:"tag",style:"color:var(--now)"},a.change==="added"?T.added:T.changed):null),el("p",{className:"small mute"},[...(silent(a)?[T.setsNothing]:[]),...does(a)].join(" · "))),
+   el("div",{},a.asked.length?asked(a.asked):el("span",{className:"tag unchecked"},T.notTried)))),
+  A.refused.length?el("div",{className:"addr"},el("div",{},el("h3",{},T.others),el("p",{className:"small mute"},T.othersWhy)),el("div",{},asked(A.refused))):null].filter(Boolean);
+}
+const relied=id=>R.external.filter(x=>x.calls&&!x.checked_by&&x.requirements.includes(id)).map(x=>x.name);
+function trust(){
+ if(!R.external.length)return [];
+ const c=R.checks,ran=c&&c.builds,agreed=ran&&!c.implementations.differ.length&&all.every(a=>a.implementations_agree),own=R.flow.nodes.filter(x=>!x.library).length;
+ const judged=R.external.filter(x=>x.checked_by),open=R.external.filter(x=>!x.checked_by),kept=R.external.filter(x=>x.reads_only&&x.calls&&!x.changed.length).map(x=>x.name);
+ const asked=x=>x.answers.length?el("table",{},el("tbody",{},x.answers.map(a=>el("tr",{className:a.refused?"refused":""},el("td",{},a.asked),el("td",{},"→ "+(a.answered===null?T.noAnswer:a.answered||T.noValue)))))):null;
+ return [el("h2",{},T.trust),el("div",{className:"trust"},
+  el("div",{},el("h3",{},T.checked),ran?el("ul",{},el("li",{},T.ownFns(own)),el("li",{},agreed?T.sameAsked:T.otherAsked),
+    judged.map(x=>el("li",{},x.refused?T.refused(x.name,x.checked_by,x.refused):x.held?T.judged(x.name,x.checked_by,x.held):T.neverAsked(x.name,x.checked_by),asked(x))),R.external.filter(x=>x.changed.length).map(x=>el("li",{},el("span",{className:"tag broken"},T.brokePromise(x.name,x.changed.join(", "))))),kept.length?el("li",{},T.keptPromise(kept.join(", "))):null,el("li",{},c.isolated?T.safe:T.unsafe)):el("p",{},T.notRun)),
+  el("div",{className:open.length?"rely":""},el("h3",{},T.relied),open.flatMap(x=>[el("h4",{},x.name),el("p",{className:"small mute"},x.crates.length?`${x.crates.join(", ")} (${x.adapter})`:T.ownRust(x.adapter)),
+   el("p",{className:"small"},T.timesAsked(x.calls)),asked(x)]),
+   el("p",{className:"small",style:"margin:14px 0 0"},open.length?T.notJudged:T.noTrust)))];
+}
+function checks(){
+ const c=R.checks;if(!c)return el("p",{},T.noChecks);
+ const t=c.tests.filter(x=>x.pass).length,live=all.filter(a=>!a.replaced_by&&a.passed!==null),open=all.filter(a=>a.passed===null&&!a.replaced_by).length,agree=all.filter(a=>a.implementations_agree).length+c.implementations.runs-c.implementations.differ.length,runs=all.length+c.implementations.runs;
+ const row=(ok,text,word=T.fail)=>el("li",{},el("span",{className:"tag "+(ok?"met":"broken")},ok?T.pass:word),el("span",{},text));
+ return el("ul",{className:"checks"},row(c.builds,T.builds),c.tests.length?row(t===c.tests.length,T.ownTests(c.tests.length,t)):null,
+  row(live.every(a=>a.passed),T.runs(live.length,live.filter(a=>!a.passed).length,open),T.found),
+  row(agree===runs,T.twoWays(runs,agree)),...atOnce(row),row(!c.lint.length,T.lint(c.lint.length)));
+}
+function atOnce(row){
+ const o=R.at_once;if(!o)return [];
+ if(o.differ.length)return [row(false,T.onceDiffers(o.differ.join(", ")))];
+ return [o.unsure.length?el("li",{},el("span",{className:"tag unsure"},T.word.unsure),el("span",{},T.onceUnsure(o.requests))):row(true,T.onceSame(o.requests))];
+}
+const legend=all.some(a=>a.picture)?el("p",{className:"small mute"},T.real):null;
+main.append(el("header",{},R.request?el("p",{className:"mute"},T.request+R.request):null,el("h1",{},headline()),legend),...requested(),...questions(),
+ el("h2",{},T.perRequirement),...[...R.requirements].sort((a,b)=>["broken","unsure","unchecked","met"].indexOf(a.status)-["broken","unsure","unchecked","met"].indexOf(b.status)||b.new-a.new).map(requirement),
+ ...addresses(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
+ el("p",{className:"small mute",style:"margin-top:16px"},T.details[0],el("a",{href:"details.html"},T.details[1]),T.details[2]));
+document.title=T.title(R.program);
+}
+</script>
+</body>
+</html>

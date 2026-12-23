@@ -1,0 +1,32 @@
+// The shortest way through a network of stations: look at all places one step away, then two, and so on.
+struct Link(from: String, to: String)
+
+fn steps(links: List<Link>, start: String, goal: String) -> Int? {
+    var distance: Map<String, Int> = mapOf()
+    distance.put(start, 0)
+    var edge = [start]
+    var n = 0
+    while !edge.isEmpty() {
+        if distance.containsKey(goal) {
+            return distance.get(goal)
+        }
+        n = n + 1
+        var next: List<String> = []
+        for here in edge {
+            for link in links {
+                if link.from == here && !distance.containsKey(link.to) {
+                    distance.put(link.to, n)
+                    next.add(link.to)
+                }
+            }
+        }
+        edge = next
+    }
+    return none
+}
+
+fn main() {
+    let links = [Link("home", "park"), Link("park", "market"), Link("home", "bridge"), Link("bridge", "market"), Link("market", "harbour")]
+    print(steps(links, "home", "harbour") ?: -1)
+    print(steps(links, "harbour", "home") ?: -1)
+}

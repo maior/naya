@@ -1,0 +1,28 @@
+struct Account(owner: String, balance: Int)
+
+// req R1: a transfer moves the amount from one account to the other
+// req R2: a transfer of more than the balance is refused and changes nothing
+fn transfer(accounts: List<Account>, from: String, to: String, amount: Int) throws {
+    for a in accounts {
+        if a.owner == from && a.balance < amount {
+            throw "${from} has only ${a.balance}"
+        }
+    }
+    for a in accounts {
+        if a.owner == from {
+            a.balance = a.balance - amount
+        }
+        if a.owner == to {
+            a.balance = a.balance + amount
+        }
+    }
+}
+
+// test T1 R1: Kim 70, Lee 80
+// test T2 R2: refused: Lee has only 80
+fn main() {
+    var accounts = [Account("Kim", 100), Account("Lee", 50)]
+    transfer(accounts, "Kim", "Lee", 30) catch e -> print("refused: ${e}")
+    print(accounts.map { "${it.owner} ${it.balance}" }.joinToString(", "))
+    transfer(accounts, "Lee", "Kim", 500) catch e -> print("refused: ${e}")
+}

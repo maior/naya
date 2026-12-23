@@ -1,0 +1,98 @@
+struct User(name: String, age: Int)
+fn find(users: List<User>, name: String) -> User?
+fn findKim(users: List<User>) -> User?
+fn nameOf(u: User) -> String
+fn older(a: User, b: User) -> String
+fn findOr(users: List<User>, name: String, fallback: User) -> User
+fn main() -> Unit
+
+-- fn find
+  6:5  loop u: User
+-- fn findKim
+-- fn nameOf
+-- fn older
+-- fn findOr
+  32:5  loop u: User
+-- fn main
+  41:5  var users: List<User>
+  42:5  let f: User?
+  43:5  narrow f: User
+  46:5  let k: User?
+  48:5  loop u: User
+  51:5  let a: User
+  53:5  let missing: User?
+  54:5  let fallback: User
+
+-- expression types
+  6:14  users : List<User>
+  7:12  u.name : String
+  7:12  u : User
+  7:22  name : String
+  8:20  u : User
+  15:12  find(users, "kim") : User?
+  15:17  users : List<User>
+  15:24  "kim" : String
+  19:12  u.name : String
+  19:12  u : User
+  24:8  a.age : Int
+  24:8  a : User
+  24:16  b.age : Int
+  24:16  b : User
+  25:16  a.name : String
+  25:16  a : User
+  27:12  b.name : String
+  27:12  b : User
+  32:14  users : List<User>
+  33:12  u.name : String
+  33:12  u : User
+  33:22  name : String
+  34:20  u : User
+  37:12  fallback : User
+  41:18  User("kim", 30) : User
+  41:23  "kim" : String
+  41:35  User("lee", 25) : User
+  41:40  "lee" : String
+  42:13  find(users, "lee") : User?
+  42:18  users : List<User>
+  42:25  "lee" : String
+  43:8  f : User?
+  44:9  print("found ${f.name} (${f.age})") : Unit
+  44:15  "found ${f.name} (${f.age})" : String
+  44:24  f.name : String
+  44:24  f : User
+  44:35  f.age : Int
+  44:35  f : User
+  46:13  findKim(users) : User?
+  46:21  users : List<User>
+  47:5  print(k?.age ?: 0) : Unit
+  47:11  k : User?
+  48:14  users : List<User>
+  49:9  print(nameOf(u)) : Unit
+  49:15  nameOf(u) : String
+  49:22  u : User
+  51:13  User("choi", 50) : User
+  51:18  "choi" : String
+  52:5  print(older(a, User("han", 20))) : Unit
+  52:11  older(a, User("han", 20)) : String
+  52:17  a : User
+  52:20  User("han", 20) : User
+  52:25  "han" : String
+  53:19  find(users, "nobody") : User?
+  53:24  users : List<User>
+  53:31  "nobody" : String
+  54:20  findOr(users, "nobody", a) : User
+  54:27  users : List<User>
+  54:34  "nobody" : String
+  54:44  a : User
+  55:5  print(fallback.name) : Unit
+  55:11  fallback.name : String
+  55:11  fallback : User
+  56:5  print(missing ?: User("default", 0)) : Unit
+  56:11  missing : User?
+  56:22  User("default", 0) : User
+  56:27  "default" : String
+  57:5  users : List<User>
+  57:15  User("park", 41) : User
+  57:20  "park" : String
+  58:5  print(users) : Unit
+  58:11  users : List<User>

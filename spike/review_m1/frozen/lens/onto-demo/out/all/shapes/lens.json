@@ -1,0 +1,474 @@
+{
+  "source": "../../naya/examples/v02/shapes.naya",
+  "generator": "naya-spike 0.3",
+  "symbols": [
+    {
+      "kind": "enum",
+      "name": "Shape",
+      "variants": [
+        {
+          "name": "Circle",
+          "fields": [
+            {
+              "name": "r",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "Rect",
+          "fields": [
+            {
+              "name": "w",
+              "type": "Int"
+            },
+            {
+              "name": "h",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "Label",
+          "fields": [
+            {
+              "name": "text",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "Empty",
+          "fields": []
+        }
+      ],
+      "naya_span": {
+        "start": [
+          2,
+          1
+        ],
+        "end": [
+          7,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 9
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "area",
+      "rust_name": "area",
+      "params": [
+        {
+          "name": "s",
+          "type": "Shape",
+          "mode": "borrow",
+          "rust_type": "&Shape",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "Int",
+      "returns_rust": "i64",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          10,
+          1
+        ],
+        "end": [
+          17,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 11,
+        "end_line": 18
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "describe",
+      "rust_name": "describe",
+      "params": [
+        {
+          "name": "s",
+          "type": "Shape",
+          "mode": "borrow",
+          "rust_type": "&Shape",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "String",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          20,
+          1
+        ],
+        "end": [
+          30,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 20,
+        "end_line": 30
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "grow",
+      "rust_name": "grow",
+      "params": [
+        {
+          "name": "s",
+          "type": "Shape",
+          "mode": "borrow",
+          "rust_type": "&Shape",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "Shape",
+      "returns_rust": "Shape",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          32,
+          1
+        ],
+        "end": [
+          39,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 32,
+        "end_line": 42
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          41,
+          1
+        ],
+        "end": [
+          59,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 44,
+        "end_line": 69
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "main",
+      "callee": "area",
+      "naya_pos": [
+        45,
+        25
+      ],
+      "args": [
+        {
+          "expr": "s",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "describe",
+      "naya_pos": [
+        46,
+        15
+      ],
+      "args": [
+        {
+          "expr": "s",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "grow",
+      "naya_pos": [
+        49,
+        15
+      ],
+      "args": [
+        {
+          "expr": "Rect(1, 2)",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        46,
+        9
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        48,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        50,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        52,
+        23
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        53,
+        22
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        54,
+        21
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        56,
+        13
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [
+    {
+      "fn": "grow",
+      "naya_pos": [
+        36,
+        30
+      ],
+      "expr": "text",
+      "rust": ".clone()",
+      "reason": "'text' is only borrowed here (Label(...) field)"
+    }
+  ],
+  "clone_count": 1,
+  "mutable_bindings": [
+    {
+      "fn": "main",
+      "name": "total",
+      "reason": "assigned at 45:9"
+    }
+  ],
+  "borrows": [],
+  "decisions": [
+    {
+      "id": "decision:param:area.s",
+      "kind": "param_mode",
+      "fn": "area",
+      "subject": "param:area.s",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          10,
+          9
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        11
+      ],
+      "rust_cols": [
+        {
+          "line": 11,
+          "start": 9,
+          "end": 18
+        }
+      ],
+      "rust": "&Shape"
+    },
+    {
+      "id": "decision:param:describe.s",
+      "kind": "param_mode",
+      "fn": "describe",
+      "subject": "param:describe.s",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          20,
+          13
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        20
+      ],
+      "rust_cols": [
+        {
+          "line": 20,
+          "start": 13,
+          "end": 22
+        }
+      ],
+      "rust": "&Shape"
+    },
+    {
+      "id": "decision:param:grow.s",
+      "kind": "param_mode",
+      "fn": "grow",
+      "subject": "param:grow.s",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          32,
+          9
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        32
+      ],
+      "rust_cols": [
+        {
+          "line": 32,
+          "start": 9,
+          "end": 18
+        }
+      ],
+      "rust": "&Shape"
+    },
+    {
+      "id": "decision:clone:grow:text#1",
+      "kind": "clone",
+      "fn": "grow",
+      "subject": "fn:grow",
+      "value": ".clone()",
+      "reason": "'text' is only borrowed here (Label(...) field)",
+      "naya_span": {
+        "start": [
+          36,
+          30
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        39
+      ],
+      "rust_cols": [
+        {
+          "line": 39,
+          "start": 55,
+          "end": 67
+        }
+      ],
+      "expr": "text"
+    },
+    {
+      "id": "decision:mut:main.total",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.total",
+      "value": "let mut",
+      "reason": "assigned at 45:9",
+      "naya_span": {
+        "start": [
+          43,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          45,
+          9
+        ]
+      },
+      "rust_lines": [
+        53
+      ],
+      "rust_cols": [
+        {
+          "line": 53,
+          "start": 5,
+          "end": 18
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+# Changelog
+
+## 0.13.0
+
+- New: `xs.parallelMap { fetch(it)? }` works on up to 16 items at once. The results stay in the order of the list, and the first error in that order
+  leaves the function. The block may only read; the compiler refuses one that changes, prints, writes or sends something, also through a function.
+- Fixed: a parameter that a function changes and also keeps (`p.x = 7`, then `return [p]`). Some of these programs did not build. Others built and
+  changed only a copy, although a function changes the variable of its caller. **Such a program now gives another result.**
+- Fixed: `// test T1: ...` without a requirement was passed over in silence, so its line was never compared. It is an error now, and so is a missing `:`.
+- Fixed: a `List<T>`, `Map<String, T>` or `T?` of a type parameter can be printed and compared.
+- Fixed: `?` in the block of `map`, `filter` and the like is refused by Naya, with what to do instead, and no longer by rustc.
+
+## 0.12.0
+
+- New: requests overlap. Those that only read are worked on together; one that changes a variable of the server, a file, another server or the
+  terminal has it alone until its answer is done. The compiler decides this, and no program has to be changed. At most 64 requests are worked on at once.
+- New: `// call C1 x 60: POST /orders {...}` puts 60 requests in at once. The answers are counted in one line, `50 x 201, 10 x 409`, and `naya verify`
+  compares them with the same requests one at a time. A Rust function that is declared `reads only` and remembers something is found by it.
+- New: `check` tells the verifying agent how many requests were in at once and which addresses that change something were never tried like that; the
+  result page has a line about it.
+- Fixed: the manual showed a `// test` line without a requirement. Such a line is not counted.
+
+## 0.11.0
+
+- New: `reads only`. `fn products(path: String) -> List<Product> throws reads only checked by areSound` says that a Rust function changes nothing.
+  `naya verify` compares the files before and after every call and stops when one has changed.
+- New: the table of addresses also tells what each address reads, and which library functions behind it are promised to read only. An address
+  counts as changed, too, when a library behind it has changed.
+- Changed: the sample `shop` makes its tables in a function of its own. Before, its functions that read made them.
+
+## 0.10.0
+
+- New: the result page has a table of a server's addresses: what each one changes, the requests that were tried with their answers, and whether it is new,
+  changed or gone. An address that nobody tried is marked, and `check` names it to the verifying agent (`addresses_not_asked`).
+- Changed: the sample `shop` takes its requests with `serve`. A client that stops in the middle of a request no longer holds up the others.
+
+## 0.9.0
+
+- New: asking other servers. `httpGet(url)?` and `httpSend(method, url, headers, body)?` give a `Response`, over HTTP and HTTPS, without a Rust
+  file; `urlPart(text)` writes a value so that it can stand in an address.
+- New: prepared answers. A checked run opens no connection: `NAME.web/*.http` holds the answers, also late ones and broken connections. Both
+  implementations must send the same requests. `naya run --calls` uses the prepared answers too.
+- New: `pickJson(text)` reads JSON like `fromJson` but passes over fields that the type does not name.
+- New: the verifying agent can prepare `answers` of its own in `try`, and the result page shows what was sent.
+- New: six examples in `examples/asking`, among them a program that calls the tools of an MCP server, and an MCP server written in Naya.
+
+## 0.8.0
+
+- New: a server. `serve(8080) { "GET /orders/{id}" -> Response(200, ..) }?` answers requests over HTTP, without a Rust file. Unknown
+  addresses, wrong methods, bodies that are too long or too slow, and an answer that stops halfway are taken care of.
+- New: `// call C1: POST /orders {..}` gives a checked run its requests. No port is opened, and both implementations work out every answer.
+  `naya run --calls FILE` shows the answers.
+- New: seven examples in `examples/server`.
+- Faster: finding the places of decisions in the generated Rust, most of the time of a compilation, takes about a fiftieth of what it did.
+- Fixed: `toJson` of a list that never grows did not compile.
+
+## 0.7.0
+
+- New: JSON. `toJson(value)` writes any value under its Naya names; `fromJson(text)` reads the type that the place asks for and refuses what
+  does not fit with the field and the reason, as in `cannot read JSON: lines[0].count must be a whole number, not a text`. No library is needed.
+- New: 48 short examples in `naya samples`, in the folder `examples`.
+- Changed: the sample `shop` writes and reads its JSON in Naya and no longer uses `serde_json`.
+
+## 0.6.0
+
+- New: parts of a library. `uses "rusqlite 0.44.0 with bundled"` switches on a feature of a Rust library.
+- New samples: `planner`, `stockroom`, `sheet`, and `shop`, a backend with HTTP, SQLite and an ontology.
+- Fixed: `if n < order.count {` did not compile, because the block was taken for that of the list function `count { }`. The same held
+  for fields named `first`, `filter`, `map`, `any`, `sortedBy` and `sumOf`.
+- Fixed: a test could not name a requirement that stands in an imported file, and a requirement spread over two files lost one half.
+- Changed: a file that a library keeps by itself, such as a database, no longer counts as a difference between the two implementations.
+- Changed: `naya run` no longer shows Rust's advice about fields that are never read.
+
+## 0.5.0
+
+- New: files. `readFile`, `writeFile`, `appendFile`, `removeFile`, `listFiles`, `fileExists`. `writeFile` replaces a file as a whole.
+- New: time. `now`, `timeText`, `parseTime`, `ticks`, `sleep`.
+- A check (`naya verify`, and the tools `check` and `try`) works in a new folder that starts with the files of `NAME.files/`, and with a
+  clock that starts at 2026-01-01T00:00:00Z; `try` can start at another time. The comparison with the second implementation covers the
+  files that are left, too.
+- The result page shows each file that a run changed, before and after, and which functions use files or the clock.
+- Changed: `naya run` runs the program in the folder where the command is given, no longer in `out/build`.
+- Fixed: a Rust file named `lib.rs` for external functions broke the build. The name is now refused with a reason.
+- New sample: `orderbook`.
+
+## 0.4.0
+
+- New: functions of Rust libraries. `extern "text.rs" uses "regex 1.11.1" { .. }` declares them; a Rust file next to the program holds
+  their code. Versions are exact, and `NAME.lock` keeps the ones that were used.
+- New: `checked by`, a Naya function that judges every answer of an external function. The program stops instead of using a refused one.
+- The result page separates what was checked from what is taken on trust, with the questions and answers of each external function.
+- While a program with external functions is verified, its runs are isolated on macOS: they cannot change other files, use the network or
+  start programs. On other systems they are not, and the result says so.
+- New sample: `messages`.
+
+## 0.3.1
+
+- New: `naya samples` copies six sample programs.
+- Fixed: a function that changes a list could not also loop over it just to read it. Naya accepted the program and Rust refused it.
+- Fixed: the MCP tool `decisions` failed for functions with some kinds of decisions. Each decision now also has its id.
+
+## 0.3.0
+
+- New: `naya guide`, the language in one document written for coding agents.
+- New: `naya init` sets a project up for them: `AGENTS.md`, `CLAUDE.md`, `.mcp.json`.
+- The MCP server now also serves the agent that writes the program: `guide`, `compile`, `run`, `decisions`, and `review` to start a
+  verification. It is started with `naya mcp`, too. With `--head` it works as before.
+- Errors caused by Kotlin or Rust habits say what to write in Naya.
+
+## 0.2.0
+
+- `naya` reports every mistake it finds instead of only the first, each with its source line and a mark under the word.
+- Misspelt variables, functions, fields and types get a suggestion.
+- A requirement written on several `// req R1: ...` lines keeps all of them; only the first was read before.
+- New: `naya lsp`, a language server for editors: errors while typing, hover with the compiler's decisions and reasons,
+  go to definition, outline.
+
+## 0.1.1
+
+- `result.html` and `details.html` follow the language of the requirements: English or Korean.
+
+## 0.1.0
+
+- First version.

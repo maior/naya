@@ -1,0 +1,11 @@
+struct User(name: String, age: Int)
+
+fn main() {
+    var users = [User("김", 34), User("이", 19), User("박", 41), User("최", 27)]
+    for u in users {
+        u.age = u.age + 1
+    }
+    for u in users {
+        print("${u.name} ${u.age}")
+    }
+}

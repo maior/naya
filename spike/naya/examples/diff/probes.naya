@@ -1,0 +1,80 @@
+// probes (Track J2): edges where Naya's meaning and a careless translation can part ways.
+// difftest.py runs it through the Rust build and the reference interpreter and compares the two outputs.
+enum Shape {
+    Circle(radius: Float),
+    Square(side: Int),
+    Dot,
+    Label(shortName: String)
+}
+
+struct Item(name: String, qty: Int, tag: String?)
+
+struct Badge(ownerName: String, level: Int)
+
+fn bump(xs: List<Int>) {
+    xs.add(99)
+}
+
+fn main() {
+    // integer division and remainder truncate toward zero
+    print("${-7 / 2} ${-7 % 2} ${7 / -2} ${7 % -2}")
+    // a literal-only Int is i64, not i32 (the I7 bug)
+    var big = 2000000000
+    big = big + big
+    print(big)
+    // Float text: shortest round trip, always with a fraction or an exponent
+    print(0.1 + 0.2)
+    print(1.0)
+    print(10000000000000000.0)
+    print(0.00001)
+    print(-0.0)
+    print(7.toFloat() / 2.0)
+    print(2.9.toInt())
+    print((0.0 - 2.9).toInt())
+    // characters, not bytes
+    let word = "한글abc"
+    print(word.length)
+    print(word.uppercase())
+    print("a,,b,".split(","))
+    print(" x y ".trim())
+    // Map iterates in key order
+    var m: Map<String, Int> = mapOf()
+    m.put("pear", 3)
+    m.put("apple", 1)
+    m.put("Zebra", 2)
+    m.put("apple", 5)
+    print(m)
+    print(m.keys)
+    print(m.get("kiwi") ?: -1)
+    // sortedBy is stable; sorted Strings compare by code point
+    let items = [Item("b", 2, none), Item("a", 1, "x"), Item("c", 2, none), Item("d", 1, none)]
+    print(items.sortedBy { it.qty }.map { it.name })
+    print(["b", "B", "a", "가"].sorted())
+    print(items[1])
+    print(items.first { it.qty > 5 })
+    print(items.getOrNull(-1)?.name ?: "none")
+    print(items.map { it.tag })
+    // a list passed to a fn that changes it is changed for the caller; a copy made with let is not
+    var xs = [1, 2]
+    let ys = xs
+    bump(xs)
+    print("${xs} ${ys}")
+    var shapes = [Circle(1.5), Square(2), Dot]
+    for s in shapes {
+        let d = match s {
+            Circle(r) -> "circle ${r}",
+            Square(n) -> "square ${n * n}",
+            Dot -> "dot",
+            Label(t) -> "label ${t}"
+        }
+        print(d)
+    }
+    print(shapes)
+    let n = toInt(" +42 ") catch e -> -1
+    let bad = toInt("4_2") catch e -> -2
+    print("${n} ${bad}")
+    print(items.sumOf { it.qty })
+    // fields print under the names the Naya program gave them, not the Rust spelling
+    print(Badge("kim", 2))
+    print([Label("hq"), Dot])
+}

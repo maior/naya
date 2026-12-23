@@ -1,0 +1,33 @@
+// An answer sees what the ones before it changed: a list of things to do.
+struct Task(id: Int, what: String, done: Bool)
+
+fn add(tasks: List<Task>, what: String) -> Response {
+    let made = Task(tasks.size + 1, what, false)
+    tasks.add(made)
+    return Response(201, toJson(made))
+}
+
+fn finish(tasks: List<Task>, id: String) -> Response {
+    for t in tasks {
+        if "${t.id}" == id {
+            t.done = true
+            return Response(200, toJson(t))
+        }
+    }
+    return Response(404, toJson("no task ${id}"))
+}
+
+// call C1: POST /tasks buy figs
+// call C2: POST /tasks call Lee
+// call C3: PUT /tasks/2/done
+// call C4: PUT /tasks/9/done
+// call C5: GET /tasks
+fn main() throws {
+    var tasks: List<Task> = []
+    serve(8080) {
+        "GET /tasks"           -> Response(200, toJson(tasks))
+        "POST /tasks"          -> add(tasks, request.body)
+        "PUT /tasks/{id}/done" -> finish(tasks, id)
+    }?
+    print("${tasks.size} tasks when the server ended")
+}

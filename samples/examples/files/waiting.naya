@@ -1,0 +1,7 @@
+// ticks() measures how long something took, sleep(ms) waits. A checked run jumps ahead instead of waiting.
+fn main() {
+    let start = ticks()
+    sleep(1500)
+    let took = ticks() - start
+    print(took >= 1500)
+}

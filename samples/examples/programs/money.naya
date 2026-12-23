@@ -1,0 +1,4 @@
+// This file has no main: another program imports it.
+fn withTax(price: Int) -> Int = price + price / 10
+
+fn told(price: Int) -> String = "${price} won"

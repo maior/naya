@@ -1,0 +1,55 @@
+extern "graph.rs" uses "rusqlite 0.44.0 with bundled" {
+    fn learn(path: String, space: String, facts: List<Fact>) throws
+    fn factsAbout(path: String, space: String, subject: String) -> List<Fact> throws reads only checked by areAbout
+}
+
+struct Fact(subject: String, relation: String, object: String, source: String)
+
+fn areAbout(path: String, space: String, subject: String, answer: List<Fact>) -> Bool {
+    return !answer.any { it.subject != subject || it.object == "" }
+}
+
+fn parseFacts(text: String) -> List<Fact> throws {
+    var facts: List<Fact> = []
+    for line in text.split("\n").filter { !it.isEmpty() && !it.startsWith("#") } {
+        let part = line.split("|").map { it.trim() }
+        if part.size != 4 || part.any { it.isEmpty() } {
+            throw "a fact has a subject, a relation, an object and its source: ${line}"
+        }
+        facts.add(Fact(part[0], part[1], part[2], part[3]))
+    }
+    return facts
+}
+
+// Looks for a relation at the subject itself, then at what it is a kind of, and so on.
+// The result is the way from the subject to the answer, one fact after the other; empty when nothing is known.
+fn search(path: String, subject: String, relation: String, seen: List<String>) -> List<Fact> throws {
+    if seen.any { it == subject } {
+        return []
+    }
+    let facts = factsAbout(path, "shop", subject)?
+    let own = facts.first { it.relation == relation }
+    if own != none {
+        return [own]
+    }
+    var here = seen
+    here.add(subject)
+    for up in facts.filter { it.relation == "is a" } {
+        let further = search(path, up.object, relation, here)?
+        if !further.isEmpty() {
+            var way = [up]
+            for fact in further {
+                way.add(fact)
+            }
+            return way
+        }
+    }
+    return []
+}
+
+fn told(fact: Fact) -> String = "${fact.subject} ${fact.relation} ${fact.object} (${fact.source})"
+
+fn answerOf(way: List<Fact>) -> String {
+    let last = way.getOrNull(way.size - 1)
+    return last?.object ?: "unknown"
+}

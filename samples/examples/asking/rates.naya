@@ -1,0 +1,14 @@
+// httpGet asks another server. pickJson takes the fields that the type names and passes over the rest.
+struct Rates(base: String, rates: Map<String, Float>)
+
+fn main() throws {
+    let day = "2026-01-02"
+    let answer = httpGet("https://rates.example/v1/${urlPart(day)}?base=${urlPart("USD")}")?
+    if answer.status != 200 {
+        throw "the server answered ${answer.status}"
+    }
+    let today: Rates = pickJson(answer.body)?
+    for name in today.rates.keys {
+        print("1 ${today.base} is ${today.rates.get(name) ?: 0.0} ${name}")
+    }
+}

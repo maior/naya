@@ -1,0 +1,193 @@
+Program  @1:1
+  structs:
+    StructDecl User  @3:1
+      Field name: String
+      Field age: Int
+  fns:
+    FnDecl find -> User?  @5:1
+      params:
+        Param users: List<User>  @5:9
+        Param name: String  @5:28
+      body:
+        For u  @6:5
+          Var users  : List<User>  @6:14
+          body:
+            If  @7:9
+              Binary ==  : Bool  @7:19
+                FieldGet .name  : String  @7:12
+                  Var u  : User  @7:12
+                Var name  : String  @7:22
+              then:
+                Return  @8:13
+                  Var u  : User  @8:20
+        Return  @11:5
+          NoneLit  : None  @11:12
+    FnDecl findKim -> User?  @14:1
+      params:
+        Param users: List<User>  @14:12
+      body:
+        Return  @15:5
+          Call find  : User?  @15:12
+            args:
+              Var users  : List<User>  @15:17
+              StrLit  : String  @15:24
+                Text 'kim'
+    FnDecl nameOf -> String  @18:1
+      params:
+        Param u: User  @18:11
+      body:
+        Return  @19:5
+          FieldGet .name  : String  @19:12
+            Var u  : User  @19:12
+    FnDecl older -> String  @23:1
+      params:
+        Param a: User  @23:10
+        Param b: User  @23:19
+      body:
+        If  @24:5
+          Binary >  : Bool  @24:14
+            FieldGet .age  : Int  @24:8
+              Var a  : User  @24:8
+            FieldGet .age  : Int  @24:16
+              Var b  : User  @24:16
+          then:
+            Return  @25:9
+              FieldGet .name  : String  @25:16
+                Var a  : User  @25:16
+        Return  @27:5
+          FieldGet .name  : String  @27:12
+            Var b  : User  @27:12
+    FnDecl findOr -> User  @31:1
+      params:
+        Param users: List<User>  @31:11
+        Param name: String  @31:30
+        Param fallback: User  @31:44
+      body:
+        For u  @32:5
+          Var users  : List<User>  @32:14
+          body:
+            If  @33:9
+              Binary ==  : Bool  @33:19
+                FieldGet .name  : String  @33:12
+                  Var u  : User  @33:12
+                Var name  : String  @33:22
+              then:
+                Return  @34:13
+                  Var u  : User  @34:20
+        Return  @37:5
+          Var fallback  : User  @37:12
+    FnDecl main -> Unit  @40:1
+      body:
+        Var users  @41:5
+          ListLit  : List<User>  @41:17
+            items:
+              Call User  : User  @41:18
+                args:
+                  StrLit  : String  @41:23
+                    Text 'kim'
+                  IntLit 30  : Int  @41:30
+              Call User  : User  @41:35
+                args:
+                  StrLit  : String  @41:40
+                    Text 'lee'
+                  IntLit 25  : Int  @41:47
+        Let f  @42:5
+          Call find  : User?  @42:13
+            args:
+              Var users  : List<User>  @42:18
+              StrLit  : String  @42:25
+                Text 'lee'
+        If  @43:5
+          Binary !=  : Bool  @43:10
+            Var f  : User?  @43:8
+            NoneLit  : None  @43:13
+          then:
+            ExprStmt  @44:9
+              Call print  : Unit  @44:9
+                args:
+                  StrLit  : String  @44:15
+                    Text 'found '
+                    FieldGet .name  : String  @44:24
+                      Var f  : User  @44:24
+                    Text ' ('
+                    FieldGet .age  : Int  @44:35
+                      Var f  : User  @44:35
+                    Text ')'
+        Let k  @46:5
+          Call findKim  : User?  @46:13
+            args:
+              Var users  : List<User>  @46:21
+        ExprStmt  @47:5
+          Call print  : Unit  @47:5
+            args:
+              Elvis  : Int  @47:18
+                SafeNav ?.age  : Int?  @47:11
+                  Var k  : User?  @47:11
+                IntLit 0  : Int  @47:21
+        For u  @48:5
+          Var users  : List<User>  @48:14
+          body:
+            ExprStmt  @49:9
+              Call print  : Unit  @49:9
+                args:
+                  Call nameOf  : String  @49:15
+                    args:
+                      Var u  : User  @49:22
+        Let a  @51:5
+          Call User  : User  @51:13
+            args:
+              StrLit  : String  @51:18
+                Text 'choi'
+              IntLit 50  : Int  @51:26
+        ExprStmt  @52:5
+          Call print  : Unit  @52:5
+            args:
+              Call older  : String  @52:11
+                args:
+                  Var a  : User  @52:17
+                  Call User  : User  @52:20
+                    args:
+                      StrLit  : String  @52:25
+                        Text 'han'
+                      IntLit 20  : Int  @52:32
+        Let missing  @53:5
+          Call find  : User?  @53:19
+            args:
+              Var users  : List<User>  @53:24
+              StrLit  : String  @53:31
+                Text 'nobody'
+        Let fallback  @54:5
+          Call findOr  : User  @54:20
+            args:
+              Var users  : List<User>  @54:27
+              StrLit  : String  @54:34
+                Text 'nobody'
+              Var a  : User  @54:44
+        ExprStmt  @55:5
+          Call print  : Unit  @55:5
+            args:
+              FieldGet .name  : String  @55:11
+                Var fallback  : User  @55:11
+        ExprStmt  @56:5
+          Call print  : Unit  @56:5
+            args:
+              Elvis  : User  @56:19
+                Var missing  : User?  @56:11
+                Call User  : User  @56:22
+                  args:
+                    StrLit  : String  @56:27
+                      Text 'default'
+                    IntLit 0  : Int  @56:38
+        ExprStmt  @57:5
+          MethodCall .add  : Unit  @57:11
+            Var users  : List<User>  @57:5
+            args:
+              Call User  : User  @57:15
+                args:
+                  StrLit  : String  @57:20
+                    Text 'park'
+                  IntLit 41  : Int  @57:28
+        ExprStmt  @58:5
+          Call print  : Unit  @58:5
+            args:
+              Var users  : List<User>  @58:11

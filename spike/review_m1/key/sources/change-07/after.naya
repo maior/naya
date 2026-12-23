@@ -1,0 +1,43 @@
+// 온도 기록: 입력 한 줄에 온도 하나, 최고·최저 온도와 잘못된 줄 수를 출력한다
+struct Range2(low: Int, high: Int)
+
+// req R2: 최고 온도를 출력한다. 영하만 있어도 맞아야 하고, 기록이 없으면 "기록 없음"을 출력한다
+// req R3: 최저 온도도 출력한다
+fn range(temps: List<Int>) -> Range2? {
+    if temps.isEmpty() {
+        return none
+    }
+    var low = temps[0]
+    var high = temps[0]
+    for t in temps {
+        if t < low {
+            low = t
+        }
+        if t > high {
+            high = t
+        }
+    }
+    return Range2(low, high)
+}
+
+// req R1: 숫자가 아닌 줄은 건너뛰고 그 수를 센다
+fn main() {
+    var temps: List<Int> = []
+    var bad = 0
+    for line in readLines() {
+        let t = toInt(line) catch e -> -999
+        if t == -999 {
+            bad = bad + 1
+        } else {
+            temps.add(t)
+        }
+    }
+    let r = range(temps)
+    if r != none {
+        print("최고 ${r.high}")
+        print("최저 ${r.low}")
+    } else {
+        print("기록 없음")
+    }
+    print("잘못된 줄 ${bad}")
+}

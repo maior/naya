@@ -1,0 +1,63 @@
+struct Account(owner: String, balance: Int)
+fn transfer(accts: List<Account>, from: String, to: String, amount: Int) -> Unit
+fn summary(accounts: List<Account>) -> String
+fn main() -> Unit
+
+-- fn transfer
+  6:5  loop a: Account
+-- fn summary
+  18:5  var s: String
+  19:5  loop a: Account
+-- fn main
+  32:5  var accounts: List<Account>
+
+-- expression types
+  6:14  accts : List<Account>
+  7:12  a.owner : String
+  7:12  a : Account
+  7:23  from : String
+  8:13  a.balance : Int
+  8:13  a : Account
+  8:25  a.balance : Int
+  8:25  a : Account
+  8:37  amount : Int
+  10:12  a.owner : String
+  10:12  a : Account
+  10:23  to : String
+  11:13  a.balance : Int
+  11:13  a : Account
+  11:25  a.balance : Int
+  11:25  a : Account
+  11:37  amount : Int
+  18:13  "" : String
+  19:14  accounts : List<Account>
+  20:12  s : String
+  20:17  "" : String
+  21:13  s : String
+  21:17  "${a.owner} ${a.balance}" : String
+  21:20  a.owner : String
+  21:20  a : Account
+  21:31  a.balance : Int
+  21:31  a : Account
+  23:13  s : String
+  23:17  "${s}, ${a.owner} ${a.balance}" : String
+  23:20  s : String
+  23:26  a.owner : String
+  23:26  a : Account
+  23:37  a.balance : Int
+  23:37  a : Account
+  26:12  s : String
+  32:21  Account("김", 100) : Account
+  32:29  "김" : String
+  32:40  Account("이", 50) : Account
+  32:48  "이" : String
+  33:5  print(summary(accounts)) : Unit
+  33:11  summary(accounts) : String
+  33:19  accounts : List<Account>
+  34:5  transfer(accounts, "김", "이", 30) : Unit
+  34:14  accounts : List<Account>
+  34:24  "김" : String
+  34:29  "이" : String
+  35:5  print(summary(accounts)) : Unit
+  35:11  summary(accounts) : String
+  35:19  accounts : List<Account>

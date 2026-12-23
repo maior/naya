@@ -1,0 +1,12 @@
+// checked by: Naya judges every answer of the Rust function, and stops at a wrong one.
+extern "root.rs" {
+    fn root(n: Int) -> Int throws checked by isRoot
+}
+
+fn isRoot(n: Int, answer: Int) -> Bool = answer * answer <= n && (answer + 1) * (answer + 1) > n
+
+fn main() {
+    print(root(17) catch e -> -1)
+    print(root(1000000) catch e -> -1)
+    print(root(-4) catch e -> -1)
+}

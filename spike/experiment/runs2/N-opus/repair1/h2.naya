@@ -1,0 +1,67 @@
+struct Product(name: String, qty: Int)
+
+enum Event {
+    Restock(name: String, qty: Int),
+    Sale(name: String, qty: Int),
+    Remove(name: String)
+}
+
+fn restock(inv: List<Product>, name: String, qty: Int) {
+    if inv.any { it.name == name } {
+        for p in inv {
+            if p.name == name {
+                p.qty = p.qty + qty
+            }
+        }
+    } else {
+        inv.add(Product(name, qty))
+    }
+}
+
+fn sale(inv: List<Product>, name: String, qty: Int) {
+    if !inv.any { it.name == name } {
+        print("없는 상품: ${name}")
+    } else {
+        let cur = inv.first { it.name == name }?.qty ?: 0
+        if cur < qty {
+            print("재고 부족: ${name} (${cur} < ${qty})")
+        } else {
+            for p in inv {
+                if p.name == name {
+                    p.qty = p.qty - qty
+                }
+            }
+        }
+    }
+}
+
+fn removeItem(inv: List<Product>, name: String) -> List<Product> = inv.filter { it.name != name }
+
+fn main() {
+    var inv = [Product("사과", 5), Product("배", 0)]
+    let events = [Restock("배", 3), Sale("사과", 2), Sale("배", 5), Restock("귤", 4), Sale("감", 1), Remove("사과"), Sale("귤", 1)]
+    for e in events {
+        match e {
+            Restock(n, q) -> {
+                let name = "${n}"
+                let qty = q + 0
+                restock(inv, name, qty)
+            },
+            Sale(n, q) -> {
+                let name = "${n}"
+                let qty = q + 0
+                sale(inv, name, qty)
+            },
+            Remove(n) -> {
+                let name = "${n}"
+                inv = removeItem(inv, name)
+            }
+        }
+    }
+    var total = 0
+    for p in inv {
+        print("${p.name} ${p.qty}")
+        total = total + p.qty
+    }
+    print("총 ${total}개")
+}

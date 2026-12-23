@@ -1,0 +1,128 @@
+enum Role { Admin, Member(since: Int), Guest(invitedBy: String) }
+struct User(name: String, age: Int, role: Role, nick: String?)
+fn badge(r: Role) -> String
+fn findByName(users: List<User>, name: String) -> User?
+fn parseAge(s: String) -> Int throws
+fn display(u: User) -> String
+fn main() -> Unit throws
+
+-- fn badge
+-- fn findByName
+-- fn parseAge
+  21:5  let n: Int
+-- fn display
+-- fn main
+  36:5  var users: List<User>
+  41:5  loop u: User
+  44:5  let lee: User?
+  46:5  narrow lee: User
+  53:5  let ghost: User?
+  55:5  loop u: User
+  59:17  let years: Int
+
+-- expression types
+  11:18  r : Role
+  12:18  "admin" : String
+  13:26  "member since ${since}" : String
+  13:42  since : Int
+  14:29  "guest of ${invitedBy}" : String
+  14:41  invitedBy : String
+  18:59  users : List<User>
+  18:73  it.name : String
+  18:73  it : User
+  18:84  name : String
+  21:13  toInt(s) : Int
+  21:19  s : String
+  22:8  n : Int
+  23:15  "negative age: ${s}" : String
+  23:32  s : String
+  25:8  n : Int
+  26:15  "age too large: ${s}" : String
+  26:33  s : String
+  28:12  n : Int
+  32:12  "${u.nick ?: u.name} (${badge(u.role)})" : String
+  32:15  u.nick : String?
+  32:15  u : User
+  32:25  u.name : String
+  32:25  u : User
+  32:36  badge(u.role) : String
+  32:42  u.role : Role
+  32:42  u : User
+  37:9  User("kim", parseAge("42")?, Admin(), "k") : User
+  37:14  "kim" : String
+  37:21  parseAge("42") : Int
+  37:30  "42" : String
+  37:38  Admin() : Role
+  37:45  "k" : String
+  38:9  User("lee", parseAge("17")?, Member(2021), none) : User
+  38:14  "lee" : String
+  38:21  parseAge("17") : Int
+  38:30  "17" : String
+  38:38  Member(2021) : Role
+  39:9  User("park", parseAge(" 35 ")?, Guest("kim"), none) : User
+  39:14  "park" : String
+  39:22  parseAge(" 35 ") : Int
+  39:31  " 35 " : String
+  39:41  Guest("kim") : Role
+  39:47  "kim" : String
+  41:14  users : List<User>
+  42:9  print(display(u)) : Unit
+  42:15  display(u) : String
+  42:23  u : User
+  44:15  findByName(users, "lee") : User?
+  44:26  users : List<User>
+  44:33  "lee" : String
+  45:5  print(lee?.age ?: Unary) : Unit
+  45:11  lee : User?
+  46:8  lee : User?
+  47:9  print("found ${lee.name}: ${badge(lee.role)}") : Unit
+  47:15  "found ${lee.name}: ${badge(lee.role)}" : String
+  47:24  lee.name : String
+  47:24  lee : User
+  47:37  badge(lee.role) : String
+  47:43  lee.role : Role
+  47:43  lee : User
+  49:5  print(users.filter { it.age >= 18 }.map { it.name }) : Unit
+  49:11  users : List<User>
+  49:26  it.age : Int
+  49:26  it : User
+  49:47  it.name : String
+  49:47  it : User
+  50:5  print(users.count { it.nick == none }) : Unit
+  50:11  users : List<User>
+  50:25  it.nick : String?
+  50:25  it : User
+  51:5  print(users.any { it.age > 40 }) : Unit
+  51:11  users : List<User>
+  51:23  it.age : Int
+  51:23  it : User
+  52:5  users : List<User>
+  52:15  User("choi", parseAge("29")?, Member(2024), "c") : User
+  52:20  "choi" : String
+  52:28  parseAge("29") : Int
+  52:37  "29" : String
+  52:45  Member(2024) : Role
+  52:59  "c" : String
+  53:17  findByName(users, "ghost") : User?
+  53:28  users : List<User>
+  53:35  "ghost" : String
+  54:5  print(ghost?.name ?: "no ghost") : Unit
+  54:11  ghost : User?
+  54:26  "no ghost" : String
+  55:14  users : List<User>
+  56:15  u.role : Role
+  56:15  u : User
+  57:22  print("${u.name}: all access") : Unit
+  57:28  "${u.name}: all access" : String
+  57:31  u.name : String
+  57:31  u : User
+  59:36  since : Int
+  60:17  print("${u.name}: member for ${years} years") : Unit
+  60:23  "${u.name}: member for ${years} years" : String
+  60:26  u.name : String
+  60:26  u : User
+  60:48  years : Int
+  62:25  print("${u.name}: read only") : Unit
+  62:31  "${u.name}: read only" : String
+  62:34  u.name : String
+  62:34  u : User

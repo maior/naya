@@ -1,0 +1,65 @@
+// v0.2 showcase: optionals, borrowed returns with inferred lifetimes, lambdas, enum + match, throws
+enum Role {
+    Admin,
+    Member(since: Int),
+    Guest(invitedBy: String)
+}
+
+struct User(name: String, age: Int, role: Role, nick: String?)
+
+fn badge(r: Role) -> String {
+    return match r {
+        Admin -> "admin",
+        Member(since) -> "member since ${since}",
+        Guest(invitedBy) -> "guest of ${invitedBy}"
+    }
+}
+
+fn findByName(users: List<User>, name: String) -> User? = users.first { it.name == name }
+
+fn parseAge(s: String) -> Int throws {
+    let n = toInt(s)?
+    if n < 0 {
+        throw "negative age: ${s}"
+    }
+    if n > 150 {
+        throw "age too large: ${s}"
+    }
+    return n
+}
+
+fn display(u: User) -> String {
+    return "${u.nick ?: u.name} (${badge(u.role)})"
+}
+
+fn main() throws {
+    var users = [
+        User("kim", parseAge("42")?, Admin, "k"),
+        User("lee", parseAge("17")?, Member(2021), none),
+        User("park", parseAge(" 35 ")?, Guest("kim"), none)
+    ]
+    for u in users {
+        print(display(u))
+    }
+    let lee = findByName(users, "lee")
+    print(lee?.age ?: -1)
+    if lee != none {
+        print("found ${lee.name}: ${badge(lee.role)}")
+    }
+    print(users.filter { it.age >= 18 }.map { it.name })
+    print(users.count { it.nick == none })
+    print(users.any { it.age > 40 })
+    users.add(User("choi", parseAge("29")?, Member(2024), "c"))
+    let ghost = findByName(users, "ghost")
+    print(ghost?.name ?: "no ghost")
+    for u in users {
+        match u.role {
+            Admin -> print("${u.name}: all access"),
+            Member(since) -> {
+                let years = 2026 - since
+                print("${u.name}: member for ${years} years")
+            },
+            Guest(_) -> print("${u.name}: read only")
+        }
+    }
+}

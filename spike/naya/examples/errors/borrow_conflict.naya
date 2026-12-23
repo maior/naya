@@ -1,0 +1,17 @@
+struct User(name: String, age: Int)
+
+fn find(users: List<User>, name: String) -> User? {
+    for u in users {
+        if u.name == name {
+            return u
+        }
+    }
+    return none
+}
+
+fn main() {
+    var users = [User("kim", 30)]
+    let f = find(users, "kim")
+    users.add(User("lee", 25))
+    print(f?.name ?: "none")
+}

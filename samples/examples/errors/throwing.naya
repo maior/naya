@@ -1,0 +1,12 @@
+// A function that can fail says throws. Its caller cannot forget that.
+fn half(n: Int) -> Int throws {
+    if n % 2 == 1 {
+        throw "${n} is odd"
+    }
+    return n / 2
+}
+
+fn main() {
+    print(half(8) catch e -> 0)
+    print(half(7) catch e -> 0)
+}

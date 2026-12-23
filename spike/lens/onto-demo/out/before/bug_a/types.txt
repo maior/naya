@@ -1,0 +1,21 @@
+enum E { Find(name: String) }
+struct P(name: String)
+fn main() -> Unit
+
+-- fn main
+  6:5  let ps: List<P>
+  7:5  let es: List<E>
+  8:5  loop e: E
+
+-- expression types
+  6:15  P("a") : P
+  6:17  "a" : String
+  7:15  Find("a") : E
+  7:20  "a" : String
+  8:14  es : List<E>
+  9:15  e : E
+  10:24  print(ps.any { it.name == n }) : Unit
+  10:30  ps : List<P>
+  10:39  it.name : String
+  10:39  it : P
+  10:50  n : String

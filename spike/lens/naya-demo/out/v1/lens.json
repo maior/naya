@@ -1,0 +1,323 @@
+{
+  "source": "v1.naya",
+  "generator": "naya-spike 0.2",
+  "symbols": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "age",
+          "type": "Int"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          2,
+          1
+        ],
+        "end": [
+          2,
+          35
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 7
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "rename",
+      "rust_name": "rename",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "String",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          5,
+          1
+        ],
+        "end": [
+          7,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 9,
+        "end_line": 11
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "lookup",
+      "rust_name": "lookup",
+      "params": [
+        {
+          "name": "users",
+          "type": "List<User>",
+          "mode": "borrow",
+          "rust_type": "&[User]",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "fallback",
+          "type": "User",
+          "mode": "move",
+          "rust_type": "User",
+          "reason": "escapes: returned at 16:12"
+        }
+      ],
+      "returns": "User",
+      "returns_rust": "User",
+      "throws": false,
+      "return_borrow": {
+        "kind": "owned",
+        "reason": "also returns parameter 'fallback' itself (moved)"
+      },
+      "naya_span": {
+        "start": [
+          10,
+          1
+        ],
+        "end": [
+          17,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 13,
+        "end_line": 20
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "birthday",
+      "rust_name": "birthday",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "Int",
+      "returns_rust": "i64",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          20,
+          1
+        ],
+        "end": [
+          22,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 22,
+        "end_line": 24
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          24,
+          1
+        ],
+        "end": [
+          34,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 26,
+        "end_line": 58
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "main",
+      "callee": "rename",
+      "naya_pos": [
+        29,
+        11
+      ],
+      "args": [
+        {
+          "expr": "kim",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "newName",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "lookup",
+      "naya_pos": [
+        31,
+        17
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "\"lee\"",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        },
+        {
+          "expr": "User(\"nobody\", 0)",
+          "param": "fallback",
+          "mode": "move",
+          "passed": "move"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "birthday",
+      "naya_pos": [
+        33,
+        11
+      ],
+      "args": [
+        {
+          "expr": "kim",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        29,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        30,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        32,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        33,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [
+    {
+      "fn": "lookup",
+      "naya_pos": [
+        13,
+        20
+      ],
+      "expr": "u",
+      "rust": ".clone()",
+      "reason": "'u' is only borrowed here (return)"
+    }
+  ],
+  "clone_count": 1,
+  "mutable_bindings": [
+    {
+      "fn": "main",
+      "name": "users",
+      "reason": ".add() at 26:11"
+    }
+  ],
+  "borrows": []
+}

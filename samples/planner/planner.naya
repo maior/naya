@@ -1,0 +1,250 @@
+struct Job(name: String, hours: Int, after: List<String>)
+
+struct Slot(job: String, worker: Int, start: Int, end: Int)
+
+enum PlanError { BadLine(number: Int, text: String), Missing(job: String, needs: String), Circle(jobs: List<String>), NoWorkers, Wrong(job: String) }
+
+fn describe(e: PlanError) -> String = match e {
+    BadLine(number, text) -> "line ${number} is not a job: ${text}"
+    Missing(job, needs) -> "${job} waits for ${needs}, which is not planned"
+    Circle(jobs) -> "these jobs wait for one another: ${jobs.joinToString(" -> ")}"
+    NoWorkers -> "nobody is there to work"
+    Wrong(job) -> "the plan does not hold for ${job}"
+}
+
+fn parse(text: String) -> List<Job> throws PlanError {
+    var jobs: List<Job> = []
+    var number = 0
+    for line in text.split("\n") {
+        number = number + 1
+        let words = line.split(" ").filter { !it.isEmpty() }
+        if !words.isEmpty() && !line.startsWith("#") {
+            let hours = toInt(words.getOrNull(1) ?: "") catch e -> throw BadLine(number, line)
+            if hours < 1 {
+                throw BadLine(number, line)
+            }
+            var after: List<String> = []
+            for i in 2 until words.size {
+                after.add(words[i])
+            }
+            jobs.add(Job(words[0], hours, after))
+        }
+    }
+    return jobs
+}
+
+fn find(jobs: List<Job>, name: String) -> Job? = jobs.first { it.name == name }
+
+// req R1: a job that waits for an unknown job is refused by name
+fn checkNames(jobs: List<Job>) throws PlanError {
+    for job in jobs {
+        for name in job.after {
+            if find(jobs, name) == none {
+                throw Missing(job.name, name)
+            }
+        }
+    }
+}
+
+// Walks back from a job. The path holds the jobs that wait for this one.
+fn walk(jobs: List<Job>, name: String, path: List<String>, done: Map<String, Bool>) throws PlanError {
+    var here = path
+    here.add(name)
+    if path.any { it == name } {
+        throw Circle(here)
+    }
+    if !done.containsKey(name) {
+        let job = find(jobs, name)
+        if job != none {
+            for before in job.after {
+                walk(jobs, before, here, done)?
+            }
+        }
+        done.put(name, true)
+    }
+}
+
+// req R2: jobs that wait for one another are refused, and the circle is shown
+fn checkCircles(jobs: List<Job>) throws PlanError {
+    var done: Map<String, Bool> = mapOf()
+    for job in jobs {
+        walk(jobs, job.name, [], done)?
+    }
+}
+
+// How many hours are left from the start of this job to the end of everything that waits for it.
+fn hoursLeft(jobs: List<Job>, name: String, known: Map<String, Int>) -> Int {
+    let before = known.get(name)
+    if before != none {
+        return before
+    }
+    var longest = 0
+    for job in jobs {
+        if job.after.any { it == name } {
+            let hours = hoursLeft(jobs, job.name, known)
+            if hours > longest {
+                longest = hours
+            }
+        }
+    }
+    let job = find(jobs, name)
+    let total = longest + (job?.hours ?: 0)
+    known.put(name, total)
+    return total
+}
+
+// The hour at which everything a job waits for is done, or none while something is not planned yet.
+fn readyAt(job: Job, plan: List<Slot>) -> Int? {
+    var ready = 0
+    for name in job.after {
+        let slot = plan.first { it.job == name }
+        if slot != none {
+            if slot.end > ready {
+                ready = slot.end
+            }
+        } else {
+            return none
+        }
+    }
+    return ready
+}
+
+fn later(a: Int, b: Int) -> Int {
+    if a > b {
+        return a
+    }
+    return b
+}
+
+// req R3: nobody does two jobs at once, and no job starts before what it waits for is done
+// req R4: of the jobs that can start first, the one with the longest way to the end goes first
+fn schedule(jobs: List<Job>, workers: Int) -> List<Slot> throws PlanError {
+    if workers < 1 {
+        throw NoWorkers
+    }
+    var known: Map<String, Int> = mapOf()
+    var free: List<Int> = []
+    for w in 0 until workers {
+        free.add(0)
+    }
+    var plan: List<Slot> = []
+    while plan.size < jobs.size {
+        var worker = 0
+        for w in 0 until workers {
+            if free[w] < free[worker] {
+                worker = w
+            }
+        }
+        var best = ""
+        var bestStart = 0
+        var bestLeft = 0
+        for job in jobs.filter { isOpen(plan, it.name) } {
+            let ready = readyAt(job, plan)
+            if ready != none {
+                let start = later(ready, free[worker])
+                let left = hoursLeft(jobs, job.name, known)
+                if best == "" || start < bestStart || (start == bestStart && left > bestLeft) {
+                    best = job.name
+                    bestStart = start
+                    bestLeft = left
+                }
+            }
+        }
+        let hours = find(jobs, best)?.hours ?: 0
+        plan.add(Slot(best, worker, bestStart, bestStart + hours))
+        free[worker] = bestStart + hours
+    }
+    return plan
+}
+
+fn isOpen(plan: List<Slot>, name: String) -> Bool = !plan.any { it.job == name }
+
+// req R3
+// Looks at the finished plan alone, whatever way it was made.
+fn checkPlan(jobs: List<Job>, plan: List<Slot>) throws PlanError {
+    for job in jobs {
+        for slot in plan.filter { it.job == job.name } {
+            if slot.end - slot.start != job.hours {
+                throw Wrong(job.name)
+            }
+            for other in plan {
+                let waits = job.after.any { it == other.job } && other.end > slot.start
+                let clash = other.worker == slot.worker && other.job != slot.job && other.start < slot.end && slot.start < other.end
+                if waits || clash {
+                    throw Wrong(job.name)
+                }
+            }
+        }
+    }
+}
+
+fn bar(slot: Slot) -> String {
+    var text = ""
+    for hour in 0 until slot.end {
+        if hour < slot.start {
+            text = "${text}."
+        } else {
+            text = "${text}#"
+        }
+    }
+    return text
+}
+
+fn show(plan: List<Slot>, workers: Int) {
+    var end = 0
+    for slot in plan {
+        end = later(end, slot.end)
+    }
+    for w in 0 until workers {
+        print("worker ${w + 1}")
+        for slot in plan.filter { it.worker == w } {
+            print("${bar(slot)} ${slot.job} ${slot.start}-${slot.end}")
+        }
+    }
+    print("done after ${end} hours")
+}
+
+fn planned(text: String, workers: Int) -> List<Slot> throws PlanError {
+    let jobs = parse(text)?
+    checkNames(jobs)?
+    checkCircles(jobs)?
+    let plan = schedule(jobs, workers)?
+    checkPlan(jobs, plan)?
+    return plan
+}
+
+fn problem(text: String, workers: Int) -> String {
+    let count = tried(text, workers) catch e -> describe(e)
+    return count
+}
+
+fn tried(text: String, workers: Int) -> String throws PlanError {
+    let plan = planned(text, workers)?
+    return "${plan.size} jobs planned"
+}
+
+// test T1 R3: worker 1
+// test T2 R4: ##### foundation 0-5
+// test T3 R3: .....######## walls 5-13
+// test T4 R4: .............##### wiring 13-18
+// test T5 R3: ..................#### paint 18-22
+// test T6 R3: worker 2
+// test T7 R4: ####### garden 0-7
+// test T8 R4: .......###### plumbing 7-13
+// test T9 R4: .............### windows 13-16
+// test T10 R4: ................#### roof 16-20
+// test T11 R3: ......................# inspection 22-23
+// test T12 R3: done after 23 hours
+// test T13 R1: roof waits for walls, which is not planned
+// test T14 R2: these jobs wait for one another: a -> c -> b -> a
+fn main() throws {
+    let words = args()
+    let text = readFile(words.getOrNull(0) ?: "jobs.txt")?
+    let workers = toInt(words.getOrNull(1) ?: "2")?
+    let plan = planned(text, workers) catch e -> throw describe(e)
+    show(plan, workers)
+    if words.isEmpty() {
+        print(problem("roof 4 walls", 1))
+        print(problem("a 1 c\nb 1 a\nc 1 b", 1))
+    }
+}

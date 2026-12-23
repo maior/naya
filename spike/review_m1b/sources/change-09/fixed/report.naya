@@ -1,0 +1,27 @@
+// report: 회원별 잔액
+import members
+
+fn nextExpiry(member: Member, today: Int) -> Int {
+    var first = -1
+    for lot in member.lots {
+        if lot.points > 0 && usable(lot, today) && (first < 0 || lot.day < first) {
+            first = lot.day
+        }
+    }
+    return first
+}
+
+// req R6: "end 날" 은 마지막 줄이다. 회원을 입력에 처음 나온 순서대로 "회원 잔액 b" 로 출력한다. b 는 그날 쓸 수 있는 포인트이다.
+// req R6: b 가 0보다 크면 뒤에 " 소멸 d일 p" 를 붙인다. 남은 포인트 중 적립한 날이 가장 빠른 것의 마지막 사용일이 d,
+// req R6: 그날 적립한 남은 포인트의 합이 p 이다
+fn printMembers(members: List<Member>, today: Int) {
+    for m in members {
+        let first = nextExpiry(m, today)
+        if first < 0 {
+            print("${m.name} 잔액 0")
+        } else {
+            let leaving = m.lots.filter { it.day == first }.sumOf { it.points }
+            print("${m.name} 잔액 ${balance(m, today)} 소멸 ${first + 30}일 ${leaving}")
+        }
+    }
+}

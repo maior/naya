@@ -1,0 +1,324 @@
+# Active Tracks — 2026-12-18
+
+## Track A: Naya Lens 스파이크 (제품)
+- Goal: 기존 Rust 저장소(git 두 리비전)를 분석해 의미 diff(텍스트·JSON)가 실제로 나오는지 Python 스파이크로 검증
+- Deadline: 2026-12-18
+- Files: `spike/lens/**` (sample-repo, lens.py, test_lens.py, out/)
+- Deliverable: 통과하는 pytest, 실제 실행 출력 (diff.txt, diff.json, 스냅샷 덤프)
+- Status: done (13 passed, 2026-12-18)
+
+## Track B: Naya 언어 스파이크 (학습)
+- Goal: Naya 소스 → 토큰 → AST → 타입 → 소유권 판단 → 생성 Rust (+ Lens 의미 모델 JSON 부산물)를 실제로 돌려 보기
+- Deadline: 2026-12-18
+- Files: `spike/naya/**` (naya.py, examples/, test_naya.py, out/)
+- Deliverable: 통과하는 pytest, 단계별 덤프, 생성된 cargo 프로젝트(out/build), lens.json
+- Status: done (34 passed, 2026-12-18; 생성 Rust 미컴파일)
+- 제외: rustc 컴파일·실행 (rustup 설치 후)
+
+## Merge / Handoff Points
+- 두 트랙 완료 후 메인 세션이 `docs/naya-lens-arch.html`에 트랙별 "실제로 돌려 본 결과" 섹션을 순차 추가 (공유 파일이므로 에이전트는 건드리지 않음)
+- Track B의 lens.json 형식은 Track A의 diff JSON과 비교만 하고 강제로 맞추지 않음 (각자 독립 산출물)
+
+## Merge 기록
+- 2026-12-18: 두 트랙의 실제 출력을 docs/naya-lens-arch.html "#real" 섹션에 병합 (아티팩트 갱신)
+
+## Track B v0.2: Naya 언어 확장 (2026-12-21 시작)
+- Goal: 모듈 분리 + Option(T?) + 참조 반환·lifetime 추론 + 람다(it) + enum/match + throws/Result
+- Files: `spike/naya/**` 만 (docs/는 메인 세션이 갱신)
+- Deliverable: 단계별 테스트(먼저 작성) 통과, 예제마다 cargo run·clippy -D warnings·rustfmt 결선 시험, out/ 갱신
+- 불변 조건: users.naya 생성 결과는 golden과 바이트 단위로 동일 유지
+- Status: done (157 passed, 예제 7개 cargo·clippy·rustfmt 통과, 2026-12-21)
+
+## Track C: 공유 의미 모델 통합 (v0.2 완료 후 시작)
+- Goal: Naya 컴파일러의 lens.json을 Lens diff 엔진이 읽어, Naya 두 리비전 사이의 의미 diff(소유권 판단 변화 + 이유)를 출력
+- Files: `spike/lens/**` (+ 필요 시 `spike/naya/nayac/lensmodel.py`의 형식 필드만)
+- Deliverable: 공통 스키마 문서, `lens.py diff-model a.json b.json`, 테스트, 실제 출력
+- Status: done (27 passed, naya-demo 실제 의미 diff, 2026-12-21)
+
+## Track D: AI가 Naya를 쓸 수 있는가 실험
+- Goal: 맥락 없는 새 에이전트에게 스펙만 주고 과제를 Naya로 쓰게 한 뒤, 컴파일·실행 통과율을 같은 과제의 Rust 직접 작성과 비교
+- Files: `spike/experiment/**`
+- Deliverable: tasks.md(과제+기대 출력), spec.md(v0.2 기준 10쪽 이내), 실행기, 결과표
+- Status: 1차 done — 4조건 모두 8/8 (천장 효과, 변별력 없음). 컴파일러 clippy 버그 1건 발견. results.md 참고
+- 2차 done — 어려운 과제 5개: 첫 시도 N 5/10, R 9/10 / 수리 후 N 10/10, R 9/10. N 실패 대부분이 컴파일러 결함(A·B·C). Rust는 borrow 오류 0건.
+
+## Track E: 판단 온톨로지 v1 (2026-12-21 시작)
+- Goal: 판단마다 안정 ID → SQLite 온톨로지(노드·엣지) → rustc 오류를 판단에 연결(contradicted_by) → 컴파일러 버그 A·B·C·D 수정 후 반박 0건 → 판단 그래프 시각화
+- Files: `spike/naya/**`, `spike/lens/**` (에이전트), 아티팩트·`docs/**` (메인)
+- Evidence: `spike/lens/onto-demo/out/{before,after}/`
+- Status: done (naya 207 / lens 34 통과, 버그 C 반박 1→0, 실험 재채점 N 9/10, 아티팩트 #onto 판단 그래프, 2026-12-21)
+
+## Track F: 판단 온톨로지 v1.1 (2026-12-21)
+- Goal: (1) 코드 생성 선택을 판단으로 기록(compare·match_bind) → 버그 A가 판단에 연결, (2) 요구사항·테스트 노드, (3) 남은 한계 극복(useless_vec·ptr_arg·comparison_to_empty, fn 단위 연결을 suspected_by로 분리, 이름 변경 renamed)
+- Files: `spike/naya/**`, `spike/lens/**`, 아티팩트·`docs/**`
+- Evidence: `spike/lens/onto-demo/out/v11/` (`run_v11.sh`)
+- Status: done (naya 237 / lens 43, 돌연변이 버그 A → compare 판단에 line 연결, 실험 재채점 정답 동일·clippy 26/26, 생성기 0.4)
+
+## Track G: 판단 기록 완전성 검증 (2026-12-21)
+- Goal: (1) 코드 생성 선택 지점 전수 조사 + 지점마다 선택을 뒤집는 돌연변이로 「판단 귀속률」 측정, (2) 귀속 안 되는 선택을 판단 종류로 추가해 귀속률 올리기, (3) 테스트 형식 확장(종료 코드)
+- Files: `spike/naya/**` (`mutation.py`, `Codegen.pick`), `spike/lens/**`, 아티팩트·`docs/**`
+- Evidence: `spike/naya/out/mutation/{baseline,after}/` (mutants.json, summary.txt), `spike/lens/onto-demo/out/g/` (`run_g.sh`)
+- Status: done (naya 258 / lens 44; 귀속률 35/346=10% → 296/346=86%, 정밀 202/346=58%; rustc가 받아준 돌연변이 114건 중 출력이 바뀐 것 0건; 예제 11개 clippy OK·모순 0)
+
+## Track H: 남은 한계 극복 (2026-12-21)
+- Goal: H4 소스맵(정확한 Rust 위치), H3 Elvis/SafeNav/Some 판단화, H2 변수 사용 → 묶은 판단, H1 conflicts_with 쌍, H5 표본 확대 재측정
+- Files: `spike/naya/**` (`nayac/sourcemap.py`, `verify.py`, `lensmodel.py`, `mutation.py`), `spike/lens/ontology.py`, 아티팩트·`docs/**`
+- Evidence: `spike/naya/out/mutation/{h_small,h}/` (16 / 37 프로그램), `out/pytest_red_h*.txt`
+- Status: done (귀속률 16개 353/358=99%, 37개 641/648=99%, 정밀 67%; 출력 바뀐 돌연변이 0; 컴파일러 오류 0)
+
+## Track I: Naya 언어 MVP (2026-12-21)
+- Goal: 작은 실제 CLI 도구를 쓸 수 있는 언어: I1 while/break/continue·범위, I2 표준 라이브러리(String/List/Map, args, readLines), I3 네이티브 실행 파일(`naya.py exe`)
+- Files: `spike/naya/**` (`nayac/stdlib.py`, `test_mvp.py`, `examples/mvp/wordfreq.naya`), 아티팩트·`docs/**`
+- Evidence: `spike/naya/out/mvp_demo/` (wordfreq 실행 파일), `out/mutation/mvp/`, `out/pytest_red_i*.txt`
+- Status: done (naya 309 / lens 45; wordfreq clippy OK·판단 19개·돌연변이 10/10 귀속)
+
+## Track I4: 여러 파일 프로그램 (2026-12-21)
+- Goal: `import util`로 파일을 나눠 쓰기. 하나의 이름 공간, 하나의 main.rs, 오류·판단에 파일 이름
+- Files: `spike/naya/nayac/modules.py`, `test_modules.py`, `examples/mvp/split/`, 아티팩트·`docs/**`
+- Evidence: `out/mvp_split/`, `out/mutation/split/`, `out/mutation/i4.log`, `out/pytest_red_i4*.txt`
+- Status: done (naya 325 / lens 45; 2파일 wordfreq verify OK·clippy OK·돌연변이 15/15; 쓰다가 찾은 컴파일러 결함 2건 수정)
+
+## Track I5: 제네릭 함수와 람다 확장 (2026-12-21)
+- Goal: `fn largest<T>(...)` 하나로 Int와 String 모두 처리. Rust 바운드는 본문에서 추론하고 판단(`bound`)으로 이유와 함께 기록. `sortedBy`·`sumOf`
+- Files: `spike/naya/nayac/{parser,checker,ownership,codegen,lensmodel}.py`, `mutation.py`, `test_generics.py`, `examples/mvp/generic/`, 아티팩트·`docs/**`
+- Evidence: `out/mvp_generic/`, `out/mutation/i5_generic.log`, `out/mutation/i5.log`, `out/pytest_red_i5.txt`
+- Status: done (예제 verify OK·clippy OK·돌연변이 26/26 귀속; 돌연변이가 "Clone 항상 필요" 이유가 사실이 아님을 찾아 이유 문구 수정)
+
+## Track I6: 사용자 오류 타입과 catch (2026-12-21)
+- Goal: `throws AgeError`(enum/struct 오류), `call catch e -> 값 | throw X`. catch를 Rust로 옮기는 방식(unwrap_or / unwrap_or_else / match)을 판단 `catch`로 기록
+- Files: `spike/naya/nayac/{lexer,nodes,parser,checker,ownership,codegen,lensmodel}.py`, `mutation.py`, `test_errors_typed.py`, `examples/mvp/errors/`, 아티팩트·`docs/**`
+- Evidence: `out/mvp_errors/`, `out/mutation/i6_errors.log`, `out/mutation/i6.log`, `out/pytest_red_i6.txt`
+- Status: done (예제 verify OK·clippy OK·돌연변이 14/14; 쓰다가 찾은 결함 3건 수정: 리터럴 루프 `&vec!`, 여러 줄 catch 위치, 하네스 stdin)
+
+## Track I7: 인덱싱과 Float (2026-12-21)
+- Goal: `xs[i]` 읽기·쓰기(중첩, 필드), Float 타입(리터럴, 연산, 변환, 정렬, 출력)
+- Files: `spike/naya/nayac/{lexer,nodes,parser,checker,ownership,codegen,codegen_types,stdlib}.py`, `test_index_float.py`, `examples/mvp/stats/`, 아티팩트·`docs/**`
+- Evidence: `out/mvp_stats/`, `out/mutation/i7_stats.log`, `out/mutation/i7.log`, `out/pytest_red_i7.txt`
+- Status: done. 평가 중 발견·수정: 리터럴로만 정해지는 Int가 Rust i32로 떨어짐(의미 결함), 안 쓰는 범위 루프 변수, `catch e -> -1` 지연 평가, run(debug)과 exe(release)의 오버플로 동작 불일치; 배열/Vec 규칙 정밀화
+
+## Track J1: 커버리지 지표 — 생성 Rust의 모든 토큰은 누가 만들었나 (2026-12-21)
+- Goal: 판단(decision)이 아닌 고정 번역도 규칙(rule) id로 기록하고, main.rs의 모든 토큰을 decision / rule / structural / unattributed 로 나눠 "기록 안 된 선택"을 수치로 드러낸다
+- Files: `spike/naya/nayac/{rules,codegen,lensmodel,verify}.py`, `coverage.py`, `test_coverage.py`, `test_decisions.py`·`test_sourcemap.py`(여러 줄 주장으로 갱신), `spike/lens/ONTOLOGY.md`, 아티팩트·`docs/**`
+- Evidence: `out/coverage_j1.txt`, `out/pytest_red_j1.txt`, `out/mutation/j1.log`
+- Status: done. 처음 재니 미귀속 1126(8%) → 규칙 표식 후 37 → 0. 남은 37이 실제 결함을 드러냄: rustfmt가 여러 줄로 나눈 판단 표식이 첫 줄만 주장(collect/clone 사슬; I6에서 catch만 고쳤던 것), `<'a>` 선언이 return 판단에 없음, `|_|` 미기록. 여러 줄 주장이 정밀 귀속 1건을 잃게 해서(사슬이 둘째 줄의 클로저 판단을 이김) "감싸는 쪽을 낮춘다" 규칙을 시도했더니 과교정(476/721), "이어진 줄은 그 줄에 쓰인 판단 뒤로" 규칙으로 확정: 돌연변이 회귀가 I7과 동일(714/721, 정밀 480/721). 구현 중 `list.sort` 동안 리스트가 비는 CPython 동작 때문에 규칙이 무효였던 것을 깨뜨리기 확인으로 발견. 한계: 빠진 것(누락된 `: i64`)은 토큰이 아니라 못 잡음 → 다음 단계(참조 인터프리터·차등 테스트)
+
+## Track J2: 참조 인터프리터 + 차분 테스트 — 빠진 것을 잡는 두 번째 구현 (2026-12-21)
+- Goal: 검사된 AST를 직접 실행하는 인터프리터(codegen과 코드 공유 없음)를 만들고, 프로그램마다 생성 Rust 실행 결과와 stdout·종료 코드·오류 문구를 비교해 커버리지가 못 보는 생략(i32 같은)을 잡는다
+- Files: `spike/naya/nayac/interp.py`, `difftest.py`, `examples/diff/probes.naya`, `test_interp.py`, `nayac/codegen.py`·`nayac/rules.py`(Debug 이름 수정), `spike/lens/ONTOLOGY.md`, README, 아티팩트·`docs/**`
+- Evidence: `out/diff_j2/summary.txt`·`report.json`, `out/corpus_j2.txt`, `out/coverage_j2.txt`, `out/pytest_red_j2.txt`·`pytest_red_j2b.txt`, `out/mutation/j2.log`
+- Status: done. 말뭉치 42 + 탐침 1 = 43개 프로그램, 111회 실행 모두 일치(출력 410줄, 오류 종료 17). I7 결함(`: i64` 누락)을 다시 넣으면 정확히 1회가 `101 attempt to add with overflow` vs `0`으로 갈림. 탐침으로 실제 불일치 1건 발견·수정: 구조체/enum 출력에 Rust 필드 이름(`first_name`)이 새어 나옴 → 판단: Naya 이름이 의미, 이름이 바뀌는 타입만 `impl Debug` 직접 생성(규칙 `debug.naya_names`, 대안 camelCase 필드+`allow(non_snake_case)`는 기각). 미수정 기록: 리터럴 리스트 `.sorted()`의 clippy `useless_vec`, `print(s.trim())`의 `to_string`. 돌연변이 회귀(42개)는 J1과 동일(714/721, 정밀 480/721). 한계: 입력이 고정 집합(생성 아님), 말뭉치를 같은 손이 씀
+
+## Track J3: 생성된 프로그램으로 차분 테스트 — 아무도 쓰지 않은 프로그램 (2026-12-21)
+- Goal: 시드로 타입이 맞는 Naya 프로그램을 생성해 Naya 거부 / 컴파일러 충돌 / rustc 거부 / 출력 불일치 / 일치로 분류하고, 발견은 최소 재현으로 축소한다
+- Files: `spike/naya/fuzz.py`, `test_fuzz.py`(35), `test_interp.py`(+1), `nayac/codegen.py`·`ownership.py`·`checker.py`·`parser.py`·`driver.py`·`interp.py`·`rules.py`, `difftest.py`(`-A warnings`), `tests/golden/users.rs`, `spike/lens/ONTOLOGY.md`, README, 아티팩트·`docs/**`
+- Evidence: `out/fuzz_j3/summary.txt`·`report.json`·`findings/`, `out/fuzz_j3_round2..5*`, `out/pytest_red_j3*.txt`, `out/break_j3.txt`, `out/float_tie_check.txt`, `out/diff_j3`, `out/coverage_j3.txt`, `out/mutation/j3.log`(+`j3_before_narrowing.log`), `out/pytest_j3.txt`
+- Status: done. 수정 전 시드 0–39: 일치 2 / rustc 거부 38 → 5회 라운드, 20건 수정(모두 시험 먼저 Red, 수정을 일부러 깨면 자기 시험만 실패) → 최종 1000개(123,112줄, 5,275회 실행) 모두 일치. 발견: 컴파일러 충돌 1(rustfmt가 빈 본문을 한 줄로 접으면 span 탐색 실패), rustc 거부 10종(mapOf 타입, 머리 자리 구조체 리터럴, `first {}` 소유 값, 리터럴 Int i32 6곳, String 인자 참조 깊이, `f(&mut v, v.size)`, `count < c`, `?:`/메서드 결과 비교, 컴파일 시 보이는 오버플로, 반환 없이 끝나는 fn → Naya 오류), 출력 불일치 2(판단: `sortedBy` 키는 원소마다 정확히 한 번, 리스트 순서 → 컴파일러 수정; Float 최단 표기 동점은 Rust처럼 올림 → 인터프리터 수정, rustc와 39,992개 대조 0 차이), 생성기 2·오류 문구 1. 규칙 60개(struct.head, panic.runtime, str.arg_depth, call.args_first). 돌연변이 회귀가 내 수정이 판단을 가리는 것을 잡음(param_mode 94→90) → 소유권이 정한 인자는 건드리지 않게 좁혀 94/94 복구, 전체 716/723, 정밀 482/723, 출력 바뀐 돌연변이 0. 한계: 생성기는 제네릭·모듈·구조체 리스트를 만들지 않음, 입력은 J2 고정 집합, 두 구현이 같은 방식으로 틀리면 못 잡음
+
+## Track K1: 온톨로지 TBox + 일관성 린트 — skku/Logos/ontology 패턴 (2026-12-21)
+- Goal: Lens 온톨로지의 노드 종류·관계를 Logos 방식 TBox(클래스 계층, 관계의 domain/range/전이성)로 선언하고, 적재 시 경고 전용 검증과 결정적 린트를 붙인다
+- Files: `spike/lens/onto_schema.py`(신규), `ontology.py`(RuleUse 적재·schema_warnings·`onto lint`), `test_onto_schema.py`(9), `test_ontology.py`(닫힌 세계를 TBox로), `ONTOLOGY.md`
+- Evidence: `spike/naya/out/pytest_red_k1.txt`, `out/break_k1.txt`, `out/onto_k1/lint_corpus.txt`
+- Status: done. 클래스 7개 아래 종류 10개, 관계 15개(신규 `applies_in`). Logos에서 가져온 네 원칙을 각각 시험으로 고정: 적재 검증은 경고만(간선은 저장), 린트는 스캔(정렬·결정적, 오류 먼저), 발견은 저장하지 않음, 선언된 전이성은 실제로 읽힘(Logos는 플래그를 아무도 안 읽었음 → 여기선 플래그를 뒤집으면 폐포가 바뀌는 시험). 조사 중 발견: J1 규칙이 lens.json에만 있고 그래프에는 없었음 → RuleUse 노드로 적재. J2 말뭉치 43개(판단 1,019, 규칙 적용 1,762)와 bug A 돌연변이(E0277) 모두 린트 0건. 일부러 깨기 7종 모두 해당 시험 실패. 가져오지 않은 것: 생애주기 상태·액션(빌드마다 다시 쓰이는 그래프라 아직 대상이 없음)
+
+## Track K2: 값 형태(value forms) — IR의 첫 층 (2026-12-21)
+- Goal: 코드 생성기가 출력하면서 짐작하던 "이 식은 Rust에서 어떤 값인가(String/&String/&str/&&Vec…)"를 소유권 다음의 독립 패스에서 한 번 결정하고, 생성기는 읽기만 한다
+- Files: `spike/naya/nayac/forms.py`(신규), `codegen.py`(str_shape·str_derefs·tdepth·깊이 스택 제거, derive), `ownership.py`(비교되는 리스트는 Vec), `lensmodel.py`(`forms`), `rules.py`(`compare.derive`), `test_forms.py`(16), `forms_matrix.py`
+- Evidence: `out/pytest_red_k2.txt`, `out/forms_equiv_k2.txt`, `out/break_k2.txt`, `out/forms_matrix_k2*`, `out/fuzz_k2`, `out/diff_k2`, `out/coverage_k2.txt`, `out/mutation/k2.log`
+- Status: done (첫 조각). 말뭉치 43개 + 고정 fuzz 200개에서 Rust 바이트 동일(K2 전 해시). 옛 판단과 새 형태를 3,403곳에서 대조해 차이 0. 고친 것: 람다·루프 안 리스트 비교(E0277), 구조체·열거형 ==(E0369), 중첩 구조체. 비교 행렬 245칸: 첫 실행 235 → 원인 하나(읽기만 하는 리스트 지역 변수가 배열로 쓰여 배열==Vec 불가) 고쳐 245/245. 회귀: 시험 441, fuzz 1000/1000, 차분 111/111, 커버리지 미귀속 0, 돌연변이 J3와 줄마다 동일. 다음: 장소·이동·차용 노드(인자 순서·머리 위치 괄호), forms를 Lens 그래프 노드로
+
+## Track K3: 접근(access) — IR의 둘째 층 (2026-12-22)
+- Goal: 변수의 모든 쓰임을 접근(자리·종류·위치·둘러싼 루프)으로 한곳에 기록하고, 인자 평가 순서와 빌림 충돌 검사가 이것을 읽게 한다
+- Files: `spike/naya/nayac/places.py`(신규), `ownership.py`(check_borrows가 루프를 봄), `codegen.py`(args_first: 출력 텍스트 검사 제거), `driver.py`(Result.places), `test_places.py`(13), `test_verify.py`(LOOP_BORROW 분할), `borrow_matrix.py`
+- Evidence: `out/pytest_red_k3.txt`, `out/break_k3.txt`, `out/borrow_matrix_k3`, `out/fuzz_k3`, `out/diff_k3`, `out/coverage_k3.txt`, `out/mutation/k3.log`
+- Status: done. 문서화된 한계(루프를 모르는 빌림 검사)를 닫음: 루프 밖에서 만든 참조를 루프 안에서 쓰고 원본을 바꾸면 Naya 오류(전엔 rustc E0506). 빌림 행렬 36가지 모두 rustc와 일치, K3가 바꾼 것 3. 인자 순서는 생성기가 자기 출력의 `&mut `를 보던 것을 접근 기록으로 대체(돌연변이의 선택도 반영). 회귀: 시험 454, K2 바이트 동일 유지, fuzz 1000/1000, 차분 111/111, 커버리지 미귀속 0, 돌연변이 K2와 동일. 남은 한계: 별칭, break
+
+## Track K4: 괄호를 트리에서 — 한곳에서 정하는 우선순위 (2026-12-22)
+- Goal: 출력하면서 정하던 괄호(연산자 안 캐스트, 비교 안의 비교, 수신자 자리의 연산)를 노드와 문맥으로 한 함수가 정하고, 괄호마다 이유를 규칙으로 기록한다
+- Files: `spike/naya/nayac/prec.py`(신규), `codegen.py`(PREC_RUST·텍스트 검사 제거, paren/cast_checked), `test_prec.py`(23), `paren_matrix.py`
+- Evidence: `out/paren_matrix_k4_before.log`(4/328 rustc 거부), `out/pytest_red_k4.txt`, `out/paren_matrix_k4`(328/328), `out/break_k4.txt`, `out/fuzz_k4`, `out/diff_k4`, `out/coverage_k4.txt`, `out/mutation/k4.log`
+- Status: done. 괄호 행렬이 실제 결함을 찾음: `(n > 1) == false` → Rust `n > 1 == false`(비교 연쇄 거부). Rust의 비교는 결합하지 않는데 표가 Naya의 우선순위였음. 캐스트 괄호는 출력 텍스트 대신 노드에서 정하고 텍스트는 검사로만 남김. 괄호 16개가 이유 있는 규칙(paren.prec/compare/cast)으로 기록됨. 회귀: 시험 477, K2 바이트 동일, fuzz 1000/1000, 차분 111/111, 돌연변이 K3와 동일
+
+## Track K5: IR을 판단 그래프로 (2026-12-22)
+- Goal: 값 형태(K2)·접근(K3)을 TBox 아래 노드(Access·Form)로 적재하고, 판단을 그것이 읽은 사실에 잇고(based_on), 그 사실로 판단을 검사한다
+- Files: `spike/naya/nayac/lensmodel.py`(ir.accesses, compare forms), `spike/lens/basis.py`(신규), `onto_schema.py`(종류 12·관계 17, lint basis_disagrees), `ontology.py`(적재·explain), `test_ir_lens.py`(4), `../lens/test_ir_graph.py`(12), `basis_eval.py`
+- Evidence: `out/pytest_red_k5.txt`, `out/basis_k5/summary.txt`, `out/break_k5.txt`, `out/onto_k5/`(explain·lint 실제 출력)
+- Status: done. 그래프만으로(빌드·rustc 없이) 잘못된 판단을 찾음: 돌연변이 399개 중 398개, rustc는 237개. rustc가 통과시키는 162개(불필요한 mut·복사, 다른 deref)도 찾음. 코퍼스 판단 969개 중 374개가 규칙 대상, 오탐 0. list 규칙은 오탐 9건으로 버림. "codegen의 기록은 돌연변이를 따른다"는 주장은 확인해 보니 사실이 아니어서 문서에서 뺌
+
+## Track K6: IR만 읽는 생성기 (2026-12-22)
+- Goal: 생성기에 남은 짐작(출력 글자 비교·검색, is_ref, 이름이 비어 있다는 가정, 생성 중 트리 고쳐 쓰기)을 IR 질의로 바꾼다
+- Files: `spike/naya/nayac/names.py`(신규), `codegen.py`, `places.py`(compound, whole), `forms.py`(optional, depth_of), `ownership.py`, `codegen_types.py`(예약어), `driver.py`, `rules.py`, `test_codegen_ir.py`(27)
+- Evidence: `out/pytest_red_k6.txt`, `out/k6_before.txt`(K5 컴파일러에서 23/27 실패), `out/break_k6.txt`, `out/fuzz_k6.log`, `out/diff_k6`, `out/coverage_k6.txt`, `out/mutation/k6`, `out/basis_k6`
+- Status: done. 짐작마다 틀리는 프로그램이 있었음: 15개 중 10개는 rustc 거부, 5개는 컴파일되고 답이 틀림(호출 하나가 사라지는 `+=`, 사용자 변수 a1을 가리는 임시 변수 등). 회귀: 시험 508+66, K2 바이트 동일, fuzz 1000/1000, 차분 111/111, 돌연변이 1041개 하나하나 K4와 동일. 남긴 한계: 돌려받은 참조 목록의 원소를 바꾸는 for는 rustc 거부(E0596)
+
+## Track J4: 생성기 확장 (2026-12-22, M1과 병렬)
+- Goal: 무작위 프로그램 생성기가 K6에서 손으로 찾은 종류(이름 충돌, 부작용 있는 인덱스, 참조를 돌려주는 호출, 예약어)와 제네릭·모듈·입력을 만들고, 그것으로 찾은 결함을 고친다
+- Files: `spike/naya/` 전체 (fuzz_wide.py·nayac/conflicts.py 신규, fuzz.py, difftest.py, nayac/, test_*.py, README.md), `spike/lens/basis.py`
+- Evidence: `out/pytest_red_j4*.txt`, `out/j4_before.txt`(K6 컴파일러), `out/fuzz_j4_r1`(K6: 200/200 거부), `out/fuzz_j4`, `out/break_j4.txt`(24/24), `out/mutation/j4`, `out/basis_j4`, `out/coverage_j4.txt`
+- Status: done. 넓힌 생성기 새 1000개(209,502줄): 997개 일치(6,453회 실행), rustc 거부 0, 다른 출력 0, 나머지 3개는 Naya 오류(충돌 검사를 끄면 rustc도 거부, `out/j4_rejections.txt`). 첫 실행의 잘못된 거부 1개(복사로 묶는 match)는 고쳐 시험으로 둠. 회귀: 시험 568+68, J3 생성기 1001/1001, 차분 111/111, 돌연변이 1041개 하나하나 K6와 동일, 출력이 바뀐 기존 파일은 ranking.naya 하나(`_i64`)
+
+## Track M1: 사람 리뷰 실험 준비 (2026-12-22, J4와 병렬)
+- Goal: 심은 버그 5개를 Lens 유무로 리뷰하는 실험의 자료·절차·채점기. 측정 자체는 사람이 한다
+- Files: `spike/review_m1/` 만. 컴파일러와 Lens는 `spike/review_m1/frozen/`(K6 시점 사본)을 쓴다
+- Status: 준비 완료 (2026-12-22). 측정은 사람이 해야 한다. 참가자 8명(4쌍)과 기준 확정이 남음
+
+## Track L2: 웹 뷰 (2026-12-22)
+- Goal: 판단 → 이유 → 근거 사실 → Naya/Rust 위치를 눌러 따라가는 화면을 그래프에서 만든다
+- Files: `spike/lens/view.py`·`view.html`·`test_view.py`(7, 신규), `ontology.py`(위치의 파일, `onto view`), `spike/naya/nayac/driver.py`(lens.json `sha256`)
+- Evidence: `out/pytest_red_l2.txt`, `out/break_l2.txt`(12/12), `out/view_l2/`(실제 화면 3개)
+- Status: done. 설계의 axum 서버 대신 아무것도 불러오지 않는 HTML 파일 하나, `#판단id`가 링크. 말뭉치 43개의 판단 1019개를 브라우저에서 모두 눌러 불일치 0. 그래프 결함 수정: 여러 파일 프로그램에서 Naya 위치가 모두 첫 파일로 기록됨(wordfreq 25개 중 16개). 시험 568+75
+
+## Track L1: 검증 에이전트와 결과 화면 (2026-12-22)
+- Goal: 역할 분리(코딩 AI, 검증 에이전트, 결과를 확인하는 사람). 에이전트는 MCP 도구로 실행해 검증하고, 사람은 결과 화면만 본다. L2 화면은 개발자·에이전트용 상세 화면
+- Files: `spike/agent/` 신규 (`session.py`, `server.py`, `client.py`, `result.html`, `test_agent.py` 28, `demo/`, `README.md`). 컴파일러와 Lens는 고치지 않음
+- Evidence: `out/pytest_red_l1.txt`, `out/break_l1.txt`, `out/agent_l1/`(실제 검증 기록과 화면), `out/agent_l1_first|second/`(도구를 고치기 전 기록)
+- Status: done. 별도 에이전트가 도구만으로 세 번 검증. 작성자 시험 3/3 통과인 프로그램에서 결함 3건(없는 사람에게 송금, 보내는 쪽·받는 쪽 동명이인), 사람이 정할 것 4건. 에이전트가 지적한 도구 문제(정해지지 않은 동작이 통과로 기록됨 등)를 고침. Claude Code에서 MCP 연결 확인
+- 결정(사용자): M1을 이 역할에 맞게 바꾼다. 에이전트 측정(M1a) 먼저, 사람은 결과 화면으로
+
+## Track M1a: 검증 에이전트 측정 (2026-12-22)
+- Goal: 결함을 심은 변경 5개와 정상 3개(review_m1 재료)에서 검증 에이전트의 발견율과 오경보. 비교 조건은 코드만 읽는 에이전트
+- Files: `spike/agent/eval/` (`score.py`, `prepare.py`, `fixed/`, `test_score.py` 7). `session.py`·`server.py`: `try`가 프로그램을 그대로 실행 가능, `impact`에 코드(측정 전, 시험 2개 추가)
+- Evidence: `out/m1a/` (`RULE.md`, `tools.sha`, `map.json`, 답, `score.txt`)
+- Status: done. 도구 5/5·오경보 0/3, 읽기 5/5·오경보 1/3. 천장 효과라 도구의 발견 효과는 입증되지 않음. 다음은 더 큰 프로그램
+
+## Track N4: PyPI 패키지 (2026-12-22)
+- Files: `packaging/pypi/` (`make.py`, `naya_lang/`, `pyproject.toml`, `test_package.py` 5). 소스는 고치지 않고 폴더 구조째 담음
+- Status: done. 0.1.0을 PyPI에 올림(2026-12-22), 빈 환경에서 설치·실행 확인. 라이선스 MIT OR Apache-2.0(사용자 결정), 영어 README(`packaging/test_docs.py` 7이 예제를 실행해 확인). 같은 버전은 다시 올릴 수 없으므로 고치면 버전을 올린다. `naya`는 이미 등록된 이름이라 `naya-lang`
+
+## Track N5: VS Code 확장 (2026-12-22)
+- Files: `packaging/vscode/` (`ext/`, `make.py`, `suite/`, `test_vscode.py` 8). 컴파일러: `naya check FILE`(파일을 쓰지 않고 검사, `main` 없어도 됨, `test_check_command.py` 4)
+- 이유: 시험에서 `main` 없는 라이브러리 파일이 멀쩡해도 오류로 표시되는 것을 발견. `check`를 새로 두어 해결
+- Status: done. 마켓플레이스 `naya-lang.naya-lang` 0.1.0(2026-12-22), 빈 프로필에 설치 확인. 새 버전은 package.json의 version을 올리고 관리 화면에서 올린다
+
+## Track L4: 결과 화면 영어 지원 (2026-12-22)
+- Files: `spike/agent/result.html`·`session.py`, `spike/lens/view.html`·`view.py`(`language`), 시험 `spike/agent/test_language.py` 7
+- 언어는 요청과 요구사항의 글자로 정한다(한글이 많으면 한국어, 아니면 영어). 상세 화면도 같은 언어
+- Evidence: 저장된 기록 13개에서 한국어 화면의 단어가 전과 같음. 영어 화면은 크롬으로 그려 한글이 없음을 확인
+- Status: done. 0.1.1을 두 곳에 올림(2026-12-22)
+
+## Track N2: 오류 메시지와 편집기 지원 (2026-12-22)
+- Files: `spike/naya/nayac/{errors,checker,parser,driver,lsp}.py`, `packaging/vscode/ext/extension.js`, 시험 `test_many_errors.py`·`test_lsp.py`·`packaging/vscode/test_vscode.py`
+- 오류를 한 번에 모두 알린다(문장 단위로 이어서 검사, 앞 오류 때문에 생긴 오류는 숨김). 원문 줄과 표시, 비슷한 이름 제안
+- `naya lsp`: 저장 전 글자로 검사, 이름 위에 커서를 두면 타입·컴파일러의 판단·이유·요구사항, 정의로 이동, 개요. 표준 라이브러리만 사용
+- 확장은 검사 로직 없이 서버와 메시지만 주고받는다. 구형 컴파일러면 업데이트를 안내한다
+- Evidence: 실제 VS Code에서 시험 10개. 1,100줄 검사 약 0.1초. 망가진 코드로 컴파일러가 죽지 않는지 무작위로 확인
+- Status: done. 0.2.0 설치 파일까지. 업로드는 사용자 승인 후
+
+## Track M1b: 더 어려운 프로그램으로 다시 측정 (2026-12-22)
+- 재료: `spike/review_m1b/`(결함 6, 정상 3, 파일 5개, 186~225줄). 정답이 들어 있으니 검증하는 쪽에 보여 주지 않는다
+- 기준은 실행 전에 고정(`spike/naya/out/m1b/RULE.md`), 도구 체크섬 동일, 채점은 `agent/eval/score.py`
+- 결과: 도구 6/6·오경보 0/3, 읽기 6/6·오경보 0/3. 두 번째 천장 효과. **도구가 발견을 늘린다는 근거는 없다**
+- 비용: 변경 하나에 읽기 약 20초, 도구 약 110초(토큰 약 1.3배)
+- 측정이 찾은 도구 결함: 같은 요구사항을 두 줄로 쓰면 둘째 줄이 사라짐. 측정 뒤에 고침(`reqs.py`)
+- 결론: 심은 결함을 더 어렵게 만드는 실험은 여기서 멈춘다. 도구의 가치는 "더 찾는다"가 아니라 "실행한 근거를 사람에게 보인다"이므로 M1(사람)과 M2(실제 코드)로 잰다
+
+## Track N7: LLM이 Naya로 코딩하게 하기 (2026-12-22)
+- 사용자: "MCP활용 하는것도 넣어야 하지 않을까? 또한 llm이 코딩할때 naya를 활용하도록 해야하는데 문서를 줘야 하지 않는가?"
+- `spike/agent/guide.md`(LLM용 언어 설명서, `naya guide`). 예제는 두 구현에서 모두 실행하고, "Naya가 아님/Naya" 표는 왼쪽이 거부되고 오른쪽이 실행되는지 시험(`test_guide.py`)
+- `spike/agent/author.py`: 코딩용 MCP 도구 guide·compile·run·decisions, 검증을 여는 review. `--head`를 주면 전과 같이 검증 도구만
+- `spike/naya/nayac/habits.py`: Kotlin·Rust 습관에서 나온 오류에 고치는 법(`= help:`)
+- `naya init`(AGENTS.md·CLAUDE.md·.mcp.json, 있는 파일은 건드리지 않음), `naya mcp`, VS Code 확장이 MCP 서버를 제공(실제 VS Code에서 도구 목록 확인)
+- 측정: `spike/experiment/runs_guide/`. Naya를 모르는 에이전트(sonnet) 둘, 어려운 과제 h1~h5. 설명서 있음: 첫 초안 5/5, 검사 5회. 없음: 첫 초안 0/5, 검사 24회 뒤 5/5. 조건마다 한 번뿐이고, 과제가 설명서를 쓴 사람에게 알려져 있었음
+- 측정이 찾은 빈틈: 설명서 3곳, 조언 없는 오류 6가지를 보충(측정 뒤의 변경이므로 위 숫자에는 들어 있지 않음)
+- Status: done, 0.3.0 빌드. 공개는 사용자 확인 뒤
+
+## Track N8: 사용 설명서와 샘플, 0.3.1 (2026-12-22)
+- Files: `samples/`(6개), `docs/usage.md`·`usage.ko.md`, `naya samples`(`packaging/pypi/naya_lang/cli.py`), `spike/naya/nayac/codegen.py`, `spike/agent/author.py`
+- 설명서의 프로그램은 `samples/` 파일 그대로이고, 명령·출력·MCP 대화를 시험이 실제로 실행한다(`packaging/test_usage.py` 7)
+- 샘플을 쓰다 찾은 결함: 목록을 바꾸는 함수가 같은 목록을 읽기만 하는 반복문을 쓰면 rustc가 거부(`test_loop_twice.py` 7). MCP 도구 `decisions`가 일부 판단에서 실패
+- 패키지 시험이 찾은 결함: `pyproject.toml`의 package-data에 `samples`가 없어 wheel에 샘플이 빠짐. `make.py`가 복사해도 package-data에 없으면 들어가지 않는다
+- Evidence: 시험 635+75+112+8+11+17 통과(package-data를 고친 뒤 PyPI·문서 시험만 다시 실행). 0.3.1 wheel을 빈 환경에 설치해 `naya samples`, hello·orders 실행, transfer 검증 확인
+- Status: done, 0.3.1 빌드. 공개는 사용자 확인 뒤
+
+## Track X1: 외부 Rust 라이브러리 연결 (2026-12-22 시작)
+- 결정(사용자): 네트워크, 파일, 동시 실행, 시간, 외부 Rust 라이브러리를 지원한다. 순서는 X1 라이브러리 → X2 파일·시간 → X3 네트워크 → X4 동시 실행, 관통 예제는 주문 API
+- 근거: Rust 공식 2025 설문(보고서 44~45쪽)에서 조직의 사용 분야 1위가 서버·백엔드 51.7%
+- 설계: `docs/extern-design.md`
+- 설계 승인(사용자, 2026-12-22). P1과 P2는 함께 구현: 검사만 되고 빌드가 안 되는 중간 상태를 피하려고
+- Status: done. P1 선언과 검사, P2 생성과 빌드(`spike/naya/test_extern.py`), P3 기록과 재생(`spike/naya/test_replay.py`, `spike/agent/test_extern_agent.py`), P4 Lens·결과 화면·설명서·샘플(`samples/messages`). 외부 함수를 쓰지 않는 277개 프로그램의 Rust와 lens.json은 바이트까지 그대로. P5 답 확인(`checked by`)과 검증 실행의 격리(`spike/naya/test_checked.py`): "모두 Naya가 확인해야 한다"는 사용자 방향(2026-12-22)에 따라 추가
+- 알아 둘 것: 확인 함수가 보장하는 것은 거기 적힌 조건까지다. 격리는 macOS에서만 된다. 네트워크가 필요한 라이브러리를 검증하는 법은 X3에서 정한다
+
+## Track X2: 파일과 시간 (2026-12-22 설계)
+- 설계: `docs/files-time-design.md`(사용자 승인). 내장 함수로 넣고, 인터프리터가 파일과 시계를 스스로 계산해 비교한다
+- 견본에서 찾은 것: `naya run`은 프로그램을 `out/build` 안에서 실행해, 쓴 파일이 거기에 생긴다. P1에서 고쳤다
+- P1 파일 함수 6개와 실행 폴더(`spike/naya/nayac/files.py`, `test_files.py`). 0.4.0 패키지에는 없다. X2가 끝날 때 새 버전으로 만든다
+- P2 인터프리터의 파일과 비교(`nayac/vfs.py`, `test_vfs.py`). 시작 파일은 `NAME.files/`에 둔다. 경로 44개와 함수 6개를 무작위로 섞어 호출해 두 구현을 비교했다(시드 12개, 8,400번, 차이 0)
+- P2에서 찾아 고친 결함: `writeFile("a.txt/")`가 Mac에서 파일을 바꿔 버림, 연결 파일 이름이 `lib.rs`면 빌드가 깨짐(X1), 인터프리터가 결합 문자를 Rust와 다르게 출력함(J2)
+- P3 시간 함수 5개(`nayac/clock.py`, `test_clock.py`). 확인할 때는 2026-01-01T00:00:00Z에 시작하는 시계를 쓴다. 확인용 빌드를 만드는 일은 `nayac/trial.py` 한 곳으로 모았고, `naya verify`와 에이전트의 `run`도 시험을 거기서 판정한다
+- P4 결과 화면의 파일 전후 비교와 시작 시각, 함수별 "파일을 씀/시계를 씀"(`spike/agent/test_files_time_agent.py`), 설명서, 샘플 `samples/orderbook`
+- Status: done. 0.5.0으로 만들었다(업로드는 하지 않음). 파일과 시간을 쓰지 않는 277개 프로그램의 결과는 바이트까지 그대로. 다음은 X3
+
+## 큰 샘플과 백엔드 견본 (2026-12-23)
+- 요청(사용자): 샘플이 너무 간단하다, 복잡한 것과 백엔드를 만들어 보자, 온톨로지를 SQLite처럼 붙여 보자
+- 샘플 4개: `planner`, `stockroom`, `sheet`, `shop`(HTTP·JSON·SQLite·온톨로지, `packaging/test_shop.py`가 실제 서버에 요청을 보낸다)
+- 쓰다가 찾아 고친 것: 조건 끝의 `order.count {`를 목록 함수로 읽음(`test_forms.py`), 다른 파일의 요구사항을 시험이 가리키지 못함(`test_requirements.py`), 라이브러리의 기능을 켤 수 없음(`with bundled`, `test_extern.py`), 라이브러리가 만든 DB 파일을 두 구현의 차이로 셈(`test_files.py`, `test_vfs.py`: 예전 동작을 일부러 바꿈), `naya run`이 rustc의 조언을 보여 줌(`test_mvp.py`)
+- 남은 한계: 네트워크는 언어에 없고 연결 파일로 부른다, 요청은 하나씩 처리한다, 라이브러리가 쓴 파일을 Naya의 파일 함수로 읽으면 두 구현이 어긋난다, 멈춘 자리를 Naya가 아니라 생성된 Rust의 줄로 알려 준다, 한 폴더에서 `naya verify`를 동시에 여러 개 돌리면 같은 `out/`을 써서 서로 망가뜨린다
+- Status: 0.6.0으로 만들었다(업로드는 하지 않음)
+
+## Track X3 1단계 JSON과 예제 모음 (2026-12-23)
+- `toJson`·`fromJson`: `spike/naya/nayac/jsons.py`(Rust 쪽과 인터프리터 쪽), 시험 `spike/naya/test_json.py`
+- `serde_json` 대신 표준 라이브러리만 쓰는 해석기를 만들었다. 이유와 대조 결과는 설계 문서에
+- 예제 48개: `samples/examples/`, 차례와 설명은 `packaging/examples.py`, 결과는 `docs/examples.md`(영어)·`docs/examples.html`(한국어), 시험 `packaging/test_examples.py`가 두 구현과 보여 준 명령으로 모두 돌린다
+- 본보기로 삼은 문서: Go by Example, Rust by Example, Gleam tour(짧은 프로그램 하나에 한 가지), Diátaxis(배우기·방법·찾아보기·이해를 나눔)
+- 샘플 `shop`은 JSON을 Naya로 쓰고 읽는다. `serde_json`과 딸린 것 7개가 빠졌다
+- 알아 둘 것: `return fromJson(..)?`는 Rust로 `Ok(..?)`가 되어 clippy가 줄이라고 권한다. 동작은 맞고, `?`를 붙인 모든 `return`이 원래 그렇다
+- 0.7.0으로 만들었다(업로드는 하지 않음)
+
+## Track X3 2단계 serve와 사이트 (2026-12-23)
+- `serve`, `// call`, `naya run --calls`: `spike/naya/nayac/web.py`, 시험 `spike/naya/test_serve.py`(진짜 포트, 느린 접속 40개, 신호 포함)·`spike/agent/test_serve_agent.py`
+- 돌연변이 12개를 모두 시험이 잡는다. `serve`를 쓰지 않는 프로그램은 생성 결과가 바이트까지 같다(JSON을 쓰는 4개만 다름: 늘어나지 않는 목록의 `toJson`이 빌드되지 않던 결함을 고쳐서)
+- 사이트 `site/`: Next.js 9038, FastAPI 9037, 시험 `site/api/test_api.py`·`site/web/lib/lib.test.ts`. 예제 목록은 문서와 같은 곳(`packaging/examples.py`)에서 나온다
+- 사이트를 만들다 찾은 것: 컴파일 시간의 90%가 `sourcemap.locate`의 글자 비교였다. 나란히 걷는 방식으로 바꿔 357개 파일의 위치 31,100개가 옛 결과와 같고, 그 부분이 13.5초 → 0.25초
+- 0.8.0으로 만들었다(업로드는 하지 않음). 사이트는 이 컴퓨터에서만 열린다
+
+## Track X3 3단계 다른 서버에 묻기와 MCP (2026-12-23)
+- `httpGet`, `httpSend`, `urlPart`, `pickJson`, 준비한 답 `NAME.web/`: `spike/naya/nayac/ask.py`, 시험 `spike/naya/test_ask.py`(진짜 연결, 늦은 답, 끊긴 연결, 모르는 인증서 포함)·`spike/agent/test_ask_agent.py`
+- MCP 샘플 둘 `samples/examples/asking/{mcp,mcpserver}.naya`. 둘이 진짜로 주고받는 시험은 `packaging/test_examples.py`에 있고, 공식 Python SDK 2.4.0과 양쪽으로 부르는 것은 손으로 확인했다
+- 확인 에이전트의 `try`에 `answers`: 늦은 답처럼 파일에 없는 상황을 스스로 준비한다. 결과 화면은 보낸 것과 받은 답을 보여 준다
+- 돌연변이 12개를 모두 시험이 잡는다. 처음에는 11개였고, `httpSend`를 바꾸는 일로 세지 않는 것을 놓쳐 시험을 더했다. 새 함수를 쓰지 않는 프로그램 357개는 생성 결과가 바이트까지 같다
+- 만들다 고친 결함: 이전 판에 `httpGet`이 없으면 `answers`를 준 비교가 거절되던 것, 아무것도 묻지 않은 실행도 `answers`와 함께 통과로 남던 것
+- 0.9.0으로 만들었다(업로드는 하지 않음)
+
+## Track X3 4단계 주소 표와 shop (2026-12-23) — X3 끝
+- 결과 화면의 주소 표: `spike/agent/session.py`(`_addresses`), `result.html`(`addresses`), 시험 `spike/agent/test_addresses.py`. 렌즈의 `addresses`는 서버인 프로그램에만 있다
+- `check`가 아무도 요청하지 않은 주소를 에이전트에게 알려 준다(`addresses_not_asked`)
+- `shop`에서 `web.rs`와 tiny_http가 없어졌다. 옛 서버는 본문을 보내다 멈춘 접속 40개가 있으면 다른 요청에 답하지 못했다(시험으로 확인). 이제 답한다
+- 돌연변이 7개를 모두 시험이 잡는다. 생성되는 Rust는 363개 모두 바이트까지 같다
+- 원인을 모르는 일 하나: 전체 시험 중 한 번 `test_vfs.py`의 `..a_library_changed..`가 "라이브러리가 쓴 파일이 없다"로 실패했다. 같은 묶음 3번, 같은 프로그램 6,192번 실행으로는 다시 나지 않았다. 또 나오면 `vfs.left_in`부터 볼 것
+- 0.10.0으로 만들었다(업로드는 하지 않음)
+- 다음: X4-1 주소마다 읽기와 바꾸기, `reads only`
+
+## Track X3·X4: 네트워크와 동시 실행 (2026-12-23 함께 설계, 승인됨)
+- 설계: `docs/network-concurrency-design.md`, 견본: `spike/server/`
+- 함께 설계하는 이유(사용자 질문에서): 주소마다 할 일을 나눠 적는 모양이 X4의 잠금을 정한다. 구현은 X3 → X4
+- 견본에서 정한 것: axum(tiny_http는 멈춘 접속 40개에 서버가 멈춤), 요청이 끝날 때까지 잡는 잠금(좁히면 10번 중 10번 더 팔림), 잡은 차례대로 다시 돌려 비교(좁힌 잠금을 10번 중 10번 찾음)
+
+## Track X4 1단계 읽기와 바꾸기 (2026-12-23)
+- `spike/naya/nayac/web.py`(`changing`), `record.py`(`kept`), 시험 `spike/naya/test_reads_only.py`, `spike/agent/test_addresses.py`
+- `reads only`: 만들어지는 Rust는 그대로다. 확인용 실행만 부를 때마다 파일을 비교한다
+- 지켜보기가 `shop`의 `products`가 표를 만들고 있던 것을 찾았다. 0.11.0으로 만들었다(업로드는 하지 않음)
+- 사이트에 개발 문서: http://127.0.0.1:9038/docs, 문서마다 주소 하나. 목록은 `site/api/documents.py`이고 파일을 그때그때 읽는다. `docs/`에 새 글을 두고 목록에 넣지 않으면 시험이 알린다
+
+## Track X4 2단계 겹쳐 처리하기 (2026-12-23)
+- 만드는 Rust: `spike/naya/nayac/codegen.py`(`serve`, `behind`), 서버와 확인용 실행 `web.py`, 비교 `spike/naya/difftest.py`(`one_at_a_time`), 시험 `spike/naya/test_overlap.py`
+- 에이전트와 결과 화면: `check`의 `at_once`와 `addresses_not_tried_at_once`, "어떻게 확인했나"의 한 줄. 시험 `spike/agent/test_overlap_agent.py`
+- 샘플: `shop`(무화과 50개에 주문 60건), `samples/examples/server/rush.naya`
+- 일부러 망가뜨린 11가지 중 10가지를 시험이 잡았다. 멈춘 잠금을 계속 쓰는 것을 놓쳐 시험을 더했고, 그 시험이 잡는 것을 확인했다. 겹치는 요청 150건을 150번 돌려 어긋난 적이 없다
+- 사이트는 한꺼번에 넣은 요청을 한 칸으로 보여 준다. 0.12.0으로 만들었다(업로드는 하지 않음)
+- 찾은 결함 셋(X4-3에서 고침): `fn f<T>(xs: List<T>)`에서 목록을 `print`하면 rustc가 거절한다(`T`에 Debug가 없음). 매개변수를 바꾸면서 목록에 담기도 하면 rustc가 거절한다(`mut`가 빠짐). 요구사항 번호가 없는 `// test T1: ...`은 아무 말 없이 무시된다
+
+## Track X4 3단계 parallelMap과 결함 셋 (2026-12-23)
+- 결함 셋을 고쳤다. 바꾸면서 담기도 하는 매개변수는 알린 것보다 나빴다: `p.x = 7; return [p]`는 rustc를 통과하고, Rust는 사본만, 인터프리터는 부른 쪽의 변수를 바꿔 답이 달랐다. 이제 둘 다 부른 쪽을 바꾸고 담는 것은 사본이다. 이 모양을 쓰는 샘플은 없었다(있던 Naya 파일 365개의 생성 결과가 바이트까지 같다)
+- `// test T1: ...`은 이제 오류다. 고치자마자 `test_ask.py`의 시험 하나가 같은 실수로 두 줄을 한 번도 비교하지 않았음이 드러나 고쳤다
+- `parallelMap`: `spike/naya/nayac/together.py`(만드는 Rust, 읽기만 하는지 검사, 확인용 실행), 시험 `test_parallel.py`와 `test_shared_params.py`, 예제 `samples/examples/asking/together.naya`
+- 진짜 서버에 8개가 같은 때에 도착하는 것을 서버 쪽에서 세어 확인했다
+- 찾았지만 고치지 않은 것: `f() catch e -> g()?`와 `x ?: g()?`는 rustc가 거절한다. 설명서는 바꾸는 함수에 `var`를 넘겨야 한다고 하지만 컴파일러는 `let`도 받아 그 값을 바꾼다. 구조체를 받는 함수를 그대로 부르는 블록(`ps.map { area(it) }`)에 clippy가 한마디 한다
+- 다음: X4-4 겹침 화면
+
+## Naya Agents (2026-12-22, 별도 제품으로 함)
+- 방향(사용자): 실행을 지켜보는 에이전트는 언어와 같은 버전에 넣지 않고, Naya Lens처럼 따로 만든다
+- 문헌과 제안: `docs/agent-in-language.md`. 제품은 아직 없고 견본(`spike/agents/onefile.py`)과 그림(`docs/naya-agents.html`)만 있다
+- 비교 시험(2026-12-23, `spike/agents/ab/`): A 72/72, B 71/72. 합격선에 따라 정할 수 없음
+- logosai와 결합하면 어떤지 코드를 읽고 분석했다(같은 문서). 제안: 작은 핵심은 따로 만들고 logosai는 선택할 수 있는 실행기로 둔다. 사용자가 정할 일
+
+## 합류 지점 (J4, M1)
+- 두 트랙이 끝나면 README·tracks.md·로드맵·MVP 아티팩트는 메인 세션이 한 번에 갱신한다

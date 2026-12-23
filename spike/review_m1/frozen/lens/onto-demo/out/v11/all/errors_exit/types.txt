@@ -1,0 +1,22 @@
+fn parseAge(s: String) -> Int throws
+fn main() -> Unit throws
+
+-- fn parseAge
+  3:5  let n: Int
+-- fn main
+
+-- expression types
+  3:13  toInt(s) : Int
+  3:19  s : String
+  4:8  n : Int
+  5:15  "age must not be negative: ${n}" : String
+  5:44  n : Int
+  7:12  n : Int
+  11:5  print(parseAge("30")?) : Unit
+  11:11  parseAge("30") : Int
+  11:20  "30" : String
+  12:5  print(parseAge("-5")?) : Unit
+  12:11  parseAge("-5") : Int
+  12:20  "-5" : String
+  13:5  print("unreachable") : Unit
+  13:11  "unreachable" : String

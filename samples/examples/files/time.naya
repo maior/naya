@@ -1,0 +1,9 @@
+// Times are milliseconds since 1970 in UTC. A checked run starts at 2026-01-01, so its output is known.
+fn main() throws {
+    let day = 24 * 60 * 60 * 1000
+    let start = now()
+    print(timeText(start))
+    print(timeText(start + 30 * day))
+    let party = parseTime("2026-02-14T18:00:00Z")?
+    print("${(party - start) / day} days to go")
+}

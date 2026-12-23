@@ -1,0 +1,149 @@
+Program  @1:1
+  structs:
+    StructDecl User  @2:1
+      Field name: String
+      Field age: Int
+  fns:
+    FnDecl oldest -> User?  @5:1
+      params:
+        Param users: List<User>  @5:11
+      body:
+        Return  @5:47
+          LambdaCall .first { it -> ... }  : User?  @5:47
+            Var users  : List<User>  @5:41
+            Binary >  : Bool  @5:62
+              FieldGet .age  : Int  @5:55
+                Var it  : User  @5:55
+              IntLit 40  : Int  @5:64
+    FnDecl namesOf -> List<String>  @7:1
+      params:
+        Param users: List<User>  @7:12
+        Param minAge: Int  @7:31
+      body:
+        Return  @8:5
+          LambdaCall .map { it -> ... }  : List<String>  @8:46
+            LambdaCall .filter { it -> ... }  : List<User>  @8:18
+              Var users  : List<User>  @8:12
+              Binary >=  : Bool  @8:34
+                FieldGet .age  : Int  @8:27
+                  Var it  : User  @8:27
+                Var minAge  : Int  @8:37
+            FieldGet .name  : String  @8:52
+              Var it  : User  @8:52
+    FnDecl main -> Unit  @11:1
+      body:
+        Let users  @12:5
+          ListLit  : List<User>  @12:17
+            items:
+              Call User  : User  @12:18
+                args:
+                  StrLit  : String  @12:23
+                    Text 'kim'
+                  IntLit 30  : Int  @12:30
+              Call User  : User  @12:35
+                args:
+                  StrLit  : String  @12:40
+                    Text 'lee'
+                  IntLit 25  : Int  @12:47
+              Call User  : User  @12:52
+                args:
+                  StrLit  : String  @12:57
+                    Text 'park'
+                  IntLit 41  : Int  @12:65
+        Let o  @13:5
+          Call oldest  : User?  @13:13
+            args:
+              Var users  : List<User>  @13:20
+        ExprStmt  @14:5
+          Call print  : Unit  @14:5
+            args:
+              Elvis  : String  @14:19
+                SafeNav ?.name  : String?  @14:11
+                  Var o  : User?  @14:11
+                StrLit  : String  @14:22
+                  Text 'nobody'
+        ExprStmt  @15:5
+          Call print  : Unit  @15:5
+            args:
+              Call namesOf  : List<String>  @15:11
+                args:
+                  Var users  : List<User>  @15:19
+                  IntLit 26  : Int  @15:26
+        Let adults  @16:5
+          LambdaCall .filter { it -> ... }  : List<User>  @16:24
+            Var users  : List<User>  @16:18
+            Binary >=  : Bool  @16:40
+              FieldGet .age  : Int  @16:33
+                Var it  : User  @16:33
+              IntLit 30  : Int  @16:43
+        ExprStmt  @17:5
+          Call print  : Unit  @17:5
+            args:
+              LambdaCall .count { it -> ... }  : Int  @17:18
+                Var adults  : List<User>  @17:11
+                Binary !=  : Bool  @17:34
+                  FieldGet .name  : String  @17:26
+                    Var it  : User  @17:26
+                  StrLit  : String  @17:37
+                    Text 'kim'
+        ExprStmt  @18:5
+          Call print  : Unit  @18:5
+            args:
+              LambdaCall .any { it -> ... }  : Bool  @18:17
+                Var users  : List<User>  @18:11
+                Binary <  : Bool  @18:30
+                  FieldGet .age  : Int  @18:23
+                    Var it  : User  @18:23
+                  IntLit 20  : Int  @18:32
+        Let ages  @19:5
+          LambdaCall .map { it -> ... }  : List<Int>  @19:22
+            Var users  : List<User>  @19:16
+            Binary +  : Int  @19:35
+              FieldGet .age  : Int  @19:28
+                Var it  : User  @19:28
+              IntLit 1  : Int  @19:37
+        ExprStmt  @20:5
+          Call print  : Unit  @20:5
+            args:
+              Var ages  : List<Int>  @20:11
+        Let firstAge  @21:5
+          LambdaCall .first { it -> ... }  : Int?  @21:25
+            Var ages  : List<Int>  @21:20
+            Binary >  : Bool  @21:36
+              Var it  : Int  @21:33
+              IntLit 30  : Int  @21:38
+        ExprStmt  @22:5
+          Call print  : Unit  @22:5
+            args:
+              Elvis  : Int  @22:20
+                Var firstAge  : Int?  @22:11
+                IntLit 0  : Int  @22:23
+        Let young  @23:5
+          LambdaCall .first { it -> ... }  : User?  @23:23
+            Var users  : List<User>  @23:17
+            Binary <  : Bool  @23:38
+              FieldGet .age  : Int  @23:31
+                Var it  : User  @23:31
+              IntLit 30  : Int  @23:40
+        If  @24:5
+          Binary !=  : Bool  @24:14
+            Var young  : User?  @24:8
+            NoneLit  : None  @24:17
+          then:
+            ExprStmt  @25:9
+              Call print  : Unit  @25:9
+                args:
+                  StrLit  : String  @25:15
+                    Text 'young: '
+                    FieldGet .name  : String  @25:25
+                      Var young  : User  @25:25
+        ExprStmt  @27:5
+          Call print  : Unit  @27:5
+            args:
+              LambdaCall .filter { it -> ... }  : List<Int>  @27:16
+                Var ages  : List<Int>  @27:11
+                Binary ==  : Bool  @27:32
+                  Binary %  : Int  @27:28
+                    Var it  : Int  @27:25
+                    IntLit 2  : Int  @27:30
+                  IntLit 0  : Int  @27:35

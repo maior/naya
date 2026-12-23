@@ -1,0 +1,59 @@
+// report: 상환표 출력
+import loans
+import schedule
+
+fn printYears(rows: List<Payment>) {
+    var year = 1
+    while (year - 1) * 12 < rows.size {
+        let first = (year - 1) * 12 + 1
+        let last = year * 12
+        let interest = rows.filter { it.turn >= first && it.turn <= last }.sumOf { it.interest }
+        print("  ${year}년차 이자 ${interest}")
+        year = year + 1
+    }
+}
+
+fn largestPayment(rows: List<Payment>) -> Payment {
+    var best = Payment(0, 0, 0, 0, 0, 0)
+    for row in rows {
+        if row.principal + row.interest > best.principal + best.interest {
+            best = row
+        }
+    }
+    return best
+}
+
+// req R5: 대출마다 "[이름] 원금 p 회차 n" 한 줄, 회차마다 "  t회 원금 a 이자 i 납부 a+i 잔액 b" 한 줄을 출력한다. b 는 갚은 뒤의 잔액이다
+// req R11: 중도상환한 회차는 그 줄 다음에 "  t회 중도상환 e 수수료 f 잔액 c" 를 출력한다. c 는 중도상환 뒤의 잔액이다.
+// req R11: 중도상환한 금액과 수수료는 납부액과 이자합에 넣지 않는다. 실제로 줄인 금액이 0원이면 이 줄이 없다
+// req R6: 그다음 "  이자합 x 최대납부 t회 y" 를 출력한다. 납부액(원금 + 이자)이 가장 큰 회차와 그 금액이고, 같으면 앞 회차이다.
+// req R6: 회차수가 12보다 큰 대출은 이 줄 앞에 1회부터 12회씩 끊어 "  n년차 이자 y" 를 출력한다. 마지막 해는 12회보다 짧을 수 있다
+fn printLoan(loan: Loan) -> Int {
+    print("[${loan.name}] 원금 ${loan.principal} 회차 ${loan.turns}")
+    let rows = payments(loan)
+    for row in rows {
+        let paid = row.principal + row.interest
+        print("  ${row.turn}회 원금 ${row.principal} 이자 ${row.interest} 납부 ${paid} 잔액 ${row.balance}")
+        if row.extra > 0 {
+            print("  ${row.turn}회 중도상환 ${row.extra} 수수료 ${row.fee} 잔액 ${row.balance - row.extra}")
+        }
+    }
+    let interest = rows.sumOf { it.interest }
+    let top = largestPayment(rows)
+    if loan.turns > 12 {
+        printYears(rows)
+    }
+    print("  이자합 ${interest} 최대납부 ${top.turn}회 ${top.principal + top.interest}")
+    return interest
+}
+
+// req R7: 대출은 입력 순서로 출력하고, 대출이 둘 이상이면 마지막에 "전체 이자 z" 를 출력한다
+fn printAll(loans: List<Loan>) {
+    var interest = 0
+    for loan in loans {
+        interest = interest + printLoan(loan)
+    }
+    if loans.size > 1 {
+        print("전체 이자 ${interest}")
+    }
+}

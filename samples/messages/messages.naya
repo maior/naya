@@ -1,0 +1,29 @@
+extern "text.rs" uses "regex 1.11.1" {
+    fn findAll(pattern: String, text: String) -> List<String> throws checked by standInText
+}
+
+// What the library answers is judged here, every time, before the program uses it
+fn standInText(pattern: String, text: String, answer: List<String>) -> Bool {
+    return !answer.any { !text.contains(it) }
+}
+
+// req R1: every order number in a message is found, in the order it is written
+fn orderNumbers(message: String) -> List<String> throws {
+    return findAll("ORD-[0-9]+", message)?
+}
+
+// req R2: a message without an order number is passed to a person
+fn route(message: String) -> String throws {
+    let numbers = orderNumbers(message)?
+    if numbers.isEmpty() {
+        return "to a person: ${message}"
+    }
+    return "orders ${numbers.joinToString(", ")}"
+}
+
+// test T1 R1: orders ORD-17, ORD-4
+// test T2 R2: to a person: Where is my parcel?
+fn main() throws {
+    print(route("ORD-17 arrived, but ORD-4 did not")?)
+    print(route("Where is my parcel?")?)
+}

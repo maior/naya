@@ -1,0 +1,14 @@
+// v0.2 step 5: an error that reaches main ends the program (Rust prints `Error: ...` and exits with 1)
+fn parseAge(s: String) -> Int throws {
+    let n = toInt(s)?
+    if n < 0 {
+        throw "age must not be negative: ${n}"
+    }
+    return n
+}
+
+fn main() throws {
+    print(parseAge("30")?)
+    print(parseAge("-5")?)
+    print("unreachable")
+}

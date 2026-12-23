@@ -1,0 +1,31 @@
+// What must outlive the server goes into a file. The server starts with what is there.
+fn visits() -> Int throws {
+    if fileExists("visits.txt") {
+        let text = readFile("visits.txt")?
+        return toInt(text.trim())?
+    }
+    return 0
+}
+
+fn visit() -> Int throws {
+    let n = visits()? + 1
+    writeFile("visits.txt", "${n}\n")?
+    return n
+}
+
+fn answer() -> Response {
+    let n = visit() catch e -> 0
+    if n == 0 {
+        return Response(500, toJson("the visits cannot be kept"))
+    }
+    return Response(200, toJson("visit ${n}"))
+}
+
+// call C1: GET /
+// call C2: GET /
+fn main() throws {
+    serve(8080) {
+        "GET /" -> answer()
+    }?
+    print(visits()?)
+}

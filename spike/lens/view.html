@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Naya Lens</title>
+<style>
+:root{--bg:#f6f7f5;--pane:#fff;--ink:#17201c;--mute:#5c6962;--line:#d5dbd7;--sel:#0b6b4f;--sel-bg:#c9ecdf;--why:#8a4b00;--why-bg:#ffe2b8;--fact:#3a4db0;--fact-bg:#dde2ff;--bad:#b3261e;--bad-bg:#fde4e1;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#121614;--pane:#1a201d;--ink:#e6ece8;--mute:#9aa8a1;--line:#323b36;--sel:#6fdcb6;--sel-bg:#14513f;--why:#ffbf66;--why-bg:#5a3a0c;--fact:#aab7ff;--fact-bg:#2c3873;--bad:#ff9c92;--bad-bg:#5c1f1a;color-scheme:dark}}
+:root[data-theme=light]{--bg:#f6f7f5;--pane:#fff;--ink:#17201c;--mute:#5c6962;--line:#d5dbd7;--sel:#0b6b4f;--sel-bg:#c9ecdf;--why:#8a4b00;--why-bg:#ffe2b8;--fact:#3a4db0;--fact-bg:#dde2ff;--bad:#b3261e;--bad-bg:#fde4e1;color-scheme:light}
+:root[data-theme=dark]{--bg:#121614;--pane:#1a201d;--ink:#e6ece8;--mute:#9aa8a1;--line:#323b36;--sel:#6fdcb6;--sel-bg:#14513f;--why:#ffbf66;--why-bg:#5a3a0c;--fact:#aab7ff;--fact-bg:#2c3873;--bad:#ff9c92;--bad-bg:#5c1f1a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+#app{display:grid;grid-template:auto auto minmax(0,1fr)/280px minmax(0,1fr) minmax(0,1fr);height:100vh}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;padding:10px 16px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}
+h2{font-size:14px;margin:0 0 4px}
+.mute{color:var(--mute)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}
+button:focus-visible,select:focus-visible,.code:focus-visible{outline:2px solid var(--sel);outline-offset:1px}
+aside{grid-row:2/4;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0;background:var(--pane)}
+.filter{padding:10px 12px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+select{font:inherit;width:100%;padding:5px 6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px}
+#list{overflow:auto;padding-bottom:12px}
+#list h2{position:sticky;top:0;background:var(--pane);padding:10px 12px 4px;margin:0;font-family:var(--mono);font-size:13px}
+#list button{display:block;width:100%;padding:5px 12px;border-left:3px solid transparent}
+#list button:hover{background:var(--bg)}
+#list button[aria-current=true]{background:var(--sel-bg);border-left-color:var(--sel)}
+#list code{display:block;overflow-wrap:anywhere}
+#list small{color:var(--mute)}
+code,.code{font-family:var(--mono);font-size:13px}
+.tag{font-size:12px;font-weight:600;border-radius:3px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.tag.bad{color:var(--bad);background:var(--bad-bg)}.tag.new{color:var(--why);background:var(--why-bg)}
+#chain{grid-column:2/4;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);max-height:40vh;overflow:auto;background:var(--pane)}
+#chain section{padding:12px 16px 14px;border-left:1px solid var(--line);overflow-wrap:anywhere}
+#chain section:first-child{border-left:0}
+#chain p{margin:0 0 6px}
+#chain .big{font:600 17px/1.35 var(--mono)}
+#chain ul{margin:0;padding:0;list-style:none}
+#chain li{margin:0 0 3px}
+#chain h2::before{content:"";display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px;background:var(--k,var(--sel))}
+.go{color:var(--c,var(--sel));text-decoration:underline;text-underline-offset:2px;font-family:var(--mono);font-size:13px}
+.why{--k:var(--why);--c:var(--why)}.fact{--k:var(--fact);--c:var(--fact)}
+.badtext{color:var(--bad)}
+.pane{display:flex;flex-direction:column;min-width:0;min-height:0}
+.pane+.pane{border-left:1px solid var(--line)}
+.tabs{display:flex;flex-wrap:wrap;gap:4px 14px;padding:7px 14px;border-bottom:1px solid var(--line);font-size:13px}
+.tabs button{color:var(--mute);font-family:var(--mono)}
+.tabs [aria-selected=true]{color:var(--ink);font-weight:700;border-bottom:2px solid var(--sel)}
+.code{overflow:auto;flex:1;background:var(--pane);line-height:1.6;padding:6px 0}
+.ln{display:flex;min-width:max-content;padding-right:16px}
+.ln>i{flex:none;width:44px;padding-right:12px;text-align:right;color:var(--mute);font-style:normal;user-select:none}
+.ln>span{white-space:pre}
+.d{border-bottom:1px dotted var(--mute);cursor:pointer}
+.d:hover{border-bottom-style:solid;border-bottom-color:var(--sel)}
+.r{cursor:pointer}
+.is-bad{border-bottom:2px solid var(--bad)}
+.on-fact{background:var(--fact-bg)}.on-why{background:var(--why-bg)}.on-sel{background:var(--sel-bg);box-shadow:0 0 0 1px var(--sel)}
+@media(max-width:1000px){#app{display:block;height:auto}aside{border-right:0}#list{max-height:34vh}#chain{grid-template-columns:1fr 1fr;max-height:none;border-top:1px solid var(--line)}.pane+.pane{border-left:0}.code{max-height:46vh}}
+@media(max-width:560px){#chain{grid-template-columns:1fr}#chain section{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1 id="title"></h1><span class="mute" id="sum"></span></header>
+<aside data-label="decisions">
+<div class="filter"><select id="show" data-label="show"></select><select id="kind" data-label="kind"></select></div>
+<div id="list"></div>
+</aside>
+<div id="chain" aria-live="polite"></div>
+<div class="pane"><div class="tabs" id="tabs" role="tablist" data-label="tabs"></div><div class="code" id="naya" tabindex="0" role="region" data-label="naya"></div></div>
+<div class="pane"><div class="tabs"><span><b>main.rs</b> <span class="mute" id="made"></span></span></div><div class="code" id="rust" tabindex="0" role="region" data-label="rust"></div></div>
+</div>
+<script type="application/json" id="model">__MODEL__</script>
+<script>
+{
+const TEXT={
+ko:{kind:{param_mode:"파라미터를 받는 방식",mut_binding:"변수를 바꿀 수 있는가",clone:"복사할지 넘길지",compare:"비교할 때의 역참조",match_bind:"match가 값을 묶는 방식",loop_iter:"반복문이 원소를 받는 방식",pass:"인자를 넘기는 방식",elvis:"?: 기본값의 형태",catch:"catch의 형태",borrow:"돌려받은 참조를 묶는 방식",list:"리스트의 표현",bound:"타입 파라미터의 조건",closure_param:"람다가 원소를 받는 방식",return:"돌려주는 방식",narrow:"none이 아닌 값을 꺼내는 방식",some_wrap:"옵셔널로 감싸기",safe_nav:"?. 의 형태",collect:"결과를 모으는 방식"},
+ fact:{read:"읽음",borrow:"빌려줌",mut:"바꿈",move:"넘김",clone:"복사함",copy:"값으로 복사됨"},
+ label:{decisions:"판단 목록",show:"보일 판단",kind:"판단 종류",tabs:"Naya 파일",naya:"Naya 소스",rust:"생성된 Rust"},seeCode:"코드에서 보기",rule:"고정 규칙",ruleWhy:"이 Rust는 선택지가 없는 고정 번역입니다. 그래서 판단이 아니라 규칙이 썼습니다.",
+ pick:"판단을 고르세요",pickHow:"왼쪽 목록이나 점선이 그어진 코드를 누르면 이유, 근거 사실, 생성된 Rust가 이어집니다.",decision:"판단",others:"다른 선택지: ",changed:"바뀜",was:"전에는 ",newDecision:"새 판단",isNew:"새로",problem:"문제",
+ why:"이유",noReason:"기록된 이유가 없습니다",requirement:"요구사항 ",restsOn:"이 판단이 기대는 판단: ",carries:"이 판단에 기대는 판단: ",facts:"근거 사실",form:of=>of+"의 형태 ",noFacts:"이 종류의 판단에는 연결된 사실이 없습니다.",
+ allowed:"이 사실에서 가능한 값: ",fits:". 판단과 맞습니다.",fitsNot:". 판단과 맞지 않습니다.",noRule:"이 종류를 검사하는 규칙은 아직 없습니다.",noPlace:"위치를 찾지 못했습니다.",error:"오류",lint:"그래프 검사: ",sameFn:"같은 함수에서 rustc ",
+ gone:"없어진 판단",none:"해당하는 판단이 없습니다.",sum:(n,bad)=>`판단 ${n}개, 문제 ${bad}개`,since:(base,n)=>`, ${base}에서 달라진 것 ${n}개`,all:n=>`모든 판단 (${n})`,bad:n=>`문제가 있는 판단 (${n})`,diff:n=>`달라진 판단 (${n})`,allKinds:"모든 종류",
+ missing:"없는 판단",missingWhy:["이 화면에 "," 판단이 없습니다. 코드가 바뀌며 id가 달라졌을 수 있습니다."]},
+en:{kind:{param_mode:"How a parameter is taken",mut_binding:"Whether a variable can change",clone:"Copy or hand over",compare:"Dereferencing in a comparison",match_bind:"How match binds values",loop_iter:"How a loop takes its items",pass:"How an argument is passed",elvis:"Form of the ?: default",catch:"Form of catch",borrow:"How a returned reference is held",list:"Representation of a list",bound:"Bounds of a type parameter",closure_param:"How a lambda takes its item",return:"How a result is returned",narrow:"How a value that is not none is taken out",some_wrap:"Wrapping in an optional",safe_nav:"Form of ?.",collect:"How results are collected"},
+ fact:{read:"read",borrow:"lent",mut:"changed",move:"handed over",clone:"copied",copy:"copied as a plain value"},
+ label:{decisions:"Decisions",show:"Which decisions to show",kind:"Kind of decision",tabs:"Naya files",naya:"Naya source",rust:"Generated Rust"},seeCode:"Show in the code",rule:"Fixed rule",ruleWhy:"This Rust is a fixed translation with no alternatives, so a rule wrote it, not a decision.",
+ pick:"Choose a decision",pickHow:"Click an entry in the list, or code with a dotted line, to follow the reason, the facts behind it and the Rust it wrote.",decision:"Decision",others:"Alternatives: ",changed:"Changed",was:"Before: ",newDecision:"New decision",isNew:"New",problem:"Problem",
+ why:"Reason",noReason:"No reason was recorded",requirement:"Requirement ",restsOn:"Rests on: ",carries:"Decisions that rest on this one: ",facts:"Facts behind it",form:of=>"Form of "+of+" ",noFacts:"No facts are linked to this kind of decision.",
+ allowed:"Values these facts allow: ",fits:". The decision fits.",fitsNot:". The decision does not fit.",noRule:"There is no rule yet that checks this kind.",noPlace:"The place was not found.",error:"error",lint:"Graph check: ",sameFn:"In the same function, rustc ",
+ gone:"Decisions that are gone",none:"No decisions match.",sum:(n,bad)=>`${n} decision${n===1?"":"s"}, ${bad} with a problem`,since:(base,n)=>`, ${n} different from "${base}"`,all:n=>`All decisions (${n})`,bad:n=>`With a problem (${n})`,diff:n=>`Changed (${n})`,allKinds:"All kinds",
+ missing:"No such decision",missingWhy:["This page has no decision ",". Its id may have changed with the code."]}
+};
+const M=JSON.parse(document.getElementById("model").textContent),$=id=>document.getElementById(id);
+const T=TEXT[M.lang],KIND=T.kind,FACT=T.fact;
+for(const e of document.querySelectorAll("[data-label]"))e.setAttribute("aria-label",T.label[e.dataset.label]);
+$("made").textContent=T.label.rust;
+const byId=new Map(M.decisions.map(d=>[d.id,d])),kindName=k=>KIND[k]||k;
+const isBad=d=>d.errors.length+d.lint.length>0,isDiff=d=>!!(d.was||d.new);
+const el=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const k in props)k in e?e[k]=props[k]:e.setAttribute(k,props[k]);e.append(...kids.filter(x=>x!=null));return e};
+// the compiler counts characters, a JS string counts UTF-16 units: a line is an array of characters
+const chars=t=>t.split("\n").map(s=>Array.from(s)),cut=(s,a,b)=>s.slice(a-1,b).join("");
+const text=Object.fromEntries(M.files.map(f=>[f.name,chars(f.text)])),rust=chars(M.rust);
+let sel=null,rule=null,file=M.files[0].name;
+
+// a Naya position is where a name, number or sign starts: mark that word
+const word=p=>{const s=text[p.file][p.line-1]||[],m=/^(\w+|"[^"]*"?|[=!<>]=|\?[:.]|\S)/u.exec(cut(s,p.col));return [p.line,p.col,p.col+(m?Array.from(m[0]).length:1)]};
+const place=p=>(M.files.length>1?p.file+":":"")+p.line+":"+p.col;
+
+// marks: [{r:[line,start,end], cls, d?, rule?}] -> one element per line, cut where any mark starts or ends
+function code(box,lines,marks){
+ const at=new Map();
+ for(const m of marks){if(!at.has(m.r[0]))at.set(m.r[0],[]);at.get(m.r[0]).push(m)}
+ box.replaceChildren(...lines.map((s,i)=>{
+  const here=at.get(i+1)||[],end=s.length+1,cuts=[...new Set([1,end,...here.flatMap(m=>[m.r[1],m.r[2]])])].filter(c=>c>=1&&c<=end).sort((a,b)=>a-b);
+  const out=el("span");
+  cuts.slice(0,-1).forEach((c,k)=>{
+   const over=here.filter(m=>m.r[1]<=c&&m.r[2]>=cuts[k+1]).sort((a,b)=>(a.r[2]-a.r[1])-(b.r[2]-b.r[1])),t=cut(s,c,cuts[k+1]-1);
+   if(!over.length)return out.append(t);
+   const sp=el("span",{className:[...new Set(over.map(m=>m.cls))].join(" ")},t);
+   const ds=[...new Set(over.filter(m=>m.d).map(m=>m.d))],ru=over.find(m=>m.rule);
+   if(ds.length)sp.dataset.d=JSON.stringify(ds);else if(ru)sp.dataset.rule=ru.rule;
+   out.append(sp)});
+  return el("div",{className:"ln"},el("i",{},String(i+1)),out)}));
+}
+function draw(){
+ const own=M.decisions.filter(d=>d.at.file===file).map(d=>({r:word(d.at),cls:isBad(d)?"d is-bad":"d",d:d.id})),d=sel;
+ const on=(p,cls)=>p&&p.file===file?[{r:word(p),cls}]:[];
+ code($("naya"),text[file],[...own,...(d?[...d.basis.flatMap(b=>on(b.at,"on-fact")),...on(d.reason_at,"on-why"),...on(d.at,"on-sel")]:[])]);
+ code($("rust"),rust,[...M.rules.flatMap(x=>x.rust.map(r=>({r,cls:"r",rule:x.rule}))),
+  ...M.decisions.flatMap(x=>x.rust.map(r=>({r,cls:isBad(x)?"d is-bad":"d",d:x.id}))),...(d?d.rust.map(r=>({r,cls:"on-sel"})):[])]);
+ $("tabs").replaceChildren(...M.files.map(f=>el("button",{type:"button",role:"tab","aria-selected":String(f.name===file),onclick(){file=f.name;draw()}},f.name)));
+}
+// scroll the code box only, never the page; and only when the line is out of sight
+function reveal(box,line){
+ const l=box.children[line-1];if(!l)return;
+ const y=l.offsetTop-box.offsetTop;
+ if(y<box.scrollTop+20||y>box.scrollTop+box.clientHeight-50)box.scrollTop=y-box.clientHeight/3;
+}
+const go=p=>el("button",{type:"button",className:"go",title:T.seeCode,onclick(){file=p.file;draw();reveal($("naya"),p.line)}},place(p));
+const goRust=n=>el("button",{type:"button",className:"go",onclick(){reveal($("rust"),n)}},"main.rs:"+n);
+const link=id=>el("button",{type:"button",className:"go",onclick(){pick(id)}},id.replace("decision:",""));
+const p=(...k)=>el("p",{},...k),mute=(...k)=>el("p",{className:"mute"},...k);
+
+function chain(){
+ const d=sel,card=(cls,h,...k)=>el("section",{className:cls},el("h2",{},h),...k);
+ if(rule)return $("chain").replaceChildren(card("",T.rule,el("p",{className:"big"},rule),mute(T.ruleWhy)));
+ if(!d)return $("chain").replaceChildren(card("",T.pick,mute(T.pickHow)));
+ const others=d.alts.filter(a=>a!==d.value),back=M.decisions.filter(x=>x.depends_on.includes(d.id)),fits=d.allowed&&d.allowed.includes(d.value);
+ $("chain").replaceChildren(
+  card("",T.decision,mute(kindName(d.kind)),el("p",{className:"big"},d.value),p(el("code",{},d.subject)," ",go(d.at)),
+   others.length?mute(T.others,el("code",{},others.join(", "))):null,
+   d.was?p(el("span",{className:"tag new",style:"margin:0 6px 0 0"},T.changed),T.was,el("code",{},d.was.value),". "+d.was.reason):null,
+   d.new?p(el("span",{className:"tag new",style:"margin:0"},T.newDecision)):null),
+  card("why",T.why,p(d.reason||T.noReason),d.reason_at?p(go(d.reason_at)):null,
+   ...d.serves.map(r=>mute(T.requirement+r.id.replace("req:","")+": "+r.text)),
+   d.depends_on.length?p(T.restsOn,...d.depends_on.flatMap(i=>[link(i)," "])):null,
+   back.length?p(T.carries,...back.flatMap(x=>[link(x.id)," "])):null),
+  card("fact",T.facts,d.basis.length?el("ul",{},...d.basis.map(b=>el("li",{},b.is==="Form"?el("span",{},T.form(b.of),el("code",{},b.fact)):(FACT[b.fact]||b.fact)," ",go(b.at)))):mute(T.noFacts),
+   d.allowed?el("p",{className:fits?"mute":"badtext"},T.allowed,el("code",{},d.allowed.join(", ")),fits?T.fits:T.fitsNot):d.basis.length?mute(T.noRule):null),
+  card("",T.label.rust,...(d.rust.length?d.rust.map(([n,a,b])=>p(el("code",{},cut(rust[n-1],a,b-1))," ",goRust(n))):[mute(T.noPlace)]),
+   ...d.errors.map(e=>el("p",{className:"badtext"},"rustc "+(e.code||T.error)+": "+e.message+" ",e.line?goRust(e.line):null)),
+   ...d.lint.map(t=>el("p",{className:"badtext"},T.lint+t)),
+   ...d.suspects.map(e=>mute(T.sameFn+(e.code||T.error)+": "+e.message))));
+}
+function list(){
+ const k=$("kind").value,f=$("show").value,rows=M.decisions.filter(d=>(!k||d.kind===k)&&(f==="all"||(f==="bad"?isBad(d):isDiff(d)))),box=$("list");
+ const fns=[...new Set(rows.map(d=>d.fn))];
+ box.replaceChildren(...fns.flatMap(fn=>[el("h2",{},"fn "+fn),...rows.filter(d=>d.fn===fn).map(d=>el("button",{type:"button","data-id":d.id,"aria-current":String(d===sel),onclick(){pick(d.id)}},
+  el("code",{},d.id.replace(/^decision:\w+:/,"").replace(fn+".","").replace(fn+":","")+" → "+d.value),el("small",{},kindName(d.kind)),
+  isBad(d)?el("span",{className:"tag bad"},T.problem):null,d.was?el("span",{className:"tag new"},T.changed):null,d.new?el("span",{className:"tag new"},T.isNew):null))]),
+  ...(f==="diff"&&M.removed.length?[el("h2",{},T.gone),...M.removed.map(d=>el("p",{className:"mute",style:"margin:4px 12px"},el("code",{},d.id.replace("decision:","")+" → "+d.value)))]:[]),
+  ...(rows.length||f==="diff"&&M.removed.length?[]:[el("p",{className:"mute",style:"margin:12px"},T.none)]));
+}
+function show(id,quiet){
+ sel=byId.get(id)||null;rule=null;
+ if(sel)file=sel.at.file;
+ draw();chain();list();
+ if(sel){reveal($("naya"),sel.at.line);if(sel.rust[0])reveal($("rust"),sel.rust[0][0]);
+  const b=$("list").querySelector("[aria-current=true]");if(b){const t=b.offsetTop-$("list").offsetTop,l=$("list");if(t<l.scrollTop+30||t>l.scrollTop+l.clientHeight-50)l.scrollTop=t-l.clientHeight/3;if(!quiet)b.focus({preventScroll:true})}}
+}
+function pick(id){const h="#"+encodeURIComponent(id);if(location.hash===h)show(id);else location.hash=h}
+const fromHash=()=>{let id=location.hash.slice(1);try{id=decodeURIComponent(id)}catch(e){}return id};
+addEventListener("hashchange",()=>show(fromHash()));
+// a word may carry several decisions: each click takes the next one
+for(const b of [$("naya"),$("rust")])b.addEventListener("click",e=>{
+ const s=e.target.closest("[data-d],[data-rule]");if(!s||String(getSelection()))return;
+ if(s.dataset.rule){rule=s.dataset.rule;sel=null;draw();chain();list();return}
+ const ds=JSON.parse(s.dataset.d);pick(ds[(ds.indexOf(sel&&sel.id)+1)%ds.length])});
+const nBad=M.decisions.filter(isBad).length,nDiff=M.decisions.filter(isDiff).length+M.removed.length;
+$("title").textContent=M.files[0].name;
+$("sum").textContent=T.sum(M.decisions.length,nBad)+(M.base?T.since(M.base,nDiff):"");
+document.title=M.files[0].name+" · Naya Lens";
+$("show").append(el("option",{value:"all"},T.all(M.decisions.length)),el("option",{value:"bad"},T.bad(nBad)));
+if(M.base)$("show").append(el("option",{value:"diff"},T.diff(nDiff)));
+const kinds=[...new Set(M.decisions.map(d=>d.kind))];
+$("kind").append(el("option",{value:""},T.allKinds),...kinds.map(k=>el("option",{value:k},`${kindName(k)} (${M.decisions.filter(d=>d.kind===k).length})`)));
+$("show").onchange=$("kind").onchange=list;
+const first=fromHash();
+show(first||(M.decisions.find(isBad)||M.decisions.find(isDiff)||M.decisions[0]||{}).id,true);
+if(first&&!sel)$("chain").prepend(el("section",{},el("h2",{},T.missing),p(T.missingWhy[0],el("code",{},first),T.missingWhy[1])));
+}
+</script>
+</body>
+</html>

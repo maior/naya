@@ -1,0 +1,23 @@
+// Read a table. The file is in csv.files/, where a checked run finds what it starts with.
+struct Sale(item: String, count: Int, price: Int)
+
+fn sale(line: String) -> Sale throws {
+    let cells = line.split(",")
+    if cells.size != 3 {
+        throw "three columns, not ${cells.size}: ${line}"
+    }
+    let count = toInt(cells[1])?
+    let price = toInt(cells[2])?
+    return Sale(cells[0], count, price)
+}
+
+fn main() throws {
+    let text = readFile("sales.csv")?
+    let lines = text.split("\n").filter { !it.isEmpty() }
+    var sales: List<Sale> = []
+    for line in lines {
+        let s = sale(line)?
+        sales.add(s)
+    }
+    print("${sales.size} sales, ${sales.sumOf { it.count * it.price }} won")
+}

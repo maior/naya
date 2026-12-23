@@ -1,0 +1,19 @@
+struct User(name: String, age: Int)
+
+fn oldest(users: List<User>) -> User? {
+    var m = 0
+    for u in users {
+        if u.age > m {
+            m = u.age
+        }
+    }
+    return users.first { it.age == m }
+}
+
+fn main() {
+    let users = [User("김", 34), User("이", 19), User("박", 41), User("최", 27)]
+    let o = oldest(users)
+    if o != none {
+        print("${o.name} ${o.age}")
+    }
+}

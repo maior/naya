@@ -1,0 +1,103 @@
+{
+  "name": "naya-lang",
+  "displayName": "Naya",
+  "description": "%description%",
+  "version": "0.13.0",
+  "preview": true,
+  "publisher": "naya-lang",
+  "engines": {
+    "vscode": "^1.80.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Linters"
+  ],
+  "main": "./extension.js",
+  "activationEvents": [
+    "onLanguage:naya"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "%untrusted%"
+    }
+  },
+  "contributes": {
+    "languages": [
+      {
+        "id": "naya",
+        "aliases": [
+          "Naya"
+        ],
+        "extensions": [
+          ".naya"
+        ],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "naya",
+        "scopeName": "source.naya",
+        "path": "./syntaxes/naya.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      {
+        "command": "naya.run",
+        "title": "%run%",
+        "icon": "$(play)"
+      },
+      {
+        "command": "naya.openResult",
+        "title": "%openResult%"
+      }
+    ],
+    "menus": {
+      "editor/title/run": [
+        {
+          "command": "naya.run",
+          "when": "editorLangId == naya",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "naya.run",
+          "when": "editorLangId == naya"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "Naya",
+      "properties": {
+        "naya.path": {
+          "type": "string",
+          "default": "naya",
+          "scope": "machine",
+          "description": "%path%"
+        }
+      }
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "naya",
+        "label": "Naya"
+      }
+    ]
+  },
+  "license": "MIT OR Apache-2.0",
+  "keywords": [
+    "naya",
+    "rust",
+    "compiler",
+    "language",
+    "mcp"
+  ],
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#07263f",
+    "theme": "dark"
+  },
+  "l10n": "./l10n"
+}

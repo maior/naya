@@ -1,0 +1,3 @@
+rustc errors: 1 error(s), 1 attributed to decisions -> out/before/bug_c/rustc_check.json
+exit 2
+ingested bug_c@before: 5 decisions, 6 symbols, 1 rustc errors, 1 contradicted_by edges

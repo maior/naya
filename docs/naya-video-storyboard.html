@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naya 사용법 영상 시안</title>
+<meta name="claude:search" content="Naya 사용법 영상의 시나리오 시안. 10개 장면을 실제 길이대로 재생해 보는 애니매틱 플레이어와, 장면마다 화면 그림, 내레이션, 촬영 메모를 놓은 스토리보드입니다. 전체판과 짧은 판을 바꿔 볼 수 있습니다. 영상 콘티, 스토리보드, 튜토리얼 대본에 해당합니다.">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--ink:#fff;--mute:#a9c3d8;--sky:#8fd3ff;--pink:#ff5c8a;--line:#1f4263}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Hanken Grotesk","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.deep{background:var(--deep)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-weight:500;font-size:clamp(32px,4vw,44px);line-height:1.1;margin:0 0 8px}
+h2{font-weight:500;font-size:clamp(24px,3vw,32px);line-height:1.2;margin:0 0 20px}
+h3{font-size:20px;line-height:1.3;margin:0}
+p{margin:0;max-width:68ch}
+.mute{color:var(--mute);font-size:15px}
+.head{display:flex;flex-wrap:wrap;gap:16px 32px;justify-content:space-between;align-items:end;margin-bottom:20px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:8px;border:1.5px solid #5b7f9e;background:none;padding:8px 16px}
+button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#06223a;font-weight:700}
+#play{background:var(--pink);border-color:var(--pink);color:#2b0010;font-weight:700;min-width:104px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.set{display:flex;gap:8px}
+/* 화면: 글자 크기가 화면 폭을 따라간다 */
+.stage{container-type:inline-size;aspect-ratio:16/9;background:#fff;color:#0a2540;border-radius:10px;overflow:hidden;position:relative}
+.f{position:absolute;inset:0;padding:5cqw 6cqw;display:flex;flex-direction:column;justify-content:center;gap:2.2cqw;font-size:2.7cqw;line-height:1.45}
+.f.night{background:#04121f;color:#e6f3fd}
+.f.sky{background:var(--sky)}
+.f.pink{background:var(--pink)}
+.f pre{margin:0;font:400 2.9cqw/1.5 "JetBrains Mono",ui-monospace,Menlo,monospace;white-space:pre-wrap;overflow-wrap:anywhere}
+.f .c{color:#8fd3ff;font-weight:700}
+.f .bad{color:#ff7d9f;font-weight:700}
+.f b.t{font-size:5.2cqw;line-height:1.2;font-weight:700}
+.f .huge{font-size:19cqw;line-height:.95;font-weight:700;letter-spacing:-.04em}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:2cqw}
+.trio div{background:#0a2540;color:#fff;border-radius:1.2cqw;padding:2.4cqw}
+.trio b{display:block;font-size:3.5cqw;color:var(--sky)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:2.4cqw}
+.pair>div{border-radius:1.2cqw;padding:2.4cqw;background:#0d2c49}
+.pair small,.res small{font-size:2.2cqw;opacity:.85;display:block}
+.pair b{font-size:4.4cqw;line-height:1.25}
+.say{background:#0a2540;color:#fff;border-radius:2cqw 2cqw 2cqw .3cqw;padding:2.2cqw 2.8cqw;max-width:84%}
+.res{display:grid;gap:1.3cqw}
+.res div{display:grid;grid-template-columns:17cqw 1fr;gap:2cqw;align-items:center;border-top:.2cqw solid #c9d8e4;padding-top:1.3cqw}
+.tag{font-weight:700;text-align:center;border-radius:.8cqw;padding:.5cqw;background:#fff0cf;color:#6b4100}
+.tag.x{background:#fde1e7;color:#a30f3a}
+[data-t]{transition:opacity .25s}
+.off{opacity:0}
+.cap{min-height:5.2em;padding:14px 0 6px;font-size:18px;line-height:1.55;max-width:60ch}
+.bar{display:flex;gap:3px;height:44px;margin-bottom:10px}
+.bar button{min-height:0;padding:0;border:0;border-radius:4px;background:var(--line);position:relative;overflow:hidden;font-size:13px;flex-basis:0}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--sky);width:0}
+.bar span{position:relative}
+.bar .past{color:#06223a;font-weight:700}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctl output{margin-left:auto;font-variant-numeric:tabular-nums}
+.player{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(240px,1fr);gap:28px;align-items:start}
+.scene{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:28px;padding:26px 0;border-top:1px solid var(--line);align-items:center}
+.scene .tm{color:var(--sky);font-variant-numeric:tabular-nums;font-size:15px}
+.scene p{margin-top:10px}
+.scene .n{font-size:18px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:28px}
+.pick p{margin-top:8px}
+.pick strong{color:var(--pink)}
+@media(max-width:760px){.player,.scene{grid-template-columns:minmax(0,1fr);gap:14px}.cap{min-height:7em;font-size:17px}}
+@media(prefers-reduced-motion:reduce){[data-t]{transition:none}}
+</style>
+</head>
+<body>
+<section class="band"><div class="in">
+<div class="head">
+<div><h1>Naya 사용법 영상 시안</h1>
+<p class="mute">재생을 누르면 실제 길이대로 넘어갑니다. 소리는 없고, 내레이션은 글로 나옵니다.</p></div>
+<div class="set" role="group" aria-label="영상 길이"><button id="full" aria-pressed="true"></button><button id="short" aria-pressed="false"></button></div>
+</div>
+<div class="player">
+<div><div class="stage" id="stage"></div></div>
+<div><h3 id="name"></h3><div class="cap" id="cap"></div>
+<div class="ctl"><button id="play">재생</button><button id="prev">이전</button><button id="next">다음</button><output id="clock"></output></div></div>
+</div>
+<div class="bar" id="bar" style="margin-top:18px"></div>
+</div></section>
+
+<section class="band deep"><div class="in">
+<h2>이야기의 중심은 "시험은 통과했는데 잔액이 -1"입니다</h2>
+<p>기능을 차례로 설명하는 대신, 문제를 먼저 보여 주고 그것을 찾아내는 과정을 따라갑니다. 보는 사람은 AI에게 코딩을 맡겨 본 개발자로 잡았습니다. 터미널의 명령과 출력은 시험으로 확인하는 사용 설명서에서 옮겼고, 길어서 줄인 곳이 있습니다.</p>
+</div></section>
+
+<section class="band"><div class="in"><h2 id="count"></h2><div id="list"></div></div></section>
+
+<section class="band deep"><div class="in">
+<h2>만들기 전에 정할 것</h2>
+<div class="pick">
+<div><h3>길이</h3><p><strong>추천: 전체판을 먼저.</strong> 짧은 판은 전체판에서 장면 다섯 개를 골라 만듭니다. 소개 글이나 SNS에 쓰기 좋습니다.</p></div>
+<div><h3>목소리</h3><p><strong>추천: 한국어 내레이션과 자막.</strong> 직접 녹음하거나 합성 음성을 쓸 수 있습니다. 자막만 넣는 것도 가능합니다.</p></div>
+<div><h3>언어</h3><p><strong>추천: 한국어판 뒤에 영어판.</strong> 터미널 화면은 영어라 그대로 쓰고, 내레이션과 한글이 나오는 화면만 바꿉니다.</p></div>
+<div><h3>촬영 전 조건</h3><p><strong>0.3.1 공개가 먼저입니다.</strong> 3번 장면의 naya samples는 0.3.1에 들어가는 명령이라, 지금 공개된 버전에서는 따라 할 수 없습니다.</p></div>
+</div></div></section>
+
+<script>
+{
+const pre=(t,s)=>`<pre data-t="${t}">${s}</pre>`, cmd=s=>`<span class="c">$ ${s}</span>`;
+const S=[
+{n:"통과했는데, 틀렸다",d:12,s:1,say:"작성자의 시험은 모두 통과했습니다. 그런데 100을 가진 사람이 100을 보내자, 잔액이 마이너스 1이 됐습니다.",
+ memo:"처음 5초는 '통과'만 보이고, 그다음 -1이 크게 나타납니다. 음악 없이 시작합니다.",cls:"pink",
+ h:`<b class="t" data-t="0">시험 2개 모두 통과</b><div class="huge" data-t="5">-1</div><div data-t="7">100을 가진 Kim이 100을 보낸 뒤의 잔액</div>`},
+{n:"역할을 나눈다",d:15,say:"Naya는 이런 일을 잡으려고 만든 언어입니다. AI가 코드를 짜고, 다른 AI가 실행해서 검증하고, 사람은 결과를 보고 정합니다.",
+ memo:"역할 세 개가 내레이션에 맞춰 하나씩 나옵니다.",cls:"sky",
+ h:`<b class="t" data-t="0">Naya와 Naya Lens</b><div class="trio"><div data-t="4"><b>AI</b>프로그램을 짠다</div><div data-t="7"><b>다른 AI</b>실행해서 검증한다</div><div data-t="10"><b>사람</b>결과를 보고 정한다</div></div>`},
+{n:"설치하고 바로 실행",d:19,say:"pip으로 설치하고, naya samples로 샘플을 받습니다. naya run을 치면 Rust로 번역하고 빌드해서 실행합니다. 그래서 Rust도 설치되어 있어야 합니다.",
+ memo:"실제 터미널 녹화. 설치와 첫 빌드를 기다리는 시간은 잘라 냅니다.",cls:"night",
+ h:pre(1,cmd("pip install naya-lang"))+pre(5,cmd("naya samples")+"\n"+cmd("cd naya-samples"))+pre(9,cmd("naya run hello/hello.naya -- Kim Lee"))+pre(12,"Hello, Kim!\nHello, Lee!")},
+{n:"코드는 이렇게 생겼다",d:18,say:"Kotlin과 비슷하게 씁니다. 빌림이나 수명은 적지 않습니다. 컴파일러가 대신 정하고, 정한 이유를 기록합니다. 실행하면 주문마다 상태가 나옵니다.",
+ memo:"orders.naya의 describe 함수를 확대한 뒤 실행 결과로 넘어갑니다.",cls:"night",
+ h:pre('0" style="font-size:2.2cqw',`fn describe(state: State) -> String = match state {\n    Waiting -> "waiting"\n    Paid(amount) -> "paid \${amount}"\n    Sent(amount, parcel) -> "sent as \${parcel}, paid \${amount}"\n}`)+pre(12,cmd("naya run orders/orders.naya")+"\norder 1: sent as P-7, paid 30\norder 2: waiting")},
+{n:"요구사항을 코드 옆에",d:17,say:"부탁받은 내용은 req, 나와야 할 출력은 test로 코드 안에 적습니다. naya verify가 실제로 실행해서 맞는지 확인합니다.",
+ memo:"req 줄과 test 줄을 차례로 강조합니다. 가운데 코드는 생략 표시를 합니다.",cls:"night",
+ h:pre(0,`<span class="c">// req R2:</span> a transfer of more than the balance\n//         is refused and changes nothing`)+pre(5,`<span class="c">// test T1 R1:</span> Kim 70, Lee 80\n<span class="c">// test T2 R2:</span> refused: Lee has only 80`)+pre(10,cmd("naya verify transfer/before.naya")+"\ntests 2/2 passed")},
+{n:"AI에게 평소 말로 부탁",d:20,s:1,say:"프로젝트에서 naya init을 한 번 실행하면 AI가 쓸 설명서와 도구가 연결됩니다. 이제 말로 부탁합니다. 송금할 때마다 수수료 1을 받아줘. AI가 코드와 시험을 고칩니다.",
+ memo:"말풍선 다음에 바뀐 줄만 보여 줍니다. 에이전트가 일하는 시간은 빠르게 돌립니다.",cls:"",
+ h:`<div class="say" data-t="6">송금할 때마다 보내는 사람이 수수료 1을 내도록 고쳐줘</div><pre data-t="13"><span style="color:#a30f3a">- a.balance = a.balance - amount</span>\n<span style="color:#0b5cad;font-weight:700">+ a.balance = a.balance - amount - 1</span>\n<span style="color:#a30f3a">- // test T1 R1: Kim 70, Lee 80</span>\n<span style="color:#0b5cad;font-weight:700">+ // test T1 R1: Kim 69, Lee 80</span></pre>`},
+{n:"다른 AI가 직접 실행",d:22,s:1,say:"이번에는 이 코드를 짜지 않은 AI에게 검증을 맡깁니다. 기대하는 결과를 먼저 적고, 그다음에 실행합니다. 가진 돈을 전부 보내면 거절되어야 하는데, 실제로는 잔액이 마이너스 1이 됐습니다.",
+ memo:"영상의 정점. '기대'가 먼저 나오고, 잠깐 멈춘 뒤 '실제'가 나옵니다.",cls:"night",
+ h:`<b class="t" data-t="0">Kim이 가진 100을 모두 보낸다면?</b><div class="pair"><div data-t="7"><small>먼저 적은 기대</small><b>refused: Kim has only 100</b><div>잔액 100</div></div><div data-t="16" style="background:#ff5c8a;color:#2b0010"><small>실제로 실행한 결과</small><b style="font-size:10cqw;line-height:1">-1</b></div></div>`},
+{n:"사람은 결과만 본다",d:18,s:1,say:"사람은 코드를 읽지 않아도 됩니다. 어떤 요구사항이 깨졌고, 무엇을 아직 확인하지 않았는지 화면에 나옵니다. 그것을 보고 다음 일을 정합니다.",
+ memo:"촬영할 때는 실제 result.html을 녹화합니다. 이 그림은 배치를 설명하는 스케치입니다.",cls:"",
+ h:`<b class="t" data-t="0">수수료 1 받기: 검증 결과</b><div class="res"><div data-t="4"><span class="tag x">어긋남</span><span>R2 잔액보다 많은 송금은 거절한다<small>전부 보내면 잔액이 -1이 됨</small></span></div><div data-t="8"><span class="tag">확인 안 됨</span><span>R1 금액이 한 계좌에서 다른 계좌로 옮겨진다</span></div><div data-t="8"><span class="tag">확인 안 됨</span><span>R3 송금마다 수수료 1을 보내는 사람이 낸다</span></div></div>`},
+{n:"VS Code에서도",d:16,say:"VS Code 확장을 설치하면 입력하는 동안 오류에 밑줄이 생깁니다. 다른 언어의 습관으로 틀리면, Naya에서 쓰는 방법도 알려 줍니다.",
+ memo:"실제 편집기 녹화. 이어서 이름 위에 커서를 올려 컴파일러의 판단을 2초쯤 보여 줍니다.",cls:"night",
+ h:pre(0,`fn main() {\n    var n = 1\n    n <span style="text-decoration:underline wavy #ff5c8a;text-underline-offset:.3em">+=</span> 1\n}`)+pre(5,`<span class="bad">error: unexpected token '='</span>`)+pre(9,`<span class="c">help:</span> write it out: \`a = a + 2\``)},
+{n:"지금 해 보기",d:10,s:1,say:"설치는 한 줄입니다. 샘플부터 실행해 보고, 다음 일은 AI에게 맡겨 보세요.",
+ memo:"설치 명령을 끝까지 띄워 둡니다. 설명란에 PyPI, 마켓플레이스, 사용 설명서 링크를 넣습니다.",cls:"sky",
+ h:`<b class="t" data-t="0" style="font-family:'JetBrains Mono',monospace;font-size:5.6cqw">pip install naya-lang</b><div data-t="4">VS Code 확장 탭에서 "Naya" 검색</div>`}
+];
+const $=i=>document.getElementById(i), mm=t=>Math.floor(t/60)+":"+String(Math.floor(t%60)).padStart(2,"0");
+const sum=a=>a.reduce((x,s)=>x+s.d,0), frame=s=>`<div class="f ${s.cls}">${s.h}</div>`;
+const brief=S.filter(s=>s.s);
+let cut=S,pos=0,on=false,last=0,shown=null,fresh=true;
+const start=k=>sum(cut.slice(0,k));
+const at=()=>{let k=0;while(k<cut.length-1&&pos>=start(k+1))k++;return k};
+const draw=()=>{
+ const k=at(),s=cut[k],t=pos-start(k);
+ if(shown!==s){$("stage").innerHTML=frame(s);$("name").textContent=s.n;$("cap").textContent=s.say;shown=s}
+ $("stage").querySelectorAll("[data-t]").forEach(e=>e.classList.toggle("off",!fresh&&+e.dataset.t>t));
+ $("clock").textContent=mm(pos)+" / "+mm(sum(cut));
+ [...$("bar").children].forEach((b,i)=>{b.firstChild.style.width=(i<k?100:i>k?0:t/s.d*100)+"%";b.classList.toggle("past",i<k)});
+ $("play").textContent=on?"멈춤":"재생";
+};
+const tick=now=>{if(!on)return;pos+=Math.max(0,now-last)/1000;last=now;if(pos>=sum(cut)){pos=sum(cut);on=false}draw();if(on)requestAnimationFrame(tick)};
+const go=k=>{k=Math.max(0,Math.min(cut.length-1,k));pos=start(k);fresh=!on;draw()};
+const use=c=>{cut=c;on=false;pos=0;fresh=true;shown=null;
+ $("bar").innerHTML=c.map((s,i)=>`<button style="flex-grow:${s.d}" data-k="${i}" aria-label="${s.n}"><i></i><span>${S.indexOf(s)+1}</span></button>`).join("");
+ $("full").setAttribute("aria-pressed",c===S);$("short").setAttribute("aria-pressed",c!==S);draw()};
+$("full").textContent="전체판 "+mm(sum(S));$("short").textContent="짧은 판 "+mm(sum(brief));
+$("count").textContent=`장면 ${S.length}개, ${mm(sum(S))}`;
+$("list").innerHTML=S.map((s,i)=>`<article class="scene"><div class="stage">${frame(s)}</div><div><span class="tm">${mm(sum(S.slice(0,i)))}부터 ${s.d}초${s.s?" · 짧은 판에도 들어감":""}</span><h3>${i+1}. ${s.n}</h3><p class="n">${s.say}</p><p class="mute">${s.memo}</p></div></article>`).join("");
+$("full").onclick=()=>use(S);$("short").onclick=()=>use(brief);
+$("play").onclick=()=>{on=!on;fresh=false;if(on){if(pos>=sum(cut))pos=0;last=performance.now();requestAnimationFrame(tick)}draw()};
+$("prev").onclick=()=>go(at()-1);$("next").onclick=()=>go(at()+1);
+$("bar").onclick=e=>{const b=e.target.closest("button");if(b)go(+b.dataset.k)};
+use(S);
+console.log("rates",S.map(s=>(s.say.replace(/[\s.,]/g,"").length/s.d).toFixed(1)).join(" "));
+}
+</script>
+</body>
+</html>

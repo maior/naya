@@ -1,0 +1,104 @@
+{
+ "change-01": [
+  "show A 7 30000\nshow B 11 7000\nbook A p1 3\nbook B p2 3\nbook B p3 3\nbook A p4 1\nextend B 1\nextend A 2\nbook B p5 1\nbook B p6 4\nextend A 3\nbook B p7 4\nbook A p8 3\nbook B p9 3\nbook A p10 4\n",
+  "show A 10 30000\nbook A p1 4\nbook A p2 5\nbook A p3 1\nbook A p4 5\nbook A p5 2\nask A 2\nbook A p6 3\nextend A 1\nbook A p7 3\nbook A p8 3\nextend A 1\nbook A p9 1\nbook A p10 1\nextend A 3\nbook A p11 3\n",
+  "show A 8 999\nbook A p1 2\nextend A 3\nbook A p2 5\nbook A p3 2\nbook A p4 3\nbook A p5 3\nbook A p6 4\nbook A p7 4\nask A 3\nbook A p8 1\nask A 4\nask A 1\nextend A 2\n",
+  "show A 8 12345\nshow B 11 7000\nbook A p1 5\nbook A p2 4\nbook B p3 3\nbook A p4 3\ncancel A p1\nbook A p5 2\n",
+  "show A 7 999\nbook A p1 5\nbook A p2 5\ncancel A p2\nshrink A p1 2\nbook A p3 1\nshrink A p1 1\nbook A p4 1\ncancel A p4\nbook A p5 3\nbook A p6 2\n",
+  "show A 10 999\nshow B 6 30000\nbook B p1 4\nbook A p2 4\nshrink A p2 2\nask B 2\nbook B p3 2\nbook B p4 2\nshrink B p3 1\n",
+  "show A 6 30000\nask A 3\nask A 3\nbook A p1 1\nask A 1\nbook A p2 3\nbook A p3 1\nbook A p4 4\nbook A p5 2\ncancel A p5\ncancel A p4\ncancel A p2\nextend A 1\ncancel A p3\nbook A p6 5\nbook A p7 4\n",
+  "show A 11 30000\nbook A p1 3\nbook A p2 2\nbook A p3 4\nshrink A p2 1\ncancel A p1\ncancel A p3\nbook A p4 5\nshrink A p4 4\nbook A p5 3\nbook A p6 2\nbook A p7 5\nshrink A p6 1\nshrink A p4 1\nbook A p8 5\nask A 1\nask A 4\nbook A p9 2\n",
+  "show A 6 999\nbook A p1 2\nbook A p2 5\nbook A p3 1\ncancel A p1\ncancel A p3\nextend A 1\ncancel A p2\nbook A p4 2\nextend A 1\n"
+ ],
+ "change-02": [
+  "emp kim 32477\nwork kim 159 27\nwork kim 140 39\nwork kim 97 28\nwork kim 22 3\nwork kim 114 32\nwork kim 135 9\n",
+  "emp kim 36002\nemp lee 40368\nwork kim 86 24\nwork kim 192 38\nwork lee 35 10\nwork lee 151 15\nwork lee 143 39\n",
+  "emp kim 26508\nemp lee 29710\nwork lee 131 43\nwork kim 191 13\nwork kim 95 33\nwork kim 122 11\nraise lee 43281\nwork lee 107 43\nwork kim 115 12\nwork kim 107 8\nwork kim 137 14\nraise kim 34503\nwork lee 31 9\n",
+  "settle\nemp kim 29830\nemp lee 26484\nwork lee 111 12\nwork lee 175 12\nwork kim 207 29\nwork kim 59 16\nwork kim 203 45\nwork lee 196 43\nbonus lee 3300282\nbonus lee 8400437\nwork kim 19 40\nwork kim 41 17\nwork kim 202 3\n",
+  "settle\nemp kim 18311\nemp lee 17908\nemp park 38571\nwork lee 20 21\nbonus park 5900697\nwork kim 183 0\nwork lee 72 35\nwork kim 124 12\nraise kim 45580\nwork kim 8 16\nwork park 149 38\nwork kim 70 6\nwork park 180 11\n",
+  "emp kim 14206\nemp lee 15873\nemp park 16991\nwork kim 180 11\nbonus lee 5400137\nwork lee 71 22\nwork lee 62 13\nwork lee 101 6\nwork kim 87 22\nwork lee 185 5\n",
+  "settle\nemp kim 38852\nemp lee 22886\nemp park 10210\nwork kim 77 33\nwork park 15 30\nwork park 113 12\nwork lee 209 40\nbonus kim 2400823\nwork lee 209 44\nwork park 51 7\nbonus park 8300087\nwork kim 68 18\nwork park 50 13\nraise kim 20404\n",
+  "settle\nemp kim 26811\nwork kim 113 38\nwork kim 63 38\nwork kim 126 32\nwork kim 6 27\n",
+  "emp kim 13238\nemp lee 43299\nemp park 24576\nraise lee 35308\nwork park 109 5\nwork lee 94 0\nwork park 76 0\nwork lee 127 32\nwork park 186 11\nbonus kim 3100977\nbonus lee 2000514\nraise kim 43675\n",
+  "settle\nemp kim 30000\nbonus kim 7000001\nwork kim 209 1\nwork kim 40 0\nraise kim 9999\nwork kim 101 33\nwork kim 209 0\n"
+ ],
+ "change-03": [
+  "in ink 8 115\nin pen 8 44\nin cap 7 67\nout pen 2\nin pen 3 118\nin cap 1 120\nshow ink\nloss ink 5\nshow ink\nshow pen\nshow cap\nout cap 4\nloss cap 4\nout ink 4\nin cap 9 248\n",
+  "in ink 8 149\nin pen 4 275\nin cap 9 240\nshow ink\nout cap 1\nin pen 3 220\nout cap 2\nout pen 2\nshow cap\nout ink 8\nin cap 2 201\nin pen 9 249\nloss cap 7\nshow pen\nout pen 2\nout ink 1\nshow pen\n",
+  "in ink 9 10\nin pen 7 127\nin cap 7 126\nout ink 3\nin cap 7 19\nout pen 6\nloss ink 3\nin cap 6 145\nshow cap\nloss ink 2\nout pen 7\nin ink 5 191\n",
+  "in ink 8 254\nin pen 5 73\nin ink 7 88\norder 1 pen:3 pen:3 pen:1\norder 2 pen:4 ink:2 pen:4 ink:1\nin pen 6 82\norder 4 pen:1 pen:1 ink:1 ink:2\nin pen 9 134\nloss ink 7\nloss ink 7\nloss pen 4\norder 9 ink:3 ink:3 pen:3 ink:4\norder 10 pen:4\n",
+  "in ink 4 95\nin pen 7 56\nloss pen 6\nshow pen\nin ink 2 39\norder 3 ink:4 pen:3 pen:1\nin pen 5 157\norder 5 pen:4 pen:1 ink:4\norder 6 pen:3\nin pen 5 185\nloss ink 1\n",
+  "in ink 9 240\nin pen 7 103\nin pen 6 138\nshow ink\norder 2 pen:2 ink:4 pen:4\nout ink 5\norder 4 pen:1 ink:3 pen:2 pen:2\nloss pen 5\nloss ink 4\norder 7 pen:1 ink:1 ink:1 pen:2\nout pen 6\nshow ink\nin pen 3 126\n",
+  "in ink 8 203\nin pen 4 128\norder 0 pen:4 ink:1 pen:1 pen:1\norder 1 ink:4 pen:2 pen:3\nin ink 5 79\norder 3 ink:1 ink:4 pen:1\nin pen 7 197\nin pen 6 270\nout pen 7\n",
+  "in ink 4 273\nin pen 7 96\nin cap 3 112\nout ink 6\nin pen 8 33\nloss cap 6\nout ink 8\norder 4 cap:4 ink:1 cap:4 cap:3\norder 5 cap:2 pen:1 cap:4 cap:4\nout cap 2\norder 7 ink:3 cap:1 pen:2\nshow cap\norder 9 ink:2 cap:1 pen:4\norder 10 ink:3\norder 11 ink:1 ink:4\n",
+  "in ink 5 29\nin pen 8 235\nin pen 6 166\nin pen 3 279\nout ink 6\nout pen 8\norder 4 pen:4\norder 5 pen:1 pen:2 pen:3\norder 6 ink:4 pen:4 ink:2 ink:3\nin pen 8 205\n"
+ ],
+ "change-04": [
+  "month 28\nplan pro 13467\nplan lite 12345\nplan max 9900\nsub kim pro 6 9 2\nsub lee max 25 27 3\nseats lee max 27 5\nseats lee max 25 2\nsub park lite 15 29 5\nsub park max 9 14 5\nsub park pro 4 5 5\n",
+  "month 29\nplan pro 700\nplan lite 29000\nplan max 29000\nsub kim pro 24 31 5\nseats kim pro 29 3\nsub kim max 5 10 5\nsub kim lite 2 19 4\nsub lee lite 6 12 5\nseats lee lite 6 1\nsub park pro 27 28 1\n",
+  "month 31\nplan pro 700\nplan lite 12345\nplan max 700\nsub kim pro 1 27 6\nsub kim lite 28 31 5\nseats kim lite 30 0\nseats kim lite 28 3\nsub kim max 25 28 4\nsub lee pro 19 22 5\n",
+  "month 30\nplan pro 700\nplan lite 11468\nplan max 5328\nsub kim max 6 18 3\nseats kim max 8 3\nseats kim max 9 3\ncoupon kim max 89\nsub kim pro 3 26 2\nseats kim pro 15 8\nseats kim pro 4 3\ncoupon kim pro 63\ncredit kim 36968\ncredit kim 5808\n",
+  "month 31\nplan pro 700\nplan lite 9900\nplan max 9900\nsub kim lite 20 29 4\nseats kim lite 21 2\ncoupon kim lite 6\nsub lee lite 1 6 5\nseats lee lite 4 4\ncoupon lee lite 59\ncredit lee 10856\n",
+  "month 29\nplan pro 9900\nplan lite 20651\nplan max 9900\nsub kim pro 15 25 1\nsub kim max 16 19 3\nsub lee lite 4 28 3\nseats lee lite 19 6\nsub park max 24 27 2\nseats park max 26 6\nseats park max 24 4\ncoupon park max 29\n",
+  "month 29\nplan pro 700\nplan lite 29000\nplan max 4500\nsub kim max 2 27 3\ncoupon kim max 1\n",
+  "month 31\nplan pro 4500\nplan lite 700\nplan max 4500\nsub kim lite 14 17 5\nseats kim lite 15 2\nseats kim lite 14 8\ncoupon kim lite 16\nsub kim pro 17 31 6\nseats kim pro 31 4\ncoupon kim pro 42\nsub kim max 16 17 6\nseats kim max 17 0\ncoupon kim max 86\n",
+  "month 29\nplan pro 9900\nplan lite 29000\nplan max 700\nsub kim pro 1 16 1\nseats kim pro 7 0\nseats kim pro 5 4\ncoupon kim pro 11\nsub kim max 3 13 6\nseats kim max 12 5\nseats kim max 9 5\ncoupon kim max 47\nsub kim lite 12 15 2\nseats kim lite 12 1\ncoupon kim lite 12\nsub lee max 10 15 5\nseats lee max 10 1\nseats lee max 11 3\ncoupon lee max 4\nsub lee pro 7 8 2\nseats lee pro 8 3\nsub lee lite 23 24 3\ncoupon lee lite 76\nsub park lite 2 9 6\nseats park lite 9 7\nseats park lite 6 8\nsub park pro 24 24 5\nseats park pro 24 2\ncredit park 22798\ncredit park 13033\n"
+ ],
+ "change-05": [
+  "class c0 kim r1 화 12:40 14:20\nclass c1 lee r2 월 14:35 16:15\nclass c2 kim r1 수 12:40 13:30\nclass c3 lee r3 수 12:40 13:30\nclass c4 kim r3 월 13:50 15:05\nclass c5 lee r1 화 12:15 13:55\nclass c6 kim r3 수 10:10 11:00\nclass c7 lee r3 수 14:40 16:20\n",
+  "class c0 kim r3 수 12:00 13:40\nclass c1 lee r3 월 12:45 13:35\nclass c2 lee r2 화 10:10 11:50\nclass c3 kim r1 월 09:05 10:45\nclass c4 lee r2 월 10:55 11:45\nclass c5 kim r2 화 09:20 09:45\nclass c6 lee r2 화 11:50 12:40\nclass c7 kim r2 월 09:50 10:15\n",
+  "class c0 kim r1 화 12:35 13:00\nclass c1 kim r2 월 11:15 12:05\nclass c2 lee r2 월 14:30 15:20\nclass c3 lee r1 월 14:10 15:50\nclass c4 kim r3 수 10:30 11:20\nclass c5 lee r2 화 12:25 13:15\nclass c6 lee r3 수 09:05 09:55\n",
+  "class c0 kim r2 월 09:20 11:00\nclass c2 kim r1 월 10:50 12:05\ntravel B C 10\nclass c3 kim r1 월 12:10 13:25\nroom r3 C\nroom r1 A\nclass c1 lee r2 수 12:20 13:35\nroom r2 B\n",
+  "travel C A 25\nroom r3 C\nroom r2 B\nclass c9 lee r2 수 12:10 13:25\nclass c7 lee r2 화 13:20 14:35\ntravel A B 25\nclass c1 kim r3 월 10:55 11:20\nroom r1 A\nclass c6 kim r2 화 09:15 10:05\nclass c3 lee r2 월 11:55 13:35\nclass c4 kim r3 화 14:15 15:55\ntravel B C 70\nclass c8 kim r1 월 12:25 12:50\nclass c0 lee r3 월 12:45 14:25\nclass c5 lee r2 화 11:10 12:25\nclass c2 lee r2 화 09:15 10:30\n",
+  "room r1 A\nclass c1 lee r1 월 14:30 14:55\nclass c2 kim r2 수 13:55 14:20\nroom r2 B\ntravel C A 70\nclass c0 kim r3 월 11:25 12:40\ntravel A B 25\ntravel B C 10\nclass c5 kim r3 화 13:40 14:30\nclass c4 kim r3 수 10:50 11:40\nclass c3 lee r1 화 14:00 14:25\n",
+  "travel C A 5\nclass c5 kim r1 월 12:00 12:50\nroom r3 C\nclass c3 lee r1 월 13:15 14:05\nclass c1 lee r2 월 12:35 13:25\nclass c2 kim r3 수 10:00 11:15\nroom r2 B\ntravel A B 15\nroom r1 A\nclass c4 kim r1 월 10:20 11:10\nclass c0 kim r1 월 13:55 15:10\n",
+  "travel C A 70\nroom r1 A\nclass c0 kim r1 월 11:55 12:20\ntravel B C 70\nclass c1 kim r1 수 11:05 11:55\nclass c3 lee r3 화 12:30 14:10\nroom r2 B\nroom r3 C\nclass c2 lee r1 월 13:55 14:45\nclass c4 lee r3 월 09:00 09:25\nclass c7 kim r3 화 12:35 13:25\nclass c6 kim r1 수 14:35 15:25\nclass c5 kim r3 월 14:15 14:40\n",
+  "class c0 kim r3 월 13:35 14:25\nroom r1 A\nroom r2 B\nclass c3 kim r1 화 13:10 14:00\nroom r3 C\ntravel C A 25\nclass c6 lee r1 월 11:20 12:10\nclass c2 kim r1 월 13:40 14:55\nclass c4 lee r3 월 10:40 11:30\ntravel A B 25\nclass c5 kim r3 월 11:45 13:25\nclass c1 kim r3 월 09:35 10:25\n",
+  "class a kim r1 월 09:00 12:00\nclass b kim r1 월 09:30 10:00\nclass c kim r2 월 12:20 13:00\nclass d kim r2 월 12:00 12:10\nroom r1 A\nroom r2 B\ntravel B A 30\nclass e lee r2 월 13:00 14:00\nclass f lee r1 월 14:30 15:00\n"
+ ],
+ "change-06": [
+  "send kim 3 도서 500 21 9 17\nsend lee 2 도서 2001 46 23 19\nsend park 2 제주 4200 35 46 13\nsend kim 2 제주 2001 27 9 23\nsend lee 2 시외 1500 32 10 7\nsend kim 3 제주 500 16 28 33\nsend park 3 제주 3000 21 36 33\nsend lee 1 시외 1500 36 18 14\nsend kim 1 제주 3000 40 18 13\n",
+  "send park 2 도서 3000 29 18 31\nsend kim 3 제주 2001 47 29 13\nsend kim 3 시내 4200 27 39 38\nsend park 3 도서 2001 38 19 40\nsend kim 1 시내 4200 31 12 28\nsend kim 2 시외 7777 13 45 6\nsend park 2 시내 2000 34 5 32\nsend park 3 시외 500 24 22 7\nsend lee 1 도서 1500 23 47 15\n",
+  "send park 1 제주 4200 25 12 7\nsend lee 3 시내 500 17 41 40\nsend lee 3 도서 7777 8 27 25\n",
+  "send park 2 시외 3000 25 39 27\nsend lee 3 시내 2001 26 30 8\nsend park 2 시외 3000 35 31 21\nsend park 1 제주 7777 47 17 26\nsend park 2 시내 2000 15 28 14\nsend kim 3 도서 2001 33 41 17\n",
+  "send lee 1 시내 4200 43 50 10\nsend park 3 도서 2001 47 10 10\nsend park 2 도서 1500 18 12 19\nsend kim 3 제주 3000 42 31 5\nsend kim 2 제주 4200 36 7 8\n",
+  "send kim 2 제주 3000 27 34 15\nsend lee 3 제주 7777 19 37 17\nsend park 3 시내 1500 45 16 27\nsend lee 3 시내 500 19 12 26\n",
+  "send lee 2 시내 500 6 11 36\nsend park 1 제주 2000 29 42 11\nsend park 1 도서 2001 33 47 15\nsend lee 1 시외 2001 37 36 27\nsend park 2 도서 500 48 12 11\nsend park 3 시외 3000 36 16 32\nsend park 1 제주 1500 43 7 10\n",
+  "send park 3 도서 2000 49 34 17\nsend kim 2 시외 1500 30 5 34\nsend kim 1 도서 1500 44 20 40\nsend lee 3 제주 1500 5 44 37\nsend kim 3 시내 4200 44 14 33\nsend lee 3 시내 500 19 19 16\nsend lee 2 제주 3000 15 11 20\nsend lee 1 시외 3000 40 27 20\nsend kim 3 시외 2001 33 15 25\nsend lee 2 시외 2000 10 29 38\nsend park 3 시내 2001 33 24 7\n",
+  "send park 2 시내 4200 18 29 22\nsend lee 3 도서 7777 22 45 19\nsend park 3 도서 4200 27 43 33\nsend lee 2 시외 7777 10 19 31\nsend kim 3 시외 2001 39 19 5\nsend park 1 시내 500 28 11 36\n"
+ ],
+ "change-07": [
+  "loan home 8195346 732 13\n",
+  "loan home 4296239 705 3\nrate home 1 741\nrate home 2 489\nloan car 9994693 496 5\n",
+  "loan home 6342639 332 5\n",
+  "loan home 8371090 484 3\nexact home\n",
+  "loan home 7187501 989 6\nexact home\nprepay home 4 1500000\n",
+  "loan home 6667604 711 3\nexact home\nprepay home 1 77777\nprepay home 2 77777\nloan car 8160463 1117 6\nrate car 5 802\nrate car 4 114\nexact car\nprepay car 5 99999999\nprepay car 1 99999999\n",
+  "loan home 4317056 127 6\nexact home\nprepay home 6 1500000\nprepay home 5 1500000\n",
+  "loan home 6293325 1489 13\nrate home 9 931\nrate home 4 995\nexact home\nprepay home 12 99999999\nloan car 9624195 1475 13\nrate car 12 267\nexact car\n",
+  "loan home 106837 916 5\nexact home\n",
+  "loan a 1000 1200 7\nexact a\nprepay a 3 569\nrate a 5 900\nloan b 100000 450 3\nprepay b 3 5000\nprepay b 1 999999\n"
+ ],
+ "change-08": [
+  "team ahn\nteam dan\nteam cho\ngame ahn 0 dan 1\ngame ahn 1 cho 0\ngame dan 2 cho 1\ntop 2\n",
+  "team bek\nteam ahn\nteam cho\nteam eun\ngame bek 1 ahn 2\ngame bek 1 eun 0\ngame cho 2 eun 0\ndrop 2\n",
+  "team dan\nteam ahn\nteam bek\ngame dan 0 ahn 2\ngame dan 0 bek 2\ngame ahn 0 bek 0\ntop 1\ndrop 1\n",
+  "team bek\nteam cho\nteam eun\nteam ahn\nteam dan\ngame bek 1 cho 0\nforfeit bek eun\ngame bek 1 ahn 2\nforfeit bek dan\nforfeit cho eun\ngame cho 0 ahn 2\ngame eun 0 ahn 0\ngame eun 0 dan 1\ngame ahn 1 dan 0\ntop 1\ndrop 1\nrule direct\n",
+  "team eun\nteam ahn\nteam dan\ngame eun 1 ahn 1\ngame eun 2 dan 1\ngame ahn 2 dan 0\nrule direct\n",
+  "team ahn\nteam dan\nteam eun\nteam bek\ngame ahn 1 dan 2\ngame ahn 1 eun 2\ngame ahn 1 bek 1\ngame dan 2 eun 0\ngame dan 0 bek 2\ngame eun 0 bek 0\ntop 1\nrule direct\n",
+  "team bek\nteam dan\nteam ahn\nteam cho\nteam eun\ngame bek 2 dan 0\ngame bek 1 ahn 0\ngame bek 2 cho 2\ngame bek 1 eun 1\ngame dan 0 ahn 1\ngame dan 2 cho 2\ngame dan 0 eun 2\ngame ahn 0 cho 1\ngame ahn 0 eun 2\ngame cho 1 eun 2\ntop 2\ndrop 2\nrule direct\n",
+  "team cho\nteam ahn\nteam dan\nteam bek\ngame cho 1 dan 1\ngame cho 1 bek 0\ngame ahn 0 dan 1\ngame ahn 2 bek 1\ngame dan 2 bek 0\ntop 2\nrule direct\n",
+  "team dan\nteam cho\nteam bek\ngame dan 1 cho 2\ngame dan 1 bek 2\ngame cho 0 bek 2\ntop 1\nrule direct\n"
+ ],
+ "change-09": [
+  "buy 4 lee 5000\nbuy 4 kim 5000\nuse 11 lee 34\nbuy 12 kim 5000\ngift 16 lee kim 6\nbuy 20 lee 5000\ngift 22 kim lee 11\nuse 25 kim 12\nbuy 31 lee 4000\nbuy 36 kim 1000\nend 58\n",
+  "gift 7 lee kim 16\ngift 8 lee kim 7\ngift 15 kim lee 29\nbuy 15 lee 3000\nbuy 22 kim 4000\nbuy 23 lee 2000\nend 34\n",
+  "buy 4 lee 1000\nbuy 11 lee 5000\nbuy 14 kim 1000\nbuy 15 kim 3000\nbuy 20 kim 2000\nbuy 24 kim 6000\nuse 30 lee 29\nbuy 37 kim 6000\ngift 41 lee kim 3\nbuy 41 kim 2000\nbuy 43 lee 6000\nbuy 44 kim 6000\nend 44\n",
+  "buy 3 kim 919\npay 5 kim 6496 43\nbuy 7 lee 789\ngift 7 kim lee 22\npay 7 kim 3517 44\nuse 7 kim 15\nuse 11 lee 4\nbuy 16 kim 878\ngift 16 kim lee 21\nbuy 19 lee 43245\nbuy 23 kim 7980\ngift 23 kim lee 17\nend 43\n",
+  "gift 1 lee kim 30\nbuy 1 lee 51932\ngift 4 kim lee 27\nbuy 9 kim 89938\npay 9 kim 1072 56\nuse 12 lee 3\nend 23\n",
+  "gift 1 kim lee 13\nbuy 5 lee 54009\nuse 8 kim 37\nuse 14 kim 19\ngift 19 lee kim 14\npay 23 lee 8521 45\ngift 23 kim lee 24\nuse 24 lee 5\nbuy 25 kim 6790\npay 29 lee 4520 38\nuse 33 kim 24\ngift 35 lee kim 26\nend 38\n",
+  "use 7 kim 35\nbuy 11 kim 746\nbuy 16 lee 768\nbuy 17 kim 6357\npay 20 lee 1532 8\nbuy 26 lee 7770\nbuy 31 kim 114987\nend 34\n",
+  "gift 6 lee kim 6\npay 10 kim 6562 14\ngift 16 kim lee 21\nbuy 16 lee 8536\nbuy 20 kim 708\nbuy 23 lee 307\nbuy 28 lee 1359\npay 33 lee 4090 58\nend 35\n",
+  "pay 8 lee 8326 56\nbuy 10 kim 103164\nbuy 14 lee 4231\nbuy 19 kim 52369\nuse 23 kim 21\nbuy 30 lee 932\nend 49\n"
+ ]
+}

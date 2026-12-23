@@ -1,0 +1,51 @@
+struct Account(var owner: String, var balance: Int)
+
+enum BankError {
+    BadAmount(Int),
+    NoAccount(String),
+    Insufficient(String),
+}
+
+fn find(accounts: List<Account>, name: String): Int {
+    var i = 0
+    while i < accounts.size {
+        if accounts[i].owner == name {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+fn transfer(accounts: inout List<Account>, from: String, to: String, amount: Int) throws {
+    if amount <= 0 {
+        throw Error("잘못된 금액: ${amount}")
+    }
+    let f = find(accounts, from)
+    if f < 0 {
+        throw Error("없는 계좌: ${from}")
+    }
+    let t = find(accounts, to)
+    if t < 0 {
+        throw Error("없는 계좌: ${to}")
+    }
+    if accounts[f].balance < amount {
+        throw Error("잔액 부족: ${from}")
+    }
+    accounts[f].balance -= amount
+    accounts[t].balance += amount
+}
+
+fn show(accounts: List<Account>) {
+    println(accounts.map { "${it.owner} ${it.balance}" }.joinToString(", "))
+}
+
+fn main() throws {
+    var accounts = listOf(Account("김", 100), Account("이", 50), Account("박", 0))
+    try transfer(&accounts, "김", "이", 30)
+    show(accounts)
+    try transfer(&accounts, "이", "박", 70)
+    show(accounts)
+    try transfer(&accounts, "박", "김", 100)
+    show(accounts)
+}

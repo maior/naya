@@ -1,0 +1,12 @@
+// A struct puts values together under names.
+struct Address(city: String, street: String)
+
+struct Person(name: String, age: Int, home: Address)
+
+fn main() {
+    var p = Person("Mina", 30, Address("Seoul", "Hill 2"))
+    p.age = p.age + 1
+    p.home.city = "Busan"
+    print(p)
+    print("${p.name} lives in ${p.home.city}")
+}

@@ -1,0 +1,79 @@
+enum State { Waiting, Paid(amount: Int), Shipped(amount: Int, tracking: String), Cancelled(reason: String) }
+
+enum Action { Pay(id: Int, amount: Int), Ship(id: Int, tracking: String), Cancel(id: Int, reason: String) }
+
+struct Order(id: Int, state: State)
+
+fn stateName(s: State) -> String = match s {
+    Waiting -> "대기"
+    Paid(_) -> "결제됨"
+    Shipped(_, _) -> "배송됨"
+    Cancelled(_) -> "취소됨"
+}
+
+fn targetOf(a: Action) -> Int = match a {
+    Pay(id, _) -> id
+    Ship(id, _) -> id
+    Cancel(id, _) -> id
+}
+
+fn step(o: Order, a: Action) {
+    match a {
+        Pay(_, amount) -> {
+            match o.state {
+                Waiting -> {
+                    o.state = Paid(amount)
+                }
+                _ -> print("주문 ${o.id}: 결제 불가 (${stateName(o.state)})")
+            }
+        }
+        Ship(_, tracking) -> {
+            match o.state {
+                Paid(amount) -> {
+                    o.state = Shipped(amount, tracking)
+                }
+                _ -> print("주문 ${o.id}: 배송 불가 (${stateName(o.state)})")
+            }
+        }
+        Cancel(_, reason) -> {
+            match o.state {
+                Waiting -> {
+                    o.state = Cancelled(reason)
+                }
+                Paid(_) -> {
+                    o.state = Cancelled(reason)
+                }
+                _ -> print("주문 ${o.id}: 취소 불가 (${stateName(o.state)})")
+            }
+        }
+    }
+}
+
+fn line(o: Order) -> String = match o.state {
+    Waiting -> "주문 ${o.id}: 대기"
+    Paid(amount) -> "주문 ${o.id}: 결제됨 ${amount}원"
+    Shipped(amount, tracking) -> "주문 ${o.id}: 배송됨 ${amount}원 ${tracking}"
+    Cancelled(reason) -> "주문 ${o.id}: 취소됨 (${reason})"
+}
+
+fn revenue(s: State) -> Int = match s {
+    Paid(amount) -> amount
+    Shipped(amount, _) -> amount
+    _ -> 0
+}
+
+fn main() {
+    var orders = [Order(1, Waiting), Order(2, Waiting), Order(3, Waiting)]
+    let actions = [Pay(1, 100), Pay(2, 50), Ship(1, "T-1"), Cancel(2, "고객 요청"), Ship(3, "T-3"), Pay(1, 30), Cancel(1, "늦음")]
+    for a in actions {
+        for o in orders {
+            if o.id == targetOf(a) {
+                step(o, a)
+            }
+        }
+    }
+    for o in orders {
+        print(line(o))
+    }
+    print("매출: ${orders.sumOf { revenue(it.state) }}")
+}

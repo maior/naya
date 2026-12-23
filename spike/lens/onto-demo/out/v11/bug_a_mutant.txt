@@ -1,0 +1,1 @@
+mutant bug_a: ok=False errors=[('E0277', 'line', ['decision:cmp:main:it.name == n#1'])]

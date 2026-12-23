@@ -1,0 +1,8 @@
+// call C1: GET /
+// call C2: GET /missing
+// call C3: POST /
+fn main() throws {
+    serve(8080) {
+        "GET /" -> Response(200, toJson("Hello!"))
+    }?
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naya Agents 아키텍처</title>
+<meta name="claude:search" content="Naya Agents의 구조 제안. 실행 중인 서비스의 기록, 코드 그래프, 지식을 온톨로지 파일 하나로 잇고, AI는 읽고 제안만 하는 그림입니다. 상자를 누르거나 길을 골라 따라갈 수 있고, 비교 시험 결과와 만드는 순서가 있습니다. 어두운 남색 바탕의 구조도(architecture diagram)입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet"><style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#071b30;--ink:#fff;--mute:#a9c3d8;--sky:#8fd3ff;--pink:#ff5c8a;--line:#1f4263}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1{font-weight:300;font-size:clamp(34px,5vw,52px);line-height:1.05;margin:0 0 12px}
+h2{font-weight:500;font-size:clamp(24px,3vw,32px);line-height:1.1;margin:0 0 16px}
+p{margin:0 0 1em;max-width:70ch}
+.mute{color:var(--mute);font-size:14px}
+.draft{display:inline-block;border:1px solid var(--pink);color:var(--pink);font-size:13px;padding:2px 10px;border-radius:99px;margin-bottom:14px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end;margin-bottom:24px}
+.big{text-align:right}
+.big b{display:block;font-weight:300;font-size:clamp(64px,10vw,112px);line-height:.9;color:var(--sky)}
+.big span{color:var(--mute);font-size:14px}
+.seg{display:flex;height:14px;gap:3px;margin:4px 0 6px}
+.seg div{background:var(--line);position:relative;border-radius:2px;overflow:hidden}
+.seg i{position:absolute;inset:0 auto 0 0;background:var(--sky)}
+.board{overflow-x:auto;padding-bottom:8px}
+.cols{display:grid;grid-template-columns:repeat(9,minmax(118px,1fr));gap:10px;min-width:1142px}
+.col h3{font-size:14px;font-weight:700;margin:0 0 2px}
+.col .w{color:var(--mute);font-size:13px;margin-bottom:8px;display:block}
+.chip{display:block;width:100%;text-align:left;font:inherit;font-size:14px;line-height:1.3;color:var(--ink);background:none;border:1.5px dashed #5b7f9e;border-radius:8px;padding:9px 10px;margin-bottom:8px;cursor:pointer;min-height:44px}
+.chip small{display:block;font-size:13px;font-weight:700;opacity:.8}
+.chip.done{background:var(--sky);border:1.5px solid var(--sky);color:#06223a}
+.chip.next{border:2px solid var(--pink);color:var(--ink);box-shadow:0 0 0 3px #ff5c8a33}
+.chip[aria-pressed=true]{outline:3px solid #fff;outline-offset:2px}
+.chip:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.detail{margin-top:18px;background:var(--deep);border-left:4px solid var(--pink);padding:16px 18px;border-radius:4px;min-height:96px}
+.detail h4{margin:0 0 6px;font-size:18px;font-weight:700}
+.detail p{margin:0}
+.key{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:14px;color:var(--mute)}
+.key span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px}
+.key .k1::before{background:var(--sky)}.key .k2::before{border:2px solid var(--pink)}.key .k3::before{border:1.5px dashed #5b7f9e}
+.strip2{background:var(--deep)}
+.row{display:grid;grid-template-columns:minmax(110px,190px) minmax(0,1fr) 92px;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.row .n{font-weight:500}
+.row .n small{display:block;color:var(--mute);font-size:13px;font-weight:400}
+.bt{height:12px;background:var(--line);border-radius:2px;position:relative}
+.bt i{position:absolute;inset:0 auto 0 0;background:var(--sky);border-radius:2px}
+.row .v{text-align:right;font-variant-numeric:tabular-nums}
+.row .v b{font-size:18px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:32px}
+ol{margin:0;padding-left:1.3em}
+ol li{margin-bottom:12px}
+ol b{color:var(--pink)}
+a{color:var(--sky)}
+.arch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 28px;grid-template-areas:"p p" "ai view" "tool lens" "comp rec" "run run" "ext ext"}
+.arch+.key{margin-top:20px}
+.arch>div{display:flex;flex-direction:column}
+.bx{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:14px 16px;flex:1}
+.bx h3{margin:0 0 2px;font-size:18px}
+.bx p{font-size:15px;color:var(--mute);margin:0}
+.pt{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pt span{font-size:14px;line-height:1.3;padding:5px 10px;border-radius:6px;background:var(--sky);border:1.5px solid var(--sky);color:#06223a}
+.pt .now{background:none;border:2px solid var(--pink);color:var(--ink)}
+.pt .plan{background:none;border:1.5px dashed #5b7f9e;color:var(--ink)}
+.ar{color:var(--sky);font-size:15px;font-weight:500;padding:9px 4px;display:flex;gap:8px}
+.ar::before{content:"↓"}.up::before{content:"↑"}
+.pair2{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+.ends{background:var(--sky);border-color:var(--sky);color:#06223a}.ends p{color:#06223a}
+@media(max-width:700px){.arch{display:block}.up::before{content:"↓"}.pair2 .up{display:none}.pair2{grid-template-columns:1fr}}
+.graph{margin-top:18px}.ways{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ways button{font:inherit;font-size:15px;color:var(--ink);background:none;border:1.5px solid var(--line);border-radius:6px;padding:6px 14px;cursor:pointer}
+.ways button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#06223a;font-weight:600}
+.gwrap{overflow-x:auto}.graph svg{display:block;width:100%;min-width:1080px;height:auto}
+.gn{cursor:pointer}.gn rect{fill:var(--bg);stroke:var(--sky);stroke-width:1.8}
+.gn text{text-anchor:middle;fill:var(--ink)}.gn .t{font-size:17px;font-weight:600}.gn .s{font-size:13px;fill:var(--mute)}
+.gn.end rect{fill:var(--sky)}.gn.end text,.gn.end .s{fill:#06223a}
+.gn.plan rect{stroke:#5b7f9e;stroke-dasharray:5 4}
+.gn:focus{outline:none}.gn:focus-visible rect,.gn.sel rect{stroke:var(--pink);stroke-width:3}
+.ge .ln{fill:none;stroke:#7fa6c6;stroke-width:1.8}.ge .halo{fill:none;stroke:var(--deep);stroke-width:8}
+.ge text{font-size:13.5px;fill:var(--ink);paint-order:stroke;stroke:var(--deep);stroke-width:5px;stroke-linejoin:round}
+.ge.r-plan .ln{stroke:#5b7f9e;stroke-dasharray:5 4}
+.dim{opacity:.16}.ge.lit .ln{stroke:var(--sky);stroke-width:2.8;stroke-dasharray:9 6;animation:go 1s linear infinite}
+@keyframes go{to{stroke-dashoffset:-15}}
+@media(prefers-reduced-motion:reduce){.ge.lit .ln{animation:none;stroke-dasharray:none}}
+.gsay{min-height:3.2em;margin:10px 0 0}
+@media(min-width:701px){.arch{display:none!important}}
+@media(max-width:700px){.graph{display:none}}
+@media(max-width:600px){.top{grid-template-columns:1fr}.big{text-align:left}.row{grid-template-columns:minmax(0,1fr) 70px}.row .bt{grid-column:1/-1;grid-row:2}}
+
+.gn.opt rect{stroke:var(--mute);stroke-dasharray:2 4}.gn.plan rect{stroke:var(--pink);stroke-dasharray:6 4}.gn.mid rect{stroke:var(--sky)}.gn.me rect{fill:var(--sky)}.gn.me .t,.gn.me .s{fill:#06223a}
+.gn .lay{fill:var(--deep);stroke:var(--line);stroke-width:1.2;stroke-dasharray:none}.gn .l1{font-size:14px;font-weight:600}
+.key .k1::before{background:none;border:2px solid var(--sky)}.key .k2::before{border:2px dashed var(--pink)}.key .k3::before{border:2px dotted var(--mute)}
+#say{min-height:3.2em;margin-top:14px}
+.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin:22px 0}.path div{border-top:3px solid var(--sky);padding-top:12px;position:relative}.path div+div::before{content:"→";position:absolute;left:-23px;top:-15px;color:var(--sky);font-size:20px}
+.path small{display:block;color:var(--mute);font-size:14px;margin-bottom:4px}.path b{font-weight:500;font-size:18px;line-height:1.35;display:block;overflow-wrap:anywhere}
+.ab{display:grid;gap:14px;margin:18px 0}.ab p{margin:0 0 4px}.ab .bar{height:34px;background:var(--line);border-radius:4px;overflow:hidden}.ab .bar i{display:flex;align-items:center;justify-content:flex-end;padding-right:12px;height:100%;background:var(--sky);color:#06223a;font-style:normal;font-weight:600}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;vertical-align:top;padding:11px 14px 11px 0;border-bottom:1px solid var(--line)}th{color:var(--mute);font-size:14px;font-weight:500}td:first-child{font-weight:600}
+body{word-break:keep-all}h1{max-width:none}.graph{display:block!important}.gwrap svg{min-width:1000px!important}.lead{font-size:18px}
+@media(max-width:700px){.path{grid-template-columns:1fr}.path div+div::before{content:"↓";left:0;top:-27px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:12px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td[data-l]::before{content:attr(data-l);display:block;color:var(--mute);font-size:13px}}
+</style></head><body>
+<section class="band"><div class="in">
+<span class="draft">제안 · 2026-12-23 · 아직 제품은 없고 견본만 있습니다</span>
+<h1>기록은 늘 남기고, AI는 필요할 때만 부릅니다</h1>
+<p class="lead">코드, 실행, 지식을 온톨로지 파일 하나로 잇습니다. AI는 그 파일을 읽어 설명하고 제안합니다. 바꾸는 것은 사람이 정합니다.</p>
+<div class="graph"><div class="ways" role="group" aria-label="따라가 볼 길"><button type="button" data-w="" aria-pressed="true">전체</button><button type="button" data-w="rec" aria-pressed="false">기록하는 길</button><button type="button" data-w="know" aria-pressed="false">지식을 잇는 길</button><button type="button" data-w="tell" aria-pressed="false">설명하는 길</button><button type="button" data-w="decide" aria-pressed="false">확인하고 고치는 길</button></div>
+<div class="gwrap" tabindex="0" role="group" aria-label="구조 그래프"><svg viewBox="0 0 1280 550" role="img" aria-label="서비스의 실행 기록이 온톨로지 파일에 모이고, AI가 읽어 제안하고, Naya 검증을 거쳐 사람이 정한다"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="context-stroke" stroke-width="1.8"/></marker></defs><g class="ge r-rec" data-a="svc" data-b="rec"><path d="M210 282H284" class="halo"/><path d="M210 282H284" class="ln" marker-end="url(#ah)"/><text x="247" y="272" text-anchor="middle">씀</text></g><g class="ge r-rec" data-a="rec" data-b="keep"><path d="M460 282H534" class="halo"/><path d="M460 282H534" class="ln" marker-end="url(#ah)"/><text x="497" y="272" text-anchor="middle">읽음</text></g><g class="ge r-rec" data-a="keep" data-b="one"><path d="M710 282H784" class="halo"/><path d="M710 282H784" class="ln" marker-end="url(#ah)"/><text x="747" y="272" text-anchor="middle">일어난 일</text></g><g class="ge r-know" data-a="lens" data-b="one"><path d="M710 92C760 92 745 215 784 215" class="halo"/><path d="M710 92C760 92 745 215 784 215" class="ln" marker-end="url(#ah)"/><text x="772" y="150" text-anchor="start">코드</text></g><g class="ge r-know r-plan" data-a="logos" data-b="one"><path d="M885 94V164" class="halo"/><path d="M885 94V164" class="ln" marker-end="url(#ah)"/><text x="899" y="134" text-anchor="start">지식</text></g><g class="ge r-tell" data-a="one" data-b="ai"><path d="M980 282H1064" class="halo"/><path d="M980 282H1064" class="ln" marker-end="url(#ah)"/><text x="1022" y="272" text-anchor="middle">물음에 답</text></g><g class="ge r-tell r-plan" data-a="lai" data-b="ai"><path d="M1160 124V244" class="halo"/><path d="M1160 124V244" class="ln" marker-end="url(#ah)"/><text x="1172" y="190" text-anchor="start">대신 실행</text></g><g class="ge r-tell" data-a="ai" data-b="fix"><path d="M1160 314V454" class="halo"/><path d="M1160 314V454" class="ln" marker-end="url(#ah)"/><text x="1172" y="390" text-anchor="start">제안</text></g><g class="ge r-decide" data-a="fix" data-b="ver"><path d="M1070 492H986" class="halo"/><path d="M1070 492H986" class="ln" marker-end="url(#ah)"/><text x="1028" y="482" text-anchor="middle">맡김</text></g><g class="ge r-decide" data-a="ver" data-b="page"><path d="M790 492H716" class="halo"/><path d="M790 492H716" class="ln" marker-end="url(#ah)"/><text x="753" y="482" text-anchor="middle">증거</text></g><g class="ge r-decide" data-a="page" data-b="person"><path d="M540 492H466" class="halo"/><path d="M540 492H466" class="ln" marker-end="url(#ah)"/><text x="503" y="482" text-anchor="middle">보여 줌</text></g><g class="ge r-decide" data-a="person" data-b="coder"><path d="M290 492H216" class="halo"/><path d="M290 492H216" class="ln" marker-end="url(#ah)"/><text x="253" y="482" text-anchor="middle">정함</text></g><g class="ge r-decide" data-a="coder" data-b="svc"><path d="M120 460V320" class="halo"/><path d="M120 460V320" class="ln" marker-end="url(#ah)"/><text x="132" y="394" text-anchor="start">새 버전</text></g><g class="ge r-decide" data-a="ver" data-b="one"><path d="M885 460V400" class="halo"/><path d="M885 460V400" class="ln" marker-end="url(#ah)"/><text x="899" y="434" text-anchor="start">결과를 남김</text></g><g class="gn done" data-id="svc" tabindex="0" role="button" aria-label="실행 중인 서비스"><rect x="30" y="250" width="180" height="64" rx="9"/><text class="t" x="120.0" y="278">실행 중인 서비스</text><text class="s" x="120.0" y="298">Naya로 짠 프로그램</text></g><g class="gn plan" data-id="rec" tabindex="0" role="button" aria-label="실행 기록"><rect x="290" y="250" width="170" height="64" rx="9"/><text class="t" x="375.0" y="278">실행 기록</text><text class="s" x="375.0" y="298">정해진 형식의 파일</text></g><g class="gn plan" data-id="keep" tabindex="0" role="button" aria-label="기록 담당"><rect x="540" y="250" width="170" height="64" rx="9"/><text class="t" x="625.0" y="278">기록 담당</text><text class="s" x="625.0" y="298">AI 없음</text></g><g class="gn mid" data-id="one" tabindex="0" role="button" aria-label="온톨로지 파일"><rect x="790" y="170" width="190" height="224" rx="9"/><text class="t" x="885.0" y="202">온톨로지 파일</text><text class="s" x="885.0" y="222">SQLite 파일 하나</text><rect class="lay" x="802" y="238" width="166" height="43" rx="6"/><text class="l1" x="885.0" y="256">코드</text><text class="s" x="885.0" y="273">함수, 요구사항, 시험</text><rect class="lay" x="802" y="287" width="166" height="43" rx="6"/><text class="l1" x="885.0" y="305">실행</text><text class="s" x="885.0" y="322">오류, 거절, 값</text><rect class="lay" x="802" y="336" width="166" height="43" rx="6"/><text class="l1" x="885.0" y="354">지식</text><text class="s" x="885.0" y="371">상품, 규정, 출처</text></g><g class="gn done" data-id="lens" tabindex="0" role="button" aria-label="컴파일러와 Lens"><rect x="540" y="60" width="170" height="64" rx="9"/><text class="t" x="625.0" y="88">컴파일러와 Lens</text><text class="s" x="625.0" y="108">함수, 요구사항, 판단</text></g><g class="gn opt" data-id="logos" tabindex="0" role="button" aria-label="Logos ontology"><rect x="800" y="30" width="170" height="64" rx="9"/><text class="t" x="885.0" y="58">Logos ontology</text><text class="s" x="885.0" y="78">지식 정리, 검수</text></g><g class="gn plan" data-id="ai" tabindex="0" role="button" aria-label="설명하는 AI"><rect x="1070" y="250" width="180" height="64" rx="9"/><text class="t" x="1160.0" y="278">설명하는 AI</text><text class="s" x="1160.0" y="298">읽기만 할 수 있음</text></g><g class="gn opt" data-id="lai" tabindex="0" role="button" aria-label="logosai"><rect x="1075" y="60" width="170" height="64" rx="9"/><text class="t" x="1160.0" y="88">logosai</text><text class="s" x="1160.0" y="108">모델 고르기, 협업</text></g><g class="gn plan" data-id="fix" tabindex="0" role="button" aria-label="고칠 안"><rect x="1070" y="460" width="180" height="64" rx="9"/><text class="t" x="1160.0" y="488">고칠 안</text><text class="s" x="1160.0" y="508">제안까지만</text></g><g class="gn done" data-id="ver" tabindex="0" role="button" aria-label="Naya 검증 도구"><rect x="790" y="460" width="190" height="64" rx="9"/><text class="t" x="885.0" y="488">Naya 검증 도구</text><text class="s" x="885.0" y="508">실제로 돌려 확인</text></g><g class="gn mid" data-id="page" tabindex="0" role="button" aria-label="결과 화면"><rect x="540" y="460" width="170" height="64" rx="9"/><text class="t" x="625.0" y="488">결과 화면</text><text class="s" x="625.0" y="508">일어난 일과 할 일</text></g><g class="gn me" data-id="person" tabindex="0" role="button" aria-label="사람"><rect x="290" y="460" width="170" height="64" rx="9"/><text class="t" x="375.0" y="488">사람</text><text class="s" x="375.0" y="508">보고 정함</text></g><g class="gn done" data-id="coder" tabindex="0" role="button" aria-label="짜는 AI"><rect x="30" y="460" width="180" height="64" rx="9"/><text class="t" x="120.0" y="488">짜는 AI</text><text class="s" x="120.0" y="508">정한 것만 고침</text></g></svg></div>
+<p id="say" aria-live="polite">상자를 누르면 하는 일이 나옵니다.</p>
+<div class="key"><span class="k1">있음, 또는 견본 있음</span><span class="k2">새로 만들 것</span><span class="k3">골라 쓰는 것</span></div></div>
+</div></section>
+
+<section class="band strip2"><div class="in">
+<h2>견본에서는 오류 하나가 요구사항과 지식까지 이어졌습니다</h2>
+<p>주문 서버를 확인용으로 실행해 파일 하나에 넣고, 연결을 따라가 얻은 실제 결과입니다. 여기까지 AI는 쓰지 않았습니다.</p>
+<div class="path"><div><small>일어난 일</small><b>only 4 salmon left</b></div><div><small>일어난 곳</small><b>main → say → handle → route → place</b></div><div><small>지키던 요구사항</small><b>R1: an order is taken only when there is enough, and the stock goes down with it</b></div><div><small>관련된 지식</small><b>salmon is a fish (product sheet 31)</b></div></div>
+<div class="two"><p>파일에는 점 71개와 연결 74개가 있습니다. Logos ontology의 저장소 코드(복사본)로도 열렸습니다. 별도 견본에서는 그 코드로 사실을 고치자, 서버를 다시 시작하지 않아도 답이 바뀌었습니다.</p>
+<p>한계: 지식과는 낱말이 글자 그대로 같을 때만 이어집니다. "연어"와 "salmon"은 잇지 못합니다. 이런 연결을 맡길 곳이 Logos의 별칭과 검수 기능입니다.</p></div>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>비교 시험: 작은 프로그램의 코드 결함은 기록 없이도 모두 고쳤습니다</h2>
+<div class="ab"><div><p>A. 코드와 오류 글만 준 AI: 72번 중 72번</p><div class="bar"><i style="width:100%">100%</i></div></div><div><p>B. 실행 기록과 그래프까지 준 AI: 72번 중 71번</p><div class="bar"><i style="width:98.6%">98.6%</i></div></div></div>
+<div class="two"><div><p>결함을 심은 프로그램 12개를 두 모델(Haiku 5.5, Sonnet 5.6)에 세 번씩 물었습니다. 고친 프로그램을 실제로 돌려, 원래 프로그램과 출력이 같은지로 채점했습니다.</p><p>미리 적은 합격선은 "B가 15%p 이상 높으면 만든다, A가 90% 이상이면 이 시험으로 정할 수 없다"였습니다. <b>결과는 정할 수 없음입니다.</b></p></div>
+<div><p><b>그래서 바꾼 것.</b> 원인을 찾는 AI를 먼저 만들지 않습니다. 코드에 답이 없는 일에서 기록이 쓸모 있는지부터 확인합니다. 잘못 들어온 데이터, 틀린 지식, 며칠에 걸쳐 느려지는 일이 그렇습니다.</p><p class="mute">시험이 쉬웠던 이유: 프로그램이 250줄 이하였고, 결함이 함수 하나에 있다고 알려 줬습니다. 프로그램과 결함은 이 구조를 제안한 쪽(Claude)이 만들었습니다.</p></div></div>
+</div></section>
+
+<section class="band strip2"><div class="in">
+<h2>할 수 없는 일은 약속이 아니라 구조로 막습니다</h2>
+<table class="stack"><thead><tr><th>부분</th><th>하는 일</th><th>할 수 없는 일</th><th>지금</th></tr></thead><tbody><tr><td>기록 담당</td><td data-l="하는 일">기록을 읽어 파일에 넣고, 같은 일을 묶어 셈</td><td data-l="할 수 없는 일">모델을 부르지 못함</td><td data-l="지금">넣는 견본만 있음</td></tr><tr><td>설명하는 AI</td><td data-l="하는 일">파일을 읽고 원인, 근거, 고칠 안을 씀</td><td data-l="할 수 없는 일">코드, 데이터, 서비스를 바꾸는 도구가 없음</td><td data-l="지금">없음</td></tr><tr><td>Naya 검증 도구</td><td data-l="하는 일">제안을 새 폴더에서 실행해 확인</td><td data-l="할 수 없는 일">실제 파일과 데이터에 닿지 않음 (외부 라이브러리를 쓰면 지금은 macOS에서만 보장)</td><td data-l="지금">있음</td></tr><tr><td>Logos ontology</td><td data-l="하는 일">지식을 뽑고 검수</td><td data-l="할 수 없는 일">실행 중인 서비스를 모름</td><td data-l="지금">있음, 선택</td></tr><tr><td>logosai</td><td data-l="하는 일">모델과 에이전트를 골라 실행</td><td data-l="할 수 없는 일">사람의 승인을 대신하지 못함</td><td data-l="지금">있음, 선택. 먼저 고칠 점이 있음</td></tr></tbody></table>
+</div></section>
+
+<section class="band"><div class="in two">
+<div><h2>만드는 순서</h2><ol>
+<li><b>운영 중 기록.</b> 오류와 거절된 답을 파일로 남깁니다. AI가 없어도 쓸모가 있고, 켰을 때 느려지는 정도를 잽니다.</li>
+<li><b>두 번째 비교.</b> 코드에 답이 없는 고장으로, 평범한 로그를 준 AI와 온톨로지 파일을 준 AI를 비교합니다. 차이가 없으면 여기서 멈춥니다.</li>
+<li><b>설명하는 AI.</b> 차이가 있을 때만 만들고, 결과 화면에 붙입니다.</li></ol></div>
+<div><h2>조심할 것</h2>
+<p>실행 값에는 개인정보가 있을 수 있습니다. 모델에 보낼 값은 설정에 적은 것만 허락하고, 나머지는 종류와 크기만 보냅니다.</p>
+<p>주문 내용 같은 입력에 AI에게 하는 지시가 섞일 수 있습니다. 그래도 AI에게 바꾸는 도구가 없으니 제안이 이상해지는 데서 그칩니다.</p>
+<p class="mute">근거 파일: spike/agents/onefile.py, spike/agents/ab/, docs/agent-in-language.md</p></div>
+</div></section>
+<script>
+{const say={"svc": "실행 중인 서비스: 보통의 실행 파일입니다. AI가 느리거나 꺼져도 그대로 돕니다. 지금 주문 서버 견본(samples/shop)이 있습니다.", "rec": "실행 기록: 어느 함수에서, 어떤 값으로, 무엇이 일어났는지 남깁니다. 지금은 확인용 실행에서만 얻고, 운영 중에 남기는 기능은 새로 만들어야 합니다.", "keep": "기록 담당: 새 기록을 온톨로지 파일에 넣고 같은 일을 묶어 셉니다. 정해진 규칙으로만 움직이므로 비용이 거의 없고, 같은 기록이면 늘 같은 결과를 냅니다. 넣는 부분은 견본(onefile.py)이 있습니다.", "one": "온톨로지 파일: 코드, 실행, 지식을 한 그래프로 잇습니다. 표는 Logos ontology의 SQLite 저장소와 같습니다. 주문 서버로 견본을 만들어 봤습니다.", "lens": "컴파일러와 Naya Lens: 함수, 부르는 관계, 요구사항, 시험을 이미 기록하고 있습니다. 짐작이 아니라 컴파일러가 아는 사실입니다.", "logos": "Logos ontology: 상품, 규정 같은 지식을 문서에서 뽑고 사람이 검수하는 도구입니다. 같은 파일을 열 수 있어 연결 프로그램이 필요 없습니다. 없어도 동작합니다.", "ai": "설명하는 AI: 사람이 묻거나 새로운 종류의 일이 생겼을 때만 부릅니다. 파일을 읽고 원인과 근거를 씁니다. 근거로 댄 글이 파일에 없으면 그 주장은 버립니다.", "lai": "logosai: 골라 쓰는 실행기입니다. 여러 회사의 모델과 여러 에이전트의 협업을 맡습니다. 없으면 모델을 바로 부릅니다.", "fix": "고칠 안: 코드나 지식을 어떻게 바꾸면 좋을지 적은 제안입니다. 실행 중인 서비스를 직접 바꾸는 도구는 없습니다.", "ver": "Naya 검증 도구: 제안을 새 폴더에서 두 구현으로 실행해, 같은 문제가 사라졌는지와 다른 요구사항이 그대로인지 확인합니다.", "page": "결과 화면: 지금은 검증 결과를 보여 줍니다. 여기에 운영 중에 일어난 일을 더합니다. 기록된 사실과 AI의 해석은 나눠서 보여 줍니다.", "person": "사람: 제안을 받을지 정합니다. 사람이 정하기 전에는 아무것도 바뀌지 않습니다.", "coder": "짜는 AI: 사람이 정한 것만 고칩니다. 지금 있는 Claude Code나 VS Code의 AI입니다. 고친 뒤 다시 검증을 거칩니다."},out=document.getElementById("say"),q=s=>[...document.querySelectorAll(s)];
+const show=w=>{q(".ways button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.w===w));const on=new Set();q(".ge").forEach(e=>{const hit=!!w&&e.classList.contains("r-"+w);e.classList.toggle("lit",hit);e.classList.toggle("dim",!!w&&!hit);if(hit){on.add(e.dataset.a);on.add(e.dataset.b)}});q(".gn").forEach(n=>{n.classList.toggle("dim",!!w&&!on.has(n.dataset.id));n.classList.remove("sel")})};
+q(".ways button").forEach(b=>b.addEventListener("click",()=>show(b.dataset.w)));
+q(".gn").forEach(n=>{const go=()=>{show("");n.classList.add("sel");out.textContent=say[n.dataset.id]};n.addEventListener("click",go);n.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();go()}})})}
+</script></body></html>

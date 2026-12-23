@@ -1,0 +1,49 @@
+// tariff: 요금표
+import parcels
+
+// req R2: 기본요금은 청구무게 2,000g 까지 4,000원이고, 넘는 무게는 1,000g 마다 500원씩 더한다. 1,000g 에 못 미치는 끝도 500원이다
+fn baseFare(weight: Int) -> Int {
+    if weight <= 2000 {
+        return 4000
+    }
+    return 4000 + (weight - 2000 + 999) / 1000 * 500
+}
+
+// req R3: 지역 추가요금은 시내 0원, 시외 1,000원, 제주 3,000원, 도서 5,000원이고 소포마다 붙는다
+fn regionFare(region: String) -> Int {
+    if region == "시외" {
+        return 1000
+    }
+    if region == "제주" {
+        return 3000
+    }
+    if region == "도서" {
+        return 5000
+    }
+    return 0
+}
+
+// req R4: 소포를 모두 5개 이상 보낸 고객은 기본요금 합의 10%를 할인받는다. 할인액의 원 미만은 버리고 지역 추가요금과 수거비는 할인하지 않는다
+fn volumeDiscount(count: Int, base: Int) -> Int {
+    if count < 5 {
+        return 0
+    }
+    return base / 10
+}
+
+fn countOn(parcels: List<Parcel>, day: Int) -> Int = parcels.count { it.day == day }
+
+// req R7: 수거비는 고객이 소포를 보낸 날마다 2,000원이다. 그 고객이 그날 보낸 소포가 3개 이상이면 그날은 무료이다
+fn pickupFare(own: List<Parcel>) -> Int {
+    var fare = 0
+    var visited: Map<Int, Bool> = mapOf()
+    for p in own {
+        if !visited.containsKey(p.day) {
+            visited.put(p.day, true)
+            if countOn(own, p.day) < 3 {
+                fare = fare + 2000
+            }
+        }
+    }
+    return fare
+}

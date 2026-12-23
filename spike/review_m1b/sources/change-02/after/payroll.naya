@@ -1,0 +1,33 @@
+// payroll: 한 달 급여 계산
+import staff
+import deductions
+
+// req R2: "work 이름 정규시간 연장시간" 은 그 직원의 한 달 급여다. 지급액은 시급×정규시간 + 시급×연장시간×1.5 이고 원 미만은 버린다
+fn grossPay(wage: Int, regular: Int, overtime: Int) -> Int {
+    return (wage * regular * 2 + wage * overtime * 3) / 2
+}
+
+fn monthlySlip(gross: Int) -> Payslip {
+    let tax = incomeTax(gross)
+    return Payslip(gross, pensionOf(gross), tax, localTax(tax))
+}
+
+// req R9: 첫 줄에 "settle" 이 있으면 누계 정산을 켠다. 그 달 소득세는 이번 달까지 지급액 누계에 대한 누계 세액에서 지난달까지 뗀
+// req R9: 소득세 합을 뺀 금액이다. 누계 세액은 R4 의 구간 경계를 모두 이번 달까지의 급여 횟수배로 늘려 같은 방법으로 구한다.
+// req R9: 뺀 결과가 음수이면 그대로 음수로 적어 돌려준다 (실수령이 그만큼 늘어난다)
+// req R10: 누계 정산에서 그 달 지방세는 R9 의 누계 세액의 10%(10원 미만 버림)에서 지난달까지 뗀 지방세 합을 뺀 금액이다.
+// req R10: 음수도 그대로 적는다. 연금은 누계 정산과 상관없이 R3 대로 매달 따로 계산한다
+fn settledSlip(worker: Worker, gross: Int) -> Payslip {
+    let due = taxOver(worker.gross + gross, worker.months + 1)
+    return Payslip(gross, pensionOf(gross), due - worker.tax, localTax(due) - worker.local)
+}
+
+fn runMonth(worker: Worker, regular: Int, overtime: Int, settle: Bool) -> Payslip {
+    let gross = takeBonus(worker) + grossPay(worker.wage, regular, overtime)
+    var slip = monthlySlip(gross)
+    if settle {
+        slip = settledSlip(worker, gross)
+    }
+    book(worker, slip)
+    return slip
+}

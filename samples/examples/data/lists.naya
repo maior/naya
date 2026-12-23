@@ -1,0 +1,11 @@
+// A List holds values of one type, counted from 0.
+fn main() {
+    var goods = ["fig", "pear"]
+    goods.add("plum")
+    goods[0] = "date"
+    print(goods)
+    print(goods.size)
+    print(goods[2])
+    print(goods.getOrNull(9) ?: "nothing there")
+    print(goods.joinToString(" and "))
+}

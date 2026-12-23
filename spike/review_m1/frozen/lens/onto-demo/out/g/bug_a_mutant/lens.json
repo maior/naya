@@ -1,0 +1,390 @@
+{
+  "source": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+  "generator": "naya-spike 0.4",
+  "symbols": [
+    {
+      "kind": "enum",
+      "name": "E",
+      "variants": [
+        {
+          "name": "Find",
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            }
+          ]
+        }
+      ],
+      "naya_span": {
+        "start": [
+          2,
+          1
+        ],
+        "end": [
+          4,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 6
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "P",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          1,
+          1
+        ],
+        "end": [
+          1,
+          22
+        ]
+      },
+      "rust_span": {
+        "start_line": 8,
+        "end_line": 11
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          5,
+          1
+        ],
+        "end": [
+          13,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 13,
+        "end_line": 25
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        10,
+        24
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [],
+  "clone_count": 0,
+  "mutable_bindings": [],
+  "borrows": [],
+  "decisions": [
+    {
+      "id": "decision:mut:main.ps",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.ps",
+      "value": "let",
+      "reason": "never mutated",
+      "naya_span": {
+        "start": [
+          6,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        14
+      ],
+      "rust_cols": [
+        {
+          "line": 14,
+          "start": 5,
+          "end": 11
+        }
+      ]
+    },
+    {
+      "id": "decision:mut:main.es",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.es",
+      "value": "let",
+      "reason": "never mutated",
+      "naya_span": {
+        "start": [
+          7,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        17
+      ],
+      "rust_cols": [
+        {
+          "line": 17,
+          "start": 5,
+          "end": 11
+        }
+      ]
+    },
+    {
+      "id": "decision:match:main:e#1",
+      "kind": "match_bind",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "ref",
+      "reason": "'e' is a reference; bindings become references into it (String fields are &String)",
+      "naya_span": {
+        "start": [
+          9,
+          9
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        21
+      ],
+      "rust_cols": [
+        {
+          "line": 21,
+          "start": 9,
+          "end": 18
+        }
+      ],
+      "subject_expr": "e"
+    },
+    {
+      "id": "decision:cmp:main:it.name == n#1",
+      "kind": "compare",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "no deref",
+      "reason": "left 'it.name' is String, right 'n' is &String; compared as String == &String (Rust has PartialEq for it as is)",
+      "naya_span": {
+        "start": [
+          10,
+          47
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        22
+      ],
+      "rust_cols": [
+        {
+          "line": 22,
+          "start": 70,
+          "end": 82
+        }
+      ],
+      "expr": "it.name == n",
+      "depends_on": [
+        "decision:match:main:e#1"
+      ]
+    },
+    {
+      "id": "decision:pass:main:\"a\"#1",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          6,
+          17
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        15
+      ],
+      "rust_cols": [
+        {
+          "line": 15,
+          "start": 15,
+          "end": 30
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"a\".to_string()"
+    },
+    {
+      "id": "decision:pass:main:\"a\"#2",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          7,
+          20
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        18
+      ],
+      "rust_cols": [
+        {
+          "line": 18,
+          "start": 15,
+          "end": 30
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"a\".to_string()"
+    },
+    {
+      "id": "decision:loop:main.e",
+      "kind": "loop_iter",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "for x in &xs",
+      "reason": "the list is owned here: iterate by &, keep it",
+      "naya_span": {
+        "start": [
+          8,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        20
+      ],
+      "rust_cols": [
+        {
+          "line": 20,
+          "start": 5,
+          "end": 17
+        }
+      ],
+      "alts": [
+        "for x in &mut xs",
+        "for x in xs",
+        "for &x in &xs"
+      ],
+      "rust_text": "for e in &es"
+    },
+    {
+      "id": "decision:closure:main:ps.any { it.name == n }#1",
+      "kind": "closure_param",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "it",
+      "reason": "items are references to P: field access auto-derefs, keep the reference",
+      "naya_span": {
+        "start": [
+          10,
+          33
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        22
+      ],
+      "rust_cols": [
+        {
+          "line": 22,
+          "start": 65,
+          "end": 69
+        }
+      ],
+      "alts": [
+        "&it"
+      ],
+      "rust_text": "|it|"
+    },
+    {
+      "id": "decision:list:main.ps",
+      "kind": "list",
+      "fn": "main",
+      "subject": "local:main.ps",
+      "value": "array",
+      "reason": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)",
+      "naya_span": {
+        "start": [
+          6,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        14
+      ],
+      "rust_cols": [
+        {
+          "line": 14,
+          "start": 5,
+          "end": 11
+        }
+      ]
+    },
+    {
+      "id": "decision:list:main.es",
+      "kind": "list",
+      "fn": "main",
+      "subject": "local:main.es",
+      "value": "array",
+      "reason": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)",
+      "naya_span": {
+        "start": [
+          7,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        17
+      ],
+      "rust_cols": [
+        {
+          "line": 17,
+          "start": 5,
+          "end": 11
+        }
+      ]
+    }
+  ],
+  "requirements": [],
+  "tests": []
+}

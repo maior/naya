@@ -1,0 +1,56 @@
+struct Product(name: String, qty: Int)
+
+enum Event {
+    Stock(name: String, qty: Int),
+    Sale(name: String, qty: Int),
+    Remove(name: String)
+}
+
+fn main() {
+    var items = [Product("사과", 5), Product("배", 0)]
+    let events = [Stock("배", 3), Sale("사과", 2), Sale("배", 5), Stock("귤", 4), Sale("감", 1), Remove("사과"), Sale("귤", 1)]
+    for e in events {
+        match e {
+            Stock(n, q) -> {
+                let key = "${n}"
+                if items.any { it.name == key } {
+                    for x in items {
+                        if x.name == key {
+                            x.qty = x.qty + q
+                        }
+                    }
+                } else {
+                    items.add(Product(n, q))
+                }
+            },
+            Sale(n, q) -> {
+                let key = "${n}"
+                if items.any { it.name == key } {
+                    let p = items.first { it.name == key }
+                    let cur = p?.qty ?: 0
+                    if cur < q {
+                        print("재고 부족: ${n} (${cur} < ${q})")
+                    } else {
+                        for x in items {
+                            if x.name == key {
+                                x.qty = x.qty - q
+                            }
+                        }
+                    }
+                } else {
+                    print("없는 상품: ${n}")
+                }
+            },
+            Remove(n) -> {
+                let key = "${n}"
+                items = items.filter { it.name != key }
+            }
+        }
+    }
+    var total = 0
+    for p in items {
+        print("${p.name} ${p.qty}")
+        total = total + p.qty
+    }
+    print("총 ${total}개")
+}

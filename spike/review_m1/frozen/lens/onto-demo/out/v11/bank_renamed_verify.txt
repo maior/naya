@@ -1,0 +1,2 @@
+ok: 0 rustc error(s), 0 attributed to decisions, tests 2/2 passed -> out/v11/bank_renamed/rustc_check.json
+exit 0

@@ -1,0 +1,16 @@
+// A requirement and its tests stand next to the code. `naya verify` runs them.
+
+// req R1: parcels over 1000 grams cost 300 more
+fn postage(grams: Int) -> Int {
+    if grams > 1000 {
+        return 800
+    }
+    return 500
+}
+
+// test T1 R1: 500
+// test T2 R1: 800
+fn main() {
+    print(postage(1000))
+    print(postage(1001))
+}

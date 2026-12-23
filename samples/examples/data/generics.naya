@@ -1,0 +1,15 @@
+// A function for any type T. What T must be able to do is worked out from the body.
+fn largest<T>(items: List<T>, start: T) -> T {
+    var best = start
+    for x in items {
+        if x > best {
+            best = x
+        }
+    }
+    return best
+}
+
+fn main() {
+    print(largest([3, 9, 4], 0))
+    print(largest([0.5, 0.25], 0.0))
+}

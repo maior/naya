@@ -1,0 +1,30 @@
+{
+  "ok": false,
+  "errors": [
+    {
+      "code": "E0308",
+      "message": "mismatched types",
+      "line": 14,
+      "secondary_lines": [
+        9
+      ],
+      "primary_span": {
+        "line": 14,
+        "start": 20,
+        "end": 62
+      },
+      "secondary_spans": [
+        {
+          "line": 9,
+          "start": 51,
+          "end": 58
+        }
+      ],
+      "decisions": [
+        "decision:return:chain"
+      ],
+      "match": "secondary",
+      "fn": "chain"
+    }
+  ]
+}

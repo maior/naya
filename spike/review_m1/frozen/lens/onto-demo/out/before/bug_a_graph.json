@@ -1,0 +1,144 @@
+{
+  "rev": "bug_a@before",
+  "nodes": [
+    {
+      "id": "rev:bug_a@before",
+      "kind": "Revision",
+      "label": "bug_a@before",
+      "props": {
+        "source": "bug_a.naya",
+        "lens": "out/before/bug_a/lens.json"
+      }
+    },
+    {
+      "id": "producer:naya-spike 0.3",
+      "kind": "Producer",
+      "label": "naya-spike 0.3",
+      "props": {
+        "exact": true
+      }
+    },
+    {
+      "id": "enum:E",
+      "kind": "Symbol",
+      "label": "enum:E",
+      "props": {
+        "symbol_kind": "enum",
+        "naya_span": {
+          "start": [
+            2,
+            1
+          ],
+          "end": [
+            4,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 3,
+          "end_line": 6
+        }
+      }
+    },
+    {
+      "id": "struct:P",
+      "kind": "Symbol",
+      "label": "struct:P",
+      "props": {
+        "symbol_kind": "struct",
+        "naya_span": {
+          "start": [
+            1,
+            1
+          ],
+          "end": [
+            1,
+            22
+          ]
+        },
+        "rust_span": {
+          "start_line": 8,
+          "end_line": 11
+        }
+      }
+    },
+    {
+      "id": "fn:main",
+      "kind": "Symbol",
+      "label": "fn:main",
+      "props": {
+        "symbol_kind": "fn",
+        "naya_span": {
+          "start": [
+            5,
+            1
+          ],
+          "end": [
+            13,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 13,
+          "end_line": 25
+        }
+      }
+    },
+    {
+      "id": "rustc:1:E0277",
+      "kind": "RustcError",
+      "label": "E0277 can't compare `String` with `&String`",
+      "props": {
+        "code": "E0277",
+        "message": "can't compare `String` with `&String`",
+        "line": 22,
+        "secondary_lines": [],
+        "primary_span": {
+          "line": 22,
+          "start": 78,
+          "end": 80
+        },
+        "secondary_spans": [],
+        "decisions": [],
+        "match": null,
+        "fn": "main"
+      }
+    },
+    {
+      "id": "rust:main.rs:22",
+      "kind": "Evidence",
+      "label": "main.rs:22",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 22
+      }
+    }
+  ],
+  "edges": [
+    {
+      "src": "enum:E",
+      "rel": "in_revision",
+      "dst": "rev:bug_a@before",
+      "props": {}
+    },
+    {
+      "src": "struct:P",
+      "rel": "in_revision",
+      "dst": "rev:bug_a@before",
+      "props": {}
+    },
+    {
+      "src": "fn:main",
+      "rel": "in_revision",
+      "dst": "rev:bug_a@before",
+      "props": {}
+    },
+    {
+      "src": "rustc:1:E0277",
+      "rel": "at",
+      "dst": "rust:main.rs:22",
+      "props": {}
+    }
+  ]
+}

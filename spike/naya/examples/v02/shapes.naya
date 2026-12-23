@@ -1,0 +1,59 @@
+// v0.2 step 4: enum + match (exhaustive, usable as an expression or a statement)
+enum Shape {
+    Circle(r: Int),
+    Rect(w: Int, h: Int),
+    Label(text: String),
+    Empty
+}
+
+// `s` is only read -> borrowed (&Shape); all bound fields are Int, so Rust matches on *s
+fn area(s: Shape) -> Int {
+    return match s {
+        Circle(r) -> 3 * r * r,
+        Rect(w, h) -> w * h,
+        Label(_) -> 0,
+        Empty -> 0
+    }
+}
+
+// binds a String through the borrow -> the binding is a reference, no copy
+fn describe(s: Shape) -> String {
+    return match s {
+        Circle(r) -> "circle r=${r}",
+        Rect(w, h) -> {
+            let a = w * h
+            "rect ${w}x${h} area=${a}"
+        },
+        Label(text) -> "label '${text}'",
+        _ -> "empty"
+    }
+}
+
+fn grow(s: Shape) -> Shape {
+    return match s {
+        Circle(r) -> Circle(r + 1),
+        Rect(w, h) -> Rect(w + 1, h + 1),
+        Label(text) -> Label(text),
+        Empty -> Empty
+    }
+}
+
+fn main() {
+    let shapes = [Circle(2), Rect(3, 4), Label("hi"), Empty]
+    var total = 0
+    for s in shapes {
+        total = total + area(s)
+        print(describe(s))
+    }
+    print("total area: ${total}")
+    let big = grow(Rect(1, 2))
+    print(big)
+    match big {
+        Rect(w, h) -> print("w+h = ${w + h}"),
+        Circle(r) -> print("r = ${r}"),
+        Label(t) -> print(t),
+        Empty -> {
+            print("nothing")
+        }
+    }
+}

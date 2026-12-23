@@ -1,0 +1,13 @@
+// sorted puts values in order, sortedBy goes by a key. Both give a new list.
+struct Runner(name: String, seconds: Int)
+
+fn main() {
+    print([3, 1, 2].sorted())
+    let runners = [Runner("Mina", 75), Runner("Joon", 68), Runner("Ara", 71)]
+    let ranking = runners.sortedBy { it.seconds }
+    for r in ranking {
+        print("${r.seconds} ${r.name}")
+    }
+    let slowest = runners.sortedBy { -it.seconds }
+    print(slowest[0].name)
+}

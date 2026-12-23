@@ -1,0 +1,10 @@
+fn main() throws {
+    let items = ["12", "30", "7"]
+    var total = 0
+    for s in items {
+        total = total + toInt(s)?
+    }
+    print(total)
+    let bad = toInt("x1")?
+    print(bad)
+}

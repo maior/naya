@@ -1,0 +1,19 @@
+decision changes bank@v11 → bank@g: 0 changed, 9 added, 0 removed
+  + decision:clone:summary:s#1  move
+      reason: last use of 's' (return): moved, no copy needed
+  + decision:loop:transfer.a  for x in xs.iter_mut()
+      reason: already a reference: iterate it with iter_mut(), the loop changes items
+  + decision:pass:summary:""#1  to_string
+      reason: an owned String is needed here: the literal becomes .to_string()
+  + decision:loop:summary.a  for x in xs
+      reason: already a reference: iterate it as is
+  + decision:pass:main:"김"#1  to_string
+      reason: an owned String is needed here: the literal becomes .to_string()
+  + decision:pass:main:"이"#1  to_string
+      reason: an owned String is needed here: the literal becomes .to_string()
+  + decision:pass:main:accounts#1  ref
+      reason: borrowed: the value stays with its owner (&)
+  + decision:pass:main:accounts#2  mutref
+      reason: the callee changes it: passed as &mut
+  + decision:pass:main:accounts#3  ref
+      reason: borrowed: the value stays with its owner (&)

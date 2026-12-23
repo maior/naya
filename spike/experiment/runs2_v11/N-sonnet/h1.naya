@@ -1,0 +1,53 @@
+struct Account(owner: String, balance: Int)
+
+fn transfer(accts: List<Account>, src: String, dst: String, amount: Int) throws {
+    if amount <= 0 {
+        throw "잘못된 금액: ${amount}"
+    }
+    let s = accts.first { it.owner == src }
+    let d = accts.first { it.owner == dst }
+    if s == none {
+        throw "없는 계좌: ${src}"
+    }
+    if d == none {
+        throw "없는 계좌: ${dst}"
+    }
+    let sb = s?.balance ?: 0
+    if sb < amount {
+        throw "잔액 부족: ${src}"
+    }
+    for a in accts {
+        if a.owner == src {
+            a.balance = a.balance - amount
+        }
+    }
+    for a in accts {
+        if a.owner == dst {
+            a.balance = a.balance + amount
+        }
+    }
+}
+
+fn show(accts: List<Account>) -> String {
+    var s = ""
+    var isFirst = true
+    for a in accts {
+        if isFirst {
+            s = "${a.owner} ${a.balance}"
+            isFirst = false
+        } else {
+            s = "${s}, ${a.owner} ${a.balance}"
+        }
+    }
+    return s
+}
+
+fn main() throws {
+    var accts = [Account("김", 100), Account("이", 50), Account("박", 0)]
+    transfer(accts, "김", "이", 30)?
+    print(show(accts))
+    transfer(accts, "이", "박", 70)?
+    print(show(accts))
+    transfer(accts, "박", "김", 100)?
+    print(show(accts))
+}

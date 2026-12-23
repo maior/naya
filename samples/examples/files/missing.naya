@@ -1,0 +1,7 @@
+// A missing file is an ordinary case: ask first, or catch the error.
+fn main() {
+    print(fileExists("settings.txt"))
+    let size = readFile("settings.txt") catch e -> "size=10"
+    print(size)
+    print(readFile("settings.txt") catch e -> e)
+}

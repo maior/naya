@@ -1,0 +1,32 @@
+// earning: 구매 적립
+import members
+
+fn addPoints(member: Member, day: Int, points: Int) {
+    member.lots.add(Lot(day, points))
+    print("적립 ${member.name} ${points}")
+}
+
+// req R7: 지금까지의 구매 금액 합(이번 구매는 넣지 않는다)이 100,000원 이상인 회원은 단골이고 R2 의 10점 대신 15점을 적립한다.
+// req R7: 구매 금액 합은 "pay" 에서 포인트로 낸 부분을 뺀 금액으로 센다
+fn pointsPerUnit(member: Member) -> Int {
+    if member.spent >= 100000 {
+        return 15
+    }
+    return 10
+}
+
+// req R2: "buy 날 회원 금액" 은 구매이다. 구매 금액에 그 회원의 자투리를 더한 돈 1,000원마다 10점을 그날 적립하고
+// req R2: "적립 회원 점수" 를 출력한다. 적립할 점수가 0이면 "적립 없음 회원" 을 출력한다
+// req R8: 자투리는 구매 금액에 자투리를 더한 돈에서 1,000원에 못 미쳐 적립하지 못한 나머지이고, 회원마다 다음 구매로 넘긴다.
+// req R8: 처음에는 0원이고 유효기간이 없다
+fn buy(member: Member, day: Int, amount: Int) {
+    let pool = member.change + amount
+    let points = pool / 1000 * pointsPerUnit(member)
+    member.spent = member.spent + amount
+    if points == 0 {
+        print("적립 없음 ${member.name}")
+        return
+    }
+    member.change = pool % 1000
+    addPoints(member, day, points)
+}

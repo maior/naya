@@ -1,0 +1,22 @@
+// Binary search: halve the part of a sorted list where the number can be.
+fn place(sorted: List<Int>, wanted: Int) -> Int? {
+    var low = 0
+    var high = sorted.size - 1
+    while low <= high {
+        let middle = (low + high) / 2
+        if sorted[middle] == wanted {
+            return middle
+        } else if sorted[middle] < wanted {
+            low = middle + 1
+        } else {
+            high = middle - 1
+        }
+    }
+    return none
+}
+
+fn main() {
+    let numbers = [2, 5, 8, 12, 16, 23, 38]
+    print(place(numbers, 23) ?: -1)
+    print(place(numbers, 7) ?: -1)
+}

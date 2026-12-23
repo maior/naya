@@ -1,0 +1,81 @@
+[
+  {
+    "task": "h1",
+    "file": "runs2/N-sonnet/h1.naya",
+    "stdout": [
+      "김 70, 이 80, 박 0",
+      "김 70, 이 10, 박 70"
+    ],
+    "exit": 1,
+    "clippy_ok": false,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h2",
+    "file": "runs2/N-sonnet/h2.naya",
+    "pass": false,
+    "stage": "rustc_error",
+    "error": "error[E0277]: can't compare `String` with `&String`\n  --> src/main.rs:59:50\n   |\n59 |                 if items.iter().any(|it| it.name == n) {\n   |                                                  ^^ no implementation for `String == &String`\n   |\n   = help: the trait `PartialEq<&String>` is not implemented for `String`\nhelp: consider dereferencing here\n   |\n59 |                 if items.iter().any(|it| it.name == *n) {\n   |                                                     +\n\nerror[E0277]: can't compare `String` with `&String`\n  --> src/main.rs:61:35\n   |\n61 |                         if x.name == n {\n   |                                   ^^ no implementation for `String == &String`\n   |\n   = help: the trait `PartialEq<&String>` is not implemented for `String`\nhelp: consider dereferencing here\n   |\n61 |                         if x.name == *n {\n   |                                      +\n\nerror[E0277]: can't compare `String` with `&String`\n  --> src/main.rs:73:50\n   |\n73 |                 if items.iter().any(|it| it.name == n) {\n   |                                                  ^^ no implementation for `String == &String`\n   |\n   = help: the trait `PartialEq<&String>` is not implemented for `String`\nhelp: consider dereferencing here\n   |\n73 |                 if items.iter().any(|it| it.name == *n) {\n   |                                                     +\n\nerror[E0277]: can't compare `String` with `&String`\n  --> src/main.rs:74:60\n   |\n74 |                     let p = items.iter().find(|it| it.name == n);\n   |                                                            ^^ no implementation for `String == &String`\n   |\n   = help: the trait `PartialEq<&String>` is not implemented for `String`\nhelp: consider dereferencing here\n   |\n74 |                     let p = items.iter().find(|it| it.name == *n);\n   |                                                               +\n\nerror[E0277]: can't compare `String` with `&String`\n  --> src/main.rs:80:39\n   |\n80 | ...                   if x.name == n {\n   |                                 ^^ no implementation for `String == &String`\n   |\n   = help: the trait `PartialEq<&String>` is not implemented for `String`\nhelp: consider dereferencing here\n   |\n80 |                             if x.name == *n {\n   |                                          +\n\nerror[E0277]: can't compare `String` with `&String`\n  --> src/main.rs:92:42\n   |\n92 |                     .filter(|it| it.name != n)\n   |                                          ^^ no implementation for `String == &String`\n   |\n   = help: the trait `PartialEq<&String>` is not implemented for `String`\nhelp: consider dereferencing here\n   |\n92 |                     .filter(|it| it.name != *n)\n   |                                             +\n\nFor more information about this error, try `rustc --explain E0277`.\nerror: could not compile `n_sonnet_h2` (bin \"n_sonnet_h2\") due to 6 previous errors"
+  },
+  {
+    "task": "h3",
+    "file": "runs2/N-sonnet/h3.naya",
+    "pass": false,
+    "stage": "naya_error",
+    "error": "h3.naya:33:49: error: nested strings inside interpolation not supported"
+  },
+  {
+    "task": "h4",
+    "file": "runs2/N-sonnet/h4.naya",
+    "stdout": [
+      "최고 팀: B (평균 32)",
+      "최고 팀 최고령: 박 41",
+      "최고 팀: C (평균 41)",
+      "최고 팀 최고령: 윤 60",
+      "A 2명",
+      "B 3명",
+      "C 2명"
+    ],
+    "exit": 0,
+    "clippy_ok": false,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h5",
+    "file": "runs2/N-sonnet/h5.naya",
+    "stdout": [
+      "주문 1: 결제됨 100원",
+      "주문 2: 대기",
+      "주문 3: 대기",
+      "주문 1: 결제됨 100원",
+      "주문 2: 결제됨 50원",
+      "주문 3: 대기",
+      "주문 1: 배송됨 100원 T-1",
+      "주문 2: 결제됨 50원",
+      "주문 3: 대기",
+      "주문 1: 배송됨 100원 T-1",
+      "주문 2: 취소됨 (고객 요청)",
+      "주문 3: 대기",
+      "주문 3: 배송 불가 (대기)",
+      "주문 1: 배송됨 100원 T-1",
+      "주문 2: 취소됨 (고객 요청)",
+      "주문 3: 대기",
+      "주문 1: 결제 불가 (배송됨)",
+      "주문 1: 배송됨 100원 T-1",
+      "주문 2: 취소됨 (고객 요청)",
+      "주문 3: 대기",
+      "주문 1: 취소 불가 (배송됨)",
+      "주문 1: 배송됨 100원 T-1",
+      "주문 2: 취소됨 (고객 요청)",
+      "주문 3: 대기",
+      "매출: 100"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": false,
+    "stage": "wrong_output",
+    "error": "expected stdout ['주문 3: 배송 불가 (대기)', '주문 1: 결제 불가 (배송됨)', '주문 1: 취소 불가 (배송됨)', '주문 1: 배송됨 100원 T-1', '주문 2: 취소됨 (고객 요청)', '주문 3: 대기', '매출: 100'] exit 0, got ['주문 1: 결제됨 100원', '주문 2: 대기', '주문 3: 대기', '주문 1: 결제됨 100원', '주문 2: 결제됨 50원', '주문 3: 대기', '주문 1: 배송됨 100원 T-1', '주문 2: 결제됨 50원', '주문 3: 대기', '주문 1: 배송됨 100원 T-1', '주문 2: 취소됨 (고객 요청)', '주문 3: 대기', '주문 3: 배송 불가 (대기)', '주문 1: 배송됨 100원 T-1', '주문 2: 취소됨 (고객 요청)', '주문 3: 대기', '주문 1: 결제 불가 (배송됨)', '주문 1: 배송됨 100원 T-1', '주문 2: 취소됨 (고객 요청)', '주문 3: 대기', '주문 1: 취소 불가 (배송됨)', '주문 1: 배송됨 100원 T-1', '주문 2: 취소됨 (고객 요청)', '주문 3: 대기', '매출: 100'] exit 0"
+  }
+]

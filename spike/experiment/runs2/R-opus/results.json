@@ -1,0 +1,81 @@
+[
+  {
+    "task": "h1",
+    "file": "runs2/R-opus/h1.rs",
+    "stdout": [
+      "김 70, 이 80, 박 0",
+      "김 70, 이 10, 박 70"
+    ],
+    "exit": 1,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h2",
+    "file": "runs2/R-opus/h2.rs",
+    "stdout": [
+      "재고 부족: 배 (3 < 5)",
+      "없는 상품: 감",
+      "배 3",
+      "귤 3",
+      "총 6개"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h3",
+    "file": "runs2/R-opus/h3.rs",
+    "stdout": [
+      "최",
+      "김 > 최",
+      "박 > 김 > 최",
+      "이 > 김 > 최",
+      "정 > 박 > 김 > 최",
+      "없음",
+      "김의 직속 부하: 2",
+      "가장 깊은 사람: 정 (3)"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h4",
+    "file": "runs2/R-opus/h4.rs",
+    "stdout": [
+      "최고 팀: B (평균 32)",
+      "최고 팀 최고령: 박 41",
+      "최고 팀: C (평균 41)",
+      "최고 팀 최고령: 윤 60",
+      "A 2명",
+      "B 3명",
+      "C 2명"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h5",
+    "file": "runs2/R-opus/h5.rs",
+    "stdout": [
+      "주문 3: 배송 불가 (대기)",
+      "주문 1: 결제 불가 (배송됨)",
+      "주문 1: 취소 불가 (배송됨)",
+      "주문 1: 배송됨 100원 T-1",
+      "주문 2: 취소됨 (고객 요청)",
+      "주문 3: 대기",
+      "매출: 100"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  }
+]

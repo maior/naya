@@ -1,0 +1,38 @@
+struct User(name: String, age: Int)
+fn parseAge(s: String) -> Int throws
+fn makeUser(name: String, age: String) -> User throws
+fn main() -> Unit throws
+
+-- fn parseAge
+  5:5  let n: Int
+-- fn makeUser
+-- fn main
+  17:5  let u: User
+  19:5  let total: Int
+
+-- expression types
+  5:13  toInt(s) : Int
+  5:19  s : String
+  6:8  n : Int
+  7:15  "age must not be negative: ${n}" : String
+  7:44  n : Int
+  9:12  n : Int
+  13:12  User(name, parseAge(age)?) : User
+  13:17  name : String
+  13:23  parseAge(age) : Int
+  13:32  age : String
+  17:13  makeUser("kim", "42") : User
+  17:22  "kim" : String
+  17:29  "42" : String
+  18:5  print("${u.name} is ${u.age}") : Unit
+  18:11  "${u.name} is ${u.age}" : String
+  18:14  u.name : String
+  18:14  u : User
+  18:27  u.age : Int
+  18:27  u : User
+  19:17  parseAge("7") : Int
+  19:26  "7" : String
+  19:34  parseAge(" 8 ") : Int
+  19:43  " 8 " : String
+  20:5  print(total) : Unit
+  20:11  total : Int

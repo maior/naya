@@ -1,0 +1,10 @@
+// An enum value is its name; with data it is an object with that one name.
+enum Payment { Cash, Card(number: String, months: Int) }
+
+fn main() throws {
+    print(toJson([Cash, Card("1234", 3)]))
+    let p: Payment = fromJson("{\"Card\": {\"number\": \"9\", \"months\": 1}}")?
+    print(p)
+    let known: Payment = fromJson("\"Coin\"") catch e -> Cash
+    print(known)
+}

@@ -1,0 +1,37 @@
+// table: 팀별 성적
+import games
+
+struct Row(name: String, points: Int, wins: Int, draws: Int, losses: Int, scored: Int, conceded: Int)
+
+// req R3: 이기면 승점 3점, 비기면 1점, 지면 0점이다. 득실차는 넣은 골에서 내준 골을 뺀 값이다
+fn enter(row: Row, scored: Int, conceded: Int) {
+    row.scored = row.scored + scored
+    row.conceded = row.conceded + conceded
+    if scored > conceded {
+        row.wins = row.wins + 1
+        row.points = row.points + 3
+    } else if scored == conceded {
+        row.draws = row.draws + 1
+        row.points = row.points + 1
+    } else {
+        row.losses = row.losses + 1
+    }
+}
+
+fn tabulate(names: List<String>, games: List<Game>) -> List<Row> {
+    var rows = names.map { Row(it, 0, 0, 0, 0, 0, 0) }
+    for game in games {
+        for row in rows {
+            if row.name == game.home {
+                enter(row, game.homeGoals, game.awayGoals)
+            } else if row.name == game.away {
+                enter(row, game.awayGoals, game.homeGoals)
+            }
+        }
+    }
+    return rows
+}
+
+fn margin(row: Row) -> Int = row.scored - row.conceded
+
+fn played(row: Row) -> Int = row.wins + row.draws + row.losses

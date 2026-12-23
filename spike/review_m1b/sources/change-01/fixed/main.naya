@@ -1,0 +1,46 @@
+// 공연 좌석 예매
+import model
+import booking
+import fees
+import report
+
+fn giveBack(show: Show, line: String) -> Int {
+    if word(line, 0) == "shrink" {
+        return shrink(show, word(line, 2), number(line, 3))
+    }
+    return cancel(show, word(line, 2))
+}
+
+fn handle(shows: List<Show>, line: String) {
+    let command = word(line, 0)
+    if command == "show" {
+        openShow(shows, word(line, 1), number(line, 2), number(line, 3))
+        return
+    }
+    let at = showIndex(shows, word(line, 1))
+    if at < 0 {
+        return
+    }
+    if command == "book" {
+        book(shows[at], word(line, 2), number(line, 3))
+    } else if command == "cancel" || command == "shrink" {
+        let price = shows[at].price
+        let queued = seatsOf(shows[at].waiting)
+        let released = giveBack(shows[at], line)
+        shows[at].fees = shows[at].fees + cancelFee(price, released, queued)
+    } else if command == "extend" {
+        extend(shows[at], number(line, 2))
+    } else if command == "ask" {
+        print(answer(shows[at], number(line, 2)))
+    }
+}
+
+fn main() {
+    var shows: List<Show> = []
+    for line in readLines() {
+        handle(shows, line.trim())
+    }
+    for show in shows {
+        reportShow(show)
+    }
+}

@@ -1,0 +1,775 @@
+# Naya와 Naya Lens 사용법 (샘플 코드 포함)
+
+여기 나오는 프로그램은 모두 [`samples/`](../samples)에 있고, 이 문서의 명령과 출력은 전부 시험에서 실제로 실행합니다.
+English: [usage.md](usage.md)
+
+1. [설치](#1-설치)
+2. [첫 프로그램 실행](#2-첫-프로그램-실행)
+3. [샘플](#3-샘플)
+4. [코드 안에 요구사항과 시험 적기](#4-코드-안에-요구사항과-시험-적기)
+5. [컴파일러의 판단 보기](#5-컴파일러의-판단-보기)
+6. [AI가 짜고 다른 AI가 검증하기](#6-ai가-짜고-다른-ai가-검증하기)
+7. [VS Code에서 쓰기](#7-vs-code에서-쓰기)
+8. [문제가 생겼을 때](#8-문제가-생겼을-때)
+
+## 1. 설치
+
+```bash
+pip install naya-lang
+```
+
+Python 3.11 이상이 필요하고, 프로그램을 실행하려면 [Rust](https://rustup.rs)도 필요합니다. `naya check`와 `naya build`는 Rust 없이도 됩니다.
+
+## 2. 첫 프로그램 실행
+
+<!-- file: hello/hello.naya -->
+```naya
+fn greet(name: String) -> String = "Hello, ${name}!"
+
+fn main() {
+    let names = args()
+    if names.isEmpty() {
+        print(greet("world"))
+    }
+    for name in names {
+        print(greet(name))
+    }
+}
+```
+
+`check`는 오류만 확인하고, `run`은 빌드해서 실행합니다. `--` 뒤의 말은 프로그램에 전달됩니다.
+
+```console
+$ naya check hello/hello.naya
+ok
+$ naya run hello/hello.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+Hello, world!
+$ naya run hello/hello.naya -- Kim Lee
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+Hello, Kim!
+Hello, Lee!
+```
+
+`exe`는 실행 파일을 만듭니다. 만든 파일은 Naya와 Rust가 없는 컴퓨터에서도 실행됩니다.
+
+```console
+$ naya exe hello/hello.naya -o greet
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+executable: greet
+$ ./greet Naya
+Hello, Naya!
+```
+
+## 3. 샘플
+
+### 명령을 읽는 할 일 목록
+
+배울 것: 구조체, 함수가 바꾸는 목록, `throws`와 `catch`로 오류 다루기, `readLines()`로 입력 읽기.
+
+<!-- file: todo/todo.naya -->
+```naya
+struct Task(text: String, done: Bool)
+
+fn finish(tasks: List<Task>, number: Int) throws {
+    if number < 1 || number > tasks.size {
+        throw "there is no task ${number}"
+    }
+    tasks[number - 1].done = true
+}
+
+// One command per line: "add TEXT", "done NUMBER" or "list".
+fn obey(tasks: List<Task>, line: String) throws {
+    let words = line.split(" ")
+    let command = words[0]
+    if command == "add" {
+        tasks.add(Task(line.split("add ").getOrNull(1) ?: "", false))
+    } else if command == "done" {
+        finish(tasks, toInt(words.getOrNull(1) ?: "")?)?
+    } else if command == "list" {
+        var number = 0
+        for task in tasks {
+            number = number + 1
+            var mark = " "
+            if task.done {
+                mark = "x"
+            }
+            print("${number}. [${mark}] ${task.text}")
+        }
+    } else {
+        throw "unknown command: ${command}"
+    }
+}
+
+fn main() {
+    var tasks: List<Task> = []
+    for line in readLines() {
+        obey(tasks, line) catch e -> print("? ${e}")
+    }
+    print("${tasks.count { !it.done }} left to do")
+}
+```
+
+<!-- file: todo/commands.txt -->
+```text
+add buy milk
+add call Kim
+done 1
+done 5
+list
+```
+
+```console
+$ naya exe todo/todo.naya -o todo-app
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+executable: todo-app
+$ ./todo-app < todo/commands.txt
+? there is no task 5
+1. [x] buy milk
+2. [ ] call Kim
+1 left to do
+```
+
+`finish(tasks, ..)?`는 오류를 부른 쪽으로 넘기고, `main`의 `catch e -> ..`가 처리합니다. 그래서 명령 하나가 틀려도 나머지는 계속됩니다.
+`tasks`를 어떻게 넘길지는 적지 않습니다. `obey`가 목록을 바꾼다는 것을 컴파일러가 알아내 `&mut`로 빌려줍니다.
+
+### 상태가 바뀌는 주문
+
+배울 것: 값을 담는 enum, `match`, 직접 만든 오류 타입.
+
+<!-- file: orders/orders.naya -->
+```naya
+enum State { Waiting, Paid(amount: Int), Sent(amount: Int, parcel: String) }
+
+enum OrderError { NotPaid(id: Int), AlreadyPaid(id: Int) }
+
+struct Order(id: Int, state: State)
+
+fn pay(order: Order, amount: Int) throws OrderError {
+    match order.state {
+        Waiting -> {
+            order.state = Paid(amount)
+        }
+        _ -> {
+            throw AlreadyPaid(order.id)
+        }
+    }
+}
+
+fn send(order: Order, parcel: String) throws OrderError {
+    match order.state {
+        Paid(amount) -> {
+            order.state = Sent(amount, parcel)
+        }
+        _ -> {
+            throw NotPaid(order.id)
+        }
+    }
+}
+
+fn describe(state: State) -> String = match state {
+    Waiting -> "waiting"
+    Paid(amount) -> "paid ${amount}"
+    Sent(amount, parcel) -> "sent as ${parcel}, paid ${amount}"
+}
+
+fn explain(e: OrderError) -> String = match e {
+    NotPaid(id) -> "order ${id} is not paid yet"
+    AlreadyPaid(id) -> "order ${id} is already paid"
+}
+
+fn main() {
+    var first = Order(1, Waiting)
+    var second = Order(2, Waiting)
+    pay(first, 30) catch e -> print(explain(e))
+    pay(first, 30) catch e -> print(explain(e))
+    send(first, "P-7") catch e -> print(explain(e))
+    send(second, "P-8") catch e -> print(explain(e))
+    for order in [first, second] {
+        print("order ${order.id}: ${describe(order.state)}")
+    }
+}
+```
+
+```console
+$ naya run orders/orders.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+order 1 is already paid
+order 2 is not paid yet
+order 1: sent as P-7, paid 30
+order 2: waiting
+```
+
+`match`는 모든 경우를 다뤄야 합니다. `State`에 하나를 더하면, 그것을 빠뜨린 `match`를 컴파일러가 모두 알려 줍니다.
+
+### 두 파일로 나눈 단어 세기
+
+배울 것: `import`, `Map`, 정렬, 인자와 입력을 함께 받기.
+
+<!-- file: wordcount/counting.naya -->
+```naya
+// Counts the words in some lines of text, without regard to case.
+fn count(lines: List<String>) -> Map<String, Int> {
+    var counts: Map<String, Int> = mapOf()
+    for line in lines {
+        for part in line.lowercase().split(" ") {
+            let word = part.trim()
+            if !word.isEmpty() {
+                counts.put(word, (counts.get(word) ?: 0) + 1)
+            }
+        }
+    }
+    return counts
+}
+```
+
+<!-- file: wordcount/wordcount.naya -->
+```naya
+import counting
+
+struct Entry(word: String, times: Int)
+
+fn main() throws {
+    let least = toInt(args().getOrNull(0) ?: "1")?
+    let counts = count(readLines())
+    let entries = counts.keys.map { Entry(it, counts.get(it) ?: 0) }
+    for e in entries.filter { it.times >= least }.sortedBy { 0 - it.times } {
+        print("${e.times} ${e.word}")
+    }
+}
+```
+
+```console
+$ naya run wordcount/wordcount.naya -- 2 < wordcount/text.txt
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+3 the
+2 and
+2 cat
+```
+
+### CSV 파일로 보고서 만들기
+
+배울 것: 글자 해석, 합계, `Float`, 프로그램을 끝내는 오류.
+
+<!-- file: report/report.naya -->
+```naya
+struct Sale(region: String, amount: Int)
+
+fn parse(line: String) -> Sale throws {
+    let parts = line.split(",")
+    if parts.size != 2 {
+        throw "expected REGION,AMOUNT but got: ${line}"
+    }
+    return Sale(parts[0].trim(), toInt(parts[1])?)
+}
+
+fn main() throws {
+    var sales: List<Sale> = []
+    for line in readLines() {
+        sales.add(parse(line)?)
+    }
+    var totals: Map<String, Int> = mapOf()
+    for sale in sales {
+        totals.put(sale.region, (totals.get(sale.region) ?: 0) + sale.amount)
+    }
+    let all = sales.sumOf { it.amount }
+    for region in totals.keys {
+        let total = totals.get(region) ?: 0
+        print("${region}: ${total} (${total * 100 / all}%)")
+    }
+    print("average ${all.toFloat() / sales.size.toFloat()}")
+}
+```
+
+```console
+$ naya run report/report.naya < report/sales.csv
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+north: 165 (66%)
+south: 80 (32%)
+west: 5 (2%)
+average 62.5
+$ echo "north 120" | naya run report/report.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+Error: "expected REGION,AMOUNT but got: north 120"
+```
+
+`main` 밖으로 나간 오류는 화면에 표시되고 종료 코드는 1입니다.
+
+### 외부 Rust 라이브러리로 문장에서 주문 번호 찾기
+
+배울 것: `extern`, 정확한 라이브러리 버전, 옆에 두는 Rust 파일.
+
+<!-- file: messages/messages.naya -->
+```naya
+extern "text.rs" uses "regex 1.11.1" {
+    fn findAll(pattern: String, text: String) -> List<String> throws checked by standInText
+}
+
+// What the library answers is judged here, every time, before the program uses it
+fn standInText(pattern: String, text: String, answer: List<String>) -> Bool {
+    return !answer.any { !text.contains(it) }
+}
+
+// req R1: every order number in a message is found, in the order it is written
+fn orderNumbers(message: String) -> List<String> throws {
+    return findAll("ORD-[0-9]+", message)?
+}
+
+// req R2: a message without an order number is passed to a person
+fn route(message: String) -> String throws {
+    let numbers = orderNumbers(message)?
+    if numbers.isEmpty() {
+        return "to a person: ${message}"
+    }
+    return "orders ${numbers.joinToString(", ")}"
+}
+
+// test T1 R1: orders ORD-17, ORD-4
+// test T2 R2: to a person: Where is my parcel?
+fn main() throws {
+    print(route("ORD-17 arrived, but ORD-4 did not")?)
+    print(route("Where is my parcel?")?)
+}
+```
+
+`extern` 묶음은 Rust로 쓴 함수를 선언합니다. 함수의 내용은 같은 폴더의 `text.rs`에 보통의 Rust로 적습니다.
+
+<!-- file: messages/text.rs -->
+```rust
+use regex::Regex;
+
+pub fn find_all(pattern: &str, text: &str) -> Result<Vec<String>, String> {
+    let re = Regex::new(pattern).map_err(|e| e.to_string())?;
+    Ok(re.find_iter(text).map(|m| m.as_str().to_string()).collect())
+}
+```
+
+```console
+$ naya run messages/messages.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+orders ORD-17, ORD-4
+to a person: Where is my parcel?
+```
+
+처음 빌드할 때 라이브러리를 내려받습니다. 쓰인 버전은 모두 옆의 `messages.lock`에 남고 그 뒤로는 그 버전만 씁니다.
+`checked by`에 적은 함수는 라이브러리가 답할 때마다 그 답을 검사하고, 거절하면 프로그램은 그 답을 쓰지 않고 멈춥니다.
+바꾸는 것이 없는 함수에는 `checked by` 앞에 `reads only`라고 적습니다. `naya verify`가 부를 때마다 앞뒤로 폴더의 파일을 비교하고, 하나라도
+바뀌었으면 그 파일의 이름을 대고 멈춥니다. 파일이 아닌 곳(라이브러리의 메모리, 다른 서버)은 볼 수 없으니 그 부분은 적은 사람의 약속입니다.
+확인 함수가 없는 외부 함수는 결과 화면에 "라이브러리를 믿는 부분"으로 따로 나옵니다.
+
+### 파일에 저장하는 주문 장부
+
+배울 것: 파일 읽기와 쓰기, 시간, 그리고 둘을 시험하는 법.
+
+<!-- file: orderbook/orderbook.naya -->
+```naya
+struct Order(at: Int, item: String, count: Int)
+
+// req R1: an order is kept with the time at which it came in
+fn add(item: String, count: Int) throws {
+    appendFile("orders.csv", "${timeText(now())},${item},${count}\n")?
+}
+
+fn read() -> List<Order> throws {
+    let text = readFile("orders.csv")?
+    var orders: List<Order> = []
+    for line in text.split("\n").filter { !it.isEmpty() } {
+        let part = line.split(",")
+        orders.add(Order(parseTime(part[0])?, part[1], toInt(part[2])?))
+    }
+    return orders
+}
+
+// req R2: the orders of the last 24 hours are shown, the newest first
+fn recent(orders: List<Order>) -> List<Order> {
+    let yesterday = now() - 24 * 3600000
+    return orders.filter { it.at > yesterday }.sortedBy { 0 - it.at }
+}
+
+// test T1 R1: 3 fig, 2026-01-01T00:00:00Z
+// test T2 R2: 2 pear, 2025-12-31T09:00:00Z
+fn main() throws {
+    let words = args()
+    add(words.getOrNull(0) ?: "fig", toInt(words.getOrNull(1) ?: "3")?)?
+    for order in recent(read()?) {
+        print("${order.count} ${order.item}, ${timeText(order.at)}")
+    }
+}
+```
+
+확인할 때는 처음에 놓여 있을 파일이 필요합니다. 프로그램 옆의, 프로그램 이름에 `.files`를 붙인 폴더에 둡니다.
+
+<!-- file: orderbook/orderbook.files/orders.csv -->
+```text
+2025-12-30T10:00:00Z,plum,9
+2025-12-31T09:00:00Z,pear,2
+```
+
+```console
+$ naya verify orderbook/orderbook.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 2/2 passed -> out/rustc_check.json
+```
+
+`naya verify`는 이 파일들을 복사한 새 폴더에서, 2026-01-01T00:00:00Z에 시작하는 시계로 실행합니다. 그래서 출력될 시각을 시험에 적을 수 있습니다.
+이때 폴더 밖의 경로는 거절되고, `sleep`은 실제로 기다리지 않습니다.
+
+```console
+$ naya run orderbook/orderbook.naya -- apple 5 > /dev/null
+$ tail -n 1 orders.csv | cut -d , -f 2,3
+apple,5
+```
+
+`naya run`은 진짜 실행입니다. 진짜 시계를 쓰고, `orders.csv`는 명령을 실행한 폴더에 생깁니다.
+시각은 밀리초 단위의 Int입니다. `timeText`와 `parseTime`이 글로 바꾸고 되돌리며, 항상 UTC입니다.
+
+### JSON, 그리고 짧은 예제 모음
+
+`toJson`은 어떤 값이든 JSON으로 바꾸고, `fromJson`은 받는 자리에 적힌 타입으로 읽습니다. 맞지 않으면 어느 칸이 왜 틀렸는지 말하고 거절합니다.
+
+```console
+$ naya run examples/json/mistakes.naya | tail -n 4
+cannot read JSON: lines[0].count must be a whole number, not a text
+cannot read JSON: lines is missing
+cannot read JSON: the value has an unknown field "line"
+cannot read JSON: this is not JSON (or it is nested more than 128 deep)
+```
+
+이 프로그램은 `examples` 폴더에 있는 64개 중 하나입니다. 10~40줄짜리로 한 번에 한 가지씩 다룹니다. 출력까지 모두 보려면
+[예제로 배우는 Naya(영어)](examples.md)를 여세요.
+
+### 서버
+
+`serve`는 HTTP 요청에 답합니다. 주소마다 무엇을 답할지 한 줄에 적습니다. 주소에는 `{name}` 같은 빈칸을 둘 수 있고, 나머지는 `request`에
+있습니다: `method`, `path`, `query`, `headers`, `body`.
+
+```text
+fn main() throws {
+    serve(8080) {
+        "GET /hello/{name}" -> Response(200, toJson("Hello, ${name}!"))
+    }?
+}
+```
+
+`naya run`으로 켜면 이 컴퓨터에서만 들어올 수 있습니다. 밖에서도 받으려면 `serve(8080, "0.0.0.0")`이라고 적습니다. Ctrl+C를 누르면 서버가
+끝나고 `main`의 다음 줄로 갑니다. 없는 주소에는 404, 맞지 않는 방법에는 405, 64 KB가 넘는 본문에는 413, 10초 안에 다 오지 않는 본문에는
+408을 Naya가 답합니다. 답을 만들다 멈추면(0으로 나누기 등) 500을 답하고 계속합니다. 다만 무언가를 바꿀 수 있는 답이었다면 반만 바뀐 채로
+계속하지 않고 서버를 끝냅니다.
+
+확인할 때 넣을 요청은 주석으로 적습니다. 포트를 열지 않으며, 두 번째 구현이 모든 답을 스스로 계산해 비교합니다.
+
+```text
+// req R1: it greets by name
+// call C1: GET /hello/Mina
+// test T1 R1: 200 "Hello, Mina!"
+```
+
+`naya verify`는 늘 이 요청을 쓰고, `naya run --calls FILE.naya`는 그 답을 보여 줍니다.
+
+```console
+$ naya run --calls examples/server/remembering.naya | tail -n 6
+201 {"id":1,"what":"buy figs","done":false}
+201 {"id":2,"what":"call Lee","done":false}
+200 {"id":2,"what":"call Lee","done":true}
+404 "no task 9"
+200 [{"id":1,"what":"buy figs","done":false},{"id":2,"what":"call Lee","done":true}]
+2 tasks when the server ended
+```
+
+보기만 하는 요청은 겹쳐서 처리하고, 무언가를 바꾸는 요청은 같은 것을 쓰는 다른 요청이 끝나기를 기다립니다. 어떤 것을 기다리게 할지는
+컴파일러가 정하므로 코드에 적을 것이 없습니다. 답은 요청을 하나씩 처리한 것과 같습니다. `x 60`은 요청 60개를 한꺼번에 넣어 이것을 확인합니다.
+
+```text
+// call C1 x 60: POST /tickets
+// test T1 R1: 50 x 201, 10 x 409
+```
+
+`naya verify`는 60개가 차례를 얻은 순서대로 하나씩 다시 처리해 답을 비교합니다. 어긋나면 `overlap`이라고 알려 줍니다. 드물게만 겹치는
+잘못은 한 번에 드러나지 않을 수 있습니다.
+
+`examples/server`의 프로그램 8개가 여기서 이어집니다. 동시에 처리하는 요청은 64개까지이고 나머지는 기다립니다. 본문은 늘 JSON으로 보내며,
+HTTPS는 없습니다. 밖에 열 때는 nginx나 Caddy 같은 서버를 앞에 두세요.
+
+### 다른 서버에 묻기
+
+`httpGet`은 다른 서버에 묻고, `httpSend`는 무언가를 보냅니다. 둘 다 `serve`처럼 `Response`를 돌려줍니다. 서비스는 대개 필요한 것보다 많이
+보내므로, `pickJson`은 타입에 적힌 칸만 읽고 나머지는 지나칩니다.
+
+```text
+let r = httpGet("https://rates.example/v1/${urlPart(day)}")?
+let today: Rates = pickJson(r.body)?
+```
+
+404 같은 상태는 오류가 아니라 답입니다. 10초 안에 답이 없거나, 연결이 끊기거나, 그런 서버가 없으면 오류이고 `?`나 `catch`로 꼭 다뤄야
+합니다. `https`를 쓸 수 있고, 인증서가 올바르지 않은 서버는 거절합니다.
+
+확인할 때는 연결하지 않습니다. 답은 `NAME.web` 폴더에 파일 하나씩 적어 둡니다.
+
+```text
+GET https://rates.example/v1/2026-01-02
+200
+{"base": "USD", "rates": {"KRW": 1441.5}}
+```
+
+`200` 자리에 `fails: late`(늦음), `fails: cut`(끊김), `fails: gone`(없음)을 적으면 일이 잘못됐을 때 프로그램이 어떻게 하는지 볼 수 있습니다.
+Naya는 두 구현이 보낸 요청도 비교합니다. `naya run --calls`는 준비한 답을 쓰고, `naya run`은 진짜 서버에 묻습니다.
+
+여러 곳에 물을 때는 `parallelMap`이 한꺼번에(16개까지) 묻습니다. 걸리는 시간은 모두 더한 만큼이 아니라 가장 느린 하나만큼입니다.
+
+```text
+let offers = ["north", "south", "harbour"].parallelMap { ask(it)? }
+```
+
+답은 목록 차례 그대로입니다. 여럿이 실패하면 목록에서 앞에 있는 오류가 나갑니다. 블록 안에서는 읽기만 할 수 있습니다. 바깥 변수를 바꾸거나,
+출력하거나, 파일을 쓰거나, `httpSend`로 보내면 컴파일러가 거절합니다. 부르는 함수 안에서 해도 마찬가지입니다. 그래서 하나씩 했을 때와 답이 같습니다.
+
+```console
+$ naya run --calls examples/asking/together.naya | tail -n 5
+north 420
+south 390
+harbour 450
+cheapest: south
+hill answered 503
+```
+
+### MCP 서버의 도구 부르기
+
+MCP는 AI 프로그램이 도구를 내놓고 쓰는 방법입니다. HTTP에서는 질문 하나가 POST 한 번이라 `httpSend`면 됩니다. `tools/list`는 무슨 도구가
+있는지 묻고, `tools/call`은 그중 하나를 씁니다. `examples/asking/mcp.naya`가 무화과 두 개를 주문할 때 보내는 것입니다.
+
+```text
+POST /mcp
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: order
+
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"order","arguments":{"item":"fig","count":2},
+ "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+```
+
+답은 그대로 오거나, 스트림 속의 `data: {...}` 한 줄로 옵니다. 프로그램은 둘 다 읽습니다.
+
+```text
+{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","content":[{"type":"text","text":"2 x fig ordered"}],"isError":false}}
+```
+
+`isError`는 도구가 돌았지만 실패했다는 뜻입니다. 서버가 알아듣지 못한 질문에는 `result` 대신 `error`가 옵니다.
+
+```console
+$ naya run --calls examples/asking/mcp.naya | tail -n 4
+stock: How many of an item are there
+order: Order an item
+2 x fig ordered
+the tool failed: only 3 fig left
+```
+
+같은 폴더의 `mcpserver.naya`는 반대쪽입니다. Naya 함수를 도구로 내놓는 서버입니다. 한 터미널에서 `naya run mcpserver.naya`, 다른 터미널에서
+`naya run mcp.naya`를 실행하면 둘이 주고받는 것을 볼 수 있습니다. 둘 다 세션이 필요 없는 MCP 2026-07-28 판을 따릅니다. 옛 판만 아는 서버는
+먼저 인사(`initialize`)를 받아야 하는데, 이 프로그램은 보내지 않습니다. 인자를 머리글로도 보내 달라는 일부 서버(`Mcp-Param-..`)도 다루지 않습니다.
+
+### 더 큰 프로그램
+
+길어서 여기에 싣지 않았습니다. 폴더를 열어 읽어 보세요.
+
+| 샘플 | 하는 일 | 볼 만한 것 |
+|---|---|---|
+| [`planner`](../samples/planner/planner.naya) | 서로 기다리는 일을 일꾼에게 나누어 시간표를 만든다 | 순환 찾기, 재귀, 만든 답을 스스로 점검하기 |
+| [`stockroom`](../samples/stockroom/stockroom.naya) | 먼저 들어온 물건부터 내보내고 이익을 계산한다 | 잘못된 줄은 이유와 함께 거절하고 나머지는 계속하기 |
+| [`sheet`](../samples/sheet/sheet.naya) | `total = rent + food` 같은 계산식을 읽어 계산한다 | 해석기, 두 파일로 나눈 요구사항 |
+| [`shop`](../samples/shop/shop.naya) | 주문을 받는 백엔드: HTTP, JSON, SQLite, 온톨로지 | 규칙과 서버는 Naya에, SQLite를 부르는 일은 Rust 파일 두 개에 |
+
+```console
+$ naya verify planner/planner.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 14/14 passed -> out/rustc_check.json
+$ naya verify stockroom/stockroom.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 10/10 passed -> out/rustc_check.json
+$ naya verify sheet/sheet.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 11/11 passed -> out/rustc_check.json
+```
+
+### 주문을 받는 백엔드
+
+`shop`은 `serve`로 요청을 받고, SQLite는 외부 Rust 라이브러리로 부릅니다. 보기만 하는 요청은 겹쳐서, 주문과 취소는 하나씩 처리합니다.
+처음 빌드할 때는 SQLite까지 컴파일하므로 1분쯤 걸릴 수 있습니다.
+
+```text
+$ cd shop
+$ cp shop.files/facts.txt .
+$ naya run shop.naya
+serving on http://127.0.0.1:8080 (Ctrl+C ends it)
+```
+
+다른 터미널에서:
+
+<!-- shop -->
+```text
+$ curl -X POST localhost:8080/orders -d '{"item": "salmon", "count": 2}'
+{"id":1,"item":"salmon","count":2,"total":5000,"parcel":"cold","state":"open","at":"2026-12-23T09:00:00Z"}
+$ curl localhost:8080/why/salmon
+{"item":"salmon","kept":"cold","because":["salmon is a fish (product sheet 31)","fish is a seafood (food code, chapter 2)","seafood is kept cold (food code, chapter 5)"]}
+$ curl -X POST localhost:8080/orders -d '{"item": "salmon", "count": 5}'
+{"error":"only 4 salmon left"}
+$ curl -X POST localhost:8080/orders/1/cancel
+{"id":1,"item":"salmon","count":2,"total":5000,"parcel":"cold","state":"cancelled","at":"2026-12-23T09:00:00Z"}
+```
+
+연어를 왜 차게 포장하는지는 코드에 없습니다. `ontology.sqlite3`에 적힌 사실을 따라가 얻은 답이고, 사실마다 출처가 붙어 있습니다.
+이 파일은 Logos ontology의 SQLite 저장소와 같은 표를 씁니다. 그쪽에서 사실을 고치면 서버를 다시 시작하지 않아도 답이 바뀝니다.
+
+`naya verify`는 `// call`에 적은 요청으로 확인합니다. 하나씩 보내는 12개에 이어, 남은 무화과 50개에 주문 60건을 한꺼번에 넣으면 50건만 받습니다. 에이전트가 검증하면 결과 화면에 주소마다 하는 일과 보내 본 요청, 돌아온 답이 표로
+나옵니다. 아무도 요청해 보지 않은 주소는 그렇다고 표시됩니다.
+`GET /products`처럼 보기만 하는 주소에는 "바꾸는 것 없음"과, 읽기만 한다고 약속한 라이브러리 함수의 이름이 나옵니다.
+
+라이브러리의 일부를 켜려면 버전 뒤에 적습니다: `uses "rusqlite 0.44.0 with bundled"`는 SQLite를 프로그램 안에 함께 넣습니다.
+
+## 4. 코드 안에 요구사항과 시험 적기
+
+`// req`는 부탁받은 내용을 그 일을 하는 함수 위에 적는 줄입니다. 첫 번째 `// test`는 프로그램이 첫 줄에 출력해야 할 내용, 두 번째는 둘째 줄에
+출력해야 할 내용입니다. 요구사항은 한국어로 적어도 되고, 그러면 결과 화면도 한국어로 나옵니다.
+
+<!-- file: transfer/before.naya -->
+```naya
+struct Account(owner: String, balance: Int)
+
+// req R1: a transfer moves the amount from one account to the other
+// req R2: a transfer of more than the balance is refused and changes nothing
+fn transfer(accounts: List<Account>, from: String, to: String, amount: Int) throws {
+    for a in accounts {
+        if a.owner == from && a.balance < amount {
+            throw "${from} has only ${a.balance}"
+        }
+    }
+    for a in accounts {
+        if a.owner == from {
+            a.balance = a.balance - amount
+        }
+        if a.owner == to {
+            a.balance = a.balance + amount
+        }
+    }
+}
+
+// test T1 R1: Kim 70, Lee 80
+// test T2 R2: refused: Lee has only 80
+fn main() {
+    var accounts = [Account("Kim", 100), Account("Lee", 50)]
+    transfer(accounts, "Kim", "Lee", 30) catch e -> print("refused: ${e}")
+    print(accounts.map { "${it.owner} ${it.balance}" }.joinToString(", "))
+    transfer(accounts, "Lee", "Kim", 500) catch e -> print("refused: ${e}")
+}
+```
+
+```console
+$ naya verify transfer/before.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 2/2 passed -> out/rustc_check.json
+```
+
+## 5. 컴파일러의 판단 보기
+
+```console
+$ naya build transfer/before.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+$ naya-lens onto ingest --db decisions.db --rev v1 out/lens.json
+$ naya-lens onto view --db decisions.db --rev v1 --out decisions.html
+```
+
+`decisions.html`을 브라우저로 엽니다. 판단(빌림, 이동, 복사, `mut` 등)마다 이유, 근거가 된 줄, 만들어진 Rust가 보입니다. Rust 코드 자체는
+`out/build/src/main.rs`에 있습니다.
+
+## 6. AI가 짜고 다른 AI가 검증하기
+
+프로젝트 폴더에서 한 번 실행합니다.
+
+```console
+$ naya init
+wrote AGENTS.md
+wrote CLAUDE.md
+wrote .mcp.json
+```
+
+`AGENTS.md`는 에이전트에게 Naya로 일하는 방법을 알려 주고, `.mcp.json`은 도구를 연결합니다. Claude Code는 둘 다 읽습니다. 다른 MCP
+클라이언트에는 서버를 직접 등록합니다.
+
+```json
+{
+  "mcpServers": {
+    "naya": { "command": "naya", "args": ["mcp"] }
+  }
+}
+```
+
+그다음 원하는 것을 평소 말로 부탁합니다. 예를 들면 이렇습니다.
+
+> 먼저 Naya 설명서를 읽어줘. 그리고 송금할 때마다 보내는 사람이 수수료 1을 내도록 `transfer/before.naya`를 고쳐서 `transfer/after.naya`로
+> 저장해줘. 요구사항과 시험도 맞게 고쳐줘.
+
+결과로 이런 변경이 나올 수 있습니다.
+
+<!-- diff: transfer/before.naya transfer/after.naya -->
+```diff
++// req R3: a transfer costs a fee of 1, paid by the sender
+-            a.balance = a.balance - amount
++            a.balance = a.balance - amount - 1
+-// test T1 R1: Kim 70, Lee 80
++// test T1 R1: Kim 69, Lee 80
+```
+
+시험은 모두 통과합니다. 이제 이 코드를 짜지 않은 에이전트에게, 새 세션에서 부탁합니다.
+
+> naya 도구의 `review`로 `transfer/after.naya`를 검증해줘. 바꾸기 전 버전은 `transfer/before.naya`이고, 부탁한 내용은 "송금할 때마다 보내는
+> 사람에게 수수료 1을 받는다"야. 요구사항이 깨지는 경우를 찾아보고 결과 화면을 보여줘.
+
+에이전트는 도구를 이렇게 부릅니다. 답은 중요한 부분만 옮겼습니다.
+
+<!-- mcp -->
+```text
+compile {"file": "transfer/after.naya"}
+    untested_requirements: ["R3"]
+review {"file": "transfer/after.naya", "base": "transfer/before.naya", "request": "Charge the sender a fee of 1 for every transfer."}
+    ready: true
+check {}
+    builds: true
+try {"requirement": "R2", "title": "Kim sends all 100", "why": "with the fee Kim needs 101, more than the balance", "expect": ["refused: Kim has only 100", "100"], "main": "fn main() {\n    var accounts = [Account(\"Kim\", 100), Account(\"Lee\", 50)]\n    transfer(accounts, \"Kim\", \"Lee\", 100) catch e -> print(\"refused: ${e}\")\n    print(accounts[0].balance)\n}"}
+    passed: false
+    now: {"lines": ["-1"], "exit": 0, "detail": ""}
+report {"requirement": "R2", "verdict": "broken", "summary": "Someone who sends everything they have ends up with -1."}
+    verdict: "broken"
+show {}
+    summary: {"met": 0, "broken": 1, "unsure": 0, "unchecked": 2, "questions": 0}
+```
+
+에이전트는 실행하기 전에 기대하는 결과(`expect`)를 먼저 적고, 비교는 도구가 합니다. 가진 돈을 전부 보내면 잔액이 -1이 된다는 것이
+드러났습니다. 작성자의 시험에는 없던 경우입니다. `show`는 코드를 읽지 않는 사람을 위한 화면 `naya-review/result.html`을 만듭니다. 부탁한 것,
+지켜진 것, 깨진 것, 사람이 정할 것이 나옵니다.
+
+`run`, `check`, `try`는 내 컴퓨터에서 내 권한으로 프로그램을 실행합니다. 직접 실행해도 괜찮은 코드에만 쓰세요.
+
+## 7. VS Code에서 쓰기
+
+1. [Naya 확장](https://marketplace.visualstudio.com/items?itemName=naya-lang.naya-lang)을 설치합니다. 터미널에서는
+   `code --install-extension naya-lang.naya-lang`입니다.
+2. 컴파일러를 찾지 못하면 사용자 설정의 `naya.path`에 `which naya`의 결과를 넣습니다.
+3. 샘플을 엽니다. 입력하는 동안 오류에 밑줄이 그어집니다. `todo.naya`의 `tasks`에 커서를 두면 컴파일러의 판단이 보입니다.
+4. 오른쪽 위의 실행 단추로 파일을 실행합니다. "Naya: 검증 결과 화면 열기" 명령은 검증 결과 화면을 엽니다.
+5. VS Code의 에이전트에서도 6번과 같은 도구를 쓸 수 있습니다.
+
+## 8. 문제가 생겼을 때
+
+오류는 줄 번호를 알려 주고, 다른 언어의 습관에서 나온 실수라면 어떻게 써야 하는지도 알려 줍니다.
+
+```console
+$ printf 'fn main() {\n    var n = 1\n    n += 1\n}\n' > wrong.naya
+$ naya check wrong.naya
+wrong.naya:3:8: error: unexpected token '='
+  3 |     n += 1
+    |        ^
+    = help: write it out: `a = a + 2`
+```
+
+| 메시지 | 할 일 |
+|---|---|
+| `cannot run: Rust is not installed` | [rustup.rs](https://rustup.rs)에서 Rust를 설치하고 터미널을 새로 엽니다. |
+| `naya: command not found` | 가상 환경이 켜져 있지 않거나, 그 안의 `bin` 폴더가 `PATH`에 없습니다. |
+| 에이전트에 도구가 보이지 않음 | `.mcp.json`의 command에 `naya`의 전체 경로를 적습니다. |
+
+언어 전체는 에이전트용 설명서에 있고, 사람이 읽기에도 좋습니다. `naya guide`를 실행하세요.

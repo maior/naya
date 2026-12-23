@@ -1,0 +1,50 @@
+// store: 창고 하나의 재고와 판매 누계
+import lots
+
+struct Sales(qty: Map<String, Int>, cost: Map<String, Int>)
+
+struct Store(lots: List<Lot>, sales: Sales)
+
+fn emptyStore() -> Store {
+    let qty: Map<String, Int> = mapOf()
+    let cost: Map<String, Int> = mapOf()
+    return Store([], Sales(qty, cost))
+}
+
+fn recordSale(sales: Sales, item: String, qty: Int, cost: Int) {
+    sales.qty.put(item, (sales.qty.get(item) ?: 0) + qty)
+    sales.cost.put(item, (sales.cost.get(item) ?: 0) + cost)
+}
+
+// req R1: "in 품목 수량 단가" 는 새 묶음을 창고에 넣는다. 단가가 같아도 묶음을 합치지 않는다
+fn receive(store: Store, item: String, qty: Int, price: Int) {
+    store.lots.add(Lot(item, qty, price))
+}
+
+fn issue(lots: List<Lot>, sales: Sales, item: String, qty: Int) -> Int throws {
+    let have = stockOf(lots, item)
+    if have < qty {
+        throw "부족 ${item} 요청 ${qty} 재고 ${have}"
+    }
+    let cost = takeOldest(lots, item, qty)
+    recordSale(sales, item, qty, cost)
+    return cost
+}
+
+// req R3: "out 품목 수량" 은 판매다. R2 대로 내보내 판매 누계에 더하고 "출고 품목 수량 원가 c" 를 출력한다.
+// req R3: 재고가 모자라면 "부족 품목 요청 q 재고 h" 만 출력하고 재고도 판매 누계도 바꾸지 않는다
+fn sell(store: Store, item: String, qty: Int) -> String throws {
+    let cost = issue(store.lots, store.sales, item, qty)?
+    return "출고 ${item} ${qty} 원가 ${cost}"
+}
+
+// req R4: "loss 품목 수량" 은 폐기다. 수량과 재고 중 작은 만큼 R2 대로 내보내고 "폐기 품목 실제수량 손실 c" 를 출력한다.
+// req R4: 폐기는 판매 누계에 넣지 않는다
+fn discard(store: Store, item: String, qty: Int) -> String {
+    var gone = stockOf(store.lots, item)
+    if qty < gone {
+        gone = qty
+    }
+    let cost = takeOldest(store.lots, item, gone)
+    return "폐기 ${item} ${gone} 손실 ${cost}"
+}

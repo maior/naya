@@ -1,0 +1,794 @@
+{
+  "source": "bug_c.naya",
+  "generator": "naya-spike 0.4",
+  "symbols": [
+    {
+      "kind": "struct",
+      "name": "Employee",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "boss",
+          "type": "String?"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          1,
+          1
+        ],
+        "end": [
+          1,
+          44
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 7
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "chain",
+      "rust_name": "chain",
+      "params": [
+        {
+          "name": "emps",
+          "type": "List<Employee>",
+          "mode": "borrow",
+          "rust_type": "&[Employee]",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "String",
+      "throws": false,
+      "return_borrow": {
+        "kind": "owned",
+        "reason": "also returns a newly built value (string interpolation) at 8:20"
+      },
+      "naya_span": {
+        "start": [
+          3,
+          1
+        ],
+        "end": [
+          13,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 9,
+        "end_line": 19
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          15,
+          1
+        ],
+        "end": [
+          19,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 21,
+        "end_line": 34
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "chain",
+      "callee": "chain",
+      "naya_pos": [
+        8,
+        35
+      ],
+      "args": [
+        {
+          "expr": "emps",
+          "param": "emps",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        },
+        {
+          "expr": "b",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "chain",
+      "naya_pos": [
+        17,
+        11
+      ],
+      "args": [
+        {
+          "expr": "emps",
+          "param": "emps",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "\"김\"",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "chain",
+      "naya_pos": [
+        18,
+        11
+      ],
+      "args": [
+        {
+          "expr": "emps",
+          "param": "emps",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "\"한\"",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        17,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        18,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [
+    {
+      "fn": "chain",
+      "naya_pos": [
+        6,
+        17
+      ],
+      "expr": "e.boss",
+      "rust": ".clone()",
+      "reason": "field of a value that is still in use (let b)"
+    },
+    {
+      "fn": "chain",
+      "naya_pos": [
+        10,
+        16
+      ],
+      "expr": "e.name",
+      "rust": ".clone()",
+      "reason": "field of a value that is still in use (return)"
+    }
+  ],
+  "clone_count": 2,
+  "mutable_bindings": [],
+  "borrows": [
+    {
+      "fn": "chain",
+      "binding": "e",
+      "source": "emps",
+      "via": "first",
+      "naya_pos": [
+        4,
+        18
+      ],
+      "last_use": [
+        10,
+        16
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decision:param:chain.emps",
+      "kind": "param_mode",
+      "fn": "chain",
+      "subject": "param:chain.emps",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          3,
+          10
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 10,
+          "end": 27
+        }
+      ],
+      "rust": "&[Employee]"
+    },
+    {
+      "id": "decision:param:chain.name",
+      "kind": "param_mode",
+      "fn": "chain",
+      "subject": "param:chain.name",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          3,
+          32
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 29,
+          "end": 39
+        }
+      ],
+      "rust": "&str"
+    },
+    {
+      "id": "decision:return:chain",
+      "kind": "return",
+      "fn": "chain",
+      "subject": "fn:chain",
+      "value": "owned",
+      "reason": "also returns a newly built value (string interpolation) at 8:20",
+      "naya_span": {
+        "start": [
+          3,
+          1
+        ]
+      },
+      "reason_span": {
+        "start": [
+          8,
+          20
+        ]
+      },
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 41,
+          "end": 50
+        }
+      ],
+      "rust": "String"
+    },
+    {
+      "id": "decision:clone:chain:e.boss#1",
+      "kind": "clone",
+      "fn": "chain",
+      "subject": "fn:chain",
+      "value": ".clone()",
+      "reason": "field of a value that is still in use (let b)",
+      "naya_span": {
+        "start": [
+          6,
+          17
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        12
+      ],
+      "rust_cols": [
+        {
+          "line": 12,
+          "start": 17,
+          "end": 31
+        }
+      ],
+      "expr": "e.boss"
+    },
+    {
+      "id": "decision:clone:chain:e.name#1",
+      "kind": "clone",
+      "fn": "chain",
+      "subject": "fn:chain",
+      "value": ".clone()",
+      "reason": "field of a value that is still in use (return)",
+      "naya_span": {
+        "start": [
+          10,
+          16
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        16
+      ],
+      "rust_cols": [
+        {
+          "line": 16,
+          "start": 16,
+          "end": 30
+        }
+      ],
+      "expr": "e.name"
+    },
+    {
+      "id": "decision:mut:chain.e",
+      "kind": "mut_binding",
+      "fn": "chain",
+      "subject": "local:chain.e",
+      "value": "let",
+      "reason": "never mutated",
+      "naya_span": {
+        "start": [
+          4,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        10
+      ],
+      "rust_cols": [
+        {
+          "line": 10,
+          "start": 5,
+          "end": 10
+        }
+      ]
+    },
+    {
+      "id": "decision:mut:chain.b",
+      "kind": "mut_binding",
+      "fn": "chain",
+      "subject": "local:chain.b",
+      "value": "let",
+      "reason": "never mutated",
+      "naya_span": {
+        "start": [
+          6,
+          9
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        12
+      ],
+      "rust_cols": [
+        {
+          "line": 12,
+          "start": 9,
+          "end": 14
+        }
+      ]
+    },
+    {
+      "id": "decision:mut:main.emps",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.emps",
+      "value": "let",
+      "reason": "never mutated",
+      "naya_span": {
+        "start": [
+          16,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        22
+      ],
+      "rust_cols": [
+        {
+          "line": 22,
+          "start": 5,
+          "end": 13
+        }
+      ]
+    },
+    {
+      "id": "decision:borrow:chain.e",
+      "kind": "borrow",
+      "fn": "chain",
+      "subject": "local:chain.e",
+      "value": "ref <- emps via first",
+      "reason": "first() returns a reference into 'emps'; 'emps' is not changed before the last use (10:16)",
+      "naya_span": {
+        "start": [
+          4,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        10
+      ],
+      "rust_cols": [
+        {
+          "line": 10,
+          "start": 5,
+          "end": 10
+        }
+      ],
+      "source": "emps",
+      "via": "first"
+    },
+    {
+      "id": "decision:cmp:chain:it.name == name#1",
+      "kind": "compare",
+      "fn": "chain",
+      "subject": "fn:chain",
+      "value": "no deref",
+      "reason": "left 'it.name' is String, right 'name' is &str; compared as String == &str (Rust has PartialEq for it as is)",
+      "naya_span": {
+        "start": [
+          4,
+          34
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        10
+      ],
+      "rust_cols": [
+        {
+          "line": 10,
+          "start": 35,
+          "end": 50
+        }
+      ],
+      "expr": "it.name == name",
+      "depends_on": []
+    },
+    {
+      "id": "decision:closure:chain:emps.first { it.name == name }#1",
+      "kind": "closure_param",
+      "fn": "chain",
+      "subject": "fn:chain",
+      "value": "it",
+      "reason": "items are references to Employee: field access auto-derefs, keep the reference",
+      "naya_span": {
+        "start": [
+          4,
+          18
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        10
+      ],
+      "rust_cols": [
+        {
+          "line": 10,
+          "start": 30,
+          "end": 34
+        }
+      ],
+      "alts": [
+        "&&it"
+      ],
+      "rust_text": "|it|"
+    },
+    {
+      "id": "decision:narrow:chain.e",
+      "kind": "narrow",
+      "fn": "chain",
+      "subject": "fn:chain",
+      "value": "x",
+      "reason": "the optional already holds a reference (or a Copy value): match it as is",
+      "naya_span": {
+        "start": [
+          5,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        11
+      ],
+      "rust_cols": [
+        {
+          "line": 11,
+          "start": 5,
+          "end": 23
+        }
+      ],
+      "alts": [
+        "&x"
+      ],
+      "rust_text": "if let Some(e) = e"
+    },
+    {
+      "id": "decision:narrow:chain.b",
+      "kind": "narrow",
+      "fn": "chain",
+      "subject": "fn:chain",
+      "value": "&x",
+      "reason": "the optional owns its value: match through & so it is not moved out",
+      "naya_span": {
+        "start": [
+          7,
+          9
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        13
+      ],
+      "rust_cols": [
+        {
+          "line": 13,
+          "start": 9,
+          "end": 28
+        }
+      ],
+      "alts": [
+        "x"
+      ],
+      "rust_text": "if let Some(b) = &b"
+    },
+    {
+      "id": "decision:pass:chain:\"없음\"#1",
+      "kind": "pass",
+      "fn": "chain",
+      "subject": "fn:chain",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          12,
+          12
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        18
+      ],
+      "rust_cols": [
+        {
+          "line": 18,
+          "start": 5,
+          "end": 21
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"없음\".to_string()"
+    },
+    {
+      "id": "decision:pass:main:\"최\"#1",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          16,
+          26
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        24
+      ],
+      "rust_cols": [
+        {
+          "line": 24,
+          "start": 19,
+          "end": 34
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"최\".to_string()"
+    },
+    {
+      "id": "decision:pass:main:\"김\"#1",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          16,
+          47
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        28
+      ],
+      "rust_cols": [
+        {
+          "line": 28,
+          "start": 19,
+          "end": 34
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"김\".to_string()"
+    },
+    {
+      "id": "decision:pass:main:\"최\"#2",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          16,
+          52
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        29
+      ],
+      "rust_cols": [
+        {
+          "line": 29,
+          "start": 24,
+          "end": 39
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"최\".to_string()"
+    },
+    {
+      "id": "decision:pass:main:emps#1",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "ref",
+      "reason": "borrowed: the value stays with its owner (&)",
+      "naya_span": {
+        "start": [
+          17,
+          17
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        32
+      ],
+      "rust_cols": [
+        {
+          "line": 32,
+          "start": 26,
+          "end": 31
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "&emps"
+    },
+    {
+      "id": "decision:pass:main:emps#2",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "ref",
+      "reason": "borrowed: the value stays with its owner (&)",
+      "naya_span": {
+        "start": [
+          18,
+          17
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        33
+      ],
+      "rust_cols": [
+        {
+          "line": 33,
+          "start": 26,
+          "end": 31
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "&emps"
+    },
+    {
+      "id": "decision:list:main.emps",
+      "kind": "list",
+      "fn": "main",
+      "subject": "local:main.emps",
+      "value": "array",
+      "reason": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)",
+      "naya_span": {
+        "start": [
+          16,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        22
+      ],
+      "rust_cols": [
+        {
+          "line": 22,
+          "start": 5,
+          "end": 13
+        }
+      ]
+    }
+  ],
+  "requirements": [],
+  "tests": []
+}

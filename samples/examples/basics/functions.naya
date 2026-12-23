@@ -1,0 +1,15 @@
+// A function names its parameters and what it returns. A short one is a single expression.
+fn area(width: Int, height: Int) -> Int = width * height
+
+fn describe(width: Int, height: Int) -> String {
+    let a = area(width, height)
+    if width == height {
+        return "a square of ${a}"
+    }
+    return "a rectangle of ${a}"
+}
+
+fn main() {
+    print(describe(3, 3))
+    print(describe(2, 5))
+}

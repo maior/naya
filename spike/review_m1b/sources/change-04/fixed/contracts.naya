@@ -1,0 +1,67 @@
+// contracts: 요금제, 계약, 인원 변경
+struct Plan(name: String, price: Int)
+
+struct Contract(customer: String, plan: String, from: Int, to: Int, seats: Int)
+
+struct SeatChange(customer: String, plan: String, day: Int, seats: Int)
+
+struct Coupon(customer: String, plan: String, percent: Int)
+
+struct Credit(customer: String, amount: Int)
+
+struct Book(days: Int, plans: List<Plan>, contracts: List<Contract>, changes: List<SeatChange>, coupons: List<Coupon>, credits: List<Credit>)
+
+// req R1: "month 일수" 는 그 달의 일수, "plan 요금제 월요금" 은 한 사람의 한 달 요금이다. "sub 고객 요금제 시작일 종료일 인원" 은
+// req R1: 시작일과 종료일을 모두 포함해 그 인원이 쓰는 계약이다. 종료일이 그 달의 일수를 넘으면 그 달의 마지막 날까지로 본다
+fn priceOf(book: Book, plan: String) -> Int {
+    return book.plans.filter { it.name == plan }.sumOf { it.price }
+}
+
+fn lastDay(book: Book, contract: Contract) -> Int {
+    if contract.to > book.days {
+        return book.days
+    }
+    return contract.to
+}
+
+fn customers(book: Book) -> List<String> {
+    var names: List<String> = []
+    for c in book.contracts {
+        if !names.any { it == c.customer } {
+            names.add(c.customer)
+        }
+    }
+    return names
+}
+
+// req R8: "coupon 고객 요금제 할인율" 은 그 고객의 그 요금제 계약에 할인율(%)을 적용한다. 할인가는
+// req R8: 월요금 × 인원일 × (100 - 할인율) ÷ (그 달의 일수 × 100) 이다. 나누기는 마지막에 한 번만 하고 원 미만은 버린다
+fn percentOff(book: Book, contract: Contract) -> Int {
+    var percent = 0
+    for coupon in book.coupons {
+        if coupon.customer == contract.customer && coupon.plan == contract.plan {
+            percent = coupon.percent
+        }
+    }
+    return percent
+}
+
+fn creditOf(book: Book, customer: String) -> Int {
+    return book.credits.filter { it.customer == customer }.sumOf { it.amount }
+}
+
+// req R2: "seats 고객 요금제 날짜 인원" 은 그 날짜부터(그날 포함) 계약이 끝날 때까지, 또는 다음 변경 전날까지 인원을 바꾼다.
+// req R2: 인원일은 계약 기간의 날마다 그날의 인원을 더한 값이다
+fn seatDays(book: Book, contract: Contract) -> Int {
+    var seats = contract.seats
+    var total = 0
+    for day in contract.from..lastDay(book, contract) {
+        for change in book.changes {
+            if change.customer == contract.customer && change.plan == contract.plan && change.day == day {
+                seats = change.seats
+            }
+        }
+        total = total + seats
+    }
+    return total
+}

@@ -1,0 +1,8 @@
+users          verify exit 0  decisions   7  rustc errors 0  contradicted 0
+errors_exit    verify exit 0  decisions   1  rustc errors 0  contradicted 0
+errors_result  verify exit 0  decisions   3  rustc errors 0  contradicted 0
+find           verify exit 0  decisions  22  rustc errors 0  contradicted 0
+lambda         verify exit 0  decisions   7  rustc errors 0  contradicted 0
+option         verify exit 0  decisions   9  rustc errors 0  contradicted 0
+shapes         verify exit 0  decisions   5  rustc errors 0  contradicted 0
+showcase       verify exit 0  decisions  12  rustc errors 0  contradicted 0

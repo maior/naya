@@ -1,0 +1,4 @@
+contradicted decisions in bug_c@before: 1
+  decision:return:chain  [return] value="ref 'a <- emps"
+      rustc E0308 at main.rs:14 (match: secondary): mismatched types
+      compiler reason: borrows from 'emps' (lifetime 'a on that param only)

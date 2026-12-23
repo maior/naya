@@ -1,0 +1,283 @@
+Program  @1:1
+  structs:
+    StructDecl User  @8:1
+      Field name: String
+      Field age: Int
+      Field role: Role
+      Field nick: String?
+  fns:
+    FnDecl badge -> String  @10:1
+      params:
+        Param r: Role  @10:10
+      body:
+        Return  @11:5
+          Match  : String  @11:12
+            Var r  : Role  @11:18
+            arms:
+              Arm Admin  @12:9
+                body:
+                  ExprStmt  @12:18
+                    StrLit  : String  @12:18
+                      Text 'admin'
+              Arm Member(since)  @13:9
+                body:
+                  ExprStmt  @13:26
+                    StrLit  : String  @13:26
+                      Text 'member since '
+                      Var since  : Int  @13:42
+              Arm Guest(invitedBy)  @14:9
+                body:
+                  ExprStmt  @14:29
+                    StrLit  : String  @14:29
+                      Text 'guest of '
+                      Var invitedBy  : String  @14:41
+    FnDecl findByName -> User?  @18:1
+      params:
+        Param users: List<User>  @18:15
+        Param name: String  @18:34
+      body:
+        Return  @18:65
+          LambdaCall .first { it -> ... }  : User?  @18:65
+            Var users  : List<User>  @18:59
+            Binary ==  : Bool  @18:81
+              FieldGet .name  : String  @18:73
+                Var it  : User  @18:73
+              Var name  : String  @18:84
+    FnDecl parseAge -> Int throws  @20:1
+      params:
+        Param s: String  @20:13
+      body:
+        Let n  @21:5
+          Try  : Int  @21:21
+            Call toInt  : Int  @21:13
+              args:
+                Var s  : String  @21:19
+        If  @22:5
+          Binary <  : Bool  @22:10
+            Var n  : Int  @22:8
+            IntLit 0  : Int  @22:12
+          then:
+            Throw  @23:9
+              StrLit  : String  @23:15
+                Text 'negative age: '
+                Var s  : String  @23:32
+        If  @25:5
+          Binary >  : Bool  @25:10
+            Var n  : Int  @25:8
+            IntLit 150  : Int  @25:12
+          then:
+            Throw  @26:9
+              StrLit  : String  @26:15
+                Text 'age too large: '
+                Var s  : String  @26:33
+        Return  @28:5
+          Var n  : Int  @28:12
+    FnDecl display -> String  @31:1
+      params:
+        Param u: User  @31:12
+      body:
+        Return  @32:5
+          StrLit  : String  @32:12
+            Elvis  : String  @32:22
+              FieldGet .nick  : String?  @32:15
+                Var u  : User  @32:15
+              FieldGet .name  : String  @32:25
+                Var u  : User  @32:25
+            Text ' ('
+            Call badge  : String  @32:36
+              args:
+                FieldGet .role  : Role  @32:42
+                  Var u  : User  @32:42
+            Text ')'
+    FnDecl main -> Unit throws  @35:1
+      body:
+        Var users  @36:5
+          ListLit  : List<User>  @36:17
+            items:
+              Call User  : User  @37:9
+                args:
+                  StrLit  : String  @37:14
+                    Text 'kim'
+                  Try  : Int  @37:35
+                    Call parseAge  : Int  @37:21
+                      args:
+                        StrLit  : String  @37:30
+                          Text '42'
+                  Call Admin  : Role  @37:38
+                  StrLit  : String  @37:45
+                    Text 'k'
+              Call User  : User  @38:9
+                args:
+                  StrLit  : String  @38:14
+                    Text 'lee'
+                  Try  : Int  @38:35
+                    Call parseAge  : Int  @38:21
+                      args:
+                        StrLit  : String  @38:30
+                          Text '17'
+                  Call Member  : Role  @38:38
+                    args:
+                      IntLit 2021  : Int  @38:45
+                  NoneLit  : None  @38:52
+              Call User  : User  @39:9
+                args:
+                  StrLit  : String  @39:14
+                    Text 'park'
+                  Try  : Int  @39:38
+                    Call parseAge  : Int  @39:22
+                      args:
+                        StrLit  : String  @39:31
+                          Text ' 35 '
+                  Call Guest  : Role  @39:41
+                    args:
+                      StrLit  : String  @39:47
+                        Text 'kim'
+                  NoneLit  : None  @39:55
+        For u  @41:5
+          Var users  : List<User>  @41:14
+          body:
+            ExprStmt  @42:9
+              Call print  : Unit  @42:9
+                args:
+                  Call display  : String  @42:15
+                    args:
+                      Var u  : User  @42:23
+        Let lee  @44:5
+          Call findByName  : User?  @44:15
+            args:
+              Var users  : List<User>  @44:26
+              StrLit  : String  @44:33
+                Text 'lee'
+        ExprStmt  @45:5
+          Call print  : Unit  @45:5
+            args:
+              Elvis  : Int  @45:20
+                SafeNav ?.age  : Int?  @45:11
+                  Var lee  : User?  @45:11
+                Unary  : Int  @45:23
+                  IntLit 1  : Int  @45:24
+        If  @46:5
+          Binary !=  : Bool  @46:12
+            Var lee  : User?  @46:8
+            NoneLit  : None  @46:15
+          then:
+            ExprStmt  @47:9
+              Call print  : Unit  @47:9
+                args:
+                  StrLit  : String  @47:15
+                    Text 'found '
+                    FieldGet .name  : String  @47:24
+                      Var lee  : User  @47:24
+                    Text ': '
+                    Call badge  : String  @47:37
+                      args:
+                        FieldGet .role  : Role  @47:43
+                          Var lee  : User  @47:43
+        ExprStmt  @49:5
+          Call print  : Unit  @49:5
+            args:
+              LambdaCall .map { it -> ... }  : List<String>  @49:41
+                LambdaCall .filter { it -> ... }  : List<User>  @49:17
+                  Var users  : List<User>  @49:11
+                  Binary >=  : Bool  @49:33
+                    FieldGet .age  : Int  @49:26
+                      Var it  : User  @49:26
+                    IntLit 18  : Int  @49:36
+                FieldGet .name  : String  @49:47
+                  Var it  : User  @49:47
+        ExprStmt  @50:5
+          Call print  : Unit  @50:5
+            args:
+              LambdaCall .count { it -> ... }  : Int  @50:17
+                Var users  : List<User>  @50:11
+                Binary ==  : Bool  @50:33
+                  FieldGet .nick  : String?  @50:25
+                    Var it  : User  @50:25
+                  NoneLit  : None  @50:36
+        ExprStmt  @51:5
+          Call print  : Unit  @51:5
+            args:
+              LambdaCall .any { it -> ... }  : Bool  @51:17
+                Var users  : List<User>  @51:11
+                Binary >  : Bool  @51:30
+                  FieldGet .age  : Int  @51:23
+                    Var it  : User  @51:23
+                  IntLit 40  : Int  @51:32
+        ExprStmt  @52:5
+          MethodCall .add  : Unit  @52:11
+            Var users  : List<User>  @52:5
+            args:
+              Call User  : User  @52:15
+                args:
+                  StrLit  : String  @52:20
+                    Text 'choi'
+                  Try  : Int  @52:42
+                    Call parseAge  : Int  @52:28
+                      args:
+                        StrLit  : String  @52:37
+                          Text '29'
+                  Call Member  : Role  @52:45
+                    args:
+                      IntLit 2024  : Int  @52:52
+                  StrLit  : String  @52:59
+                    Text 'c'
+        Let ghost  @53:5
+          Call findByName  : User?  @53:17
+            args:
+              Var users  : List<User>  @53:28
+              StrLit  : String  @53:35
+                Text 'ghost'
+        ExprStmt  @54:5
+          Call print  : Unit  @54:5
+            args:
+              Elvis  : String  @54:23
+                SafeNav ?.name  : String?  @54:11
+                  Var ghost  : User?  @54:11
+                StrLit  : String  @54:26
+                  Text 'no ghost'
+        For u  @55:5
+          Var users  : List<User>  @55:14
+          body:
+            ExprStmt  @56:9
+              Match  : Unit  @56:9
+                FieldGet .role  : Role  @56:15
+                  Var u  : User  @56:15
+                arms:
+                  Arm Admin  @57:13
+                    body:
+                      ExprStmt  @57:22
+                        Call print  : Unit  @57:22
+                          args:
+                            StrLit  : String  @57:28
+                              FieldGet .name  : String  @57:31
+                                Var u  : User  @57:31
+                              Text ': all access'
+                  Arm Member(since)  @58:13
+                    body:
+                      Let years  @59:17
+                        Binary -  : Int  @59:34
+                          IntLit 2026  : Int  @59:29
+                          Var since  : Int  @59:36
+                      ExprStmt  @60:17
+                        Call print  : Unit  @60:17
+                          args:
+                            StrLit  : String  @60:23
+                              FieldGet .name  : String  @60:26
+                                Var u  : User  @60:26
+                              Text ': member for '
+                              Var years  : Int  @60:48
+                              Text ' years'
+                  Arm Guest(_)  @62:13
+                    body:
+                      ExprStmt  @62:25
+                        Call print  : Unit  @62:25
+                          args:
+                            StrLit  : String  @62:31
+                              FieldGet .name  : String  @62:34
+                                Var u  : User  @62:34
+                              Text ': read only'
+  enums:
+    EnumDecl Role  @2:1
+      Variant Admin()
+      Variant Member(since: Int)
+      Variant Guest(invitedBy: String)

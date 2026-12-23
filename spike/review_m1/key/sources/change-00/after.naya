@@ -1,0 +1,14 @@
+// 인사말: 입력 한 줄에 이름 하나, 인사와 인원수를 출력한다
+// req R1: 이름마다 "안녕하세요, 이름님"을 출력한다
+fn greet(name: String) -> String {
+    return "안녕하세요, ${name}님"
+}
+
+// req R2: 끝에 인원수를 출력한다
+fn main() {
+    let names = readLines()
+    for name in names {
+        print(greet(name))
+    }
+    print("모두 ${names.size}명")
+}

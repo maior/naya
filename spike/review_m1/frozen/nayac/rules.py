@@ -1,0 +1,124 @@
+"""Fixed translation rules (Track J1) and token coverage of the generated Rust.
+
+A decision is a choice with alternatives (ownership, borrowing, lowering). A rule is a fixed translation with no
+alternative the compiler weighs (String.length -> chars().count()). Both are recorded with Rust spans. Coverage asks,
+for every token of main.rs: which decision or rule produced it? Tokens that are a direct translation of the Naya text
+(its names, literals, operators, keywords) are `structural`. Anything else is `unattributed`: a choice that nobody
+recorded. Coverage sees only what was emitted: a missing piece (an absent `: i64`) is not a token.
+"""
+from __future__ import annotations
+
+import re
+
+RULES = {
+    # values and types
+    # implicit: a type-name token (i64, String, Vec, ...) anywhere is this rule; no snippet is marked for it
+    "type.map": "Naya types -> Rust types: Int i64, Float f64, Bool bool, String String, List Vec, Map BTreeMap, "
+                "T? Option<T>",
+    "int.i64": "an Int that only literals pin down gets `: i64` / `_i64` (else Rust falls back to i32)",
+    "literal.none": "none -> None",
+    "list.literal": "[a, b] -> vec![a, b] (or an array when the `list` decision says so)",
+    "list.empty": "[] -> Vec::new()",
+    "map.empty": "mapOf() -> BTreeMap::new() (+ use std::collections::BTreeMap)",
+    "struct.decl": "struct/enum -> #[derive(Debug, Clone)] with named fields (Clone only when debug.naya_names writes Debug)",
+    "struct.head": "a struct literal at the top of an if/while condition, match subject or for source -> (..) (J3)",
+    "panic.runtime": "every file: #![allow(arithmetic_overflow, unconditional_panic)], Naya stops at run time (J3)",
+    "str.arg_depth": "a String argument taken by one reference (Pattern, map key, to_int): & or * to reach it (J3)",
+    "call.args_first": "f(&mut v, v.size): the other arguments go into temporaries first, in order (E0502) (J3)",
+    "call.shadowed": "a local has the function's name where it is called: crate::f(..) (K6)",
+    "debug.naya_names": "a type with a renamed field (ownerName -> owner_name) -> impl Debug printing the Naya names (J2)",
+    "struct.new": "S(a, b) -> S { x: a, y: b } (positional args to named fields)",
+    "enum.variant": "a variant V(..) -> Enum::V { .. }",
+    "main_err.allow": "main's error type gets #[allow(dead_code)] (Debug-only reads are not counted)",
+    # statements and expressions
+    "print.display": "print(x) -> println!(\"{}\", x) for Int/Bool/String",
+    "print.debug": "print(x) -> println!(\"{:?}\", x) for lists, maps, optionals, structs, enums, Float, T",
+    "template.fmt": "\"a ${x}\" -> format!/println! with {} or {:?} per part",
+    "while.true": "while true -> loop (rustc while_true)",
+    "error.result": "a throwing fn returns Result<T, E>; throw -> return Err(..); call()? stays ?",
+    "match.arm": "match arms: Enum::V { a, .. } => .. (bindings by the match_bind decision)",
+    "index.ix": "xs[i] -> xs[ix(i)]; the ix helper turns a negative Int into a Naya message",
+    "lambda.chain": "filter/map/first/any/count -> iterator chains with closures",
+    "lambda.sortedBy": "sortedBy -> the sorted_by_key helper (a stable sorted copy)",
+    "lambda.unused_param": "a lambda body that never reads `it` binds `|_|` (rustc unused_variables)",
+    "lambda.sumOf": "sumOf -> .map(..).sum::<i64>()",
+    "helper.to_int": "the to_int helper behind toInt(s)",
+    "helper.sorted_by_key": "the sorted_by_key helper behind sortedBy",
+    "helper.ix": "the ix helper behind xs[i]",
+    "fn.builtin": "args() / readLines() -> std::env::args / std::io::stdin lines",
+    "safe_nav": "a?.b -> .as_ref().map(|v| ..)",
+    "idiom.find": "for x in xs { if c { return x } } return none -> xs.iter().find(..) (clippy manual_find)",
+    "type.annotation": "a let keeps its declared type when Rust cannot infer it (none, [])",
+    "deref.mutref": "assigning through a &mut binding: *x = ..",
+    "deref.binding": "a Copy match binding held by reference is read as *x",
+    "compare.generic": "T vs T: derefs that bring both sides to the same reference depth",
+    "optional.compare": "x == none / x != none -> .is_none() / .is_some()",
+    "compare.derive": "a struct or enum the program compares (also inside a list, optional or field) derives PartialEq",
+}
+# every String/List/Map method is a rule of its own: stdlib.<Type>.<name>
+for _t, _names in {"String": ["length", "isEmpty", "trim", "uppercase", "lowercase", "contains", "startsWith",
+                              "endsWith", "split"],
+                   "List": ["size", "isEmpty", "add", "getOrNull", "joinToString", "sorted"],
+                   "Map": ["size", "isEmpty", "keys", "put", "get", "containsKey"],
+                   "Int": ["toFloat"], "Float": ["toInt"]}.items():
+    for _n in _names:
+        RULES[f"stdlib.{_t}.{_n}"] = f"{_t}.{_n} -> its Rust translation in nayac/stdlib.py"
+
+# type names come from the type.map rule wherever they appear (signatures, annotations, turbofish)
+TYPE_TOKENS = {"i64", "f64", "bool", "String", "Vec", "BTreeMap", "Option", "str", "usize"}
+KEYWORDS = {"fn", "let", "if", "else", "for", "in", "while", "loop", "break", "continue", "return", "match", "struct",
+            "enum", "true", "false"}
+PUNCT = {"(", ")", "{", "}", "[", "]", ",", ";", ":", ".", "=", "==", "!=", "<", ">", "<=", ">=", "+", "-", "/", "%",
+         "!", "&&", "||", "->", "=>", "?", "..", "..="}
+OPERAND_END = re.compile(r"[\w)\]]$")
+TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|\'[a-z]\w*|\d+(?:\.\d+)?(?:_?[a-z]\d+)?|\w+|::|->|=>|&&|\|\||==|!=|<=|>=|\.\.=?'
+                   r'|[^\w\s]')
+
+
+def structural(tok, prev, naya_words):
+    """Is tok a direct translation of the Naya text? Ownership tokens never are (&, mut, deref *, 'a, clones)."""
+    if tok in KEYWORDS or tok in PUNCT:
+        return True
+    if tok == "*":  # multiplication after an operand; a deref otherwise
+        return prev is not None and bool(OPERAND_END.search(prev))
+    if tok.startswith('"'):
+        return True
+    if re.fullmatch(r"\d+(\.\d+)?", tok):
+        return True
+    return tok in naya_words
+
+
+def within(spans, ln, a, b):
+    return any(s <= a and b <= e for s, e in spans.get(ln, []))
+
+
+def coverage(rust, decisions, rule_instances, naya_words, samples=40):
+    """Classify every token of `rust` (comments skipped): decision > rule > structural > unattributed."""
+    def spans(items):
+        by_line = {}
+        for it in items:
+            for c in it.get("rust_cols", []):
+                by_line.setdefault(c["line"], []).append((c["start"], c["end"]))
+        return by_line
+    dec, rul = spans(decisions), spans(rule_instances)
+    counts = {"decision": 0, "rule": 0, "structural": 0, "unattributed": 0}
+    found = []
+    for ln, text in enumerate(rust.split("\n"), 1):
+        if text.strip().startswith("//"):
+            continue
+        prev = None
+        for m in TOKEN.finditer(text):
+            tok, a, b = m.group(), m.start() + 1, m.end() + 1
+            if within(dec, ln, a, b):
+                kind = "decision"
+            elif within(rul, ln, a, b) or tok in TYPE_TOKENS:
+                kind = "rule"
+            elif structural(tok, prev, naya_words):
+                kind = "structural"
+            else:
+                kind = "unattributed"
+                if len(found) < samples:
+                    found.append({"line": ln, "col": a, "token": tok, "text": text.strip()})
+            counts[kind] += 1
+            prev = tok
+    return {"tokens": sum(counts.values()), **counts, "unattributed_samples": found}

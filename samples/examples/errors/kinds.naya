@@ -1,0 +1,23 @@
+// An error can be an enum: then the caller can tell one kind from another.
+enum Refused { TooYoung(missing: Int), Full }
+
+fn enter(age: Int, inside: Int) -> String throws Refused {
+    if age < 18 {
+        throw TooYoung(18 - age)
+    }
+    if inside >= 100 {
+        throw Full
+    }
+    return "welcome"
+}
+
+fn answer(e: Refused) -> String = match e {
+    TooYoung(years) -> "come back in ${years} years"
+    Full -> "wait outside"
+}
+
+fn main() {
+    print(enter(20, 5) catch e -> answer(e))
+    print(enter(16, 5) catch e -> answer(e))
+    print(enter(20, 100) catch e -> answer(e))
+}

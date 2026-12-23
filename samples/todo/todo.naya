@@ -1,0 +1,39 @@
+struct Task(text: String, done: Bool)
+
+fn finish(tasks: List<Task>, number: Int) throws {
+    if number < 1 || number > tasks.size {
+        throw "there is no task ${number}"
+    }
+    tasks[number - 1].done = true
+}
+
+// One command per line: "add TEXT", "done NUMBER" or "list".
+fn obey(tasks: List<Task>, line: String) throws {
+    let words = line.split(" ")
+    let command = words[0]
+    if command == "add" {
+        tasks.add(Task(line.split("add ").getOrNull(1) ?: "", false))
+    } else if command == "done" {
+        finish(tasks, toInt(words.getOrNull(1) ?: "")?)?
+    } else if command == "list" {
+        var number = 0
+        for task in tasks {
+            number = number + 1
+            var mark = " "
+            if task.done {
+                mark = "x"
+            }
+            print("${number}. [${mark}] ${task.text}")
+        }
+    } else {
+        throw "unknown command: ${command}"
+    }
+}
+
+fn main() {
+    var tasks: List<Task> = []
+    for line in readLines() {
+        obey(tasks, line) catch e -> print("? ${e}")
+    }
+    print("${tasks.count { !it.done }} left to do")
+}

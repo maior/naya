@@ -1,0 +1,28 @@
+// ? passes an error on to the caller, so the steps read one after another.
+fn price(text: String) -> Int throws {
+    let parts = text.split("*")
+    if parts.size != 2 {
+        throw "write it like 3*500"
+    }
+    let count = toInt(parts[0])?
+    let each = toInt(parts[1])?
+    return count * each
+}
+
+fn show(text: String) {
+    let p = price(text) catch e -> tell(e)
+    if p >= 0 {
+        print("${text} is ${p}")
+    }
+}
+
+fn tell(why: String) -> Int {
+    print(why)
+    return -1
+}
+
+fn main() {
+    show("3*500")
+    show("3")
+    show("three*500")
+}

@@ -1,0 +1,114 @@
+{
+  "source": "bug_a.naya",
+  "generator": "naya-spike 0.3",
+  "symbols": [
+    {
+      "kind": "enum",
+      "name": "E",
+      "variants": [
+        {
+          "name": "Find",
+          "fields": [
+            {
+              "name": "name",
+              "type": "String"
+            }
+          ]
+        }
+      ],
+      "naya_span": {
+        "start": [
+          2,
+          1
+        ],
+        "end": [
+          4,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 6
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "P",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          1,
+          1
+        ],
+        "end": [
+          1,
+          22
+        ]
+      },
+      "rust_span": {
+        "start_line": 8,
+        "end_line": 11
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          5,
+          1
+        ],
+        "end": [
+          13,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 13,
+        "end_line": 25
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        10,
+        24
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [],
+  "clone_count": 0,
+  "mutable_bindings": [],
+  "borrows": [],
+  "decisions": []
+}

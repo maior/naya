@@ -1,0 +1,50 @@
+// 주문서: 첫 줄은 회원 등급, 그다음은 한 줄에 "단가 수량", 마지막에 합계와 배송비를 출력한다
+enum Grade { Basic, Gold }
+struct Item(price: Int, qty: Int)
+
+fn number(s: String) -> Int {
+    return toInt(s) catch e -> 0
+}
+
+fn grade(s: String) -> Grade {
+    if s == "gold" {
+        return Gold
+    }
+    return Basic
+}
+
+fn subtotal(items: List<Item>) -> Int {
+    return items.sumOf { it.price * it.qty }
+}
+
+// req R2: 골드 회원은 상품 합계가 20000원 이상이면 배송비가 0원이다
+fn freeFrom(g: Grade) -> Int {
+    return match g {
+        Basic -> 30000
+        Gold -> 20000
+    }
+}
+
+// req R1: 상품 합계가 30000원 이상이면 배송비는 0원이고, 그보다 적으면 3000원이다
+// req R2
+fn shipping(sum: Int, g: Grade) -> Int {
+    if sum >= freeFrom(g) {
+        return 0
+    }
+    return 3000
+}
+
+fn main() {
+    let lines = readLines()
+    let g = grade(lines[0])
+    var items: List<Item> = []
+    for k in 1 until lines.size {
+        let parts = lines[k].split(" ")
+        items.add(Item(number(parts[0]), number(parts[1])))
+    }
+    let sum = subtotal(items)
+    let fee = shipping(sum, g)
+    print("상품 ${sum}원")
+    print("배송 ${fee}원")
+    print("결제 ${sum + fee}원")
+}

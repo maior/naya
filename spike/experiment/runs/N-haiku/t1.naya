@@ -1,0 +1,15 @@
+struct User(name: String, age: Int)
+
+fn main() {
+    let users = [User("김", 34), User("이", 19), User("박", 41), User("최", 27)]
+    var total = 0
+    for u in users {
+        total = total + u.age
+    }
+    let n = users.count { true }
+    print(total / n)
+    let older = users.filter { it.age > 30 }
+    for u in older {
+        print(u.name)
+    }
+}

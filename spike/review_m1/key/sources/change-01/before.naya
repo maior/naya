@@ -1,0 +1,31 @@
+// 주문서: 입력 한 줄에 "단가 수량", 마지막에 합계와 배송비를 출력한다
+struct Item(price: Int, qty: Int)
+
+fn number(s: String) -> Int {
+    return toInt(s) catch e -> 0
+}
+
+fn subtotal(items: List<Item>) -> Int {
+    return items.sumOf { it.price * it.qty }
+}
+
+// req R1: 상품 합계가 30000원 이상이면 배송비는 0원이고, 그보다 적으면 3000원이다
+fn shipping(sum: Int) -> Int {
+    if sum >= 30000 {
+        return 0
+    }
+    return 3000
+}
+
+fn main() {
+    var items: List<Item> = []
+    for line in readLines() {
+        let parts = line.split(" ")
+        items.add(Item(number(parts[0]), number(parts[1])))
+    }
+    let sum = subtotal(items)
+    let fee = shipping(sum)
+    print("상품 ${sum}원")
+    print("배송 ${fee}원")
+    print("결제 ${sum + fee}원")
+}

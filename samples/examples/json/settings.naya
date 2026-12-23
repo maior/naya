@@ -1,0 +1,21 @@
+// Settings in a JSON file: read them, or start with the usual ones and keep them.
+struct Settings(port: Int, names: Map<String, String>)
+
+fn load(path: String) -> Settings throws {
+    if !fileExists(path) {
+        let usual = Settings(8080, mapOf())
+        writeFile(path, toJson(usual))?
+    }
+    let text = readFile(path)?
+    let settings: Settings = fromJson(text)?
+    return settings
+}
+
+fn main() throws {
+    var s = load("settings.json")?
+    print(s.port)
+    s.port = 9000
+    s.names.put("owner", "Mina")
+    writeFile("settings.json", toJson(s))?
+    print(load("settings.json")?)
+}

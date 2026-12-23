@@ -1,0 +1,21 @@
+// 택배 요금 명세
+import parcels
+import bundles
+import statement
+
+fn main() {
+    var parcels: List<Parcel> = []
+    for raw in readLines() {
+        let line = raw.trim()
+        if word(line, 0) == "send" {
+            parcels.add(parseParcel(line, parcels.size + 1))
+        }
+    }
+    var total = 0
+    for customer in senders(parcels) {
+        let own = parcels.filter { it.customer == customer }
+        let paying = leaders(own)
+        total = total + printStatement(customer, own, paying)
+    }
+    printSummary(parcels, total)
+}

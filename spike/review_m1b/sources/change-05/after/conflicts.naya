@@ -1,0 +1,39 @@
+// conflicts: 겹치는 수업 찾기
+import lessons
+
+// req R3: 요일이 같고 앞 수업이 끝나기 전에 뒤 수업이 시작하면 겹친 것이다. 끝나는 시각과 시작 시각이 같으면 겹치지 않는다
+fn overlaps(a: Lesson, b: Lesson) -> Bool = a.day == b.day && b.start < a.end
+
+fn nearby(sorted: List<Lesson>, slack: Int) -> List<Pair> {
+    var out: List<Pair> = []
+    for i in 0 until sorted.size {
+        for k in i + 1 until sorted.size {
+            if startsAt(sorted[k]) >= startsAt(sorted[i]) + sorted[i].end - sorted[i].start + slack {
+                break
+            }
+            if sorted[i].day == sorted[k].day {
+                out.add(Pair(sorted[i], sorted[k]))
+            }
+        }
+    }
+    return out
+}
+
+// req R4: 겹친 두 수업의 교사가 같으면 "교사충돌 교사 앞번호 뒤번호" 를, 교실이 같으면 "교실충돌 교실 앞번호 뒤번호" 를 출력한다.
+// req R4: 교사충돌을 모두 출력한 다음 교실충돌을 출력한다. 각각 앞 수업의 순서대로, 앞 수업이 같으면 뒤 수업의 순서대로 적는다
+fn printOverlaps(pairs: List<Pair>) -> Int {
+    var count = 0
+    for p in pairs {
+        if p.first.teacher == p.second.teacher && overlaps(p.first, p.second) {
+            print("교사충돌 ${p.first.teacher} ${p.first.id} ${p.second.id}")
+            count = count + 1
+        }
+    }
+    for p in pairs {
+        if p.first.room == p.second.room && overlaps(p.first, p.second) {
+            print("교실충돌 ${p.first.room} ${p.first.id} ${p.second.id}")
+            count = count + 1
+        }
+    }
+    return count
+}

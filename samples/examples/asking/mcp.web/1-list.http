@@ -1,0 +1,4 @@
+POST http://127.0.0.1:8080/mcp
+has mcp-method: tools/list
+200
+{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[{"name":"stock","description":"How many of an item are there","inputSchema":{"type":"object"}},{"name":"order","description":"Order an item","inputSchema":{"type":"object"}}]}}

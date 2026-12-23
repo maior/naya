@@ -1,0 +1,10 @@
+// Write a text to a file and read it back. Every step can fail, so main throws.
+fn main() throws {
+    writeFile("note.txt", "buy figs\n")?
+    appendFile("note.txt", "call Mina\n")?
+    let text = readFile("note.txt")?
+    let lines = text.split("\n").filter { !it.isEmpty() }
+    print(lines)
+    removeFile("note.txt")?
+    print(fileExists("note.txt"))
+}

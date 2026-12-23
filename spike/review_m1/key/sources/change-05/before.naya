@@ -1,0 +1,28 @@
+// 창고: 입력 한 줄에 "in 품목 수량", 끝에 품목별 재고를 출력한다
+struct Stock(sku: String, qty: Int)
+
+fn number(s: String) -> Int {
+    return toInt(s) catch e -> 0
+}
+
+// req R1: 입고하면 그 품목의 재고가 입고 수량만큼 늘어난다
+fn receive(stocks: List<Stock>, sku: String, n: Int) {
+    for s in stocks {
+        if s.sku == sku {
+            s.qty = s.qty + n
+        }
+    }
+}
+
+fn main() {
+    var stocks = [Stock("A", 10), Stock("B", 5)]
+    for line in readLines() {
+        let parts = line.split(" ")
+        if parts[0] == "in" {
+            receive(stocks, parts[1], number(parts[2]))
+        }
+    }
+    for s in stocks {
+        print("${s.sku} ${s.qty}")
+    }
+}

@@ -1,0 +1,5 @@
+POST https://shop.example/orders
+has authorization: Bearer test-key
+has "count":2
+201
+{"number": 17}

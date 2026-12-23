@@ -1,0 +1,15 @@
+struct Item(name: String, qty: Int)
+
+fn take(item: Item, n: Int) {
+    item.qty = item.qty - n
+}
+
+fn main() {
+    var apples = Item("사과", 5)
+    var pears = Item("배", 2)
+    take(apples, 3)
+    take(pears, 1)
+    take(apples, 1)
+    print("${apples.name} ${apples.qty}")
+    print("${pears.name} ${pears.qty}")
+}

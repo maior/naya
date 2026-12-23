@@ -1,0 +1,184 @@
+import knowledge
+
+// A shop's order service: SQLite comes from store.rs, what is known about goods from knowledge.naya.
+// The rules and the server are here.
+extern "store.rs" uses "rusqlite 0.44.0 with bundled" {
+    fn products(path: String) -> List<Product> throws reads only checked by areSound
+    fn prepare(path: String) throws
+    fn putProduct(path: String, product: Product) throws
+    fn findOrder(path: String, id: Int) -> Order? throws reads only checked by isThatOrder
+    fn saveOrder(path: String, order: Order, left: Product) -> Int throws checked by keepsId
+}
+
+struct Ask(item: String, count: Int)
+
+struct Product(name: String, price: Int, stock: Int)
+
+struct Order(id: Int, item: String, count: Int, total: Int, parcel: String, state: String, at: Int)
+
+// What is sent to the outside, field by field
+struct Receipt(id: Int, item: String, count: Int, total: Int, parcel: String, state: String, at: String)
+
+struct Reason(item: String, kept: String, because: List<String>)
+
+struct Problem(error: String)
+
+struct Shop(db: String, facts: String)
+
+enum Refusal { BadRequest(why: String), NotFound(what: String), Conflict(why: String), Broken(why: String) }
+
+fn areSound(path: String, answer: List<Product>) -> Bool = !answer.any { it.stock < 0 || it.price < 0 }
+
+fn isThatOrder(path: String, id: Int, answer: Order?) -> Bool {
+    let found = answer?.id ?: id
+    return found == id
+}
+
+fn keepsId(path: String, order: Order, left: Product, answer: Int) -> Bool = answer > 0 && (order.id == 0 || order.id == answer)
+
+fn answerTo(e: Refusal) -> Response = match e {
+    BadRequest(why) -> failed(400, why)
+    NotFound(what) -> failed(404, "there is no ${what}")
+    Conflict(why) -> failed(409, why)
+    Broken(why) -> failed(500, why)
+}
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+fn receipt(status: Int, o: Order) -> Response {
+    return Response(status, toJson(Receipt(o.id, o.item, o.count, o.total, o.parcel, o.state, timeText(o.at))))
+}
+
+fn product(shop: Shop, name: String) -> Product throws Refusal {
+    let all = products(shop.db) catch e -> throw Broken(e)
+    let found = all.first { it.name == name }
+    if found != none {
+        return found
+    }
+    throw NotFound("product ${name}")
+}
+
+fn order(shop: Shop, id: String) -> Order throws Refusal {
+    let number = toInt(id) catch e -> throw BadRequest("an order number is a whole number, not ${id}")
+    let found = findOrder(shop.db, number) catch e -> throw Broken(e)
+    if found != none {
+        return found
+    }
+    throw NotFound("order ${number}")
+}
+
+// req R3: goods are packed as the ontology says, also when it says so only about their kind
+fn parcelFor(shop: Shop, item: String) -> String throws Refusal {
+    let kept = search(shop.facts, item, "is kept", []) catch e -> throw Broken(e)
+    let note = search(shop.facts, item, "needs", []) catch e -> throw Broken(e)
+    var parcel = "normal"
+    if answerOf(kept) == "cold" {
+        parcel = "cold"
+    }
+    if !note.isEmpty() {
+        parcel = "${parcel}, ${answerOf(note)}"
+    }
+    return parcel
+}
+
+// req R1: an order is taken only when there is enough, and the stock goes down with it
+fn place(shop: Shop, body: String) -> Response throws Refusal {
+    let ask: Ask = fromJson(body) catch e -> throw BadRequest(e)
+    if ask.count < 1 || ask.count > 1000 {
+        throw BadRequest("count is between 1 and 1000")
+    }
+    var left = product(shop, ask.item)?
+    if left.stock < ask.count {
+        throw Conflict("only ${left.stock} ${left.name} left")
+    }
+    left.stock = left.stock - ask.count
+    let parcel = parcelFor(shop, ask.item)?
+    var made = Order(0, ask.item, ask.count, ask.count * left.price, parcel, "open", now())
+    made.id = saveOrder(shop.db, made, left) catch e -> throw Broken(e)
+    return receipt(201, made)
+}
+
+// req R2: a cancelled order gives its goods back, once
+fn cancel(shop: Shop, id: String) -> Response throws Refusal {
+    var o = order(shop, id)?
+    if o.state != "open" {
+        throw Conflict("order ${o.id} is ${o.state}")
+    }
+    var back = product(shop, o.item)?
+    back.stock = back.stock + o.count
+    o.state = "cancelled"
+    let kept = saveOrder(shop.db, o, back) catch e -> throw Broken(e)
+    return receipt(200, o)
+}
+
+// req R4: the reason for a parcel is told with the source of every fact
+fn why(shop: Shop, item: String) -> Response throws Refusal {
+    let known = product(shop, item)?
+    let kept = search(shop.facts, known.name, "is kept", []) catch e -> throw Broken(e)
+    let reason = Reason(item, answerOf(kept), kept.map { told(it) })
+    return Response(200, toJson(reason))
+}
+
+fn show(shop: Shop, id: String) -> Response throws Refusal {
+    return receipt(200, order(shop, id)?)
+}
+
+fn list(shop: Shop) -> Response throws Refusal {
+    let all = products(shop.db) catch e -> throw Broken(e)
+    return Response(200, toJson(all))
+}
+
+fn open(shop: Shop) throws {
+    if !fileExists(shop.facts) {
+        learn(shop.facts, "shop", parseFacts(readFile("facts.txt")?)?)?
+    }
+    prepare(shop.db)?
+    let goods = products(shop.db)?
+    if goods.isEmpty() {
+        for p in [Product("candle", 700, 9), Product("fig", 300, 50), Product("oyster", 900, 24), Product("salmon", 2500, 6)] {
+            putProduct(shop.db, p)?
+        }
+    }
+}
+
+// A day in the shop, for `naya verify`; `naya run` starts the real server.
+// call C1: POST /orders {"item": "salmon", "count": 2}
+// call C2: POST /orders {"item": "oyster", "count": 12}
+// call C3: POST /orders {"item": "salmon", "count": 5}
+// call C4: POST /orders/1/cancel
+// call C5: POST /orders/1/cancel
+// call C6: GET /products
+// call C7: GET /why/salmon
+// call C8: GET /why/candle
+// call C9: POST /orders two figs please
+// call C10: POST /orders {"item": "tea", "count": 1}
+// call C11: DELETE /orders
+// call C12: GET /orders/2
+// call C13 x 60: POST /orders {"item": "fig", "count": 1}
+// call C14 x 20: GET /products
+// test T1 R1: 201 {"id":1,"item":"salmon","count":2,"total":5000,"parcel":"cold","state":"open","at":"2026-01-01T00:00:00Z"}
+// test T2 R3: 201 {"id":2,"item":"oyster","count":12,"total":10800,"parcel":"cold, allergy note","state":"open","at":"2026-01-01T00:00:00Z"}
+// test T3 R1: 409 {"error":"only 4 salmon left"}
+// test T4 R2: 200 {"id":1,"item":"salmon","count":2,"total":5000,"parcel":"cold","state":"cancelled","at":"2026-01-01T00:00:00Z"}
+// test T5 R2: 409 {"error":"order 1 is cancelled"}
+// test T6 R1: 200 [{"name":"candle","price":700,"stock":9},{"name":"fig","price":300,"stock":50},{"name":"oyster","price":900,"stock":12},{"name":"salmon","price":2500,"stock":6}]
+// test T7 R4: 200 {"item":"salmon","kept":"cold","because":["salmon is a fish (product sheet 31)","fish is a seafood (food code, chapter 2)","seafood is kept cold (food code, chapter 5)"]}
+// test T8 R4: 200 {"item":"candle","kept":"unknown","because":[]}
+// test T9 R5: 400 {"error":"cannot read JSON: this is not JSON (or it is nested more than 128 deep)"}
+// test T10 R5: 404 {"error":"there is no product tea"}
+// test T11 R5: 405 {"error":"this address does not take DELETE"}
+// test T12 R2: 200 {"id":2,"item":"oyster","count":12,"total":10800,"parcel":"cold, allergy note","state":"open","at":"2026-01-01T00:00:00Z"}
+// test T13 R1: 50 x 201, 10 x 409
+// test T14 R1: 20 x 200
+// req R5: every request gets an answer, and a refusal says why
+fn main() throws {
+    let shop = Shop("shop.db", "ontology.sqlite3")
+    open(shop)?
+    serve(toInt(args().getOrNull(0) ?: "8080")?) {
+        "GET /products"            -> list(shop) catch e -> answerTo(e)
+        "GET /why/{item}"          -> why(shop, item) catch e -> answerTo(e)
+        "POST /orders"             -> place(shop, request.body) catch e -> answerTo(e)
+        "GET /orders/{id}"         -> show(shop, id) catch e -> answerTo(e)
+        "POST /orders/{id}/cancel" -> cancel(shop, id) catch e -> answerTo(e)
+    }?
+}

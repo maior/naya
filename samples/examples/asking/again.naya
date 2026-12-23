@@ -1,0 +1,16 @@
+// A busy server is asked again, a little later each time.
+fn patient(url: String) -> String throws {
+    for turn in 1..4 {
+        let answer = httpGet(url)?
+        if answer.status != 503 {
+            return answer.body
+        }
+        print("busy, turn ${turn}")
+        sleep(turn * 500)
+    }
+    throw "still busy"
+}
+
+fn main() throws {
+    print(patient("https://busy.example/news")?)
+}

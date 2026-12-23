@@ -1,0 +1,105 @@
+# Naya for Visual Studio Code
+
+Language support for [Naya](https://pypi.org/project/naya-lang/), a small Kotlin-like language that compiles to
+readable Rust. You write no `&`, lifetimes or `.clone()`; the compiler decides them and records why.
+
+> **Preview.** Naya is a pre-alpha research project. The language and this extension will change.
+
+## Features
+
+- **Syntax colouring** for `.naya` files, including code inside `"${...}"` and the `// req` and `// test` comments that
+  keep requirements and expected output next to the code.
+- **Errors while you type.** The real compiler checks the text as it is, saved or not, and underlines everything it finds.
+  An error in an imported file is shown in that file, and goes away when you fix it there.
+- **What the compiler decided, and why.** Hover over a name to see its type, how it is passed in Rust, and the reason for
+  that. Hover over a function to see its signature and the requirements it implements.
+- **Go to definition**, across files, and an **outline** of the open file.
+- **Tools for coding agents.** The extension offers Naya's MCP server to the agent in VS Code: the language guide, compiling,
+  running, and verifying a program. Needs `naya-lang` 0.3.0 and VS Code 1.101 or newer.
+- **Run a program** with the play button at the top right of the editor. It saves the file, builds it and shows the
+  output in the terminal.
+- **Open the result page** that a verifying agent has written with Naya Lens: what was asked for, what the program does,
+  and what is left for you to decide.
+- Bracket matching, automatic closing of brackets and quotes, comment toggling and indentation.
+
+## Getting started
+
+**1. Install the compiler.** It is a Python package and needs Python 3.11 or newer.
+
+```bash
+pip install naya-lang
+```
+
+**2. Install Rust** from [rustup.rs](https://rustup.rs) if you want to run programs. Colouring and error checking work
+without it.
+
+**3. Tell the extension where `naya` is, if it does not find it.** This is usually needed when you installed it in a
+virtual environment. Ask your terminal with `which naya` (`where naya` on Windows), then put the full path in your user settings:
+
+```json
+{
+  "naya.path": "/full/path/to/venv/bin/naya"
+}
+```
+
+**4. Try it.** Save this as `hello.naya`, then press the play button:
+
+```naya
+struct User(name: String, age: Int)
+
+fn birthday(user: User) {
+    user.age = user.age + 1
+}
+
+// req R1: a birthday adds one year
+// test T1 R1: Kim is 40
+fn main() {
+    var kim = User("Kim", 39)
+    birthday(kim)
+    print("${kim.name} is ${kim.age}")
+}
+```
+
+For more programs to open, run `naya samples` in a terminal (`naya-lang` 0.3.1 or newer).
+
+To see an error, change `39` to `"39"`. To see a decision, hover over `user` in `fn birthday(user: User)`.
+
+## Commands
+
+Open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS):
+
+| Command | What it does |
+|---|---|
+| `Naya: Run This File` | Saves, builds and runs the open file |
+| `Naya: Open Result Page` | Opens a `result.html` from this folder in your browser; if there are several, you choose, newest first |
+
+## Settings
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `naya.path` | `naya` | The `naya` command to use. It is a user setting: a project you open cannot change it. |
+
+## Security and privacy
+
+- The extension starts the `naya` command to read the files you open, so it stays off in
+  [Restricted Mode](https://code.visualstudio.com/docs/editor/workspace-trust) until you trust the folder.
+- Checking a file does not run your program. Only the Run command does, and a coding agent that you allow to use
+  the Naya tools.
+- The extension itself collects nothing and makes no network requests.
+
+## Troubleshooting
+
+- **"The Naya compiler was not found"**: see step 3, then reload the window.
+- **"cannot run: Rust is not installed"**: install it from [rustup.rs](https://rustup.rs), then restart VS Code so that it
+  sees the new `PATH`.
+- **"This extension needs naya-lang 0.2.0 or newer"**: run `pip install -U naya-lang`, then reload the window.
+
+## Known limitations
+
+- No completion or renaming yet.
+- While a file has a syntax error, type errors in it are not shown, and the outline is that of the last version without errors.
+- Tested on macOS only.
+
+## License
+
+MIT or Apache-2.0, at your option.

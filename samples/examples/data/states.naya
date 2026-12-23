@@ -1,0 +1,19 @@
+// An order can only be in one state, and each state knows what belongs to it.
+enum State { Open, Paid(by: String), Sent(tracking: Int) }
+
+struct Order(id: Int, state: State)
+
+fn told(o: Order) -> String = match o.state {
+    Open -> "waits for payment"
+    Paid(by) -> "paid by ${by}"
+    Sent(number) -> "on its way as ${number}"
+}
+
+fn main() {
+    var o = Order(1, Open)
+    print(told(o))
+    o.state = Paid("card")
+    print(told(o))
+    o.state = Sent(4711)
+    print(told(o))
+}

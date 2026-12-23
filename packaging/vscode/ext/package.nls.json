@@ -1,0 +1,7 @@
+{
+  "description": "Naya language support: syntax colouring, compiler errors underlined on save, running programs, and opening Naya Lens result pages",
+  "untrusted": "Checking a file starts the Naya compiler.",
+  "run": "Naya: Run This File",
+  "openResult": "Naya: Open Result Page",
+  "path": "The naya command to use. If it is installed in a virtual environment, give the full path to bin/naya in it."
+}

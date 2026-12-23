@@ -1,0 +1,42 @@
+// 장바구니: 입력 한 줄에 "상품 단가 수량", 쿠폰 미리보기와 정가 영수증을 출력한다
+struct Line(name: String, price: Int, qty: Int)
+
+fn number(s: String) -> Int {
+    return toInt(s) catch e -> 0
+}
+
+// req R3: 상품 하나에서 깎이는 금액은 5000원을 넘지 않는다
+fn discount(price: Int) -> Int {
+    let cut = price * 10 / 100
+    if cut > 5000 {
+        return 5000
+    }
+    return cut
+}
+
+// req R1: 미리보기는 10% 할인했을 때의 합계를 보여 준다
+// req R3
+fn preview(cart: List<Line>) -> Int {
+    var total = 0
+    for l in cart {
+        total = total + (l.price - discount(l.price)) * l.qty
+    }
+    return total
+}
+
+// req R2: 영수증은 상품마다 정가로 계산한 금액을 보여 준다
+fn receipt(cart: List<Line>) {
+    for l in cart {
+        print("${l.name} ${l.price * l.qty}원")
+    }
+}
+
+fn main() {
+    var cart: List<Line> = []
+    for line in readLines() {
+        let parts = line.split(" ")
+        cart.add(Line(parts[0], number(parts[1]), number(parts[2])))
+    }
+    print("쿠폰 적용 시 ${preview(cart)}원")
+    receipt(cart)
+}

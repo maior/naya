@@ -1,0 +1,19 @@
+struct Employee(name: String, boss: String?)
+
+fn chain(emps: List<Employee>, name: String) -> String {
+    let e = emps.first { it.name == name }
+    if e != none {
+        let b = e.boss
+        if b != none {
+            return "${e.name} > ${chain(emps, b)}"
+        }
+        return e.name
+    }
+    return "없음"
+}
+
+fn main() {
+    let emps = [Employee("최", none), Employee("김", "최")]
+    print(chain(emps, "김"))
+    print(chain(emps, "한"))
+}

@@ -1,0 +1,8 @@
+구조 변화 (main..pr-42)
+  + 의존성   billing → auth                              src/billing/refund.rs:2 외 1곳  [red]
+  + 효과     billing::refund  db_write(payments)         src/billing/refund.rs:13
+  + 공유상태  notify::QUEUE  (arc_mutex)                  src/notify/mod.rs:16
+  ~ 사실     arc_mutex  0 → 1 (+1)                       src/notify/mod.rs:16
+  ~ 사실     clone  0 → 2 (+2)                           src/billing/refund.rs:12 외 1곳
+  ~ 사실     unwrap  2 → 3 (+1)                          src/billing/refund.rs:18
+  ! 의도     R-12 "결제 후 7일 이내 환불" ← billing::refund, 검증 테스트 없음  src/billing/refund.rs:8  [red]

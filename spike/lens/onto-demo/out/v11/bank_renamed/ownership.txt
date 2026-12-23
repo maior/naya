@@ -1,0 +1,17 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+transfer.accts : List<Account> -> mut_borrow (&mut [Account])   reason: mutated: assignment to a.balance at 8:13; only its elements change (no .add), so &mut [T] is enough (clippy::ptr_arg)
+transfer.from : String -> borrow (&str)   reason: only read in the body
+transfer.to : String -> borrow (&str)   reason: only read in the body
+transfer.amount : Int -> copy (i64)   reason: Copy type, passed by value
+summary.accounts : List<Account> -> borrow (&[Account])   reason: only read in the body
+
+== call sites (how each argument is passed) ==
+main 33:11 summary(...): accounts -> accounts [borrow] passed &
+main 34:5 transfer(...): accounts -> accts [mut_borrow] passed &mut; "김" -> from [borrow] passed as-is (&str literal); "이" -> to [borrow] passed as-is (&str literal); 30 -> amount [copy] passed copy
+main 35:11 summary(...): accounts -> accounts [borrow] passed &
+
+== clones inserted (0) ==
+
+== mutable bindings ==
+summary.s -> let mut   reason: assigned at 21:13
+main.accounts -> let mut   reason: passed as &mut to transfer at 34:14

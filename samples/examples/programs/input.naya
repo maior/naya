@@ -1,0 +1,11 @@
+// readLines() reads what is typed or piped in:  cat names.txt | naya run input.naya
+// Input: Mina
+// Input:
+// Input: Joon
+fn main() {
+    let names = readLines().filter { !it.isEmpty() }
+    for name in names {
+        print("Hello, ${name}")
+    }
+    print("${names.size} people")
+}

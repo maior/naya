@@ -1,0 +1,192 @@
+// Goods leave a stockroom in the order in which they came in, and each lot has its own price.
+enum Kind { In, Out, Lost }
+
+struct Move(line: Int, day: String, kind: Kind, item: String, count: Int, price: Int)
+
+struct Lot(day: String, item: String, left: Int, price: Int)
+
+struct Sale(day: String, item: String, count: Int, income: Int, cost: Int)
+
+struct Refusal(line: Int, why: String)
+
+struct Room(lots: List<Lot>, sales: List<Sale>, lost: Int, refusals: List<Refusal>, moved: Map<String, Int>)
+
+fn kindOf(word: String) -> Kind throws {
+    if word == "in" {
+        return In
+    } else if word == "out" {
+        return Out
+    } else if word == "lost" {
+        return Lost
+    }
+    throw "unknown move: ${word}"
+}
+
+fn number(text: String, what: String) -> Int throws {
+    let n = toInt(text) catch e -> throw "${what} is not a number: ${text}"
+    if n < 0 {
+        throw "${what} is below zero: ${n}"
+    }
+    return n
+}
+
+fn parse(line: Int, text: String) -> Move throws {
+    let part = text.split(",").map { it.trim() }
+    if part.size != 5 {
+        throw "a move has 5 parts, this has ${part.size}"
+    }
+    return Move(line, part[0], kindOf(part[1])?, part[2], number(part[3], "count")?, number(part[4], "price")?)
+}
+
+fn stock(lots: List<Lot>, item: String) -> Int = lots.filter { it.item == item }.sumOf { it.left }
+
+// req R1: goods leave from the oldest lot first, and what they cost is taken from the lots they came from
+// req R2: more than there is cannot leave, and then nothing is taken
+fn take(room: Room, item: String, count: Int) -> Int throws {
+    let there = stock(room.lots, item)
+    if there < count {
+        throw "only ${there} ${item} left, not ${count}"
+    }
+    var open = count
+    var cost = 0
+    for lot in room.lots {
+        if lot.item == item && open > 0 {
+            var part = open
+            if lot.left < part {
+                part = lot.left
+            }
+            lot.left = lot.left - part
+            open = open - part
+            cost = cost + part * lot.price
+        }
+    }
+    room.lots = room.lots.filter { it.left > 0 }
+    return cost
+}
+
+fn apply(room: Room, m: Move) throws {
+    let before = room.moved.get(m.item) ?: 0
+    var after = before - m.count
+    match m.kind {
+        In -> {
+            room.lots.add(Lot(m.day, m.item, m.count, m.price))
+            after = before + m.count
+        }
+        Out -> {
+            let cost = take(room, m.item, m.count)?
+            room.sales.add(Sale(m.day, m.item, m.count, m.count * m.price, cost))
+        }
+        Lost -> {
+            let cost = take(room, m.item, m.count)?
+            room.lost = room.lost + cost
+        }
+    }
+    room.moved.put(m.item, after)
+}
+
+// req R5: what is left is what came in less what went out, for every item
+fn checkBooks(room: Room) throws {
+    for item in room.moved.keys {
+        var left = 0
+        for lot in room.lots {
+            if lot.item == item {
+                left = left + lot.left
+            }
+        }
+        if left != (room.moved.get(item) ?: 0) {
+            throw "the books do not balance for ${item}"
+        }
+    }
+}
+
+fn step(room: Room, line: Int, text: String) throws {
+    let m = parse(line, text)?
+    apply(room, m)?
+}
+
+// req R3: a move that cannot be done is told with its line, and the others are still done
+fn run(text: String) -> Room {
+    var room = Room([], [], 0, [], mapOf())
+    var line = 0
+    for row in text.split("\n") {
+        line = line + 1
+        if !row.isEmpty() {
+            let why = attempt(room, line, row)
+            if why != none {
+                room.refusals.add(Refusal(line, why))
+            }
+        }
+    }
+    return room
+}
+
+fn attempt(room: Room, line: Int, text: String) -> String? {
+    var why: String? = none
+    let ok = tried(room, line, text) catch e -> e
+    if ok != "" {
+        why = ok
+    }
+    return why
+}
+
+fn tried(room: Room, line: Int, text: String) -> String throws {
+    step(room, line, text)?
+    return ""
+}
+
+// Goods may be given away: then there is no income to compare with.
+fn percent(part: Int, whole: Int) -> Int {
+    if whole == 0 {
+        return 0
+    }
+    return part * 100 / whole
+}
+
+// req R4: profit per item is what it was sold for less what those very goods had cost
+fn profits(sales: List<Sale>) -> List<String> {
+    var items: Map<String, List<Sale>> = mapOf()
+    for sale in sales {
+        var group = items.get(sale.item) ?: []
+        group.add(sale)
+        items.put(sale.item, group)
+    }
+    var rows: List<String> = []
+    for item in items.keys {
+        let group = items.get(item) ?: []
+        let income = group.sumOf { it.income }
+        let profit = income - group.sumOf { it.cost }
+        rows.add("${item}: sold ${group.sumOf { it.count }} for ${income}, profit ${profit} (${percent(profit, income)}%)")
+    }
+    return rows
+}
+
+fn report(room: Room) -> String {
+    var rows = profits(room.sales)
+    for lot in room.lots {
+        rows.add("left: ${lot.left} ${lot.item} of ${lot.day} at ${lot.price}")
+    }
+    rows.add("worth ${room.lots.sumOf { it.left * it.price }}, lost ${room.lost}")
+    for r in room.refusals {
+        rows.add("line ${r.line} refused: ${r.why}")
+    }
+    return rows.joinToString("\n")
+}
+
+// test T1 R1: apple: sold 120 for 10800, profit 4400 (40%)
+// test T2 R4: fig: sold 10 for 2600, profit 600 (23%)
+// test T3 R4: pear: sold 15 for 1650, profit 450 (27%)
+// test T4 R2: left: 25 pear of 2026-01-03 at 80
+// test T5 R1: left: 40 apple of 2026-01-05 at 70
+// test T6 R1: left: 15 fig of 2026-01-08 at 200
+// test T7 R1: worth 7800, lost 1000
+// test T8 R3: line 5 refused: only 40 pear left, not 50
+// test T9 R3: line 9 refused: only 0 mango left, not 1
+// test T10 R3: line 11 refused: a move has 5 parts, this has 1
+fn main() throws {
+    let name = args().getOrNull(0) ?: "moves.csv"
+    let room = run(readFile(name)?)
+    checkBooks(room)?
+    let text = report(room)
+    print(text)
+    writeFile("report.txt", "${text}\n")?
+}

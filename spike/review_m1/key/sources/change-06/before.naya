@@ -1,0 +1,26 @@
+// 포인트 이체: 입력 한 줄에 "보내는사람 받는사람 포인트", 끝에 잔액을 출력한다
+struct Wallet(owner: String, points: Int)
+
+fn number(s: String) -> Int {
+    return toInt(s) catch e -> 0
+}
+
+// req R1: 이체하면 보내는 사람의 포인트가 줄고 받는 사람의 포인트가 그만큼 늘어난다
+fn main() {
+    var wallets = [Wallet("kim", 100), Wallet("lee", 100)]
+    for line in readLines() {
+        let parts = line.split(" ")
+        let n = number(parts[2])
+        for w in wallets {
+            if w.owner == parts[0] {
+                w.points = w.points - n
+            }
+            if w.owner == parts[1] {
+                w.points = w.points + n
+            }
+        }
+    }
+    for w in wallets {
+        print("${w.owner} ${w.points}")
+    }
+}

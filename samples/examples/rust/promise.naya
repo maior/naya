@@ -1,0 +1,12 @@
+// reads only: this Rust function changes nothing. A checked run compares the files before and after every call.
+extern "count.rs" {
+    fn longLines(path: String, least: Int) -> Int throws reads only checked by isCount
+}
+
+fn isCount(path: String, least: Int, answer: Int) -> Bool = answer >= 0
+
+fn main() throws {
+    writeFile("notes.txt", "fig\nsalmon and rice\npear\nbread with cheese\n")?
+    print(longLines("notes.txt", 10) catch e -> -1)
+    print(longLines("gone.txt", 10) catch e -> -1)
+}

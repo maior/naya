@@ -1,0 +1,24 @@
+// The sieve: strike out the multiples of every number that is still there.
+fn primes(limit: Int) -> List<Int> {
+    var struck: List<Bool> = []
+    for i in 0..limit {
+        struck.add(i < 2)
+    }
+    var found: List<Int> = []
+    for i in 2..limit {
+        if !struck[i] {
+            found.add(i)
+            var k = i * i
+            while k <= limit {
+                struck[k] = true
+                k = k + i
+            }
+        }
+    }
+    return found
+}
+
+fn main() {
+    print(primes(50))
+    print(primes(10000).size)
+}

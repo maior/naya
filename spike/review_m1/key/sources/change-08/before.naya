@@ -1,0 +1,27 @@
+// 좌석 예약: 입력 한 줄에 "좌석번호 이름", 끝에 좌석표를 출력한다
+struct Seat(no: Int, name: String)
+
+fn number(s: String) -> Int {
+    return toInt(s) catch e -> 0
+}
+
+// req R1: 비어 있는 좌석을 예약하면 좌석표에 그 이름이 남는다
+// req R2: 이미 예약된 좌석은 바뀌지 않는다
+fn reserve(seats: List<Seat>, no: Int, name: String) {
+    for s in seats {
+        if s.no == no && s.name == "" {
+            s.name = name
+        }
+    }
+}
+
+fn main() {
+    var seats = [Seat(1, ""), Seat(2, ""), Seat(3, "")]
+    for line in readLines() {
+        let parts = line.split(" ")
+        reserve(seats, number(parts[0]), parts[1])
+    }
+    for s in seats {
+        print("${s.no} ${s.name}")
+    }
+}

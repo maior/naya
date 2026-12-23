@@ -1,0 +1,41 @@
+// statement: 고객별 명세서
+import parcels
+import tariff
+import bundles
+
+fn parcelLine(p: Parcel, base: Int, extra: Int) -> String {
+    return "  #${p.id} ${p.day}일 ${p.region} ${p.weight}g 기본 ${base} 추가 ${extra}"
+}
+
+// req R5: 고객마다 "고객 n개" 한 줄, 소포를 접수번호 순서대로 "  #접수번호 날짜일 지역 청구무게g 기본 b 추가 e" 한 줄씩,
+// req R5: "  기본 B 추가 E 할인 D 수거 V 합계 T" 한 줄을 출력한다. T 는 B + E - D + V 이다. 고객은 처음 접수한 순서이다
+fn printStatement(customer: String, own: List<Parcel>, paying: List<Int>) -> Int {
+    print("${customer} ${own.size}개")
+    var base = 0
+    var extra = 0
+    for p in own {
+        let fare = baseFare(p.weight)
+        let more = bundledFare(p, paying)
+        print(parcelLine(p, fare, more))
+        base = base + fare
+        extra = extra + more
+    }
+    let discount = volumeDiscount(own.size, base)
+    let pickup = pickupFare(own)
+    let total = base + extra - discount + pickup
+    print("  기본 ${base} 추가 ${extra} 할인 ${discount} 수거 ${pickup} 합계 ${total}")
+    printSaving(own, extra)
+    return total
+}
+
+// req R6: 명세서 다음에 시내, 시외, 제주, 도서 순서로 "지역 n개 w g" 를 출력한다. w 는 청구무게의 합이고 소포가 없는 지역은 뺀다.
+// req R6: 마지막 줄은 "총액 t" 이고 모든 고객 합계의 합이다
+fn printSummary(parcels: List<Parcel>, total: Int) {
+    for region in ["시내", "시외", "제주", "도서"] {
+        let sent = parcels.filter { it.region == region }
+        if !sent.isEmpty() {
+            print("${region} ${sent.size}개 ${sent.sumOf { it.weight }}g")
+        }
+    }
+    print("총액 ${total}")
+}

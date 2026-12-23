@@ -1,0 +1,19 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+chain.emps : List<Employee> -> borrow (&'a [Employee])   reason: only read in the body
+chain.name : String -> borrow (&str)   reason: only read in the body
+
+== call sites (how each argument is passed) ==
+chain 8:35 chain(...): emps -> emps [borrow] passed as-is (already a reference); b -> name [borrow] passed as-is (already a reference)
+main 17:11 chain(...): emps -> emps [borrow] passed &; "김" -> name [borrow] passed as-is (&str literal)
+main 18:11 chain(...): emps -> emps [borrow] passed &; "한" -> name [borrow] passed as-is (&str literal)
+
+== clones inserted (1) ==
+chain 6:17 e.boss.clone()   because field of a value that is still in use (let b)
+
+== returned references (lifetimes inferred) ==
+chain -> &'a str   borrows from 'emps' (lifetime 'a on that param only)
+
+== borrowed bindings (checked: the source is not changed while they are used) ==
+chain e borrows 'emps' via first() at 4:18 (last use 10:16)
+
+== mutable bindings ==

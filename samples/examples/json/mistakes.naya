@@ -1,0 +1,17 @@
+// What does not fit the type is refused, with the field and the reason. Nothing is guessed.
+struct Line(item: String, count: Int)
+
+struct Ask(name: String, lines: List<Line>)
+
+fn read(text: String) -> String throws {
+    let ask: Ask = fromJson(text)?
+    return "fine: ${ask.lines.size} lines"
+}
+
+fn main() {
+    print(read("{\"name\": \"Mina\", \"lines\": [{\"item\": \"fig\", \"count\": 1}]}") catch e -> e)
+    print(read("{\"name\": \"Mina\", \"lines\": [{\"item\": \"fig\", \"count\": \"1\"}]}") catch e -> e)
+    print(read("{\"name\": \"Mina\"}") catch e -> e)
+    print(read("{\"name\": \"Mina\", \"lines\": [], \"line\": 1}") catch e -> e)
+    print(read("two figs please") catch e -> e)
+}

@@ -1,0 +1,41 @@
+// v0.2 step 1: optional types (T?), none, ?. and ?:, narrowing with `if x != none`
+struct User(name: String, nick: String?, age: Int)
+
+fn displayName(u: User) -> String {
+    return u.nick ?: u.name
+}
+
+fn findAge(users: List<User>, name: String) -> Int? {
+    for u in users {
+        if u.name == name {
+            return u.age
+        }
+    }
+    return none
+}
+
+fn main() {
+    let users = [User("김철수", "철", 30), User("이영희", none, 25)]
+    for u in users {
+        print(displayName(u))
+    }
+    let age = findAge(users, "이영희")
+    if age != none {
+        print("next year: ${age + 1}")
+    }
+    let missing = findAge(users, "박")
+    print(missing ?: -1)
+    print(missing == none)
+    var best: String? = none
+    var young: User? = none
+    for u in users {
+        if u.age > 26 {
+            best = u.name
+        } else {
+            young = u
+        }
+    }
+    print(best ?: "nobody")
+    print(young?.name ?: "none")
+    print(young?.age ?: 0)
+}

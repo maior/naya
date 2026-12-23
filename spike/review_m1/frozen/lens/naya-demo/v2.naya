@@ -1,0 +1,38 @@
+// naya-demo v2: rename really builds a new User, lookup returns a reference, birthday mutates
+struct User(name: String, age: Int)
+
+// now stores the new name into a new User
+fn rename(u: User, name: String) -> User {
+    return User(name, u.age)
+}
+
+// no fallback any more: the result always points into `users`
+fn lookup(users: List<User>, name: String) -> User? {
+    for u in users {
+        if u.name == name {
+            return u
+        }
+    }
+    return none
+}
+
+// now updates the user in place
+fn birthday(u: User) {
+    u.age = u.age + 1
+}
+
+fn main() {
+    var users = [User("kim", 30), User("lee", 25)]
+    users.add(User("park", 41))
+    var kim = User("kim", 30)
+    let newName = "킴"
+    let k2 = rename(kim, newName)
+    print(k2.name)
+    print(newName)
+    let found = lookup(users, "lee")
+    if found != none {
+        print(found.name)
+    }
+    birthday(kim)
+    print(kim.age)
+}

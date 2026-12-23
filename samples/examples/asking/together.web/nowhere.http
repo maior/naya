@@ -1,0 +1,2 @@
+GET https://nowhere.example/price/fig
+fails: gone

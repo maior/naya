@@ -1,0 +1,65 @@
+struct Product(var name: String, var qty: Int)
+
+enum Event {
+    In(String, Int),
+    Sell(String, Int),
+    Delete(String),
+}
+
+fn find(stock: List<Product>, name: String): Int {
+    var i = 0
+    while i < stock.size {
+        if stock[i].name == name {
+            return i
+        }
+        i += 1
+    }
+    return -1
+}
+
+fn main() {
+    var stock = mutableListOf(Product("사과", 5), Product("배", 0))
+    let events = listOf(
+        Event.In("배", 3),
+        Event.Sell("사과", 2),
+        Event.Sell("배", 5),
+        Event.In("귤", 4),
+        Event.Sell("감", 1),
+        Event.Delete("사과"),
+        Event.Sell("귤", 1),
+    )
+    for e in events {
+        when e {
+            is Event.In(name, n) -> {
+                let i = find(stock, name)
+                if i >= 0 {
+                    stock[i].qty += n
+                } else {
+                    stock.add(Product(name, n))
+                }
+            }
+            is Event.Sell(name, n) -> {
+                let i = find(stock, name)
+                if i < 0 {
+                    println("없는 상품: ${name}")
+                } else if stock[i].qty < n {
+                    println("재고 부족: ${name} (${stock[i].qty} < ${n})")
+                } else {
+                    stock[i].qty -= n
+                }
+            }
+            is Event.Delete(name) -> {
+                let i = find(stock, name)
+                if i >= 0 {
+                    stock.removeAt(i)
+                }
+            }
+        }
+    }
+    var total = 0
+    for p in stock {
+        println("${p.name} ${p.qty}")
+        total += p.qty
+    }
+    println("총 ${total}개")
+}

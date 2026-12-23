@@ -1,0 +1,55 @@
+struct User(name: String, age: Int)
+struct Team(name: String, members: List<User>)
+
+fn average(team: Team) -> Int {
+    var sum = 0
+    for m in team.members {
+        sum = sum + m.age
+    }
+    return sum / team.members.size
+}
+
+fn bestTeam(teams: List<Team>) -> Team {
+    var best = 0
+    var i = 1
+    while i < teams.size {
+        if average(teams[i]) > average(teams[best]) {
+            best = i
+        }
+        i = i + 1
+    }
+    return teams[best]
+}
+
+fn oldest(team: Team) -> User {
+    var best = 0
+    var i = 1
+    while i < team.members.size {
+        if team.members[i].age > team.members[best].age {
+            best = i
+        }
+        i = i + 1
+    }
+    return team.members[best]
+}
+
+fn report(teams: List<Team>) {
+    let t = bestTeam(teams)
+    print("최고 팀: ${t.name} (평균 ${average(t)})")
+    let u = oldest(t)
+    print("최고 팀 최고령: ${u.name} ${u.age}")
+}
+
+fn main() {
+    var teams = [
+        Team("A", [User("김", 34), User("이", 19)]),
+        Team("B", [User("박", 41), User("최", 27), User("정", 30)]),
+        Team("C", [User("한", 22)]),
+    ]
+    report(teams)
+    teams[2].members.add(User("윤", 60))
+    report(teams)
+    for t in teams {
+        print("${t.name} ${t.members.size}명")
+    }
+}

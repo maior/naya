@@ -1,0 +1,933 @@
+{
+  "source": "../../naya/examples/v02/showcase.naya",
+  "generator": "naya-spike 0.3",
+  "symbols": [
+    {
+      "kind": "enum",
+      "name": "Role",
+      "variants": [
+        {
+          "name": "Admin",
+          "fields": []
+        },
+        {
+          "name": "Member",
+          "fields": [
+            {
+              "name": "since",
+              "type": "Int"
+            }
+          ]
+        },
+        {
+          "name": "Guest",
+          "fields": [
+            {
+              "name": "invitedBy",
+              "type": "String"
+            }
+          ]
+        }
+      ],
+      "naya_span": {
+        "start": [
+          2,
+          1
+        ],
+        "end": [
+          6,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 8
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "age",
+          "type": "Int"
+        },
+        {
+          "name": "role",
+          "type": "Role"
+        },
+        {
+          "name": "nick",
+          "type": "String?"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          8,
+          1
+        ],
+        "end": [
+          8,
+          62
+        ]
+      },
+      "rust_span": {
+        "start_line": 10,
+        "end_line": 16
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "badge",
+      "rust_name": "badge",
+      "params": [
+        {
+          "name": "r",
+          "type": "Role",
+          "mode": "borrow",
+          "rust_type": "&Role",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "String",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          10,
+          1
+        ],
+        "end": [
+          16,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 18,
+        "end_line": 24
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "findByName",
+      "rust_name": "find_by_name",
+      "params": [
+        {
+          "name": "users",
+          "type": "List<User>",
+          "mode": "borrow",
+          "rust_type": "&'a [User]",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "User?",
+      "returns_rust": "Option<&'a User>",
+      "throws": false,
+      "return_borrow": {
+        "kind": "ref",
+        "source_param": "users",
+        "lifetime": "'a"
+      },
+      "naya_span": {
+        "start": [
+          18,
+          1
+        ],
+        "end": [
+          18,
+          89
+        ]
+      },
+      "rust_span": {
+        "start_line": 26,
+        "end_line": 28
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "parseAge",
+      "rust_name": "parse_age",
+      "params": [
+        {
+          "name": "s",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "Int",
+      "returns_rust": "Result<i64, String>",
+      "throws": true,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          20,
+          1
+        ],
+        "end": [
+          29,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 30,
+        "end_line": 39
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "display",
+      "rust_name": "display",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "String",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          31,
+          1
+        ],
+        "end": [
+          33,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 41,
+        "end_line": 47
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "Result<(), String>",
+      "throws": true,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          35,
+          1
+        ],
+        "end": [
+          65,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 49,
+        "end_line": 117
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "parseAge",
+      "callee": "toInt",
+      "naya_pos": [
+        21,
+        13
+      ],
+      "args": [
+        {
+          "expr": "s",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "display",
+      "callee": "badge",
+      "naya_pos": [
+        32,
+        36
+      ],
+      "args": [
+        {
+          "expr": "u.role",
+          "param": "r",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "parseAge",
+      "naya_pos": [
+        37,
+        21
+      ],
+      "args": [
+        {
+          "expr": "\"42\"",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "parseAge",
+      "naya_pos": [
+        38,
+        21
+      ],
+      "args": [
+        {
+          "expr": "\"17\"",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "parseAge",
+      "naya_pos": [
+        39,
+        22
+      ],
+      "args": [
+        {
+          "expr": "\" 35 \"",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "display",
+      "naya_pos": [
+        42,
+        15
+      ],
+      "args": [
+        {
+          "expr": "u",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "findByName",
+      "naya_pos": [
+        44,
+        15
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "\"lee\"",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "badge",
+      "naya_pos": [
+        47,
+        37
+      ],
+      "args": [
+        {
+          "expr": "lee.role",
+          "param": "r",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "parseAge",
+      "naya_pos": [
+        52,
+        28
+      ],
+      "args": [
+        {
+          "expr": "\"29\"",
+          "param": "s",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "findByName",
+      "naya_pos": [
+        53,
+        17
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "\"ghost\"",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        42,
+        9
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        45,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        47,
+        9
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        49,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        50,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        51,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        54,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        57,
+        22
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        60,
+        17
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        62,
+        25
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [
+    {
+      "fn": "display",
+      "naya_pos": [
+        32,
+        15
+      ],
+      "expr": "u.nick",
+      "rust": ".clone()",
+      "reason": "field of a value that is still in use (left side of ?:)"
+    },
+    {
+      "fn": "display",
+      "naya_pos": [
+        32,
+        25
+      ],
+      "expr": "u.name",
+      "rust": ".clone()",
+      "reason": "field of a value that is still in use (?: default)"
+    },
+    {
+      "fn": "main",
+      "naya_pos": [
+        49,
+        47
+      ],
+      "expr": "it.name",
+      "rust": ".clone()",
+      "reason": "field of a value that is still in use (map result)"
+    }
+  ],
+  "clone_count": 3,
+  "mutable_bindings": [
+    {
+      "fn": "main",
+      "name": "users",
+      "reason": ".add() at 52:11"
+    }
+  ],
+  "borrows": [
+    {
+      "fn": "main",
+      "binding": "lee",
+      "source": "users",
+      "via": "findByName",
+      "naya_pos": [
+        44,
+        15
+      ],
+      "last_use": [
+        47,
+        43
+      ]
+    },
+    {
+      "fn": "main",
+      "binding": "ghost",
+      "source": "users",
+      "via": "findByName",
+      "naya_pos": [
+        53,
+        17
+      ],
+      "last_use": [
+        54,
+        11
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decision:param:badge.r",
+      "kind": "param_mode",
+      "fn": "badge",
+      "subject": "param:badge.r",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          10,
+          10
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        18
+      ],
+      "rust_cols": [
+        {
+          "line": 18,
+          "start": 10,
+          "end": 18
+        }
+      ],
+      "rust": "&Role"
+    },
+    {
+      "id": "decision:param:findByName.users",
+      "kind": "param_mode",
+      "fn": "findByName",
+      "subject": "param:findByName.users",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          18,
+          15
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        26
+      ],
+      "rust_cols": [
+        {
+          "line": 26,
+          "start": 21,
+          "end": 38
+        }
+      ],
+      "rust": "&'a [User]"
+    },
+    {
+      "id": "decision:param:findByName.name",
+      "kind": "param_mode",
+      "fn": "findByName",
+      "subject": "param:findByName.name",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          18,
+          34
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        26
+      ],
+      "rust_cols": [
+        {
+          "line": 26,
+          "start": 40,
+          "end": 50
+        }
+      ],
+      "rust": "&str"
+    },
+    {
+      "id": "decision:return:findByName",
+      "kind": "return",
+      "fn": "findByName",
+      "subject": "fn:findByName",
+      "value": "ref 'a <- users",
+      "reason": "borrows from 'users' (lifetime 'a on that param only)",
+      "naya_span": {
+        "start": [
+          18,
+          1
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        26
+      ],
+      "rust_cols": [
+        {
+          "line": 26,
+          "start": 52,
+          "end": 71
+        }
+      ],
+      "rust": "Option<&'a User>"
+    },
+    {
+      "id": "decision:param:parseAge.s",
+      "kind": "param_mode",
+      "fn": "parseAge",
+      "subject": "param:parseAge.s",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          20,
+          13
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        30
+      ],
+      "rust_cols": [
+        {
+          "line": 30,
+          "start": 14,
+          "end": 21
+        }
+      ],
+      "rust": "&str"
+    },
+    {
+      "id": "decision:param:display.u",
+      "kind": "param_mode",
+      "fn": "display",
+      "subject": "param:display.u",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          31,
+          12
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        41
+      ],
+      "rust_cols": [
+        {
+          "line": 41,
+          "start": 12,
+          "end": 20
+        }
+      ],
+      "rust": "&User"
+    },
+    {
+      "id": "decision:clone:display:u.nick#1",
+      "kind": "clone",
+      "fn": "display",
+      "subject": "fn:display",
+      "value": ".clone()",
+      "reason": "field of a value that is still in use (left side of ?:)",
+      "naya_span": {
+        "start": [
+          32,
+          15
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        44
+      ],
+      "rust_cols": [
+        {
+          "line": 44,
+          "start": 9,
+          "end": 23
+        }
+      ],
+      "expr": "u.nick"
+    },
+    {
+      "id": "decision:clone:display:u.name#1",
+      "kind": "clone",
+      "fn": "display",
+      "subject": "fn:display",
+      "value": ".clone()",
+      "reason": "field of a value that is still in use (?: default)",
+      "naya_span": {
+        "start": [
+          32,
+          25
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        44
+      ],
+      "rust_cols": [
+        {
+          "line": 44,
+          "start": 42,
+          "end": 56
+        }
+      ],
+      "expr": "u.name"
+    },
+    {
+      "id": "decision:clone:main:it.name#1",
+      "kind": "clone",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": ".clone()",
+      "reason": "field of a value that is still in use (map result)",
+      "naya_span": {
+        "start": [
+          49,
+          47
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        85
+      ],
+      "rust_cols": [
+        {
+          "line": 85,
+          "start": 23,
+          "end": 38
+        }
+      ],
+      "expr": "it.name"
+    },
+    {
+      "id": "decision:mut:main.users",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.users",
+      "value": "let mut",
+      "reason": ".add() at 52:11",
+      "naya_span": {
+        "start": [
+          36,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          52,
+          11
+        ]
+      },
+      "rust_lines": [
+        50
+      ],
+      "rust_cols": [
+        {
+          "line": 50,
+          "start": 5,
+          "end": 18
+        }
+      ]
+    },
+    {
+      "id": "decision:borrow:main.lee",
+      "kind": "borrow",
+      "fn": "main",
+      "subject": "local:main.lee",
+      "value": "ref <- users via findByName",
+      "reason": "findByName() returns a reference into 'users'; 'users' is not changed before the last use (47:43)",
+      "naya_span": {
+        "start": [
+          44,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        75
+      ],
+      "rust_cols": [
+        {
+          "line": 75,
+          "start": 5,
+          "end": 12
+        }
+      ],
+      "source": "users",
+      "via": "findByName"
+    },
+    {
+      "id": "decision:borrow:main.ghost",
+      "kind": "borrow",
+      "fn": "main",
+      "subject": "local:main.ghost",
+      "value": "ref <- users via findByName",
+      "reason": "findByName() returns a reference into 'users'; 'users' is not changed before the last use (54:11)",
+      "naya_span": {
+        "start": [
+          53,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        99
+      ],
+      "rust_cols": [
+        {
+          "line": 99,
+          "start": 5,
+          "end": 14
+        }
+      ],
+      "source": "users",
+      "via": "findByName"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+// A function may call itself, and a struct may hold more of its own kind in a list.
+struct Folder(name: String, size: Int, inside: List<Folder>)
+
+fn total(f: Folder) -> Int = f.size + f.inside.sumOf { total(it) }
+
+fn show(f: Folder, margin: String) {
+    print("${margin}${f.name} ${total(f)}")
+    for g in f.inside {
+        show(g, "${margin}- ")
+    }
+}
+
+fn main() {
+    let photos = Folder("photos", 10, [Folder("2025", 300, []), Folder("2026", 450, [])])
+    show(Folder("home", 5, [photos, Folder("notes", 2, [])]), "")
+}

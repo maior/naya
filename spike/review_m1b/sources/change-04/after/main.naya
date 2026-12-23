@@ -1,0 +1,31 @@
+// 월 구독 청구
+import text
+import contracts
+import invoice
+
+fn handle(book: Book, line: String) {
+    let command = word(line, 0)
+    if command == "month" {
+        book.days = number(line, 1)
+    } else if command == "plan" {
+        book.plans.add(Plan(word(line, 1), number(line, 2)))
+    } else if command == "sub" {
+        let customer = word(line, 1)
+        let plan = word(line, 2)
+        book.contracts.add(Contract(customer, plan, number(line, 3), number(line, 4), number(line, 5)))
+    } else if command == "seats" {
+        book.changes.add(SeatChange(word(line, 1), word(line, 2), number(line, 3), number(line, 4)))
+    } else if command == "coupon" {
+        book.coupons.add(Coupon(word(line, 1), word(line, 2), number(line, 3)))
+    } else if command == "credit" {
+        book.credits.add(Credit(word(line, 1), number(line, 2)))
+    }
+}
+
+fn main() {
+    var book = Book(30, [], [], [], [], [])
+    for line in readLines() {
+        handle(book, line.trim())
+    }
+    printAll(book)
+}

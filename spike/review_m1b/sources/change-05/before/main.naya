@@ -1,0 +1,19 @@
+// 시간표 충돌 검사
+import lessons
+import conflicts
+import summary
+
+// req R6: 마지막 줄은 "충돌 n건" 이다. n 은 출력한 충돌 줄의 수이다
+fn main() {
+    var lessons: List<Lesson> = []
+    for raw in readLines() {
+        let line = raw.trim()
+        if word(line, 0) == "class" {
+            lessons.add(parseLesson(line))
+        }
+    }
+    let count = printOverlaps(overlapping(inOrder(lessons)))
+    printTeachers(lessons)
+    printRooms(inOrder(lessons))
+    print("충돌 ${count}건")
+}

@@ -1,0 +1,9 @@
+users          verify exit 0  decisions   8  contradicted 0  clippy ok
+errors_exit    verify exit 0  decisions   1  contradicted 0  clippy ok
+errors_result  verify exit 0  decisions   3  contradicted 0  clippy ok
+find           verify exit 0  decisions  25  contradicted 0  clippy ok
+lambda         verify exit 0  decisions   9  contradicted 0  clippy ok
+option         verify exit 0  decisions  11  contradicted 0  clippy ok
+shapes         verify exit 0  decisions  10  contradicted 0  clippy ok
+showcase       verify exit 0  decisions  16  contradicted 0  clippy ok
+bank           verify exit 0  decisions  11  contradicted 0  clippy ok

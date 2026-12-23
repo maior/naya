@@ -1,0 +1,21 @@
+// v0.2 step 5: throws / Result. `?` propagates; calling a throwing fn without it is a compile error.
+struct User(name: String, age: Int)
+
+fn parseAge(s: String) -> Int throws {
+    let n = toInt(s)?
+    if n < 0 {
+        throw "age must not be negative: ${n}"
+    }
+    return n
+}
+
+fn makeUser(name: String, age: String) -> User throws {
+    return User(name, parseAge(age)?)
+}
+
+fn main() throws {
+    let u = makeUser("kim", "42")?
+    print("${u.name} is ${u.age}")
+    let total = parseAge("7")? + parseAge(" 8 ")?
+    print(total)
+}

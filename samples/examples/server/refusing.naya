@@ -1,0 +1,37 @@
+// Each kind of refusal has its status, in one place.
+enum Refusal { Unknown(item: String), TooFew(left: Int) }
+
+struct Problem(error: String)
+
+fn take(stock: Map<String, Int>, item: String, count: Int) -> Int throws Refusal {
+    let left = stock.get(item)
+    if left != none {
+        if count > left {
+            throw TooFew(left)
+        }
+        stock.put(item, left - count)
+        return left - count
+    }
+    throw Unknown(item)
+}
+
+fn answerTo(r: Refusal) -> Response = match r {
+    Unknown(item) -> Response(404, toJson(Problem("there is no ${item}")))
+    TooFew(left) -> Response(409, toJson(Problem("only ${left} left")))
+}
+
+fn buy(stock: Map<String, Int>, item: String) -> Response throws Refusal {
+    let left = take(stock, item, 2)?
+    return Response(200, toJson(left))
+}
+
+// call C1: POST /buy/fig
+// call C2: POST /buy/fig
+// call C3: POST /buy/plum
+fn main() throws {
+    var stock: Map<String, Int> = mapOf()
+    stock.put("fig", 3)
+    serve(8080) {
+        "POST /buy/{item}" -> buy(stock, item) catch e -> answerTo(e)
+    }?
+}

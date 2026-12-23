@@ -1,0 +1,18 @@
+// A type with ? may be none. The compiler asks for the case where it is.
+struct User(name: String, email: String?)
+
+fn find(users: List<User>, name: String) -> User? {
+    return users.first { it.name == name }
+}
+
+fn main() {
+    let users = [User("Mina", "mina@example.com"), User("Joon", none)]
+    let mina = find(users, "Mina")
+    if mina != none {
+        print("found ${mina.name}")
+    }
+    for name in ["Mina", "Joon", "Ara"] {
+        let user = find(users, name)
+        print("${name}: ${user?.email ?: "no address"}")
+    }
+}

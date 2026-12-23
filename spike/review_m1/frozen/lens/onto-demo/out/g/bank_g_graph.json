@@ -1,0 +1,2212 @@
+{
+  "rev": "bank@g",
+  "nodes": [
+    {
+      "id": "rev:bank@g",
+      "kind": "Revision",
+      "label": "bank@g",
+      "props": {
+        "source": "../../naya/examples/v11/bank.naya",
+        "lens": "out/g/bank/lens.json"
+      }
+    },
+    {
+      "id": "producer:naya-spike 0.4",
+      "kind": "Producer",
+      "label": "naya-spike 0.4",
+      "props": {
+        "exact": true
+      }
+    },
+    {
+      "id": "struct:Account",
+      "kind": "Symbol",
+      "label": "struct:Account",
+      "props": {
+        "symbol_kind": "struct",
+        "naya_span": {
+          "start": [
+            2,
+            1
+          ],
+          "end": [
+            2,
+            43
+          ]
+        },
+        "rust_span": {
+          "start_line": 3,
+          "end_line": 7
+        }
+      }
+    },
+    {
+      "id": "fn:transfer",
+      "kind": "Symbol",
+      "label": "fn:transfer",
+      "props": {
+        "symbol_kind": "fn",
+        "naya_span": {
+          "start": [
+            5,
+            1
+          ],
+          "end": [
+            14,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 9,
+          "end_line": 18
+        }
+      }
+    },
+    {
+      "id": "fn:summary",
+      "kind": "Symbol",
+      "label": "fn:summary",
+      "props": {
+        "symbol_kind": "fn",
+        "naya_span": {
+          "start": [
+            17,
+            1
+          ],
+          "end": [
+            27,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 20,
+          "end_line": 30
+        }
+      }
+    },
+    {
+      "id": "fn:main",
+      "kind": "Symbol",
+      "label": "fn:main",
+      "props": {
+        "symbol_kind": "fn",
+        "naya_span": {
+          "start": [
+            31,
+            1
+          ],
+          "end": [
+            36,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 32,
+          "end_line": 46
+        }
+      }
+    },
+    {
+      "id": "decision:param:transfer.accounts",
+      "kind": "Decision",
+      "label": "param_mode param:transfer.accounts = mut_borrow",
+      "props": {
+        "id": "decision:param:transfer.accounts",
+        "kind": "param_mode",
+        "fn": "transfer",
+        "subject": "param:transfer.accounts",
+        "value": "mut_borrow",
+        "reason": "mutated: assignment to a.balance at 8:13; only its elements change (no .add), so &mut [T] is enough (clippy::ptr_arg)",
+        "naya_span": {
+          "start": [
+            5,
+            13
+          ]
+        },
+        "reason_span": {
+          "start": [
+            8,
+            13
+          ]
+        },
+        "rust_lines": [
+          9
+        ],
+        "rust_cols": [
+          {
+            "line": 9,
+            "start": 13,
+            "end": 37
+          }
+        ],
+        "rust": "&mut [Account]"
+      }
+    },
+    {
+      "id": "param:transfer.accounts",
+      "kind": "Symbol",
+      "label": "param:transfer.accounts",
+      "props": {
+        "symbol_kind": "param"
+      }
+    },
+    {
+      "id": "reason:decision:param:transfer.accounts",
+      "kind": "Reason",
+      "label": "mutated: assignment to a.balance at 8:13; only its elements change (no .add), so &mut [T] is enough (clippy::ptr_arg)",
+      "props": {
+        "text": "mutated: assignment to a.balance at 8:13; only its elements change (no .add), so &mut [T] is enough (clippy::ptr_arg)"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:5:13",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:5:13",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 5,
+        "col": 13
+      }
+    },
+    {
+      "id": "rust:main.rs:9",
+      "kind": "Evidence",
+      "label": "main.rs:9",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 9
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:8:13",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:8:13",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 8,
+        "col": 13
+      }
+    },
+    {
+      "id": "decision:param:transfer.from",
+      "kind": "Decision",
+      "label": "param_mode param:transfer.from = borrow",
+      "props": {
+        "id": "decision:param:transfer.from",
+        "kind": "param_mode",
+        "fn": "transfer",
+        "subject": "param:transfer.from",
+        "value": "borrow",
+        "reason": "only read in the body",
+        "naya_span": {
+          "start": [
+            5,
+            38
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          9
+        ],
+        "rust_cols": [
+          {
+            "line": 9,
+            "start": 39,
+            "end": 49
+          }
+        ],
+        "rust": "&str"
+      }
+    },
+    {
+      "id": "param:transfer.from",
+      "kind": "Symbol",
+      "label": "param:transfer.from",
+      "props": {
+        "symbol_kind": "param"
+      }
+    },
+    {
+      "id": "reason:decision:param:transfer.from",
+      "kind": "Reason",
+      "label": "only read in the body",
+      "props": {
+        "text": "only read in the body"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:5:38",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:5:38",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 5,
+        "col": 38
+      }
+    },
+    {
+      "id": "decision:param:transfer.to",
+      "kind": "Decision",
+      "label": "param_mode param:transfer.to = borrow",
+      "props": {
+        "id": "decision:param:transfer.to",
+        "kind": "param_mode",
+        "fn": "transfer",
+        "subject": "param:transfer.to",
+        "value": "borrow",
+        "reason": "only read in the body",
+        "naya_span": {
+          "start": [
+            5,
+            52
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          9
+        ],
+        "rust_cols": [
+          {
+            "line": 9,
+            "start": 51,
+            "end": 59
+          }
+        ],
+        "rust": "&str"
+      }
+    },
+    {
+      "id": "param:transfer.to",
+      "kind": "Symbol",
+      "label": "param:transfer.to",
+      "props": {
+        "symbol_kind": "param"
+      }
+    },
+    {
+      "id": "reason:decision:param:transfer.to",
+      "kind": "Reason",
+      "label": "only read in the body",
+      "props": {
+        "text": "only read in the body"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:5:52",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:5:52",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 5,
+        "col": 52
+      }
+    },
+    {
+      "id": "decision:param:transfer.amount",
+      "kind": "Decision",
+      "label": "param_mode param:transfer.amount = copy",
+      "props": {
+        "id": "decision:param:transfer.amount",
+        "kind": "param_mode",
+        "fn": "transfer",
+        "subject": "param:transfer.amount",
+        "value": "copy",
+        "reason": "Copy type, passed by value",
+        "naya_span": {
+          "start": [
+            5,
+            64
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          9
+        ],
+        "rust_cols": [
+          {
+            "line": 9,
+            "start": 61,
+            "end": 72
+          }
+        ],
+        "rust": "i64"
+      }
+    },
+    {
+      "id": "param:transfer.amount",
+      "kind": "Symbol",
+      "label": "param:transfer.amount",
+      "props": {
+        "symbol_kind": "param"
+      }
+    },
+    {
+      "id": "reason:decision:param:transfer.amount",
+      "kind": "Reason",
+      "label": "Copy type, passed by value",
+      "props": {
+        "text": "Copy type, passed by value"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:5:64",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:5:64",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 5,
+        "col": 64
+      }
+    },
+    {
+      "id": "decision:param:summary.accounts",
+      "kind": "Decision",
+      "label": "param_mode param:summary.accounts = borrow",
+      "props": {
+        "id": "decision:param:summary.accounts",
+        "kind": "param_mode",
+        "fn": "summary",
+        "subject": "param:summary.accounts",
+        "value": "borrow",
+        "reason": "only read in the body",
+        "naya_span": {
+          "start": [
+            17,
+            12
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          20
+        ],
+        "rust_cols": [
+          {
+            "line": 20,
+            "start": 12,
+            "end": 32
+          }
+        ],
+        "rust": "&[Account]"
+      }
+    },
+    {
+      "id": "param:summary.accounts",
+      "kind": "Symbol",
+      "label": "param:summary.accounts",
+      "props": {
+        "symbol_kind": "param"
+      }
+    },
+    {
+      "id": "reason:decision:param:summary.accounts",
+      "kind": "Reason",
+      "label": "only read in the body",
+      "props": {
+        "text": "only read in the body"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:17:12",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:17:12",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 17,
+        "col": 12
+      }
+    },
+    {
+      "id": "rust:main.rs:20",
+      "kind": "Evidence",
+      "label": "main.rs:20",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 20
+      }
+    },
+    {
+      "id": "decision:clone:summary:s#1",
+      "kind": "Decision",
+      "label": "clone fn:summary = move",
+      "props": {
+        "id": "decision:clone:summary:s#1",
+        "kind": "clone",
+        "fn": "summary",
+        "subject": "fn:summary",
+        "value": "move",
+        "reason": "last use of 's' (return): moved, no copy needed",
+        "naya_span": {
+          "start": [
+            26,
+            12
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          29
+        ],
+        "rust_cols": [
+          {
+            "line": 29,
+            "start": 5,
+            "end": 6
+          }
+        ],
+        "expr": "s"
+      }
+    },
+    {
+      "id": "reason:decision:clone:summary:s#1",
+      "kind": "Reason",
+      "label": "last use of 's' (return): moved, no copy needed",
+      "props": {
+        "text": "last use of 's' (return): moved, no copy needed"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:26:12",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:26:12",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 26,
+        "col": 12
+      }
+    },
+    {
+      "id": "rust:main.rs:29",
+      "kind": "Evidence",
+      "label": "main.rs:29",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 29
+      }
+    },
+    {
+      "id": "decision:mut:summary.s",
+      "kind": "Decision",
+      "label": "mut_binding local:summary.s = let mut",
+      "props": {
+        "id": "decision:mut:summary.s",
+        "kind": "mut_binding",
+        "fn": "summary",
+        "subject": "local:summary.s",
+        "value": "let mut",
+        "reason": "assigned at 21:13",
+        "naya_span": {
+          "start": [
+            18,
+            5
+          ]
+        },
+        "reason_span": {
+          "start": [
+            21,
+            13
+          ]
+        },
+        "rust_lines": [
+          21
+        ],
+        "rust_cols": [
+          {
+            "line": 21,
+            "start": 5,
+            "end": 14
+          }
+        ]
+      }
+    },
+    {
+      "id": "local:summary.s",
+      "kind": "Symbol",
+      "label": "local:summary.s",
+      "props": {
+        "symbol_kind": "local"
+      }
+    },
+    {
+      "id": "reason:decision:mut:summary.s",
+      "kind": "Reason",
+      "label": "assigned at 21:13",
+      "props": {
+        "text": "assigned at 21:13"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:18:5",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:18:5",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 18,
+        "col": 5
+      }
+    },
+    {
+      "id": "rust:main.rs:21",
+      "kind": "Evidence",
+      "label": "main.rs:21",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 21
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:21:13",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:21:13",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 21,
+        "col": 13
+      }
+    },
+    {
+      "id": "decision:mut:main.accounts",
+      "kind": "Decision",
+      "label": "mut_binding local:main.accounts = let mut",
+      "props": {
+        "id": "decision:mut:main.accounts",
+        "kind": "mut_binding",
+        "fn": "main",
+        "subject": "local:main.accounts",
+        "value": "let mut",
+        "reason": "passed as &mut to transfer at 34:14",
+        "naya_span": {
+          "start": [
+            32,
+            5
+          ]
+        },
+        "reason_span": {
+          "start": [
+            34,
+            14
+          ]
+        },
+        "rust_lines": [
+          33
+        ],
+        "rust_cols": [
+          {
+            "line": 33,
+            "start": 5,
+            "end": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "local:main.accounts",
+      "kind": "Symbol",
+      "label": "local:main.accounts",
+      "props": {
+        "symbol_kind": "local"
+      }
+    },
+    {
+      "id": "reason:decision:mut:main.accounts",
+      "kind": "Reason",
+      "label": "passed as &mut to transfer at 34:14",
+      "props": {
+        "text": "passed as &mut to transfer at 34:14"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:32:5",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:32:5",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 32,
+        "col": 5
+      }
+    },
+    {
+      "id": "rust:main.rs:33",
+      "kind": "Evidence",
+      "label": "main.rs:33",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 33
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:34:14",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:34:14",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 34,
+        "col": 14
+      }
+    },
+    {
+      "id": "decision:cmp:transfer:a.owner == from#1",
+      "kind": "Decision",
+      "label": "compare fn:transfer = no deref",
+      "props": {
+        "id": "decision:cmp:transfer:a.owner == from#1",
+        "kind": "compare",
+        "fn": "transfer",
+        "subject": "fn:transfer",
+        "value": "no deref",
+        "reason": "left 'a.owner' is String, right 'from' is &str; compared as String == &str (Rust has PartialEq for it as is)",
+        "naya_span": {
+          "start": [
+            7,
+            20
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          11
+        ],
+        "rust_cols": [
+          {
+            "line": 11,
+            "start": 12,
+            "end": 27
+          }
+        ],
+        "expr": "a.owner == from",
+        "depends_on": []
+      }
+    },
+    {
+      "id": "reason:decision:cmp:transfer:a.owner == from#1",
+      "kind": "Reason",
+      "label": "left 'a.owner' is String, right 'from' is &str; compared as String == &str (Rust has PartialEq for it as is)",
+      "props": {
+        "text": "left 'a.owner' is String, right 'from' is &str; compared as String == &str (Rust has PartialEq for it as is)"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:7:20",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:7:20",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 7,
+        "col": 20
+      }
+    },
+    {
+      "id": "rust:main.rs:11",
+      "kind": "Evidence",
+      "label": "main.rs:11",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 11
+      }
+    },
+    {
+      "id": "decision:cmp:transfer:a.owner == to#1",
+      "kind": "Decision",
+      "label": "compare fn:transfer = no deref",
+      "props": {
+        "id": "decision:cmp:transfer:a.owner == to#1",
+        "kind": "compare",
+        "fn": "transfer",
+        "subject": "fn:transfer",
+        "value": "no deref",
+        "reason": "left 'a.owner' is String, right 'to' is &str; compared as String == &str (Rust has PartialEq for it as is)",
+        "naya_span": {
+          "start": [
+            10,
+            20
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          14
+        ],
+        "rust_cols": [
+          {
+            "line": 14,
+            "start": 12,
+            "end": 25
+          }
+        ],
+        "expr": "a.owner == to",
+        "depends_on": []
+      }
+    },
+    {
+      "id": "reason:decision:cmp:transfer:a.owner == to#1",
+      "kind": "Reason",
+      "label": "left 'a.owner' is String, right 'to' is &str; compared as String == &str (Rust has PartialEq for it as is)",
+      "props": {
+        "text": "left 'a.owner' is String, right 'to' is &str; compared as String == &str (Rust has PartialEq for it as is)"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:10:20",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:10:20",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 10,
+        "col": 20
+      }
+    },
+    {
+      "id": "rust:main.rs:14",
+      "kind": "Evidence",
+      "label": "main.rs:14",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 14
+      }
+    },
+    {
+      "id": "decision:cmp:summary:s == \"\"#1",
+      "kind": "Decision",
+      "label": "compare fn:summary = is_empty",
+      "props": {
+        "id": "decision:cmp:summary:s == \"\"#1",
+        "kind": "compare",
+        "fn": "summary",
+        "subject": "fn:summary",
+        "value": "is_empty",
+        "reason": "compared with \"\": written as s.is_empty() (clippy::comparison_to_empty)",
+        "naya_span": {
+          "start": [
+            20,
+            14
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          23
+        ],
+        "rust_cols": [
+          {
+            "line": 23,
+            "start": 12,
+            "end": 24
+          }
+        ],
+        "expr": "s == \"\"",
+        "depends_on": []
+      }
+    },
+    {
+      "id": "reason:decision:cmp:summary:s == \"\"#1",
+      "kind": "Reason",
+      "label": "compared with \"\": written as s.is_empty() (clippy::comparison_to_empty)",
+      "props": {
+        "text": "compared with \"\": written as s.is_empty() (clippy::comparison_to_empty)"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:20:14",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:20:14",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 20,
+        "col": 14
+      }
+    },
+    {
+      "id": "rust:main.rs:23",
+      "kind": "Evidence",
+      "label": "main.rs:23",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 23
+      }
+    },
+    {
+      "id": "decision:loop:transfer.a",
+      "kind": "Decision",
+      "label": "loop_iter fn:transfer = for x in xs.iter_mut()",
+      "props": {
+        "id": "decision:loop:transfer.a",
+        "kind": "loop_iter",
+        "fn": "transfer",
+        "subject": "fn:transfer",
+        "value": "for x in xs.iter_mut()",
+        "reason": "already a reference: iterate it with iter_mut(), the loop changes items",
+        "naya_span": {
+          "start": [
+            6,
+            5
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          10
+        ],
+        "rust_cols": [
+          {
+            "line": 10,
+            "start": 5,
+            "end": 33
+          }
+        ],
+        "alts": [
+          "for x in xs",
+          "for x in &xs",
+          "for &x in xs.iter_mut()"
+        ],
+        "rust_text": "for a in accounts.iter_mut()"
+      }
+    },
+    {
+      "id": "reason:decision:loop:transfer.a",
+      "kind": "Reason",
+      "label": "already a reference: iterate it with iter_mut(), the loop changes items",
+      "props": {
+        "text": "already a reference: iterate it with iter_mut(), the loop changes items"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:6:5",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:6:5",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 6,
+        "col": 5
+      }
+    },
+    {
+      "id": "rust:main.rs:10",
+      "kind": "Evidence",
+      "label": "main.rs:10",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 10
+      }
+    },
+    {
+      "id": "decision:pass:summary:\"\"#1",
+      "kind": "Decision",
+      "label": "pass fn:summary = to_string",
+      "props": {
+        "id": "decision:pass:summary:\"\"#1",
+        "kind": "pass",
+        "fn": "summary",
+        "subject": "fn:summary",
+        "value": "to_string",
+        "reason": "an owned String is needed here: the literal becomes .to_string()",
+        "naya_span": {
+          "start": [
+            18,
+            13
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          21
+        ],
+        "rust_cols": [
+          {
+            "line": 21,
+            "start": 17,
+            "end": 31
+          }
+        ],
+        "alts": [
+          "none"
+        ],
+        "rust_text": "\"\".to_string()"
+      }
+    },
+    {
+      "id": "reason:decision:pass:summary:\"\"#1",
+      "kind": "Reason",
+      "label": "an owned String is needed here: the literal becomes .to_string()",
+      "props": {
+        "text": "an owned String is needed here: the literal becomes .to_string()"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:18:13",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:18:13",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 18,
+        "col": 13
+      }
+    },
+    {
+      "id": "decision:loop:summary.a",
+      "kind": "Decision",
+      "label": "loop_iter fn:summary = for x in xs",
+      "props": {
+        "id": "decision:loop:summary.a",
+        "kind": "loop_iter",
+        "fn": "summary",
+        "subject": "fn:summary",
+        "value": "for x in xs",
+        "reason": "already a reference: iterate it as is",
+        "naya_span": {
+          "start": [
+            19,
+            5
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          22
+        ],
+        "rust_cols": [
+          {
+            "line": 22,
+            "start": 5,
+            "end": 22
+          }
+        ],
+        "alts": [
+          "for x in xs.iter_mut()",
+          "for x in &xs",
+          "for &x in xs"
+        ],
+        "rust_text": "for a in accounts"
+      }
+    },
+    {
+      "id": "reason:decision:loop:summary.a",
+      "kind": "Reason",
+      "label": "already a reference: iterate it as is",
+      "props": {
+        "text": "already a reference: iterate it as is"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:19:5",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:19:5",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 19,
+        "col": 5
+      }
+    },
+    {
+      "id": "rust:main.rs:22",
+      "kind": "Evidence",
+      "label": "main.rs:22",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 22
+      }
+    },
+    {
+      "id": "decision:pass:main:\"김\"#1",
+      "kind": "Decision",
+      "label": "pass fn:main = to_string",
+      "props": {
+        "id": "decision:pass:main:\"김\"#1",
+        "kind": "pass",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "to_string",
+        "reason": "an owned String is needed here: the literal becomes .to_string()",
+        "naya_span": {
+          "start": [
+            32,
+            29
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          35
+        ],
+        "rust_cols": [
+          {
+            "line": 35,
+            "start": 20,
+            "end": 35
+          }
+        ],
+        "alts": [
+          "none"
+        ],
+        "rust_text": "\"김\".to_string()"
+      }
+    },
+    {
+      "id": "reason:decision:pass:main:\"김\"#1",
+      "kind": "Reason",
+      "label": "an owned String is needed here: the literal becomes .to_string()",
+      "props": {
+        "text": "an owned String is needed here: the literal becomes .to_string()"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:32:29",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:32:29",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 32,
+        "col": 29
+      }
+    },
+    {
+      "id": "rust:main.rs:35",
+      "kind": "Evidence",
+      "label": "main.rs:35",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 35
+      }
+    },
+    {
+      "id": "decision:pass:main:\"이\"#1",
+      "kind": "Decision",
+      "label": "pass fn:main = to_string",
+      "props": {
+        "id": "decision:pass:main:\"이\"#1",
+        "kind": "pass",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "to_string",
+        "reason": "an owned String is needed here: the literal becomes .to_string()",
+        "naya_span": {
+          "start": [
+            32,
+            48
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          39
+        ],
+        "rust_cols": [
+          {
+            "line": 39,
+            "start": 20,
+            "end": 35
+          }
+        ],
+        "alts": [
+          "none"
+        ],
+        "rust_text": "\"이\".to_string()"
+      }
+    },
+    {
+      "id": "reason:decision:pass:main:\"이\"#1",
+      "kind": "Reason",
+      "label": "an owned String is needed here: the literal becomes .to_string()",
+      "props": {
+        "text": "an owned String is needed here: the literal becomes .to_string()"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:32:48",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:32:48",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 32,
+        "col": 48
+      }
+    },
+    {
+      "id": "rust:main.rs:39",
+      "kind": "Evidence",
+      "label": "main.rs:39",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 39
+      }
+    },
+    {
+      "id": "decision:pass:main:accounts#1",
+      "kind": "Decision",
+      "label": "pass fn:main = ref",
+      "props": {
+        "id": "decision:pass:main:accounts#1",
+        "kind": "pass",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "ref",
+        "reason": "borrowed: the value stays with its owner (&)",
+        "naya_span": {
+          "start": [
+            33,
+            19
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          43
+        ],
+        "rust_cols": [
+          {
+            "line": 43,
+            "start": 28,
+            "end": 37
+          }
+        ],
+        "alts": [
+          "none"
+        ],
+        "rust_text": "&accounts"
+      }
+    },
+    {
+      "id": "reason:decision:pass:main:accounts#1",
+      "kind": "Reason",
+      "label": "borrowed: the value stays with its owner (&)",
+      "props": {
+        "text": "borrowed: the value stays with its owner (&)"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:33:19",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:33:19",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 33,
+        "col": 19
+      }
+    },
+    {
+      "id": "rust:main.rs:43",
+      "kind": "Evidence",
+      "label": "main.rs:43",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 43
+      }
+    },
+    {
+      "id": "decision:pass:main:accounts#2",
+      "kind": "Decision",
+      "label": "pass fn:main = mutref",
+      "props": {
+        "id": "decision:pass:main:accounts#2",
+        "kind": "pass",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "mutref",
+        "reason": "the callee changes it: passed as &mut",
+        "naya_span": {
+          "start": [
+            34,
+            14
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          44
+        ],
+        "rust_cols": [
+          {
+            "line": 44,
+            "start": 14,
+            "end": 27
+          }
+        ],
+        "alts": [
+          "none"
+        ],
+        "rust_text": "&mut accounts"
+      }
+    },
+    {
+      "id": "reason:decision:pass:main:accounts#2",
+      "kind": "Reason",
+      "label": "the callee changes it: passed as &mut",
+      "props": {
+        "text": "the callee changes it: passed as &mut"
+      }
+    },
+    {
+      "id": "rust:main.rs:44",
+      "kind": "Evidence",
+      "label": "main.rs:44",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 44
+      }
+    },
+    {
+      "id": "decision:pass:main:accounts#3",
+      "kind": "Decision",
+      "label": "pass fn:main = ref",
+      "props": {
+        "id": "decision:pass:main:accounts#3",
+        "kind": "pass",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "ref",
+        "reason": "borrowed: the value stays with its owner (&)",
+        "naya_span": {
+          "start": [
+            35,
+            19
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          45
+        ],
+        "rust_cols": [
+          {
+            "line": 45,
+            "start": 28,
+            "end": 37
+          }
+        ],
+        "alts": [
+          "none"
+        ],
+        "rust_text": "&accounts"
+      }
+    },
+    {
+      "id": "reason:decision:pass:main:accounts#3",
+      "kind": "Reason",
+      "label": "borrowed: the value stays with its owner (&)",
+      "props": {
+        "text": "borrowed: the value stays with its owner (&)"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:35:19",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:35:19",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 35,
+        "col": 19
+      }
+    },
+    {
+      "id": "rust:main.rs:45",
+      "kind": "Evidence",
+      "label": "main.rs:45",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 45
+      }
+    },
+    {
+      "id": "decision:list:main.accounts",
+      "kind": "Decision",
+      "label": "list local:main.accounts = vec",
+      "props": {
+        "id": "decision:list:main.accounts",
+        "kind": "list",
+        "fn": "main",
+        "subject": "local:main.accounts",
+        "value": "vec",
+        "reason": "needs a growable, owned list: passed as &mut to transfer(accounts)",
+        "naya_span": {
+          "start": [
+            32,
+            5
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          33
+        ],
+        "rust_cols": [
+          {
+            "line": 33,
+            "start": 5,
+            "end": 21
+          }
+        ]
+      }
+    },
+    {
+      "id": "reason:decision:list:main.accounts",
+      "kind": "Reason",
+      "label": "needs a growable, owned list: passed as &mut to transfer(accounts)",
+      "props": {
+        "text": "needs a growable, owned list: passed as &mut to transfer(accounts)"
+      }
+    },
+    {
+      "id": "req:R1",
+      "kind": "Requirement",
+      "label": "R1: 송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다",
+      "props": {
+        "id": "req:R1",
+        "name": "R1",
+        "text": "송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다",
+        "naya_line": 4,
+        "fns": [
+          "transfer"
+        ]
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:4:1",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:4:1",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 4,
+        "col": 1
+      }
+    },
+    {
+      "id": "req:R2",
+      "kind": "Requirement",
+      "label": "R2: 잔액 목록은 \"이름 잔액\" 형식으로 쉼표로 이어 출력한다",
+      "props": {
+        "id": "req:R2",
+        "name": "R2",
+        "text": "잔액 목록은 \"이름 잔액\" 형식으로 쉼표로 이어 출력한다",
+        "naya_line": 16,
+        "fns": [
+          "summary"
+        ]
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:16:1",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:16:1",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 16,
+        "col": 1
+      }
+    },
+    {
+      "id": "test:T1",
+      "kind": "Test",
+      "label": "T1: 김 100, 이 50",
+      "props": {
+        "id": "test:T1",
+        "name": "T1",
+        "requirement": "req:R2",
+        "expect": "김 100, 이 50",
+        "order": 1,
+        "naya_line": 29,
+        "result": "pass",
+        "actual": "김 100, 이 50"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:29:1",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:29:1",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 29,
+        "col": 1
+      }
+    },
+    {
+      "id": "test:T2",
+      "kind": "Test",
+      "label": "T2: 김 70, 이 80",
+      "props": {
+        "id": "test:T2",
+        "name": "T2",
+        "requirement": "req:R1",
+        "expect": "김 70, 이 80",
+        "order": 2,
+        "naya_line": 30,
+        "result": "pass",
+        "actual": "김 70, 이 80"
+      }
+    },
+    {
+      "id": "span:../../naya/examples/v11/bank.naya:30:1",
+      "kind": "Evidence",
+      "label": "../../naya/examples/v11/bank.naya:30:1",
+      "props": {
+        "side": "naya",
+        "file": "../../naya/examples/v11/bank.naya",
+        "line": 30,
+        "col": 1
+      }
+    }
+  ],
+  "edges": [
+    {
+      "src": "struct:Account",
+      "rel": "in_revision",
+      "dst": "rev:bank@g",
+      "props": {}
+    },
+    {
+      "src": "fn:transfer",
+      "rel": "in_revision",
+      "dst": "rev:bank@g",
+      "props": {}
+    },
+    {
+      "src": "fn:summary",
+      "rel": "in_revision",
+      "dst": "rev:bank@g",
+      "props": {}
+    },
+    {
+      "src": "fn:main",
+      "rel": "in_revision",
+      "dst": "rev:bank@g",
+      "props": {}
+    },
+    {
+      "src": "param:transfer.accounts",
+      "rel": "part_of",
+      "dst": "fn:transfer",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.accounts",
+      "rel": "decides",
+      "dst": "param:transfer.accounts",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.accounts",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.accounts",
+      "rel": "because",
+      "dst": "reason:decision:param:transfer.accounts",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.accounts",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:5:13",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.accounts",
+      "rel": "at",
+      "dst": "rust:main.rs:9",
+      "props": {}
+    },
+    {
+      "src": "reason:decision:param:transfer.accounts",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:8:13",
+      "props": {}
+    },
+    {
+      "src": "param:transfer.from",
+      "rel": "part_of",
+      "dst": "fn:transfer",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.from",
+      "rel": "decides",
+      "dst": "param:transfer.from",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.from",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.from",
+      "rel": "because",
+      "dst": "reason:decision:param:transfer.from",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.from",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:5:38",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.from",
+      "rel": "at",
+      "dst": "rust:main.rs:9",
+      "props": {}
+    },
+    {
+      "src": "param:transfer.to",
+      "rel": "part_of",
+      "dst": "fn:transfer",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.to",
+      "rel": "decides",
+      "dst": "param:transfer.to",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.to",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.to",
+      "rel": "because",
+      "dst": "reason:decision:param:transfer.to",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.to",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:5:52",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.to",
+      "rel": "at",
+      "dst": "rust:main.rs:9",
+      "props": {}
+    },
+    {
+      "src": "param:transfer.amount",
+      "rel": "part_of",
+      "dst": "fn:transfer",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.amount",
+      "rel": "decides",
+      "dst": "param:transfer.amount",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.amount",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.amount",
+      "rel": "because",
+      "dst": "reason:decision:param:transfer.amount",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.amount",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:5:64",
+      "props": {}
+    },
+    {
+      "src": "decision:param:transfer.amount",
+      "rel": "at",
+      "dst": "rust:main.rs:9",
+      "props": {}
+    },
+    {
+      "src": "param:summary.accounts",
+      "rel": "part_of",
+      "dst": "fn:summary",
+      "props": {}
+    },
+    {
+      "src": "decision:param:summary.accounts",
+      "rel": "decides",
+      "dst": "param:summary.accounts",
+      "props": {}
+    },
+    {
+      "src": "decision:param:summary.accounts",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:param:summary.accounts",
+      "rel": "because",
+      "dst": "reason:decision:param:summary.accounts",
+      "props": {}
+    },
+    {
+      "src": "decision:param:summary.accounts",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:17:12",
+      "props": {}
+    },
+    {
+      "src": "decision:param:summary.accounts",
+      "rel": "at",
+      "dst": "rust:main.rs:20",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:summary:s#1",
+      "rel": "decides",
+      "dst": "fn:summary",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:summary:s#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:summary:s#1",
+      "rel": "because",
+      "dst": "reason:decision:clone:summary:s#1",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:summary:s#1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:26:12",
+      "props": {}
+    },
+    {
+      "src": "decision:clone:summary:s#1",
+      "rel": "at",
+      "dst": "rust:main.rs:29",
+      "props": {}
+    },
+    {
+      "src": "local:summary.s",
+      "rel": "part_of",
+      "dst": "fn:summary",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:summary.s",
+      "rel": "decides",
+      "dst": "local:summary.s",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:summary.s",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:summary.s",
+      "rel": "because",
+      "dst": "reason:decision:mut:summary.s",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:summary.s",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:18:5",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:summary.s",
+      "rel": "at",
+      "dst": "rust:main.rs:21",
+      "props": {}
+    },
+    {
+      "src": "reason:decision:mut:summary.s",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:21:13",
+      "props": {}
+    },
+    {
+      "src": "local:main.accounts",
+      "rel": "part_of",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.accounts",
+      "rel": "decides",
+      "dst": "local:main.accounts",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.accounts",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.accounts",
+      "rel": "because",
+      "dst": "reason:decision:mut:main.accounts",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.accounts",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:32:5",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.accounts",
+      "rel": "at",
+      "dst": "rust:main.rs:33",
+      "props": {}
+    },
+    {
+      "src": "reason:decision:mut:main.accounts",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:34:14",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == from#1",
+      "rel": "decides",
+      "dst": "fn:transfer",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == from#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == from#1",
+      "rel": "because",
+      "dst": "reason:decision:cmp:transfer:a.owner == from#1",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == from#1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:7:20",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == from#1",
+      "rel": "at",
+      "dst": "rust:main.rs:11",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == to#1",
+      "rel": "decides",
+      "dst": "fn:transfer",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == to#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == to#1",
+      "rel": "because",
+      "dst": "reason:decision:cmp:transfer:a.owner == to#1",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == to#1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:10:20",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:transfer:a.owner == to#1",
+      "rel": "at",
+      "dst": "rust:main.rs:14",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:summary:s == \"\"#1",
+      "rel": "decides",
+      "dst": "fn:summary",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:summary:s == \"\"#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:summary:s == \"\"#1",
+      "rel": "because",
+      "dst": "reason:decision:cmp:summary:s == \"\"#1",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:summary:s == \"\"#1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:20:14",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:summary:s == \"\"#1",
+      "rel": "at",
+      "dst": "rust:main.rs:23",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:transfer.a",
+      "rel": "decides",
+      "dst": "fn:transfer",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:transfer.a",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:transfer.a",
+      "rel": "because",
+      "dst": "reason:decision:loop:transfer.a",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:transfer.a",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:6:5",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:transfer.a",
+      "rel": "at",
+      "dst": "rust:main.rs:10",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:summary:\"\"#1",
+      "rel": "decides",
+      "dst": "fn:summary",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:summary:\"\"#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:summary:\"\"#1",
+      "rel": "because",
+      "dst": "reason:decision:pass:summary:\"\"#1",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:summary:\"\"#1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:18:13",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:summary:\"\"#1",
+      "rel": "at",
+      "dst": "rust:main.rs:21",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:summary.a",
+      "rel": "decides",
+      "dst": "fn:summary",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:summary.a",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:summary.a",
+      "rel": "because",
+      "dst": "reason:decision:loop:summary.a",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:summary.a",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:19:5",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:summary.a",
+      "rel": "at",
+      "dst": "rust:main.rs:22",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"김\"#1",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"김\"#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"김\"#1",
+      "rel": "because",
+      "dst": "reason:decision:pass:main:\"김\"#1",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"김\"#1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:32:29",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"김\"#1",
+      "rel": "at",
+      "dst": "rust:main.rs:35",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"이\"#1",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"이\"#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"이\"#1",
+      "rel": "because",
+      "dst": "reason:decision:pass:main:\"이\"#1",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"이\"#1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:32:48",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"이\"#1",
+      "rel": "at",
+      "dst": "rust:main.rs:39",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#1",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#1",
+      "rel": "because",
+      "dst": "reason:decision:pass:main:accounts#1",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:33:19",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#1",
+      "rel": "at",
+      "dst": "rust:main.rs:43",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#2",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#2",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#2",
+      "rel": "because",
+      "dst": "reason:decision:pass:main:accounts#2",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#2",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:34:14",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#2",
+      "rel": "at",
+      "dst": "rust:main.rs:44",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#3",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#3",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#3",
+      "rel": "because",
+      "dst": "reason:decision:pass:main:accounts#3",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#3",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:35:19",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:accounts#3",
+      "rel": "at",
+      "dst": "rust:main.rs:45",
+      "props": {}
+    },
+    {
+      "src": "local:main.accounts",
+      "rel": "part_of",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.accounts",
+      "rel": "decides",
+      "dst": "local:main.accounts",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.accounts",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.accounts",
+      "rel": "because",
+      "dst": "reason:decision:list:main.accounts",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.accounts",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:32:5",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.accounts",
+      "rel": "at",
+      "dst": "rust:main.rs:33",
+      "props": {}
+    },
+    {
+      "src": "req:R1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:4:1",
+      "props": {}
+    },
+    {
+      "src": "fn:transfer",
+      "rel": "implements",
+      "dst": "req:R1",
+      "props": {}
+    },
+    {
+      "src": "req:R2",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:16:1",
+      "props": {}
+    },
+    {
+      "src": "fn:summary",
+      "rel": "implements",
+      "dst": "req:R2",
+      "props": {}
+    },
+    {
+      "src": "test:T1",
+      "rel": "verifies",
+      "dst": "req:R2",
+      "props": {}
+    },
+    {
+      "src": "test:T1",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:29:1",
+      "props": {}
+    },
+    {
+      "src": "test:T2",
+      "rel": "verifies",
+      "dst": "req:R1",
+      "props": {}
+    },
+    {
+      "src": "test:T2",
+      "rel": "at",
+      "dst": "span:../../naya/examples/v11/bank.naya:30:1",
+      "props": {}
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+struct Order(at: Int, item: String, count: Int)
+
+// req R1: an order is kept with the time at which it came in
+fn add(item: String, count: Int) throws {
+    appendFile("orders.csv", "${timeText(now())},${item},${count}\n")?
+}
+
+fn read() -> List<Order> throws {
+    let text = readFile("orders.csv")?
+    var orders: List<Order> = []
+    for line in text.split("\n").filter { !it.isEmpty() } {
+        let part = line.split(",")
+        orders.add(Order(parseTime(part[0])?, part[1], toInt(part[2])?))
+    }
+    return orders
+}
+
+// req R2: the orders of the last 24 hours are shown, the newest first
+fn recent(orders: List<Order>) -> List<Order> {
+    let yesterday = now() - 24 * 3600000
+    return orders.filter { it.at > yesterday }.sortedBy { 0 - it.at }
+}
+
+// test T1 R1: 3 fig, 2026-01-01T00:00:00Z
+// test T2 R2: 2 pear, 2025-12-31T09:00:00Z
+fn main() throws {
+    let words = args()
+    add(words.getOrNull(0) ?: "fig", toInt(words.getOrNull(1) ?: "3")?)?
+    for order in recent(read()?) {
+        print("${order.count} ${order.item}, ${timeText(order.at)}")
+    }
+}

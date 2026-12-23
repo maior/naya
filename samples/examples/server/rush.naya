@@ -1,0 +1,25 @@
+// Sixty people want the last fifty tickets, and others look on. `x 60` puts sixty requests in at once.
+struct Show(left: Int)
+
+// req R1: a ticket is sold once
+fn buy(show: Show) -> Response {
+    if show.left == 0 {
+        return Response(409, "sold out")
+    }
+    show.left = show.left - 1
+    return Response(201, "ticket ${show.left + 1}")
+}
+
+// call C1 x 60: POST /tickets
+// call C2 x 20: GET /tickets
+// call C3: GET /tickets
+// test T1 R1: 50 x 201, 10 x 409
+// test T2 R1: 20 x 200
+// test T3 R1: 200 0 left
+fn main() throws {
+    var show = Show(50)
+    serve(8080) {
+        "GET /tickets"  -> Response(200, "${show.left} left")
+        "POST /tickets" -> buy(show)
+    }?
+}

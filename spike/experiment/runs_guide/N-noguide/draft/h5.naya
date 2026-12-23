@@ -1,0 +1,87 @@
+enum Status {
+    Waiting,
+    Paid(Int),
+    Shipped(Int, String),
+    Cancelled(String),
+}
+
+struct Order(let id: Int, var status: Status)
+
+enum Action {
+    Pay(Int, Int),
+    Ship(Int, String),
+    Cancel(Int, String),
+}
+
+fn statusName(s: Status): String {
+    return when s {
+        is Status.Waiting -> "대기"
+        is Status.Paid(_) -> "결제됨"
+        is Status.Shipped(_, _) -> "배송됨"
+        is Status.Cancelled(_) -> "취소됨"
+    }
+}
+
+fn apply(order: inout Order, action: Action) {
+    when action {
+        is Action.Pay(id, amount) -> {
+            when order.status {
+                is Status.Waiting -> { order.status = Status.Paid(amount) }
+                else -> { println("주문 ${order.id}: 결제 불가 (${statusName(order.status)})") }
+            }
+        }
+        is Action.Ship(id, tracking) -> {
+            when order.status {
+                is Status.Paid(amount) -> { order.status = Status.Shipped(amount, tracking) }
+                else -> { println("주문 ${order.id}: 배송 불가 (${statusName(order.status)})") }
+            }
+        }
+        is Action.Cancel(id, reason) -> {
+            when order.status {
+                is Status.Waiting, is Status.Paid(_) -> { order.status = Status.Cancelled(reason) }
+                is Status.Shipped(_, _) -> { println("주문 ${order.id}: 취소 불가 (${statusName(order.status)})") }
+                is Status.Cancelled(_) -> {}
+            }
+        }
+    }
+}
+
+fn target(action: Action): Int {
+    return when action {
+        is Action.Pay(id, _) -> id
+        is Action.Ship(id, _) -> id
+        is Action.Cancel(id, _) -> id
+    }
+}
+
+fn main() {
+    var orders = mutableListOf(Order(1, Status.Waiting), Order(2, Status.Waiting), Order(3, Status.Waiting))
+    let actions = listOf(
+        Action.Pay(1, 100),
+        Action.Pay(2, 50),
+        Action.Ship(1, "T-1"),
+        Action.Cancel(2, "고객 요청"),
+        Action.Ship(3, "T-3"),
+        Action.Pay(1, 30),
+        Action.Cancel(1, "늦음"),
+    )
+    for a in actions {
+        apply(&orders[target(a) - 1], a)
+    }
+    var sales = 0
+    for o in orders {
+        when o.status {
+            is Status.Waiting -> { println("주문 ${o.id}: 대기") }
+            is Status.Paid(amount) -> {
+                println("주문 ${o.id}: 결제됨 ${amount}원")
+                sales += amount
+            }
+            is Status.Shipped(amount, tracking) -> {
+                println("주문 ${o.id}: 배송됨 ${amount}원 ${tracking}")
+                sales += amount
+            }
+            is Status.Cancelled(reason) -> { println("주문 ${o.id}: 취소됨 (${reason})") }
+        }
+    }
+    println("매출: ${sales}")
+}

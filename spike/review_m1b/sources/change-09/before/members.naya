@@ -1,0 +1,30 @@
+// members: 회원과 포인트 묶음
+struct Lot(day: Int, points: Int)
+
+struct Member(name: String, lots: List<Lot>)
+
+fn memberIndex(members: List<Member>, name: String) -> Int {
+    for i in 0 until members.size {
+        if members[i].name == name {
+            return i
+        }
+    }
+    members.add(Member(name, []))
+    return members.size - 1
+}
+
+// req R1: 포인트는 적립한 날로부터 30일째 되는 날까지 쓸 수 있다. 1일에 적립하면 31일까지 쓸 수 있고 32일에는 없다
+fn usable(lot: Lot, today: Int) -> Bool = today <= lot.day + 30
+
+fn balance(member: Member, today: Int) -> Int {
+    return member.lots.filter { usable(it, today) }.sumOf { it.points }
+}
+
+fn word(line: String, i: Int) -> String {
+    return line.split(" ").getOrNull(i) ?: ""
+}
+
+fn number(line: String, i: Int) -> Int {
+    let n = toInt(word(line, i)) catch e -> 0
+    return n
+}

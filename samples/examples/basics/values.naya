@@ -1,0 +1,8 @@
+// let names a value for good; var names one that can change.
+fn main() {
+    let name = "fig"
+    var stock = 5
+    stock = stock - 2
+    let price: Int = 300 // the type may be written, but need not be
+    print("${name}: ${stock} left, ${price} each, ${stock * price} in all")
+}

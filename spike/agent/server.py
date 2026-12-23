@@ -1,0 +1,186 @@
+"""Naya's MCP server over stdio (newline-delimited JSON-RPC 2.0). Stdlib only.
+
+    python3 server.py                          for the agent that writes programs; `review` starts a verification
+    python3 server.py --head FILE.naya [--base OLD.naya] --out DIR [--request "what the person asked for"]
+"""
+import argparse
+import contextlib
+import json
+import sys
+
+import author
+import session
+
+VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
+TEXT, WORDS = {"type": "string"}, {"type": "array", "items": {"type": "string"}}
+INSTRUCTIONS = """You verify a Naya program for a person who will not read code. Someone else wrote it.
+Order: overview, diff, intent for each requirement, check, then try, report for every requirement, show.
+Look for ways the program breaks its promises or surprises its user, not for confirmation: limits, zero and negative
+amounts, names that do not exist, the same name twice, empty lists. In try, derive `expect` from the requirement's words
+before you run, not from the code. If the requirements do not say what should happen, leave `expect` out: the run is then
+neither passed nor failed, and you ask the person about it in report.
+Write title, summary, question and options in the language of the requirements, in plain words, without code terms."""
+
+WRITING = """Tools for writing programs in Naya, a small language that compiles to Rust. It is not Kotlin and not Rust, and you have
+not seen it before: call guide once before you write any Naya. Then write the file, compile until there are no errors, and run it.
+Write each requirement as a `// req` comment and what it promises as `// test` comments.
+Whoever wrote a program should not be the one to verify it: have another agent call review and follow these rules.
+
+"""
+
+
+def schema(required, **props):
+    return {"type": "object", "properties": props, "required": required, "additionalProperties": False}
+
+
+TOOLS = {
+    "overview": (("What the person asked for, every fn (signature, what it changes, its effects) and every requirement. "
+                  "`external`: fns of Rust libraries. `checked_by` is the Naya fn that judges each answer: ask whether its condition is strong enough. Without one, judge the answers yourself from the runs. "
+                  "`reads_only`: the author promised that it changes nothing. A run compares only files: look in the Rust file for anything else it changes. "
+                  "`addresses`: what each address of a server reads and changes."),
+                 schema([]), "overview"),
+    "impact": ("Before judging a change to a fn: its code, who calls it, what it calls, and the requirements at risk.",
+               schema(["fn"], fn=TEXT), "impact"),
+    "intent": ("One requirement: its words, the code that implements it, the program's own tests for it.",
+               schema(["requirement"], requirement=TEXT), "intent"),
+    "diff": ("What changed since the earlier version: fns, requirements, and the text diff.", schema([]), "diff"),
+    "check": (("Build, run the program's own tests, compare the two implementations, lint the decision graph. "
+               "For a server, `addresses_not_asked` names the addresses that no run has asked yet: ask each with a try."),
+              schema([]), "check"),
+    "try": (("Run the program as it is with your `stdin` and `args`, or, when `main` is given, your own "
+            "`fn main() { .. }` against the program's fns; on this version and the earlier one. State the "
+            "exact output lines you expect first (or leave `expect` out when the requirements are silent); the "
+            "comparison is made for you, and a failure says whether the earlier version had it too. Only main: no helper fns. Syntax: let/var, f(x), "
+            "[a, b], for x in xs { }, if, print(x); structs are built as Account(\"a\", 1); an empty list needs its type: "
+            "var xs: List<Account> = []. Not usable as names: none, match, in, until, throw. `picture` draws bars from printed "
+            "numbers: give the 1-based output line of each number (print it alone on a line). "
+            "A program with files starts with those of NAME.files/ and the files it changed come back; one with time starts at 2026-01-01T00:00:00Z or at `starts_at`, "
+            "each look at the clock takes 1 ms and sleep does not wait. A program that serves gets the requests of its `// call C1: POST /orders {..}` "
+            "comments and prints each answer as a line, `201 {..}`; `// call` comments inside your `main` replace them. "
+            "A program that asks other servers gets the prepared answers of NAME.web/, after those you give in `answers`; what it sent comes back in `sent`."),
+            schema(["requirement", "title", "why"], requirement=TEXT,
+                   title={**TEXT, "description": "the situation, in plain words, for the person"}, main=TEXT, expect=WORDS,
+                   why={**TEXT, "description": "which words of the requirement make you expect this"},
+                   expect_exit={"type": "integer"}, starts_at={**TEXT, "description": "when the run starts, like 2028-02-29T23:59:59Z"}, answers={**WORDS, "description": "prepared answers, one text each: `GET https://a.example/x` on the first line, then `has TEXT` or `once` if wanted, then `200` and the body below it, or `fails: late` (or cut, gone)"},
+                   args=WORDS, stdin=TEXT, picture=schema(
+                       ["bars"], unit=TEXT, bars={"type": "array", "items": schema(
+                           ["label", "end"], label=TEXT, start={"type": "integer"}, end={"type": "integer"})}),
+                   replaces={**TEXT, "description": "an earlier attempt whose expectation was wrong"}, because=TEXT), "attempt"),
+    "report": (("Your conclusion on one requirement. `met` needs a passing try and no failing one; `broken` needs a failing "
+               "one. `questions`: what only the person can decide, each with the attempt that shows it."),
+               schema(["requirement", "verdict", "summary"], requirement=TEXT,
+                      verdict={"type": "string", "enum": list(session.VERDICTS)}, summary=TEXT, not_checked=WORDS,
+                      questions={"type": "array", "items": schema(["question", "attempt", "options"], question=TEXT,
+                                                                  attempt=TEXT, options=WORDS)}), "report"),
+    "show": ("Write the page for the person and return where it is.", schema([]), "show"),
+}
+
+FILE = {**TEXT, "description": "path of the entry .naya file"}
+WRITE = {
+    "guide": ("The language in one document: syntax, library, what differs from Kotlin and Rust, tests. Read it before writing Naya.",
+              schema([]), "guide"),
+    "compile": (("Every error of a .naya file with its line and what to write instead; or, when there is none, its functions and the "
+                "requirements that no test shows. Runs nothing."), schema(["file"], file=FILE), "compile"),
+    "run": ("Build and run the program with `args` and `stdin`. Without them its `// test` comments are judged too.",
+            schema(["file"], file=FILE, args=WORDS, stdin=TEXT), "run"),
+    "decisions": ("What the compiler decided about one function (borrow, move, copy ..), why, and the Rust it wrote.",
+                  schema(["file", "function"], file=FILE, function=TEXT), "decisions"),
+    "review": (("Start verifying a program someone else wrote: then use overview, diff, intent, check, try, report and show. `base`: "
+               "the file before the change; `request`: what the person asked for, in their words; `out`: folder for the result page."),
+               schema(["file"], file=FILE, base=TEXT, request=TEXT, out=TEXT), "review"),
+}
+
+
+def tools_of(s):
+    return {**WRITE, **TOOLS} if isinstance(s, author.Author) else TOOLS
+
+
+class RpcError(Exception):
+    def __init__(self, code, message):
+        super().__init__(message)
+        self.code = code
+
+
+def call_tool(s, params):
+    name, args = params.get("name"), params.get("arguments") or {}
+    if name not in tools_of(s):
+        raise RpcError(-32602, f"unknown tool {name!r}")
+    _, sch, method = tools_of(s)[name]
+    try:
+        missing = [k for k in sch["required"] if k not in args]
+        extra = [k for k in args if k not in sch["properties"]]
+        if missing or extra:
+            raise session.ToolError("; ".join([f"missing: {', '.join(missing)}"] * bool(missing)
+                                              + [f"unknown: {', '.join(extra)}"] * bool(extra)))
+        with contextlib.redirect_stdout(sys.stderr):  # stdout carries the protocol only
+            if name in TOOLS and isinstance(s, author.Author):
+                if not s.session:
+                    raise session.ToolError(f"{name} belongs to a verification: call review first")
+                s = s.session
+            result = getattr(s, method)(**args)
+    except session.ToolError as e:  # a refusal the agent should read and act on
+        return {"content": [{"type": "text", "text": str(e)}], "isError": True}
+    return {"content": [{"type": "text", "text": result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, indent=1)}]}
+
+
+def handle(s, m):
+    method, params = m["method"], m.get("params") or {}
+    if method == "initialize":
+        asked = params.get("protocolVersion")
+        return {"protocolVersion": asked if asked in VERSIONS else VERSIONS[0], "capabilities": {"tools": {}},
+                "serverInfo": {"name": "naya-lens", "version": "0.2"},
+                "instructions": WRITING * isinstance(s, author.Author) + INSTRUCTIONS}
+    if method == "ping":
+        return {}
+    if method == "tools/list":
+        return {"tools": [{"name": n, "description": d, "inputSchema": sch} for n, (d, sch, _) in tools_of(s).items()]}
+    if method == "tools/call":
+        return call_tool(s, params)
+    raise RpcError(-32601, f"unknown method {method!r}")
+
+
+def serve(s, lines, write):
+    for line in lines:
+        if not line.strip():
+            continue
+        mid = None
+        try:
+            try:
+                m = json.loads(line)
+            except ValueError:
+                raise RpcError(-32700, "not JSON") from None
+            if not isinstance(m, dict) or not isinstance(m.get("method"), str):
+                raise RpcError(-32600, "not a request")
+            if "id" not in m:
+                continue  # a notification
+            mid = m["id"]
+            answer = {"result": handle(s, m)}
+        except RpcError as e:
+            answer = {"error": {"code": e.code, "message": str(e)}}
+        except Exception as e:  # noqa: BLE001  one failed call must not end the session; it is reported as what it is
+            print(f"{type(e).__name__}: {e}", file=sys.stderr)
+            answer = {"error": {"code": -32603, "message": f"internal error: {type(e).__name__}: {e}"}}
+        write(json.dumps({"jsonrpc": "2.0", "id": mid, **answer}, ensure_ascii=False) + "\n")
+
+
+def main():
+    ap = argparse.ArgumentParser(prog="naya-lens")
+    ap.add_argument("--head", help="the program to verify; without it the server is for writing programs")
+    ap.add_argument("--base")
+    ap.add_argument("--out")
+    ap.add_argument("--request", default="")
+    a = ap.parse_args()
+    if a.head and not a.out:
+        ap.error("--head needs --out")
+    if not a.head and (a.base or a.out or a.request):
+        ap.error("--base, --out and --request need --head")
+    out = sys.stdout
+
+    def write(text):
+        out.write(text)
+        out.flush()
+    serve(session.Session(a.head, a.base, a.out, a.request) if a.head else author.Author(), sys.stdin, write)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,33 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+badge.r : Role -> borrow (&Role)   reason: only read in the body
+findByName.users : List<User> -> borrow (&'a [User])   reason: only read in the body
+findByName.name : String -> borrow (&str)   reason: only read in the body
+parseAge.s : String -> borrow (&str)   reason: only read in the body
+display.u : User -> borrow (&User)   reason: only read in the body
+
+== call sites (how each argument is passed) ==
+parseAge 21:13 toInt(...): s -> s [borrow] passed as-is (already a reference)
+display 32:36 badge(...): u.role -> r [borrow] passed &
+main 37:21 parseAge(...): "42" -> s [borrow] passed as-is (&str literal)
+main 38:21 parseAge(...): "17" -> s [borrow] passed as-is (&str literal)
+main 39:22 parseAge(...): " 35 " -> s [borrow] passed as-is (&str literal)
+main 42:15 display(...): u -> u [borrow] passed as-is (already a reference)
+main 44:15 findByName(...): users -> users [borrow] passed &; "lee" -> name [borrow] passed as-is (&str literal)
+main 47:37 badge(...): lee.role -> r [borrow] passed &
+main 52:28 parseAge(...): "29" -> s [borrow] passed as-is (&str literal)
+main 53:17 findByName(...): users -> users [borrow] passed &; "ghost" -> name [borrow] passed as-is (&str literal)
+
+== clones inserted (3) ==
+display 32:15 u.nick.clone()   because field of a value that is still in use (left side of ?:)
+display 32:25 u.name.clone()   because field of a value that is still in use (?: default)
+main 49:47 it.name.clone()   because field of a value that is still in use (map result)
+
+== returned references (lifetimes inferred) ==
+findByName -> Option<&'a User>   borrows from 'users' (lifetime 'a on that param only)
+
+== borrowed bindings (checked: the source is not changed while they are used) ==
+main lee borrows 'users' via findByName() at 44:15 (last use 47:43)
+main ghost borrows 'users' via findByName() at 53:17 (last use 54:11)
+
+== mutable bindings ==
+main.users -> let mut   reason: .add() at 52:11

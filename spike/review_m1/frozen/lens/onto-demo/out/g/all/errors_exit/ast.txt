@@ -1,0 +1,45 @@
+Program  @1:1
+  fns:
+    FnDecl parseAge -> Int throws  @2:1
+      params:
+        Param s: String  @2:13
+      body:
+        Let n  @3:5
+          Try  : Int  @3:21
+            Call toInt  : Int  @3:13
+              args:
+                Var s  : String  @3:19
+        If  @4:5
+          Binary <  : Bool  @4:10
+            Var n  : Int  @4:8
+            IntLit 0  : Int  @4:12
+          then:
+            Throw  @5:9
+              StrLit  : String  @5:15
+                Text 'age must not be negative: '
+                Var n  : Int  @5:44
+        Return  @7:5
+          Var n  : Int  @7:12
+    FnDecl main -> Unit throws  @10:1
+      body:
+        ExprStmt  @11:5
+          Call print  : Unit  @11:5
+            args:
+              Try  : Int  @11:25
+                Call parseAge  : Int  @11:11
+                  args:
+                    StrLit  : String  @11:20
+                      Text '30'
+        ExprStmt  @12:5
+          Call print  : Unit  @12:5
+            args:
+              Try  : Int  @12:25
+                Call parseAge  : Int  @12:11
+                  args:
+                    StrLit  : String  @12:20
+                      Text '-5'
+        ExprStmt  @13:5
+          Call print  : Unit  @13:5
+            args:
+              StrLit  : String  @13:11
+                Text 'unreachable'

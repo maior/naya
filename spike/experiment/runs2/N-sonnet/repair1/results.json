@@ -1,0 +1,62 @@
+[
+  {
+    "task": "h1",
+    "pass": false,
+    "stage": "missing"
+  },
+  {
+    "task": "h2",
+    "file": "runs2/N-sonnet/repair1/h2.naya",
+    "stdout": [
+      "재고 부족: 배 (3 < 5)",
+      "없는 상품: 감",
+      "배 3",
+      "귤 3",
+      "총 6개"
+    ],
+    "exit": 0,
+    "clippy_ok": false,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h3",
+    "file": "runs2/N-sonnet/repair1/h3.naya",
+    "stdout": [
+      "최",
+      "김 > 최",
+      "박 > 김 > 최",
+      "이 > 김 > 최",
+      "정 > 박 > 김 > 최",
+      "없음",
+      "김의 직속 부하: 2",
+      "가장 깊은 사람: 정 (3)"
+    ],
+    "exit": 0,
+    "clippy_ok": false,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h4",
+    "pass": false,
+    "stage": "missing"
+  },
+  {
+    "task": "h5",
+    "file": "runs2/N-sonnet/repair1/h5.naya",
+    "stdout": [
+      "주문 3: 배송 불가 (대기)",
+      "주문 1: 결제 불가 (배송됨)",
+      "주문 1: 취소 불가 (배송됨)",
+      "주문 1: 배송됨 100원 T-1",
+      "주문 2: 취소됨 (고객 요청)",
+      "주문 3: 대기",
+      "매출: 100"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  }
+]

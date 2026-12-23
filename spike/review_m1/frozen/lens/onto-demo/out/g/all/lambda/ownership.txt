@@ -1,0 +1,20 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+oldest.users : List<User> -> borrow (&[User])   reason: only read in the body
+namesOf.users : List<User> -> borrow (&[User])   reason: only read in the body
+namesOf.minAge : Int -> copy (i64)   reason: Copy type, passed by value
+
+== call sites (how each argument is passed) ==
+main 13:13 oldest(...): users -> users [borrow] passed &
+main 15:11 namesOf(...): users -> users [borrow] passed &; 26 -> minAge [copy] passed copy
+
+== clones inserted (1) ==
+namesOf 8:52 it.name.clone()   because field of a value that is still in use (map result)
+
+== returned references (lifetimes inferred) ==
+oldest -> Option<&User>   borrows from 'users' (lifetime elided: it is the only reference param)
+
+== borrowed bindings (checked: the source is not changed while they are used) ==
+main o borrows 'users' via oldest() at 13:13 (last use 14:11)
+main young borrows 'users' via first() at 23:23 (last use 25:25)
+
+== mutable bindings ==

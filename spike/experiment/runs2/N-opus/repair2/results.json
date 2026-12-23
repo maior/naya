@@ -1,0 +1,40 @@
+[
+  {
+    "task": "h1",
+    "pass": false,
+    "stage": "missing"
+  },
+  {
+    "task": "h2",
+    "pass": false,
+    "stage": "missing"
+  },
+  {
+    "task": "h3",
+    "file": "runs2/N-opus/repair2/h3.naya",
+    "stdout": [
+      "최",
+      "김 > 최",
+      "박 > 김 > 최",
+      "이 > 김 > 최",
+      "정 > 박 > 김 > 최",
+      "없음",
+      "김의 직속 부하: 2",
+      "가장 깊은 사람: 정 (3)"
+    ],
+    "exit": 0,
+    "clippy_ok": false,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h4",
+    "pass": false,
+    "stage": "missing"
+  },
+  {
+    "task": "h5",
+    "pass": false,
+    "stage": "missing"
+  }
+]

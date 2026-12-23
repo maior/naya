@@ -1,0 +1,3 @@
+GET https://busy.example/news
+200
+figs are ripe

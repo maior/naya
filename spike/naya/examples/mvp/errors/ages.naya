@@ -1,0 +1,52 @@
+// ages: read "name,age" lines; bad lines are reported with a typed error, good ones summed
+enum LineError {
+    MissingComma(line: String),
+    BadAge(name: String, text: String),
+    OutOfRange(name: String, age: Int)
+}
+
+struct Person(name: String, age: Int)
+
+fn parseLine(line: String) -> Person throws LineError {
+    let parts = line.split(",")
+    if parts.size != 2 {
+        throw MissingComma(line)
+    }
+    let name = parts.getOrNull(0) ?: ""
+    let text = parts.getOrNull(1) ?: ""
+    let age = toInt(text) catch e -> throw BadAge(name, text)
+    if age < 0 {
+        throw OutOfRange(name, age)
+    }
+    if age > 150 {
+        throw OutOfRange(name, age)
+    }
+    return Person(name, age)
+}
+
+fn explain(e: LineError) -> String {
+    return match e {
+        MissingComma(line) -> "no comma in '${line}'",
+        BadAge(name, text) -> "${name}: '${text}' is not a number",
+        OutOfRange(name, age) -> "${name}: ${age} is out of range"
+    }
+}
+
+fn main() {
+    var total = 0
+    var good = 0
+    for line in readLines() {
+        let p = parseLine(line) catch e -> Person("", -1)
+        if p.age >= 0 {
+            total = total + p.age
+            good = good + 1
+        }
+        checkLine(line) catch e -> print("skip: ${explain(e)}")
+    }
+    print("${good} people, total age ${total}")
+}
+
+fn checkLine(line: String) throws LineError {
+    let p = parseLine(line)?
+    print("ok: ${p.name} ${p.age}")
+}

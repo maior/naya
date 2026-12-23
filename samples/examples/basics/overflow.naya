@@ -1,0 +1,6 @@
+// A number that grows too large stops the program. It never turns into a wrong one.
+fn main() {
+    let largest = 9223372036854775807
+    print(largest)
+    print(largest + 1)
+}

@@ -1,0 +1,75 @@
+enum Shape { Circle(r: Int), Rect(w: Int, h: Int), Label(text: String), Empty }
+fn area(s: Shape) -> Int
+fn describe(s: Shape) -> String
+fn grow(s: Shape) -> Shape
+fn main() -> Unit
+
+-- fn area
+-- fn describe
+  24:13  let a: Int
+-- fn grow
+-- fn main
+  42:5  let shapes: List<Shape>
+  43:5  var total: Int
+  44:5  loop s: Shape
+  49:5  let big: Shape
+
+-- expression types
+  11:18  s : Shape
+  12:26  r : Int
+  12:30  r : Int
+  13:23  w : Int
+  13:27  h : Int
+  21:18  s : Shape
+  22:22  "circle r=${r}" : String
+  22:34  r : Int
+  24:21  w : Int
+  24:25  h : Int
+  25:13  "rect ${w}x${h} area=${a}" : String
+  25:21  w : Int
+  25:26  h : Int
+  25:36  a : Int
+  27:24  "label '${text}'" : String
+  27:34  text : String
+  28:14  "empty" : String
+  33:18  s : Shape
+  34:22  Circle(r + 1) : Shape
+  34:29  r : Int
+  35:23  Rect(w + 1, h + 1) : Shape
+  35:28  w : Int
+  35:35  h : Int
+  36:24  Label(text) : Shape
+  36:30  text : String
+  37:18  Empty() : Shape
+  42:19  Circle(2) : Shape
+  42:30  Rect(3, 4) : Shape
+  42:42  Label("hi") : Shape
+  42:48  "hi" : String
+  42:55  Empty() : Shape
+  44:14  shapes : List<Shape>
+  45:9  total : Int
+  45:17  total : Int
+  45:25  area(s) : Int
+  45:30  s : Shape
+  46:9  print(describe(s)) : Unit
+  46:15  describe(s) : String
+  46:24  s : Shape
+  48:5  print("total area: ${total}") : Unit
+  48:11  "total area: ${total}" : String
+  48:26  total : Int
+  49:15  grow(Rect(1, 2)) : Shape
+  49:20  Rect(1, 2) : Shape
+  50:5  print(big) : Unit
+  50:11  big : Shape
+  51:11  big : Shape
+  52:23  print("w+h = ${w + h}") : Unit
+  52:29  "w+h = ${w + h}" : String
+  52:38  w : Int
+  52:42  h : Int
+  53:22  print("r = ${r}") : Unit
+  53:28  "r = ${r}" : String
+  53:35  r : Int
+  54:21  print(t) : Unit
+  54:27  t : String
+  56:13  print("nothing") : Unit
+  56:19  "nothing" : String

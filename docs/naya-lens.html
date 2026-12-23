@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naya Lens 설계</title>
+<meta name="claude:search" content="AI가 작성한 코드를 사람과 AI가 같은 의미 모델로 보고 리뷰하게 하는 도구 Naya Lens의 분석, 설계, 6주 MVP 계획 문서입니다. PR을 줄 단위가 아니라 구조 변화로 보여 주는 의미 diff 화면 예시, 아키텍처 다이어그램, MCP 도구 목록, 기존 도구 비교, Anthropic Rattle과의 비교(의도 형식화 스펙트럼), 일정과 리스크를 담았습니다. 코드 지도, 아키텍처 시각화, AI 코드 리뷰 도구 설계서에 해당합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;600&family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+KR:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#555,#9fb0b9);--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#7cc0de);--panel:light-dark(#e3ecf0,#18262d);--rule:light-dark(#d5dde1,#2a3a42);--code:light-dark(#f4f7f8,#0b1215);--win:light-dark(#fbfcfd,#0d1519)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,60px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Source Serif 4","Noto Serif KR",Georgia,serif;font-weight:600;line-height:1.12;margin:0 0 .5em}
+h1{font-size:clamp(32px,4.6vw,50px);line-height:1.05}
+h2{font-size:clamp(26px,3.2vw,36px)}
+h3{font-size:20px}
+p{margin:0 0 1em;max-width:70ch}
+a{color:var(--slate)}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:4px 12px;margin-bottom:18px}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:60ch}
+.mute{color:var(--mute);font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+nav a{padding:12px 10px;color:var(--ink);text-decoration:none;font-size:15px;white-space:nowrap;min-height:44px}
+nav a:hover,nav a:focus-visible{color:var(--red)}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}
+code,pre{font:13.5px/1.6 "JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere}
+pre{background:var(--code);padding:16px;margin:0;border-top:3px solid var(--slate)}
+figure{margin:0}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px;max-width:80ch}
+svg{display:block;width:100%;height:auto}
+a:focus-visible,button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,52px);align-items:center}
+@media(max-width:960px){.hero{grid-template-columns:minmax(0,1fr)}}
+.win{background:var(--win);border:1px solid var(--rule);box-shadow:0 18px 40px -24px rgba(0,0,0,.45)}
+.bar{display:flex;align-items:center;gap:8px;padding:9px 14px;border-bottom:1px solid var(--rule);font-size:13px;color:var(--mute)}
+.bar i{width:10px;height:10px;border-radius:50%;background:var(--rule);display:inline-block}
+.bar b{color:var(--ink);margin-left:6px;font-weight:600}
+.pr{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+@media(max-width:620px){.pr{grid-template-columns:minmax(0,1fr)}}
+.pr .g{padding:10px;border-right:1px solid var(--rule)}
+.pr .l{padding:14px 16px}
+.pr .l h3{font-size:16px;margin:0 0 2px;font-family:Inter,"Noto Sans KR",sans-serif}
+.chg{list-style:none;margin:10px 0 0;padding:0;font-size:14px}
+.chg li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;padding:7px 0;border-top:1px solid var(--rule);line-height:1.45}
+.chg li::before{content:"";width:10px;height:10px;margin-top:5px;background:var(--c,var(--slate))}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:2px solid var(--ink);margin-top:22px}
+.facts div{padding:12px 12px 4px 0;border-right:1px solid var(--rule)}
+.facts div:last-child{border:0}
+.facts b{display:block;font:600 28px/1.1 "Source Serif 4",serif;color:var(--red)}
+.facts span{font-size:14px;color:var(--mute)}
+.panel{background:var(--panel)}
+.ev{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:0 28px;margin-top:10px}
+.ev div{border-top:2px solid var(--ink);padding:12px 0}
+.ev b{display:block;font:600 34px/1.1 "Source Serif 4",serif;color:var(--red);margin-bottom:6px}
+.ev a{font-size:13px}
+.stackp{display:grid;gap:6px;margin-top:14px}
+.lay{display:grid;grid-template-columns:7em minmax(0,1fr) 5em;gap:14px;align-items:center;padding:12px 16px;background:var(--bg)}
+.lay.gap{background:transparent;border:2px dashed var(--red)}
+.lay b{font-size:17px}.lay span:last-child{color:var(--mute);font-size:14px;text-align:right}
+.lay.gap b,.lay.gap span{color:var(--red)}
+@media(max-width:560px){.lay{grid-template-columns:minmax(0,1fr)}.lay span:last-child{text-align:left}}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;border-bottom:2px solid var(--ink)}
+td.y{color:var(--slate);font-weight:600}td.n{color:var(--mute)}
+tr.me td{background:light-dark(#fdeceb,#2a1715)}
+tr.me td.y{color:var(--red)}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 28px;margin-top:8px}
+.dec div{border-top:1px solid var(--rule);padding:14px 0}
+.dec b{display:block;margin-bottom:4px}
+.sc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:24px;margin-top:10px}
+.sc>div{background:var(--bg);padding:18px 20px}
+.sc ol{margin:8px 0 0;padding-left:1.2em;font-size:15px}
+.sc li{margin-bottom:6px}
+.sc .who{font-size:14px;color:var(--mute);font-weight:600}
+.gantt{margin-top:14px}
+.gr{display:grid;grid-template-columns:minmax(120px,15em) minmax(0,1fr);gap:12px;align-items:center;padding:7px 0;border-top:1px solid var(--rule)}
+.gr .t{position:relative;height:30px;background:var(--panel)}
+.gr .b{position:absolute;top:0;bottom:0;background:var(--slate);color:#fff;font-size:13px;padding:5px 8px;white-space:nowrap;overflow:hidden}
+.gr .b.hot{background:var(--red)}
+.gr small{display:block;color:var(--mute);font-size:13px}
+.axis{display:grid;grid-template-columns:minmax(120px,15em) minmax(0,1fr);gap:12px;font-size:13px;color:var(--mute)}
+.axis div:last-child{display:flex;justify-content:space-between}
+.ph{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 28px;margin-top:22px}
+.ph div{border-top:2px solid var(--ink);padding:12px 0 16px}
+.ph ul{margin:6px 0 0;padding-left:1.1em;font-size:15px}
+.ph em{font-style:normal;color:var(--red);font-weight:600}
+.kill{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:20px}
+@media(max-width:700px){.kill{grid-template-columns:minmax(0,1fr)}}
+.kill>div{padding:16px 18px;background:var(--panel)}
+.kill>div:first-child{border-top:4px solid var(--slate)}.kill>div:last-child{border-top:4px solid var(--red)}
+.kill ul{margin:8px 0 0;padding-left:1.1em}
+.sev{font-weight:600}.sev.h{color:var(--red)}.sev.m{color:var(--slate)}
+ol.next{padding-left:1.3em}ol.next li{margin-bottom:8px}
+.codehd{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin-bottom:6px}
+button{font:600 14px Inter,"Noto Sans KR",sans-serif;background:var(--ink);color:var(--bg);border:0;padding:0 14px;min-height:44px;cursor:pointer}
+.src{font-size:14px;columns:2 320px;padding-left:1.2em}
+.src li{margin-bottom:6px;break-inside:avoid}
+.spec{margin-top:18px}
+.sr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;font-size:14px;font-weight:600;margin:6px 0}
+.sr span:nth-child(2),.sr span:nth-child(3){text-align:center}.sr span:last-child{text-align:right}
+.sr.mute{font-weight:400}
+.sb{display:flex;height:40px;background:var(--panel)}
+.sb i{display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:600;font-size:14px;color:#fff;background:var(--slate)}
+.sb i:first-child{background:transparent}
+.sb i.me{background:var(--red)}.sb i.rt{background:var(--ink);color:var(--bg)}
+@media(max-width:560px){.sr{font-size:12px}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-weight:400}.stack td:empty{display:none}.facts b{font-size:22px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="band">
+<div class="in hero">
+<div>
+<span class="tab">설계 제안 · 2026년 12월</span>
+<h1>Naya Lens: AI가 쓴 코드를 사람과 AI가 같은 지도로 봅니다</h1>
+<p class="lede">AI가 낸 PR을 412줄짜리 줄 단위 diff가 아니라 <strong>구조 변화 6건</strong>으로 보여 줍니다. 사람은 웹 화면으로, AI는 MCP로 <strong>같은 의미 모델</strong>을 읽습니다.</p>
+<p>새 언어를 만들지 않습니다. 기존 Rust 저장소 위에 얹는 분석 계층입니다. 첫 대상은 <em>Java·Python 개발자가 AI가 쓴 Rust를 리뷰하는 상황</em>이고, MVP는 1인 6주입니다.</p>
+<div class="facts">
+<div><b>6주</b><span>Rust 전용 MVP</span></div>
+<div><b>6개</b><span>MCP 도구 (사람 화면과 같은 데이터)</span></div>
+<div><b>+2건</b><span>목표: 심은 버그를 더 찾는 수 (Lens 없이 리뷰할 때 대비)</span></div>
+</div>
+</div>
+<figure>
+<div class="win" role="img" aria-label="PR 42의 의미 diff 화면 예시. 모듈 그래프에서 billing이 auth에 새로 의존하는 빨간 점선이 보이고, 오른쪽에 구조 변화 6건이 나열된다">
+<div class="bar"><i></i><i></i><i></i><b>PR #42 · 환불 기능 추가</b><span>· 작성: AI 에이전트</span></div>
+<div class="pr">
+<div class="g">
+<svg viewBox="0 0 520 320">
+<defs><marker id="m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--red)"/></marker></defs>
+<g font-family="Inter,'Noto Sans KR',sans-serif" font-size="14" text-anchor="middle" fill="currentColor">
+<g stroke="currentColor" stroke-width="1.4" opacity=".55">
+<line x1="235" y1="60" x2="115" y2="127" marker-end="url(#m1)"/>
+<line x1="260" y1="60" x2="260" y2="127" marker-end="url(#m1)"/>
+<line x1="315" y1="150" x2="372" y2="150" marker-end="url(#m1)"/>
+<line x1="245" y1="170" x2="200" y2="247" marker-end="url(#m1)"/>
+<line x1="100" y1="170" x2="160" y2="247" marker-end="url(#m1)"/>
+<line x1="425" y1="170" x2="385" y2="247" marker-end="url(#m1)"/>
+</g>
+<line x1="205" y1="150" x2="148" y2="150" stroke="var(--red)" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#m2)"/>
+<text x="176" y="140" font-size="12" fill="var(--red)" font-weight="600">신규</text>
+<rect x="205" y="20" width="110" height="40" fill="var(--panel)"/><text x="260" y="45">api</text>
+<rect x="35" y="130" width="110" height="40" fill="var(--panel)"/><text x="90" y="155">auth</text>
+<rect x="205" y="130" width="110" height="40" fill="var(--panel)" stroke="var(--red)" stroke-width="2.4"/><text x="260" y="155" font-weight="600">billing</text>
+<rect x="375" y="130" width="110" height="40" fill="var(--panel)" stroke="var(--slate)" stroke-width="2"/><text x="430" y="155">notify</text>
+<rect x="125" y="250" width="110" height="40" fill="var(--panel)"/><text x="180" y="275">db</text>
+<rect x="305" y="250" width="110" height="40" fill="var(--panel)"/><text x="360" y="275">config</text>
+<rect x="222" y="178" width="76" height="20" fill="var(--red)"/><text x="260" y="192" font-size="11" fill="#fff">DB 쓰기 +1</text>
+<rect x="378" y="96" width="104" height="20" fill="var(--slate)"/><text x="430" y="110" font-size="11" fill="#fff">Arc&lt;Mutex&gt; +1</text>
+</g>
+</svg>
+</div>
+<div class="l">
+<h3>줄 diff +412 −37 → 구조 변화 6건</h3>
+<ul class="chg">
+<li style="--c:var(--red)"><span><b>새 의존성</b> billing → auth</span></li>
+<li style="--c:var(--red)"><span><b>스펙 R-12</b> "결제 후 7일 이내 환불" — 구현에 연결됨, <b>테스트 없음</b></span></li>
+<li><span><b>새 부작용</b> <code>refund()</code>가 <code>payments</code> 테이블에 쓰기</span></li>
+<li><span><b>공유 상태</b> notify에 <code>Arc&lt;Mutex&lt;RefundQueue&gt;&gt;</code></span></li>
+<li><span><b>clone +3</b> <code>billing::refund</code> 안</span></li>
+<li style="--c:var(--rule)"><span>unsafe · panic 경로 변화 없음</span></li>
+</ul>
+</div>
+</div>
+</div>
+<figcaption>MVP의 핵심 화면인 의미 diff입니다(예시 데이터). 리뷰어는 빨간 항목 두 개부터 봅니다. AI 에이전트는 같은 내용을 <code>lens.diff</code>로 받습니다.</figcaption>
+</figure>
+</div>
+</header>
+
+<nav aria-label="섹션"><div class="scroll">
+<a href="#problem">문제</a><a href="#map">지형도</a><a href="#rattle">Rattle과의 관계</a><a href="#model">공유 의미 모델</a><a href="#scenes">사용 장면</a><a href="#arch">아키텍처</a><a href="#mcp">MCP 도구</a><a href="#principles">설계 원칙</a><a href="#plan">6주 MVP</a><a href="#risk">리스크</a><a href="#next">첫 주</a><a href="#src">참고 문헌</a>
+</div></nav>
+
+<section class="band" id="problem"><div class="in">
+<h2>문제: AI는 쓰는 속도를 올렸지만, 읽는 속도는 그대로입니다</h2>
+<p>코드를 쓰는 일이 AI로 넘어가면 사람에게 남는 일은 읽고, 이해하고, 책임지는 것입니다. 연구들은 바로 이 지점에 격차가 생기고 있다고 보고합니다.</p>
+<div class="ev">
+<div><b>~20%</b>자기가 AI로 생성한 코드를 직접 쓴 코드보다 더 느리게 이해했습니다. 저자들은 이를 "인지 부채"라고 부릅니다.<br><a href="https://arxiv.org/pdf/2611.24216">arXiv 2611.24216</a></div>
+<div><b>생산성 ↑ 이해 →</b>기존 코드베이스(brownfield) 작업에서 AI는 생산성을 올렸지만 코드 이해도는 오르지 않았습니다.<br><a href="https://arxiv.org/html/2511.02922v1">arXiv 2511.02922</a></div>
+<div><b>+90%</b>LLM과 결합한 코드 지도(CodeMap)는 정적 시각화보다 사용 시간이 90% 늘었습니다. 지도는 맥락이 붙어야 쓰입니다.<br><a href="https://arxiv.org/pdf/2504.04553">arXiv 2504.04553</a></div>
+<div><b>절반 이상</b>개발자는 시간의 절반 이상을 코드를 쓰기보다 읽는 데 씁니다(Gîrba의 주장). 범용 뷰보다 질문에 맞춘 뷰가 효과적이라고 봅니다.<br><a href="https://scg.unibe.ch/assets/archive/papers/Nier22a-ExplainableSystems.pdf">Making Systems Explainable</a></div>
+</div>
+<p class="mute" style="margin-top:12px">수치는 각 논문의 요약 기준이며, 전문 검토는 아직 하지 않았습니다.</p>
+</div></section>
+
+<section class="band panel" id="map"><div class="in">
+<h2>지형도: 연결 프로토콜은 셋, 비어 있는 칸은 하나입니다</h2>
+<div class="stackp">
+<div class="lay"><b>LSP</b><span>언어 ↔ 에디터. 정의 찾기, 참조, 진단</span><span>2016</span></div>
+<div class="lay"><b>MCP</b><span>도구·데이터 ↔ AI. AI가 외부 기능을 호출</span><span>2024</span></div>
+<div class="lay"><b>ACP</b><span>코딩 에이전트 ↔ 에디터. Zed·Google 시작, JetBrains 합류</span><span>2025</span></div>
+<div class="lay gap"><b>빈칸</b><span>의도·구조·변화를 사람과 AI가 <strong>같이</strong> 보는 공유 의미 모델 → Naya Lens</span><span>?</span></div>
+</div>
+<h3 style="margin-top:30px">가까운 시도들과 비교</h3>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>도구</th><th>AI용 질의</th><th>사람용 뷰</th><th>의도(스펙) 연결</th><th>의미 diff</th><th>한계</th></tr></thead>
+<tbody id="cmp"></tbody>
+</table>
+</div>
+<p class="mute" style="margin-top:10px">비교는 각 프로젝트 문서 기준입니다. 이 분야는 빠르게 움직이므로, 착수 첫 주에 직접 설치해 다시 확인합니다.</p>
+</div></section>
+
+<section class="band" id="rattle" style="border-top:1px solid var(--rule)"><div class="in">
+<h2>Rattle과의 관계: 같은 문제, 반대쪽 끝에서 풉니다</h2>
+<p>Anthropic은 2026년 12월 17일 <a href="https://github.com/anthropics/rattle">Rattle</a>을 연구 프리뷰로 공개했습니다(유지보수·기여 받지 않음). Rattle도 "LLM이 코드 대부분을 쓰는 시대"에서 출발합니다. 하지만 사람이 코드를 <em>읽지 않아도 되도록</em> 기계가 정확성을 증명하게 합니다. Lens는 사람이 코드를 <em>더 잘 읽게</em> 합니다. 둘은 의도를 얼마나 엄밀하게 적느냐의 스펙트럼(Lahiri의 의도 형식화)에서 양 끝에 있습니다.</p>
+<div class="spec" role="img" aria-label="의도 형식화 스펙트럼. 왼쪽 끝 의도 없음, 테스트 연결에 Naya Lens, 계약, 오른쪽 끝 기계 증명에 Rattle. 오른쪽으로 갈수록 보장은 강해지고 비용과 대상 범위는 좁아진다">
+<div class="sr"><span>의도 없음</span><span>스펙 ID ↔ 코드 ↔ 테스트</span><span>계약 requires / ensures</span><span>실행 파일까지 기계 증명</span></div>
+<div class="sb"><i style="width:8%"></i><i class="me" style="width:34%">Naya Lens</i><i style="width:28%;opacity:.55">계약 시각화 (향후)</i><i class="rt" style="width:30%">Rattle</i></div>
+<div class="sr mute"><span>대부분의 코드</span><span></span><span></span><span>증명할 가치가 있는 소수의 핵심 코드</span></div>
+</div>
+<div class="scroll" style="margin-top:22px">
+<table class="stack">
+<thead><tr><th></th><th>Naya Lens</th><th>Rattle</th></tr></thead>
+<tbody id="rt"></tbody>
+</table>
+</div>
+<div class="dec" style="margin-top:18px">
+<div><b>경쟁이 아니라 보완</b>Rattle이 증명한 핵심 코드 바깥의 대부분은 여전히 사람이 리뷰합니다. Lens의 근거는 Rattle로 약해지지 않고, "모든 코드를 증명할 수는 없다"는 점이 오히려 분명해졌습니다.</div>
+<div><b>Lens가 배울 것</b>Rattle의 계약은 의도를 함수 옆에 기계가 읽는 형태로 둡니다. Lens의 <code>// @intent R-12</code>와 같은 방향입니다. v0.2에서 계약 표기(<code>requires</code>/<code>ensures</code>)를 Intent 엔티티로 읽게 하면 스펙트럼의 가운데 칸을 채울 수 있습니다.</div>
+<div><b>연결 지점</b>Rattle 코드를 Lens로 본다면 "이 PR이 어떤 계약과 증명을 바꿨나"가 의미 diff의 한 줄이 됩니다. 다만 Rattle은 x86-64 Linux 전용 연구 프리뷰이므로, MVP 범위에는 넣지 않습니다.</div>
+</div>
+<p class="mute" style="margin-top:10px">Rattle 내용은 GitHub README와 보도 기준입니다. README는 알려진 구멍이 있고 보안 감사를 받지 않았으며 실서비스에 쓰지 말라고 명시합니다.</p>
+</div></section>
+
+<section class="band" id="model"><div class="in">
+<h2>공유 의미 모델: 사람 화면과 AI 질의가 같은 테이블을 읽습니다</h2>
+<p>Naya Lens의 본체는 화면이 아니라 이 모델입니다. 모든 항목은 코드에서 <strong>자동으로</strong> 추출하고, 리비전별로 저장해 두 리비전의 차이를 계산합니다. LLM은 사실을 만들지 않고 요약 문장만 쓰며, LLM이 쓴 부분은 화면에 따로 표시합니다.</p>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>엔티티</th><th>예</th><th>어디서 얻나</th></tr></thead>
+<tbody id="schema"></tbody>
+</table>
+</div>
+</div></section>
+
+<section class="band panel" id="scenes"><div class="in">
+<h2>사용 장면: 협업은 양방향으로 일어납니다</h2>
+<div class="sc" id="scenelist"></div>
+</div></section>
+
+<section class="band" id="arch"><div class="in">
+<h2>아키텍처: 분석은 결정적으로, 출구는 둘(MCP와 웹)</h2>
+<figure>
+<div class="scroll">
+<svg viewBox="0 0 1000 390" style="min-width:680px" role="img" aria-label="Git 저장소와 스펙 문서가 구조 인덱서, Rust 사실 추출기, 의도 연결기를 거쳐 공유 의미 모델에 저장되고, diff 엔진이 리비전을 비교하며, MCP 서버는 AI에게, 웹 뷰는 사람에게 같은 모델을 보여 준다">
+<defs><marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker>
+<marker id="kr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--red)"/></marker></defs>
+<g font-family="Inter,'Noto Sans KR',sans-serif" fill="currentColor">
+<text x="20" y="22" font-size="13" fill="var(--mute)" font-weight="600">입력</text>
+<text x="270" y="22" font-size="13" fill="var(--mute)" font-weight="600">분석기 (Rust로 작성)</text>
+<text x="520" y="22" font-size="13" fill="var(--mute)" font-weight="600">모델</text>
+<text x="750" y="22" font-size="13" fill="var(--mute)" font-weight="600">출구</text>
+<rect x="20" y="40" width="200" height="190" fill="none" stroke="currentColor"/>
+<text x="36" y="70" font-size="15" font-weight="600">Git 저장소</text>
+<text x="36" y="92" font-size="12" fill="var(--mute)">Rust (v0.2부터 Java·Python)</text>
+<text x="36" y="120" font-size="12" fill="var(--mute)">PR = 두 리비전</text>
+<text x="36" y="138" font-size="12" fill="var(--mute)">base · head 각각 인덱싱</text>
+<rect x="20" y="280" width="200" height="70" fill="none" stroke="currentColor"/>
+<text x="36" y="308" font-size="15" font-weight="600">스펙 문서</text>
+<text x="36" y="330" font-size="12" fill="var(--mute)">specs/*.md 의 R-12 같은 ID</text>
+<g>
+<rect x="270" y="40" width="200" height="70" fill="var(--panel)"/>
+<text x="286" y="68" font-size="15" font-weight="600">구조 인덱서</text>
+<text x="286" y="90" font-size="12" fill="var(--mute)">rust-analyzer SCIP · tree-sitter</text>
+<rect x="270" y="160" width="200" height="70" fill="var(--panel)"/>
+<text x="286" y="188" font-size="15" font-weight="600">Rust 사실 추출기</text>
+<text x="286" y="210" font-size="12" fill="var(--mute)">unsafe·Arc·async·clone·부작용</text>
+<rect x="270" y="280" width="200" height="70" fill="var(--panel)"/>
+<text x="286" y="308" font-size="15" font-weight="600">의도 연결기</text>
+<text x="286" y="330" font-size="12" fill="var(--mute)">@intent 주석 · 테스트 이름</text>
+</g>
+<g stroke="currentColor" stroke-width="1.5">
+<line x1="220" y1="75" x2="268" y2="75" marker-end="url(#k)"/>
+<line x1="220" y1="195" x2="268" y2="195" marker-end="url(#k)"/>
+<line x1="220" y1="315" x2="268" y2="315" marker-end="url(#k)"/>
+<line x1="470" y1="75" x2="518" y2="140" marker-end="url(#k)"/>
+<line x1="470" y1="195" x2="518" y2="195" marker-end="url(#k)"/>
+<line x1="470" y1="315" x2="518" y2="245" marker-end="url(#k)"/>
+<line x1="610" y1="270" x2="610" y2="298" marker-end="url(#k)"/>
+<line x1="700" y1="150" x2="748" y2="95" marker-end="url(#k)"/>
+<line x1="700" y1="240" x2="748" y2="270" marker-end="url(#k)"/>
+<line x1="700" y1="330" x2="748" y2="290" marker-end="url(#k)"/>
+</g>
+<rect x="520" y="120" width="180" height="150" fill="var(--red)"/>
+<text x="610" y="160" font-size="16" font-weight="600" fill="#fff" text-anchor="middle">공유 의미 모델</text>
+<text x="610" y="184" font-size="12" fill="#fff" text-anchor="middle">SQLite · 리비전별</text>
+<text x="610" y="210" font-size="12" fill="#fff" text-anchor="middle">그래프 · 사실</text>
+<text x="610" y="228" font-size="12" fill="#fff" text-anchor="middle">의도 링크 · 요약</text>
+<rect x="520" y="300" width="180" height="60" fill="var(--panel)"/>
+<text x="610" y="326" font-size="15" font-weight="600" text-anchor="middle">diff 엔진</text>
+<text x="610" y="346" font-size="12" fill="var(--mute)" text-anchor="middle">base ↔ head 그래프 차이</text>
+<rect x="750" y="60" width="230" height="64" fill="var(--ink)"/>
+<text x="766" y="86" font-size="15" font-weight="600" fill="var(--bg)">MCP 서버 (rmcp, stdio)</text>
+<text x="766" y="108" font-size="12" fill="var(--bg)">AI 에이전트: 수정 전후에 질의</text>
+<rect x="750" y="240" width="230" height="64" fill="var(--ink)"/>
+<text x="766" y="266" font-size="15" font-weight="600" fill="var(--bg)">로컬 웹 뷰 (axum)</text>
+<text x="766" y="288" font-size="12" fill="var(--bg)">사람: 지도 · 의미 diff · 심볼</text>
+<line x1="790" y1="126" x2="790" y2="238" stroke="var(--red)" stroke-width="2" marker-start="url(#kr)" marker-end="url(#kr)"/>
+<text x="802" y="168" font-size="13" fill="var(--red)" font-weight="600">lens.show / 주석</text>
+<text x="802" y="186" font-size="12" fill="var(--red)">AI가 화면을 가리키고</text>
+<text x="802" y="202" font-size="12" fill="var(--red)">사람의 메모를 AI가 읽음</text>
+</g>
+</svg>
+</div>
+<figcaption>모든 화면과 모든 MCP 응답은 빨간 모델 하나에서 나옵니다. 그래서 사람과 AI는 같은 사실을 놓고 이야기하게 됩니다. 프로토콜은 따로 만들지 않고, 처음에는 MCP와 HTTP에 올라탑니다.</figcaption>
+</figure>
+<div class="dec" style="margin-top:18px" id="stack"></div>
+</div></section>
+
+<section class="band panel" id="mcp"><div class="in">
+<h2>MCP 도구 6개: AI가 묻는 것과 사람이 보는 것이 같습니다</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>도구</th><th>AI가 부르는 때</th><th>돌려주는 것</th></tr></thead>
+<tbody id="tools"></tbody>
+</table>
+</div>
+<div class="codehd" style="margin-top:24px"><span>예: <code>lens.impact</code> 응답 (요약)</span><button type="button" id="cp" data-copy="ex">복사</button></div>
+<pre id="ex">{
+  "symbol": "billing::refund",
+  "callers": ["api::routes::post_refund"],
+  "effects": [{"kind": "db_write", "target": "payments"}],
+  "shared_state": [],
+  "intents": [{"id": "R-12", "text": "결제 후 7일 이내 환불", "tests": []}],
+  "risk": ["intent_without_test"],
+  "view": "http://localhost:7420/s/billing::refund"
+}</pre>
+<p class="mute" style="margin-top:8px">마지막 <code>view</code> 링크가 협업의 접점입니다. AI가 답변에 이 링크를 붙이면, 사람은 AI가 본 것과 같은 화면을 엽니다.</p>
+</div></section>
+
+<section class="band" id="principles"><div class="in">
+<h2>설계 원칙 6가지</h2>
+<div class="dec" id="prin"></div>
+</div></section>
+
+<section class="band panel" id="plan"><div class="in">
+<h2>6주 MVP: 의미 diff 하나를 제대로 만듭니다</h2>
+<p class="mute">1인 풀타임 기준입니다. 범위는 Rust 저장소 하나, 로컬 실행, 단일 사용자입니다. GitHub 봇, VS Code 패널, Java·Python 지원은 MVP 이후입니다.</p>
+<div class="axis"><div></div><div><span>1주</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6주</span></div></div>
+<div class="gantt" id="gantt"></div>
+<div class="ph" id="phases"></div>
+<div class="kill">
+<div><b>v0.2로 간다</b><ul><li>심은 버그 5개 중 Lens 사용 시 2개 이상 더 발견</li><li>또는 같은 발견 수에서 리뷰 시간 30% 이상 단축</li><li>AI 에이전트가 수정 작업 중 Lens 도구를 스스로 호출함</li></ul></div>
+<div><b>멈추고 다시 생각한다</b><ul><li>리뷰어가 의미 diff를 열지 않고 줄 diff로 돌아감</li><li>의미 diff의 거짓 경보가 실제 변화보다 많음</li><li>인덱싱이 중간 규모 저장소(5만 줄)에서 1분을 넘김</li></ul></div>
+</div>
+</div></section>
+
+<section class="band" id="risk"><div class="in">
+<h2>리스크: 가장 큰 위험은 "아무도 열지 않는 예쁜 그림"입니다</h2>
+<div class="scroll">
+<table class="stack">
+<thead><tr><th>리스크</th><th>심각도</th><th>대응</th></tr></thead>
+<tbody id="risks"></tbody>
+</table>
+</div>
+</div></section>
+
+<section class="band panel" id="next"><div class="in">
+<h2>첫 주에 할 일</h2>
+<ol class="next">
+<li><code>rustup</code>으로 Rust를 설치하고, <code>rust-analyzer scip .</code>가 대상 저장소에서 인덱스를 만드는지 확인합니다.</li>
+<li>Serena, Codebase-Memory, ArchGraph를 설치해 같은 저장소에 돌려 봅니다. 의미 diff와 의도 연결이 정말 비어 있는지 직접 확인합니다.</li>
+<li>도그푸딩 저장소를 정합니다. "Naya 필요성 재검토"에서 제안한 Java → Rust 이식 서비스가 가장 좋습니다. 이식과 Lens 검증을 한 번에 할 수 있습니다.</li>
+<li>모델 스키마(위 표)를 SQLite DDL로 고정하고, 손으로 만든 PR 3개에 대해 기대 의미 diff를 먼저 적습니다. 이것이 golden 테스트입니다.</li>
+<li>이 설계를 승인하면 <code>/dev-cycle</code>로 1주차(인덱서 + 모델)부터 시작합니다.</li>
+</ol>
+<p class="mute">배경 문서: <a href="https://claude.ai/artifact/WwZSU3JvzqiLynMbtLkNXw">Naya 필요성 재검토</a></p>
+</div></section>
+
+<section class="band" id="src"><div class="in">
+<h2>참고 문헌</h2>
+<ul class="src" id="srcl"></ul>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const Y='<td class="y">있음</td>',N='<td class="n">없음</td>',P=t=>`<td>${t}</td>`;
+const cmp=[
+['Naya Lens (제안)',Y,Y,Y,Y,'MVP는 Rust 전용',1],
+['Serena (MCP + LSP)',Y,N,N,N,'AI 전용 심볼 도구'],
+['Codebase-Memory',Y,P('그래프 UI'),N,N,'영향 분석은 있으나 의도 연결 없음'],
+['ArchGraph MCP',Y,P('vis-network'),N,N,'NetworkX 그래프, 아키텍처 요약'],
+['Spec Kit · Kiro',P('스펙 읽기'),P('Markdown'),P('문서 수준'),N,'스펙과 코드가 기계적으로 연결되지 않아 어긋남'],
+['Glamorous Toolkit',N,Y,N,N,'질문별 맞춤 뷰. Pharo 기반이라 Rust 저장소에 직접 쓰기 어려움'],
+['CodeMap (연구)',P('LLM 설명'),Y,N,N,'이해 지원 연구 시스템']
+];
+$('cmp').innerHTML=cmp.map(r=>`<tr${r[6]?' class="me"':''}><td><b>${r[0]}</b></td>${r[1]}${r[2]}${r[3]}${r[4]}<td>${r[5]}</td></tr>`).join('');
+
+const schema=[
+['Symbol · Module','<code>billing::refund</code>, crate·mod 경계','SCIP 인덱스, cargo metadata'],
+['Edge','호출, 의존, 구현(impl Trait), 소유(필드)','SCIP 참조 + 구문 트리'],
+['Effect (부작용)','DB 쓰기, 네트워크, 파일, 환경변수, 프로세스','알려진 crate 호출 규칙 (sqlx, reqwest, std::fs, std::env)'],
+['Fact (Rust 특화)','unsafe, Arc/Mutex/RefCell, async 경계, clone·unwrap·panic 경로','구문 트리 + 타입 정보'],
+['Intent','R-12 "결제 후 7일 이내 환불"','specs/*.md 의 ID 붙은 항목'],
+['Link','implements(R-12 → refund), verifies(test → R-12)','<code>// @intent R-12</code> 주석, 테스트 이름 규칙'],
+['Note','사람이 남긴 메모 "여기 동시성 확인 필요"','웹 뷰에서 작성, MCP로 AI가 읽음'],
+['Revision','base, head 커밋별 스냅샷','git (gix)']
+];
+$('schema').innerHTML=schema.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+
+const scenes=[
+['AI → 모델','AI가 수정하기 전에 영향 범위를 확인',['사람: "환불 기능 추가해 줘. 스펙은 R-12"','AI: <code>lens.intent("R-12")</code>, <code>lens.impact("billing")</code> 호출','AI: billing이 db에 쓰고 api가 호출한다는 사실을 보고 계획 수립','AI: 계획과 함께 <code>lens.show</code> 링크를 사람에게 보냄']],
+['모델 → 사람','사람이 PR을 구조 단위로 리뷰',['AI가 PR #42를 올림 (+412 −37)','사람: 의미 diff 화면에서 빨간 항목 2개 확인','"billing → auth 의존은 의도한 것이 아님", "R-12 테스트 없음"을 Note로 남김','Note가 모델에 저장됨']],
+['사람 → AI','사람의 판단을 AI가 이어받음',['AI: <code>lens.notes("PR#42")</code>로 메모 2개를 읽음','auth 의존을 제거하고 R-12 테스트를 추가','<code>lens.diff</code>로 빨간 항목이 0이 됐는지 스스로 확인','사람은 바뀐 의미 diff만 다시 봄']]
+];
+$('scenelist').innerHTML=scenes.map(s=>`<div><span class="who">${s[0]}</span><h3>${s[1]}</h3><ol>${s[2].map(x=>`<li>${x}</li>`).join('')}</ol></div>`).join('');
+
+const stack=[
+['구현 언어: Rust','분석 대상이 Rust이고, 단일 바이너리 <code>naya-lens</code>로 배포합니다. 앞서 하고 싶어 했던 컴파일러 기술(파싱, 타입, 데이터 흐름)을 그대로 씁니다.'],
+['정확도: SCIP 우선','<code>rust-analyzer scip</code>로 정확한 정의·참조를 얻습니다. 빌드가 안 되는 브랜치는 tree-sitter로 근사하고, 그 경우 화면에 "근사"라고 표시합니다.'],
+['저장: SQLite','리비전별 스냅샷을 저장합니다. diff는 두 스냅샷의 노드·엣지·사실 집합 차이로 계산하고, 심볼 이름 변경은 위치와 본문 해시로 추적합니다.'],
+['출구: rmcp + axum','MCP 공식 Rust SDK(rmcp)로 stdio 서버를, axum으로 로컬 웹 뷰를 띄웁니다. 그래프 배치는 elkjs의 계층 배치를 씁니다.']
+];
+$('stack').innerHTML=stack.map(s=>`<div><b>${s[0]}</b>${s[1]}</div>`).join('');
+
+const tools=[
+['lens.overview','작업을 시작할 때','모듈 지도, 진입점, 부작용 요약'],
+['lens.impact(symbol)','수정하기 전','호출자, 피호출자, 부작용, 공유 상태, 연결된 의도'],
+['lens.intent(id)','스펙 항목을 구현할 때','의도 원문, 구현 심볼, 검증 테스트, 누락 여부'],
+['lens.diff(base, head)','PR을 올리기 전 자체 점검','구조 변화 목록과 위험 플래그 (사람 화면과 동일)'],
+['lens.notes(scope)','리뷰를 받은 뒤','사람이 남긴 메모와 위치'],
+['lens.show(view)','사람에게 설명할 때','사람이 열 수 있는 화면 링크']
+];
+$('tools').innerHTML=tools.map(t=>`<tr><td><code>${t[0]}</code></td><td>${t[1]}</td><td>${t[2]}</td></tr>`).join('');
+
+const prin=[
+['손으로 유지하지 않는다','모든 지도와 링크는 코드에서 자동 생성합니다. 손으로 그린 아키텍처 문서는 결국 코드와 어긋납니다.'],
+['질문에서 출발한 뷰','범용 전체 지도보다 "이 PR이 무엇을 바꿨나", "이 값은 어디서 공유되나"처럼 리뷰 중에 생기는 질문 하나에 답하는 화면을 만듭니다(moldable development의 교훈).'],
+['사실은 결정적으로, 문장만 LLM','그래프, 사실, diff는 정적 분석으로 만듭니다. LLM은 요약 문장만 쓰고, 화면에 "AI 요약"으로 표시합니다.'],
+['기존 프로토콜에 올라탄다','MCP, SCIP, HTTP를 씁니다. 별도의 "Lens Protocol" 스펙은 클라이언트가 둘 이상 생긴 뒤에 분리합니다.'],
+['로컬 우선','코드와 인덱스는 내 컴퓨터 밖으로 나가지 않습니다. 회사 코드에도 바로 쓸 수 있어야 하기 때문입니다.'],
+['빨간색은 아껴 쓴다','의미 diff에서 빨간색은 의도 위반, 새 의존, 테스트 없는 의도에만 씁니다. 경보가 많아지면 아무도 보지 않습니다.']
+];
+$('prin').innerHTML=prin.map(p=>`<div><b>${p[0]}</b>${p[1]}</div>`).join('');
+
+const T=6;
+const g=[
+['1주 · 인덱서 + 모델',0,1,'SCIP → SQLite'],
+['2주 · Rust 사실 추출',1,2,'부작용·Arc·unsafe·clone'],
+['3주 · 의미 diff 엔진',2,3,'★ 핵심',1],
+['4주 · MCP 서버',3,4,'도구 6개'],
+['5주 · 웹 뷰',4,5,'지도·diff·심볼'],
+['6주 · 의도 연결 + 도그푸딩',5,6,'R-ID, 리뷰 실험']
+];
+$('gantt').innerHTML=g.map(r=>`<div class="gr"><div><b>${r[0]}</b><small>${r[3]}</small></div><div class="t"><div class="b${r[4]?' hot':''}" style="left:${r[1]/T*100}%;width:${(r[2]-r[1])/T*100}%">${r[3]}</div></div></div>`).join('');
+
+const ph=[
+['1주','cargo workspace, <code>naya-lens index</code>, SCIP 파싱, Symbol·Edge 테이블, git 리비전 스냅샷','대상 저장소의 모든 pub 함수와 호출 관계가 DB에 들어간다'],
+['2주','부작용 규칙표(sqlx, reqwest, std::fs, std::env, tokio::spawn), Arc/Mutex/RefCell, unsafe, clone, unwrap 추출','손으로 센 값과 사실 목록이 일치 (golden)'],
+['3주','두 스냅샷의 집합 차이, 이름 변경 추적, 위험 플래그 규칙, CLI 출력 <code>naya-lens diff main..pr</code>','준비한 PR 3개에서 기대 의미 diff와 일치'],
+['4주','rmcp stdio 서버, 도구 6개, JSON 스키마, Claude Code 연결 설정 예시','Claude Code가 수정 중에 <code>lens.impact</code>를 호출해 계획에 반영'],
+['5주','axum 서버, 모듈 지도(elkjs), 의미 diff 화면, 심볼 페이지, Note 작성','hero의 화면이 실제 데이터로 뜬다'],
+['6주','specs/*.md 파서, <code>@intent</code> 주석, 테스트 이름 규칙, drift 경고, 리뷰 실험 진행','심은 버그 5개 리뷰 실험 결과 기록']
+];
+$('phases').innerHTML=ph.map(p=>`<div><b>${p[0]}</b><ul><li>${p[1]}</li><li><em>완료 기준:</em> ${p[2]}</li></ul></div>`).join('');
+
+const risks=[
+['아무도 열지 않는 시각화','높음','h','의미 diff 하나에 집중하고, PR 리뷰 흐름 안에서 열리게 합니다. 6주차 실험에서 실제 사용 여부를 측정합니다'],
+['큰 회사가 IDE에 내장','높음','h','로컬 우선, 의도 연결, Rust 특화 사실(소유권·동시성)로 차별화합니다. 쓰임이 증명되면 오픈 스펙으로 분리해 생태계 쪽에 섭니다'],
+['거짓 경보가 많음','중간','m','부작용 규칙은 화이트리스트로 시작하고, 플래그마다 근거 코드 위치를 붙입니다. 사용자가 끈 규칙을 기록합니다'],
+['빌드 안 되는 브랜치에서 SCIP 실패','중간','m','tree-sitter로 근사하고 "근사" 표시를 붙입니다'],
+['의도(스펙) 작성을 아무도 안 함','중간','m','AI에게 스펙 ID를 붙이게 합니다(Spec Kit·Kiro 산출물을 그대로 읽음). 스펙이 없어도 구조 diff만으로 가치가 있게 만듭니다'],
+['이름 변경·이동을 삭제+추가로 오판','중간','m','본문 해시와 위치 유사도로 매칭하고, 3주차 golden 테스트에 이동 사례를 포함합니다']
+];
+$('risks').innerHTML=risks.map(r=>`<tr><td>${r[0]}</td><td><span class="sev ${r[2]}">${r[1]}</span></td><td>${r[3]}</td></tr>`).join('');
+
+const rt=[
+['해결하려는 문제','AI가 쓴 코드를 사람이 이해하고 리뷰','AI가 쓴 코드가 옳다는 것을 증명'],
+['사람이 하는 일','지도와 의미 diff를 보고 메모','계약(requires / ensures)과 증명을 추가로 작성 (AI가 돕는 전제)'],
+['대상 코드','기존 Rust 저장소 그대로','Rust와 거의 같은 새 언어 + 의존 타입'],
+['결과물','구조 변화, 의도 연결, MCP 응답','x86-64 Linux 실행 파일 (Rust 코드를 내지 않음)'],
+['보장','없음. 정적 분석으로 보여 줄 뿐','실행 파일 바이트까지 증명 (x86·Linux 모델은 시험만 거침)'],
+['도입 비용','설치 후 기존 PR에 바로 적용','언어 전환, 증명 작성, Bazel 모노레포 전제'],
+['상태','설계 + 스파이크','연구 프리뷰, 유지보수 안 함']
+];
+$('rt').innerHTML=rt.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('');
+const src=[
+['Rattle (anthropics/rattle, GitHub)','https://github.com/anthropics/rattle'],
+['Rattle vs Rust (HackerNoon)','https://hackernoon.com/rattle-vs-rust-anthropics-new-programming-language-proves-code-correct-down-to-the-x86-bytes'],
+['The Comprehension Gap in LLM-Assisted Software Development (arXiv 2611.24216)','https://arxiv.org/pdf/2611.24216'],
+['Comprehension-Performance Gap in GenAI-Assisted Brownfield Programming (arXiv 2511.02922)','https://arxiv.org/html/2511.02922v1'],
+['Chain of Understanding / CodeMap (arXiv 2504.04553)','https://arxiv.org/pdf/2504.04553'],
+['How Do Developers Interact with AI? (arXiv 2604.16393)','https://arxiv.org/pdf/2604.16393'],
+['Developer mental models of AI code completion (arXiv 2502.02194)','https://arxiv.org/pdf/2502.02194v3'],
+['Intent Formalization: A Grand Challenge (Lahiri, arXiv 2603.17150)','https://arxiv.org/abs/2603.17150'],
+['TiCoder: Test-Driven User-Intent Formalization (Microsoft Research)','https://www.microsoft.com/en-us/research/publication/interactive-code-generation-via-test-driven-user-intent-formalization/'],
+['Agent Client Protocol (Zed)','https://zed.dev/acp'],
+['ACP progress report (Zed blog)','https://zed.dev/blog/acp-progress-report'],
+['Spec-driven development with AI: Spec Kit (GitHub blog)','https://github.blog/ai-and-ml/generative-ai/spec-driven-development-with-ai-get-started-with-a-new-open-source-toolkit/'],
+['Spec-Driven Development (arXiv 2602.00180)','https://arxiv.org/html/2602.00180v1'],
+['Serena (MCP + LSP)','https://pkg.go.dev/github.com/oraios/serena'],
+['Codebase-Memory (arXiv 2603.27277)','https://arxiv.org/html/2603.27277v1'],
+['ArchGraph MCP','https://pypi.org/p/archgraph-mcp'],
+['Code Graph Context','https://github.com/drewdrewH/code-graph-context'],
+['Moldable Development in a nutshell (Glamorous Toolkit)','https://gtoolkit.com/docs/moldable'],
+['Making Systems Explainable (Nierstrasz, Gîrba)','https://scg.unibe.ch/assets/archive/papers/Nier22a-ExplainableSystems.pdf'],
+['Moldable Development Patterns','https://scg.unibe.ch/archive/papers/Nier24a-MoldableDevelopmentPatterns.pdf'],
+['MoonBit and AI','https://www.moonbitlang.com/blog/moonbit-ai']
+];
+$('srcl').innerHTML=src.map(s=>`<li><a href="${s[1]}">${s[0]}</a></li>`).join('');
+
+$('cp').addEventListener('click',async e=>{
+  const b=e.currentTarget;
+  try{await navigator.clipboard.writeText($('ex').textContent);b.textContent='복사됨'}catch(err){b.textContent='복사 실패'}
+  setTimeout(()=>b.textContent='복사',1500);
+});
+}
+</script>
+</body>
+</html>

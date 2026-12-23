@@ -1,0 +1,30 @@
+// 주문 가져오기: 입력 한 줄에 "상품,수량", 총수량과 잘못된 줄 번호를 출력한다
+struct Order(name: String, qty: Int)
+
+fn parse(line: String) -> Order throws {
+    let parts = line.split(",")
+    if parts.size != 2 {
+        throw "칸 수가 다름"
+    }
+    return Order(parts[0].trim(), toInt(parts[1])?)
+}
+
+// req R1: 수량이 숫자가 아닌 줄은 합계에 넣지 않고 "오류 줄번호"로 알린다
+fn main() {
+    var orders: List<Order> = []
+    var bad: List<Int> = []
+    var n = 0
+    for line in readLines() {
+        n = n + 1
+        let o = parse(line) catch e -> Order("", -1)
+        if o.qty < 0 {
+            bad.add(n)
+        } else {
+            orders.add(o)
+        }
+    }
+    print("총수량 ${orders.sumOf { it.qty }}")
+    for b in bad {
+        print("오류 ${b}번 줄")
+    }
+}

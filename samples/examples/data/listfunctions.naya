@@ -1,0 +1,10 @@
+// Ask a list with a block. `it` is each item in turn.
+fn main() {
+    let counts = [4, 11, 7, 20]
+    print(counts.filter { it > 5 })
+    print(counts.map { it * 2 })
+    print(counts.any { it > 15 })
+    print(counts.count { it % 2 == 0 })
+    print(counts.sumOf { it })
+    print(counts.first { it > 5 } ?: 0)
+}

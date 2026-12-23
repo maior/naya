@@ -1,0 +1,68 @@
+struct User(name: String, nick: String?, age: Int)
+fn displayName(u: User) -> String
+fn findAge(users: List<User>, name: String) -> Int?
+fn main() -> Unit
+
+-- fn displayName
+-- fn findAge
+  9:5  loop u: User
+-- fn main
+  18:5  let users: List<User>
+  19:5  loop u: User
+  22:5  let age: Int?
+  23:5  narrow age: Int
+  26:5  let missing: Int?
+  29:5  var best: String?
+  30:5  var young: User?
+  31:5  loop u: User
+
+-- expression types
+  5:12  u.nick : String?
+  5:12  u : User
+  5:22  u.name : String
+  5:22  u : User
+  9:14  users : List<User>
+  10:12  u.name : String
+  10:12  u : User
+  10:22  name : String
+  11:20  u.age : Int
+  11:20  u : User
+  18:18  User("김철수", "철", 30) : User
+  18:23  "김철수" : String
+  18:30  "철" : String
+  18:40  User("이영희", none, 25) : User
+  18:45  "이영희" : String
+  19:14  users : List<User>
+  20:9  print(displayName(u)) : Unit
+  20:15  displayName(u) : String
+  20:27  u : User
+  22:15  findAge(users, "이영희") : Int?
+  22:23  users : List<User>
+  22:30  "이영희" : String
+  23:8  age : Int?
+  24:9  print("next year: ${age + 1}") : Unit
+  24:15  "next year: ${age + 1}" : String
+  24:29  age : Int
+  26:19  findAge(users, "박") : Int?
+  26:27  users : List<User>
+  26:34  "박" : String
+  27:5  print(missing ?: Unary) : Unit
+  27:11  missing : Int?
+  28:5  print(missing == none) : Unit
+  28:11  missing : Int?
+  31:14  users : List<User>
+  32:12  u.age : Int
+  32:12  u : User
+  33:13  best : String?
+  33:20  u.name : String
+  33:20  u : User
+  35:13  young : User?
+  35:21  u : User
+  38:5  print(best ?: "nobody") : Unit
+  38:11  best : String?
+  38:19  "nobody" : String
+  39:5  print(young?.name ?: "none") : Unit
+  39:11  young : User?
+  39:26  "none" : String
+  40:5  print(young?.age ?: 0) : Unit
+  40:11  young : User?

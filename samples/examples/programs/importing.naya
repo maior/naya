@@ -1,0 +1,6 @@
+// import money finds money.naya in the same folder and makes its functions known here.
+import money
+
+fn main() {
+    print(told(withTax(500)))
+}

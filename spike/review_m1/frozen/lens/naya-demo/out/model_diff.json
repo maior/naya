@@ -1,0 +1,116 @@
+{
+  "old": {
+    "name": "naya",
+    "generator": "naya-spike 0.2",
+    "source": "v1.naya",
+    "exact": true
+  },
+  "new": {
+    "name": "naya",
+    "generator": "naya-spike 0.2",
+    "source": "v2.naya",
+    "exact": true
+  },
+  "changes": [
+    {
+      "kind": "param_mode_changed",
+      "severity": "red",
+      "symbol": "rename",
+      "param": "name",
+      "old": "borrow",
+      "new": "move",
+      "old_rust": "&str",
+      "new_rust": "String",
+      "reason": "escapes: stored into constructor User(...) at 6:12",
+      "old_reason": "only read in the body",
+      "pos": "v2.naya:6:12"
+    },
+    {
+      "kind": "param_removed",
+      "severity": "info",
+      "symbol": "lookup",
+      "param": "fallback",
+      "old": "move",
+      "reason": "escapes: returned at 16:12",
+      "pos": "v2.naya:10:1"
+    },
+    {
+      "kind": "return_borrow_changed",
+      "severity": "info",
+      "symbol": "lookup",
+      "old": {
+        "kind": "owned",
+        "source_param": null,
+        "lifetime": null,
+        "reason": "also returns parameter 'fallback' itself (moved)"
+      },
+      "new": {
+        "kind": "ref",
+        "source_param": "users",
+        "lifetime": "'a",
+        "reason": null
+      },
+      "old_rust": "User",
+      "new_rust": "Option<&'a User>",
+      "reason": "result points into parameter 'users' (lifetime 'a)",
+      "old_reason": "also returns parameter 'fallback' itself (moved)",
+      "pos": "v2.naya:10:1"
+    },
+    {
+      "kind": "param_mode_changed",
+      "severity": "red",
+      "symbol": "birthday",
+      "param": "u",
+      "old": "borrow",
+      "new": "mut_borrow",
+      "old_rust": "&User",
+      "new_rust": "&mut User",
+      "reason": "mutated: assignment to u.age at 21:5",
+      "old_reason": "only read in the body",
+      "pos": "v2.naya:21:5"
+    },
+    {
+      "kind": "effect_added",
+      "severity": "yellow",
+      "symbol": "birthday",
+      "effect": "mutates:u",
+      "pos": "v2.naya:20:1"
+    },
+    {
+      "kind": "clone_added",
+      "severity": "red",
+      "fn": "main",
+      "pos": "v2.naya:29:26",
+      "expr": "newName",
+      "rust": ".clone()",
+      "reason": "'newName' used again at 31:11"
+    },
+    {
+      "kind": "clone_removed",
+      "severity": "info",
+      "fn": "lookup",
+      "pos": "v1.naya:13:20",
+      "expr": "u",
+      "rust": ".clone()",
+      "reason": "'u' is only borrowed here (return)"
+    },
+    {
+      "kind": "mutable_binding_added",
+      "severity": "yellow",
+      "fn": "main",
+      "name": "kim",
+      "reason": "passed as &mut to birthday at 36:14",
+      "pos": "v2.naya:36:14"
+    },
+    {
+      "kind": "borrow_added",
+      "severity": "info",
+      "fn": "main",
+      "binding": "found",
+      "source": "users",
+      "via": "lookup",
+      "pos": "v2.naya:32:17",
+      "last_use": "v2.naya:34:15"
+    }
+  ]
+}

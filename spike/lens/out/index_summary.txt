@@ -1,0 +1,17 @@
+rev table:
+  1  main   bc8db56c7b8eaf064f0aa68fa426a5a59c98ce08
+  2  pr-42  70ac148f92d1c2744cf3b662dfec418832391458
+
+table       main   pr-42
+module         6       6
+edge          13      16
+symbol        11      14
+effect         5       6
+fact           2       6
+intent         0       2
+link           0       1
+
+distinct module edges (src->dst):  main=8  pr-42=9
+fact counts by kind:
+  main   {'unwrap': 2}
+  pr-42  {'arc_mutex': 1, 'clone': 2, 'unwrap': 3}

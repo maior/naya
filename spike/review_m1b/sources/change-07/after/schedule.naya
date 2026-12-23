@@ -1,0 +1,56 @@
+// schedule: 회차별 상환 계획
+import loans
+
+struct Payment(turn: Int, principal: Int, interest: Int, balance: Int, extra: Int, fee: Int)
+
+// req R3: 회차마다 갚는 원금은 원금 ÷ 회차수의 원 미만을 버린 금액이고, 마지막 회차에는 남은 잔액을 모두 갚는다
+// req R3: (중도상환을 하면 그다음 회차부터 R9 의 금액이다)
+fn principalPart(turnsLeft: Int, part: Int, balance: Int) -> Int {
+    if turnsLeft == 0 {
+        return balance
+    }
+    return part
+}
+
+// req R4: 회차의 이자는 그 회차에 원금을 갚기 전 잔액 × 연이율 ÷ 12 이고 원 미만은 버린다 (끝수 이월을 켜면 R10 을 따른다)
+fn interestPart(dust: Int) -> Int = dust / 120000
+
+// req R8: "prepay 이름 회차 금액" 은 그 회차의 원금과 이자를 낸 직후의 중도상환이다. 금액과 그때 잔액 중 작은 만큼 잔액을 줄인다.
+// req R8: 수수료는 중도상환한 금액의 1.2% × 남은 회차 ÷ 회차수이고 나누기는 마지막에 한 번만 하며 원 미만은 버린다.
+// req R8: 남은 회차는 회차수에서 그 회차를 뺀 수이다
+fn prepayFee(amount: Int, turnsLeft: Int, turns: Int) -> Int = amount * 12 * turnsLeft / (1000 * turns)
+
+// req R9: 중도상환 뒤 회차마다 갚는 원금은 중도상환 뒤의 잔액 ÷ 남은 회차의 원 미만을 버린 금액으로 바뀐다. 회차수는 그대로이고
+// req R9: 마지막 회차에 남은 잔액을 모두 갚는 것도 같다. 중도상환으로 잔액이 0원이 되면 상환은 그 회차로 끝난다
+// req R10: "exact 이름" 은 그 대출의 끝수 이월을 켠다. 회차의 이자에서 버린 원 미만을 다음 회차 이자를 버리기 전 값에 더한다.
+// req R10: 처음 회차에 더할 값은 0이고, 연이율이 바뀌어도 중도상환을 해도 이어서 넘긴다
+fn payments(loan: Loan) -> List<Payment> {
+    var out: List<Payment> = []
+    var balance = loan.principal
+    var share = loan.principal / loan.turns
+    var dust = 0
+    for turn in 1..loan.turns {
+        let turnsLeft = loan.turns - turn
+        dust = dust + balance * rateAt(loan, turn)
+        let interest = interestPart(dust)
+        dust = dust % 120000
+        if !loan.exact {
+            dust = 0
+        }
+        let part = principalPart(turnsLeft, share, balance)
+        balance = balance - part
+        var extra = prepaidAt(loan, turn)
+        if extra > balance {
+            extra = balance
+        }
+        out.add(Payment(turn, part, interest, balance, extra, prepayFee(extra, turnsLeft, loan.turns)))
+        balance = balance - extra
+        if balance == 0 {
+            break
+        }
+        if extra > 0 {
+            share = balance / turnsLeft
+        }
+    }
+    return out
+}

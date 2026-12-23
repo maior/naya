@@ -1,0 +1,104 @@
+[
+  {
+    "task": "t1",
+    "file": "runs_recheck/N-sonnet/t1.naya",
+    "stdout": [
+      "30",
+      "김",
+      "박"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t2",
+    "file": "runs_recheck/N-sonnet/t2.naya",
+    "stdout": [
+      "41",
+      "없음"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t3",
+    "file": "runs_recheck/N-sonnet/t3.naya",
+    "stdout": [
+      "사과 1",
+      "배 1"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t4",
+    "file": "runs_recheck/N-sonnet/t4.naya",
+    "stdout": [
+      "12",
+      "12",
+      "0",
+      "3",
+      "27"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t5",
+    "file": "runs_recheck/N-sonnet/t5.naya",
+    "stdout": [
+      "49"
+    ],
+    "exit": 1,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t6",
+    "file": "runs_recheck/N-sonnet/t6.naya",
+    "stdout": [
+      "3",
+      "김",
+      "박",
+      "최"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t7",
+    "file": "runs_recheck/N-sonnet/t7.naya",
+    "stdout": [
+      "박 41"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t8",
+    "file": "runs_recheck/N-sonnet/t8.naya",
+    "stdout": [
+      "김 35",
+      "이 20",
+      "박 42",
+      "최 28"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  }
+]

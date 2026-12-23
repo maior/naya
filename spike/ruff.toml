@@ -1,0 +1,7 @@
+# Lint config for the Naya / Lens spikes (ruff is installed on the M.2 volume: /Volumes/M.2/dev-tools/bin/ruff).
+line-length = 120
+
+[lint]
+ignore = [
+  "PLW1510",  # subprocess.run without check=: the callers read returncode themselves (verify, cargo, tests)
+]

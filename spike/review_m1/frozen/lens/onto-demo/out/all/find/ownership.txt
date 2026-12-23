@@ -1,0 +1,40 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+find.users : List<User> -> borrow (&'a [User])   reason: only read in the body
+find.name : String -> borrow (&str)   reason: only read in the body
+findKim.users : List<User> -> borrow (&[User])   reason: only read in the body
+nameOf.u : User -> borrow (&User)   reason: only read in the body
+older.a : User -> borrow (&User)   reason: only read in the body
+older.b : User -> borrow (&User)   reason: only read in the body
+findOr.users : List<User> -> borrow (&[User])   reason: only read in the body
+findOr.name : String -> borrow (&str)   reason: only read in the body
+findOr.fallback : User -> move (User)   reason: escapes: returned at 37:12
+
+== call sites (how each argument is passed) ==
+findKim 15:12 find(...): users -> users [borrow] passed as-is (already a reference); "kim" -> name [borrow] passed as-is (&str literal)
+main 42:13 find(...): users -> users [borrow] passed &; "lee" -> name [borrow] passed as-is (&str literal)
+main 46:13 findKim(...): users -> users [borrow] passed &
+main 49:15 nameOf(...): u -> u [borrow] passed as-is (already a reference)
+main 52:11 older(...): a -> a [borrow] passed &; User("han", 20) -> b [borrow] passed &
+main 53:19 find(...): users -> users [borrow] passed &; "nobody" -> name [borrow] passed as-is (&str literal)
+main 54:20 findOr(...): users -> users [borrow] passed &; "nobody" -> name [borrow] passed as-is (&str literal); a -> fallback [move] passed move
+
+== clones inserted (4) ==
+older 25:16 a.name.clone()   because field of a value that is still in use (return)
+older 27:12 b.name.clone()   because field of a value that is still in use (return)
+findOr 34:20 u.clone()   because 'u' is only borrowed here (return)
+main 56:11 missing.cloned()   because 'missing' is only borrowed here (left side of ?:)
+
+== returned references (lifetimes inferred) ==
+find -> Option<&'a User>   borrows from 'users' (lifetime 'a on that param only)
+findKim -> Option<&User>   borrows from 'users' (lifetime elided: it is the only reference param)
+nameOf -> &str   borrows from 'u' (lifetime elided: it is the only reference param)
+older -> String (owned)   clone at return: may come from 'a' or 'b'
+findOr -> User (owned)   clone at return: also returns parameter 'fallback' itself (moved)
+
+== borrowed bindings (checked: the source is not changed while they are used) ==
+main f borrows 'users' via find() at 42:13 (last use 44:35)
+main k borrows 'users' via findKim() at 46:13 (last use 47:11)
+main missing borrows 'users' via find() at 53:19 (last use 56:11)
+
+== mutable bindings ==
+main.users -> let mut   reason: .add() at 57:11

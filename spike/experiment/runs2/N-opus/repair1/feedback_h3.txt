@@ -1,0 +1,2 @@
+Naya 컴파일러 오류:
+h3.naya:32:49: error: nested strings inside interpolation not supported

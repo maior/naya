@@ -1,0 +1,53 @@
+// report: 순위표 출력
+import games
+import table
+
+fn signed(n: Int) -> String {
+    if n > 0 {
+        return "+${n}"
+    }
+    return "${n}"
+}
+
+// req R5: 순위대로 "순위 이름 n경기 w승 d무 l패 득점 g 득실 m 승점 p" 를 출력한다. 득실이 0보다 크면 앞에 + 를 붙인다
+fn printTable(rows: List<Row>) {
+    var place = 1
+    for row in rows {
+        let record = "${played(row)}경기 ${row.wins}승 ${row.draws}무 ${row.losses}패"
+        print("${place} ${row.name} ${record} 득점 ${row.scored} 득실 ${signed(margin(row))} 승점 ${row.points}")
+        place = place + 1
+    }
+}
+
+// req R6: "top 팀수" 가 있으면 순위표 다음에 "진출 이름 이름 ..." 을 순위대로 그 팀수만큼 출력한다
+fn printQualified(rows: List<Row>, count: Int) {
+    var names: List<String> = []
+    for row in rows {
+        if names.size < count {
+            names.add(row.name)
+        }
+    }
+    if count > 0 {
+        print("진출 ${names.joinToString(" ")}")
+    }
+}
+
+// req R6: "drop 팀수" 가 있으면 그다음에 "강등 이름 이름 ..." 을 순위표의 맨 아래에서부터 그 팀수만큼 출력한다
+fn printRelegated(rows: List<Row>, count: Int) {
+    var names: List<String> = []
+    var at = rows.size - 1
+    while names.size < count && at >= 0 {
+        names.add(rows[at].name)
+        at = at - 1
+    }
+    if count > 0 {
+        print("강등 ${names.joinToString(" ")}")
+    }
+}
+
+// req R7: 마지막 줄은 "경기 n 골 g 무승부 d" 이고 모든 경기의 수, 양 팀 골의 합, 비긴 경기의 수이다
+fn printTotals(games: List<Game>) {
+    let goals = games.sumOf { it.homeGoals + it.awayGoals }
+    let draws = games.count { it.homeGoals == it.awayGoals }
+    print("경기 ${games.size} 골 ${goals} 무승부 ${draws}")
+}

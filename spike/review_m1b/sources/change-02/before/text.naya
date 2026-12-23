@@ -1,0 +1,11 @@
+// text: 입력 한 줄에서 낱말과 숫자를 꺼낸다
+fn word(line: String, i: Int) -> String {
+    return line.split(" ").getOrNull(i) ?: ""
+}
+
+fn number(line: String, i: Int) -> Int {
+    let n = toInt(word(line, i)) catch e -> 0
+    return n
+}
+
+fn cutTo(amount: Int, unit: Int) -> Int = amount / unit * unit

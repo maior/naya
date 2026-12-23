@@ -1,0 +1,22 @@
+### mutation 1: do not strip // comments (return '' comment, keep whole line as code)
+=========================== short test summary info ============================
+FAILED test_lens.py::test_intent_without_test_r12_is_red - assert 0 == 1
+FAILED test_lens.py::test_comment_does_not_create_edge - AssertionError: asse...
+2 failed, 10 passed in 1.49s
+### mutation 2: edge diff without EXCEPT (report all head edges as new)
+=========================== short test summary info ============================
+FAILED test_lens.py::test_self_diff_has_zero_changes - AssertionError: assert...
+FAILED test_lens.py::test_existing_edge_indexed_in_both_but_not_in_diff - Ass...
+2 failed, 10 passed in 1.50s
+### mutation 3: verifies-link never created (intent always unverified)
+............                                                             [100%]
+12 passed in 1.46s
+### mutation 3 (re-run after adding test_adding_r12_test_clears_intent_warning)
+=========================== short test summary info ============================
+FAILED test_lens.py::test_adding_r12_test_clears_intent_warning - subprocess....
+1 failed, 12 passed in 1.64s
+    ^ NOTE: that failure was a test-setup bug (clone had no local 'main'), not the mutation. Fixed to origin/main; re-run below.
+### mutation 3 (re-run after fixing the test)
+E       AssertionError: assert not [{'evidence': ['src/billing/refund.rs:8'], 'intent': 'R-12', 'kind': 'intent_without_test', 'severity': 'red', ...}]
+FAILED test_lens.py::test_adding_r12_test_clears_intent_warning - AssertionEr...
+1 failed, 12 passed in 1.83s

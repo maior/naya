@@ -1,0 +1,10 @@
+# subject | relation | object | where it says so
+fig | is a | fruit | product sheet 12
+salmon | is a | fish | product sheet 31
+fish | is a | seafood | food code, chapter 2
+oyster | is a | shellfish | product sheet 33
+shellfish | is a | seafood | food code, chapter 2
+seafood | is kept | cold | food code, chapter 5
+fruit | is kept | dry | store manual, page 8
+shellfish | needs | allergy note | food code, chapter 9
+candle | is a | household | product sheet 40

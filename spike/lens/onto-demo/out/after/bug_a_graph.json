@@ -1,0 +1,108 @@
+{
+  "rev": "bug_a@after",
+  "nodes": [
+    {
+      "id": "rev:bug_a@after",
+      "kind": "Revision",
+      "label": "bug_a@after",
+      "props": {
+        "source": "bug_a.naya",
+        "lens": "out/after/bug_a/lens.json"
+      }
+    },
+    {
+      "id": "producer:naya-spike 0.3",
+      "kind": "Producer",
+      "label": "naya-spike 0.3",
+      "props": {
+        "exact": true
+      }
+    },
+    {
+      "id": "enum:E",
+      "kind": "Symbol",
+      "label": "enum:E",
+      "props": {
+        "symbol_kind": "enum",
+        "naya_span": {
+          "start": [
+            2,
+            1
+          ],
+          "end": [
+            4,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 3,
+          "end_line": 6
+        }
+      }
+    },
+    {
+      "id": "struct:P",
+      "kind": "Symbol",
+      "label": "struct:P",
+      "props": {
+        "symbol_kind": "struct",
+        "naya_span": {
+          "start": [
+            1,
+            1
+          ],
+          "end": [
+            1,
+            22
+          ]
+        },
+        "rust_span": {
+          "start_line": 8,
+          "end_line": 11
+        }
+      }
+    },
+    {
+      "id": "fn:main",
+      "kind": "Symbol",
+      "label": "fn:main",
+      "props": {
+        "symbol_kind": "fn",
+        "naya_span": {
+          "start": [
+            5,
+            1
+          ],
+          "end": [
+            13,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 13,
+          "end_line": 25
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "src": "enum:E",
+      "rel": "in_revision",
+      "dst": "rev:bug_a@after",
+      "props": {}
+    },
+    {
+      "src": "struct:P",
+      "rel": "in_revision",
+      "dst": "rev:bug_a@after",
+      "props": {}
+    },
+    {
+      "src": "fn:main",
+      "rel": "in_revision",
+      "dst": "rev:bug_a@after",
+      "props": {}
+    }
+  ]
+}

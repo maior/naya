@@ -1,0 +1,37 @@
+// loans: 대출과 금리 변경
+struct RateChange(turn: Int, rate: Int)
+
+struct Prepayment(turn: Int, amount: Int)
+
+struct Loan(name: String, principal: Int, rate: Int, turns: Int, changes: List<RateChange>, prepaid: List<Prepayment>, exact: Bool)
+
+fn loanIndex(loans: List<Loan>, name: String) -> Int {
+    for i in 0 until loans.size {
+        if loans[i].name == name {
+            return i
+        }
+    }
+    return -1
+}
+
+// req R1: "loan 이름 원금 연이율 회차수" 는 매달 갚는 대출이다. 연이율은 0.01% 단위이다 (450 은 4.5%)
+fn openLoan(loans: List<Loan>, name: String, principal: Int, rate: Int, turns: Int) {
+    loans.add(Loan(name, principal, rate, turns, [], [], false))
+}
+
+fn prepaidAt(loan: Loan, turn: Int) -> Int {
+    return loan.prepaid.filter { it.turn == turn }.sumOf { it.amount }
+}
+
+// req R2: "rate 이름 회차 연이율" 은 그 회차부터(그 회차 포함) 이자를 새 연이율로 계산한다. 입력 순서와 회차 순서는 다를 수 있다
+fn rateAt(loan: Loan, turn: Int) -> Int {
+    var rate = loan.rate
+    var since = 0
+    for change in loan.changes {
+        if change.turn <= turn && change.turn > since {
+            rate = change.rate
+            since = change.turn
+        }
+    }
+    return rate
+}

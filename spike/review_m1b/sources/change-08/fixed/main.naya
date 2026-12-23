@@ -1,0 +1,42 @@
+// 리그 순위표
+import games
+import table
+import ranking
+import report
+
+fn main() {
+    var names: List<String> = []
+    var games: List<Game> = []
+    var top = 0
+    var drop = 0
+    var direct = false
+    for raw in readLines() {
+        let line = raw.trim()
+        let command = word(line, 0)
+        if command == "team" {
+            names.add(word(line, 1))
+        } else if command == "game" {
+            games.add(playedGame(line))
+        } else if command == "forfeit" {
+            games.add(forfeitedGame(line))
+        } else if command == "top" {
+            top = number(line, 1)
+        } else if command == "drop" {
+            drop = number(line, 1)
+        } else if command == "rule" {
+            direct = word(line, 1) == "direct"
+        }
+    }
+    let rows = tabulate(names, games)
+    var order = ranked(rows)
+    if direct {
+        order = rankedDirect(rows, games)
+    }
+    printTable(order)
+    printQualified(order, top)
+    printRelegated(order, drop)
+    if direct {
+        printTies(order, pointLevels(order), games)
+    }
+    printTotals(games)
+}

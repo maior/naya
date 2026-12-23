@@ -1,0 +1,737 @@
+# Writing Naya: a guide for coding agents
+
+Naya is a small, statically typed language that compiles to Rust and then to a native executable. You have not seen it
+before: **it is not Kotlin and not Rust, and what this guide does not mention does not exist.** Every example below is
+compiled and run by Naya's own tests.
+
+## How to work
+
+1. Write the requirements as `// req` comments above the functions that implement them, and what the program must print as
+   `// test` comments (see "Requirements and tests").
+2. `naya check FILE.naya` lists every error with its line and, for common habits, what to write instead. Repeat until `ok`.
+3. `naya verify FILE.naya` builds it and runs the `// test` comments. `naya run FILE.naya -- ARGS` runs the program.
+4. Do not judge your own work: let another agent verify it (`review` in the MCP server `naya mcp`).
+
+Never edit the generated Rust in `out/`. Never write `&`, `mut`, lifetimes, `.clone()`, `Some`, `Ok` or `Err` in Naya: the
+compiler decides how values are passed and copied, and records why in `out/lens.json`.
+
+## A complete program
+
+```naya
+enum Role { Admin, Member(since: Int) }
+
+struct User(name: String, age: Int, role: Role, nick: String?)
+
+fn label(r: Role) -> String {
+    return match r {
+        Admin -> "admin"
+        Member(since) -> "member since ${since}"
+    }
+}
+
+fn find(users: List<User>, name: String) -> User? = users.first { it.name == name }
+
+// req R1: a birthday adds one year to the age of the named user
+// req R2: an unknown name is refused with a message
+fn birthday(users: List<User>, name: String) throws {
+    for u in users {
+        if u.name == name {
+            u.age = u.age + 1
+            return
+        }
+    }
+    throw "no such user: ${name}"
+}
+
+// test T1 R1: Kim 31, admin
+// test T2 R2: refused: no such user: Park
+fn main() {
+    var users = [User("Kim", 30, Admin, none), User("Lee", 25, Member(2021), "L")]
+    birthday(users, "Kim") catch e -> print("refused: ${e}")
+    let kim = find(users, "Kim")
+    if kim != none {
+        print("${kim.name} ${kim.age}, ${label(kim.role)}")
+    }
+    birthday(users, "Park") catch e -> print("refused: ${e}")
+    for u in users {
+        print(u.nick ?: u.name)
+    }
+}
+```
+```text
+Kim 31, admin
+refused: no such user: Park
+Kim
+L
+```
+
+## Not like Kotlin or Rust
+
+The left column is refused by the compiler. Write the right one.
+
+| Not Naya | Naya |
+|---|---|
+| `val a = 1` | `let a = 1` |
+| `println("a")` | `print("a")` |
+| `n += 1` | `n = n + 1` |
+| `n++` | `n = n + 1` |
+| `print("a" + "b")` | `print("${"a"}${"b"}")` |
+| `print("n is " + n)` | `print("n is ${n}")` |
+| `print("a", "b")` | `print("a b")` |
+| `let a = if n > 1 { 2 } else { 3 }` | `var a = 3` then `if n > 1 { a = 2 }` |
+| `for (x in xs) { print(x) }` | `for x in xs { print(x) }` |
+| `for i in 3 downTo 1 { print(i) }` | `var i = 3` then `while i >= 1 { print(i)` then `i = i - 1 }` |
+| `for k in m { print(k) }` | `for k in m.keys { print(k) }` |
+| `print(m["a"])` | `print(m.get("a") ?: 0)` |
+| `print(xs.sum())` | `print(xs.sumOf { it })` |
+| `print(xs.contains(1))` | `print(xs.any { it == 1 })` |
+| `print(xs.last())` | `print(xs.getOrNull(xs.size - 1) ?: 0)` |
+| `print(xs.joinToString(","))` | `print(xs.map { "${it}" }.joinToString(","))` |
+| `xs.removeAt(0)` | `xs = xs.filter { it != 1 }` |
+| `xs.forEach { print(it) }` | `for x in xs { print(x) }` |
+| `let ys = xs.map { x -> x + 1 }` | `let ys = xs.map { it + 1 }` |
+| `print(o!!)` | `print(o ?: 0)` |
+| `if o != none && o > 1 { print(o) }` | `if o != none { if o > 1 { print(o) } }` |
+| `print(n.toString())` | `print("${n}")` |
+| `print(1 + 1.5)` | `print(1.toFloat() + 1.5)` |
+| `match n { 1 -> print("one"), _ -> print("other") }` | `if n == 1 { print("one") } else { print("other") }` |
+| `let k = Color.Red` | `let k = Red` |
+| `let e = []` | `let e: List<Int> = []` |
+| `let p = Point(x = 1, y = 2)` | `let p = Point(1, 2)` |
+
+Also absent: semicolons, `/* */` comments, tuples, characters, string indexing and substrings, `try` blocks, default and
+named arguments, functions inside functions, function values, classes, interfaces, generic structs, `async` and locks. Random numbers
+are not in the language either: they are reached through an external function (see "External Rust libraries").
+
+## Types and variables
+
+| Type | Notes |
+|---|---|
+| `Int` | 64-bit. Overflow and division by zero stop the program. `7 / 2` is 3, `-7 / 2` is -3, `-7 % 3` is -1. |
+| `Float` | 64-bit. Prints `2.0` as `2.0`. Never mixed with Int: `n.toFloat()`, `x.toInt()` (drops the fraction). |
+| `Bool` | `true`, `false`, `&&`, `\|\|`, `!` |
+| `String` | Compare with `==`, `!=` only (no `<`). |
+| `List<T>`, `Map<K, V>` | A Map keeps its keys sorted; keys are Int, String or Bool. |
+| `T?` | A `T` or `none`. A plain `T` is accepted where `T?` is expected. |
+
+`let` is fixed, `var` can change. Types are inferred; annotate `[]`, `mapOf()` and `none`: `var m: Map<String, Int> = mapOf()`.
+Text is built with `"${expr}"` only; write a literal dollar-brace as `\${`. `\n`, `\t`, `\"` and `\\` work.
+`print(x)` takes exactly one value and ends the line. Print structs, lists and optionals field by field: printed whole they
+appear in Rust's debug form (`Some(3)`, `P { x: 1 }`).
+
+**Values are copied, parameters are shared.** `var b = a` gives an independent copy. A function that changes a parameter
+(`u.age = ..`, `xs.add(..)`) changes the caller's variable, which must be a `var`.
+
+```naya
+struct P(x: Int)
+
+fn bump(ps: List<P>) {
+    for p in ps {
+        p.x = p.x + 1
+    }
+    ps.add(P(0))
+}
+
+fn main() {
+    var a = [P(1), P(2)]
+    let b = a
+    bump(a)
+    a[0].x = 9
+    print("${a.size} ${a[0].x} ${a[1].x}")
+    print("${b.size} ${b[0].x}")
+}
+```
+```text
+3 9 3
+2 1
+```
+
+While a result found in a list (`let u = find(users, ..)`) is still used later, the list must not be changed: a returned
+element is lent, not copied, wherever the compiler can show that this is safe. The error is
+`'users' is mutated while borrowed by ..`. Use the result first, or read out the fields you need before the change.
+
+## Control flow
+
+```naya
+fn sign(n: Int) -> String {
+    if n > 0 {
+        return "plus"
+    } else if n < 0 {
+        return "minus"
+    }
+    return "zero"
+}
+
+fn main() {
+    for i in 0 until 3 {
+        print(i)
+    }
+    for i in 1..2 {
+        print(sign(i - 1))
+    }
+    var n = 10
+    while true {
+        n = n - 3
+        if n == 4 {
+            continue
+        }
+        if n < 0 {
+            break
+        }
+        print(n)
+    }
+}
+```
+```text
+0
+1
+2
+zero
+plus
+7
+1
+```
+
+`0 until n` leaves n out, `1..n` includes it. Conditions are Bool. Braces are always needed. Statements end with the line; a
+long expression may break after an operator or inside parentheses, and before `.method`.
+
+`match` takes an enum value and must cover every variant or have `_`. It is a value or a statement. Arms are separated by a
+new line or a comma; an arm is one expression or, in a statement, a block. Names for fields are positional; `_` skips one.
+
+```naya
+enum Event { Deposit(n: Int), Transfer(to: String, n: Int), Close }
+
+fn main() {
+    var total = 0
+    for e in [Deposit(5), Transfer("Lee", 2), Close] {
+        match e {
+            Deposit(n) -> {
+                total = total + n
+                print("in ${n}")
+            }
+            Transfer(_, n) -> {
+                total = total - n
+            }
+            _ -> print("total ${total}")
+        }
+    }
+}
+```
+```text
+in 5
+total 3
+```
+
+A field may be replaced while matching on it, and the new value may use what the match took out of the old one:
+
+```naya
+enum State { Paid(n: Int), Sent(n: Int, by: String), Open }
+
+struct Order(id: Int, state: State)
+
+fn send(o: Order, by: String) {
+    match o.state {
+        Paid(n) -> {
+            o.state = Sent(n, by)
+        }
+        _ -> print("order ${o.id} is not paid")
+    }
+}
+
+fn main() {
+    var orders = [Order(1, Paid(5)), Order(2, Open)]
+    for o in orders {
+        send(o, "post")
+    }
+    match orders[0].state {
+        Sent(n, by) -> print("${n} by ${by}")
+        _ -> print("?")
+    }
+}
+```
+```text
+order 2 is not paid
+5 by post
+```
+
+## Optionals
+
+```naya
+struct Node(name: String, parent: String?)
+
+fn parentOf(nodes: List<Node>, name: String) -> String? {
+    let n = nodes.first { it.name == name }
+    if n != none {
+        return n.parent
+    }
+    return none
+}
+
+fn main() {
+    let nodes = [Node("a", none), Node("b", "a")]
+    print(parentOf(nodes, "b") ?: "no parent")
+    print(parentOf(nodes, "a") ?: "no parent")
+    let b = nodes.first { it.name == "b" }
+    print(b?.name ?: "?")
+}
+```
+```text
+a
+no parent
+b
+```
+
+Only `if x != none { .. }` with a plain variable makes `x` a `T`, and only inside that block: an early `if x == none { return }`
+does not. The right side of `?:` is a value, never `return` or `throw`.
+
+## Errors
+
+A function that can fail says `throws` (its message is a String) or `throws E` with your own enum or struct. A call to it must
+be followed by `?` (pass the error on; only inside a function that throws the same type) or by `catch e -> value`.
+
+```naya
+enum AgeError { NotANumber(text: String), Negative(n: Int) }
+
+fn parse(text: String) -> Int throws AgeError {
+    let n = toInt(text) catch e -> throw NotANumber(text)
+    if n < 0 {
+        throw Negative(n)
+    }
+    return n
+}
+
+fn twice(text: String) -> Int throws AgeError {
+    return parse(text)? * 2
+}
+
+fn describe(e: AgeError) -> String = match e {
+    NotANumber(t) -> "not a number: ${t}"
+    Negative(n) -> "negative: ${n}"
+}
+
+fn show(text: String) {
+    let line = shown(text) catch e -> describe(e)
+    print(line)
+}
+
+fn shown(text: String) -> String throws AgeError {
+    let n = twice(text)?
+    return "${n}"
+}
+
+fn main() {
+    show("4")
+    show("x")
+    show("-1")
+    print(toInt("oops") catch e -> 0)
+}
+```
+```text
+8
+not a number: x
+negative: -1
+0
+```
+
+What follows `catch e ->` is one expression of the same type as the call's result, or `throw ..`; not a block. For a call without
+a result it may be `print(..)`. `fn main() throws`: an error that reaches `main` prints `Error: ".."` to standard error and exits
+with code 1. There is no other way to choose the exit code.
+
+## Lists, maps and texts: the whole library
+
+| On | Available |
+|---|---|
+| `List<T>` | `xs.size`, `xs[i]`, `xs[i] = v`, `.add(x)`, `.isEmpty()`, `.getOrNull(i)` (`T?`), `.first { }` (`T?`), `.filter { }`, `.map { }`, `.any { }`, `.count { }`, `.sortedBy { }`, `.sumOf { }` (Int), `.parallelMap { }` (many items at once); `.sorted()` for Int, String and Float; `.joinToString(sep)` for String |
+| `Map<K, V>` | `m.size`, `m.keys` (a sorted List), `.put(k, v)`, `.get(k)` (`V?`), `.containsKey(k)`, `.isEmpty()` |
+| `String` | `s.length` (characters), `.isEmpty()`, `.trim()`, `.uppercase()`, `.lowercase()`, `.contains(x)`, `.startsWith(x)`, `.endsWith(x)`, `.split(sep)` |
+| `Int`, `Float` | `n.toFloat()`, `x.toInt()` |
+| free | `print(x)`, `toInt(s)` (throws), `args()`, `readLines()`, `mapOf()` |
+| files | `readFile(path)` (String), `writeFile(path, text)`, `appendFile(path, text)`, `removeFile(path)`, `listFiles(folder)` (`List<String>`, sorted): all throw; `fileExists(path)` (Bool, false for a folder) |
+| JSON | `toJson(value)` (String), `fromJson(text)` (throws; reads the type that the place asks for), `pickJson(text)` (the same, but passes over fields that the type does not name) |
+| other servers | `httpGet(url)`, `httpSend(method, url, headers, body)` (both throw and give a `Response`), `urlPart(text)` (String) |
+| time | `now()` (Int, milliseconds since 1970, UTC), `timeText(ms)` (`2026-01-01T00:00:00Z`), `parseTime(text)` (Int, throws), `ticks()` (Int, milliseconds since its first call; never goes back), `sleep(ms)` |
+
+`toJson` writes any value: a struct as an object under its Naya names, a Map as an object (its keys as text), `none` as `null`, an enum value
+as `"Open"`, or as `{"Paid": {"at": 3}}` when it holds data, and a Float that is infinite or not a number as `null`. `fromJson` needs a
+place with a type: a `let` with its type, a parameter, a field, a `return`. A type parameter `T` is no such type.
+
+```naya
+struct Ask(item: String, count: Int, note: String?)
+
+fn ask(text: String) -> Ask throws {
+    let a: Ask = fromJson(text)?
+    return a
+}
+
+fn show(text: String) -> String throws {
+    let a = ask(text)?
+    return "${a.count} x ${a.item}"
+}
+
+fn main() {
+    print(toJson([Ask("pear", 1, "ripe"), Ask("fig", 2, none)]))
+    print(show("{\"item\": \"fig\", \"count\": 2}") catch e -> e)
+    print(show("{\"item\": \"fig\", \"count\": \"2\"}") catch e -> e)
+}
+```
+```text
+[{"item":"pear","count":1,"note":"ripe"},{"item":"fig","count":2,"note":null}]
+2 x fig
+cannot read JSON: count must be a whole number, not a text
+```
+
+Reading is strict. A missing field (unless its type has `?`), an unknown field, a field given twice and a value of another type are
+errors that name the place: `cannot read JSON: lines[0].count must be a whole number, not a text`. `2.0` is no Int. Text from outside
+should be read this way, not taken apart with `split`.
+
+A path is looked for in the folder where the program is started. `writeFile` replaces the whole file at once: if it is stopped halfway, the
+old text is still there. An error reads like `cannot read orders.csv: not found`. `run` really reads and writes. `check` and
+`try` work in a new folder each time and never touch the person's files: put the files that a run should start with in `NAME.files/` next to
+`NAME.naya` (`shop.files/orders.csv` for `shop.naya`). Both implementations work out the files on their own, and what is left at the end is
+compared too. There a path outside the folder (`/etc/hosts`, `../x`) is refused with `not allowed`.
+
+Times are plain Ints in milliseconds: a day later is `t + 86400000`. `timeText` leaves the milliseconds out and is always UTC; `parseTime`
+takes only that form. To measure how long something took use `ticks()`, not `now()`: the computer's clock can be set back. `run` uses the
+real clock. `check`, `try` and `naya verify` use one that starts at 2026-01-01T00:00:00Z (`try`: or at `starts_at`), moves 1 ms each time
+`now()` or `ticks()` is called and jumps by `ms` in `sleep(ms)` without waiting. So a test can name the time that is printed:
+
+```naya
+// req R1: a visit is told with its time and the time at which it ends
+// test T1 R1: from 2026-01-01T00:00:00Z
+// test T2 R1: to 2026-01-01T00:30:00Z
+fn main() throws {
+    let start = now()
+    print("from ${timeText(start)}")
+    print("to ${timeText(start + 30 * 60000)}")
+    print(parseTime("2024-02-30T00:00:00Z") catch e -> 0)
+}
+```
+```text
+from 2026-01-01T00:00:00Z
+to 2026-01-01T00:30:00Z
+0
+```
+
+When a program uses files or time, `run` shows the real run, and `tests` are judged on a second run with that clock and the start files.
+
+`size`, `length` and `keys` have no parentheses. A block `{ .. }` is one expression in which `it` is the element. `xs[i]` out of range
+stops the program. The expression may use variables from outside and call functions that do not throw (or `catch` with a value); it
+may not change anything. A result may go back into the list it came from: `xs = xs.filter { it > low }`. `sortedBy` needs an Int, String or Bool key and sorts upwards, equal keys staying in order; for the largest
+first use `{ 0 - it.n }`. `.sorted()`, `.filter` and the rest return a new list.
+
+`xs.parallelMap { fetch(it)? }` is `map` with up to 16 items worked on at once: for asking several servers, or for long calculations. The
+results stay in the order of the list. Only here may `?` (or `catch e -> throw ..`) stand in a block: every item is worked out, then the
+first error in the order of the list leaves the function. The block may only read: changing a variable from outside, `print`, `readLines`,
+`writeFile` and the like, `httpSend` and a Rust function without `reads only` are errors, also inside functions that it calls. A
+`parallelMap` within another takes its items one after the other. In a checked run every item starts at the same time of the clock, and the
+time after it is that of the slowest.
+
+```naya
+struct Item(name: String, qty: Int)
+
+fn main() {
+    let items = [Item("pear", 2), Item("apple", 5), Item("fig", 2)]
+    for i in items.sortedBy { 0 - it.qty } {
+        print("${i.name} ${i.qty}")
+    }
+    print(items.filter { it.qty == 2 }.map { it.name }.joinToString(", "))
+    print(items.sumOf { it.qty })
+    var groups: Map<Int, List<String>> = mapOf()
+    for i in items {
+        var names = groups.get(i.qty) ?: []
+        names.add(i.name)
+        groups.put(i.qty, names)
+    }
+    for k in groups.keys {
+        let names = groups.get(k) ?: []
+        print("${k}: ${names.sorted().joinToString(" ")}")
+    }
+    var best = items[0]
+    for i in items {
+        if i.qty > best.qty {
+            best = i
+        }
+    }
+    print(best.name)
+}
+```
+```text
+apple 5
+pear 2
+fig 2
+pear, fig
+9
+2: fig pear
+5: apple
+apple
+```
+
+## Functions and files
+
+`fn name(a: Int, b: List<T>) -> R { .. }`; without a result leave `-> R` out; `fn double(n: Int) -> Int = n * 2` is a one-expression
+body. Generic functions work: `fn largest<T>(xs: List<T>, first: T) -> T`. Names of functions and variables start with a lower-case
+letter, those of structs, enums and variants with an upper-case one. Order does not matter, recursion is fine.
+
+`import util` at the top adds everything in `util.naya` from the same folder. There is one namespace: call `helper(1)`, not
+`util.helper(1)`, and define each name once.
+
+## Answering requests
+
+`serve` starts an HTTP server and answers requests until it is told to end (Ctrl+C). There is no `async` and no lock to write.
+Read it as if requests came one after the other: an answer sees what the ones before it changed. Requests that only read do overlap; one that
+changes something has it alone until its answer is done.
+
+```naya
+struct Goods(name: String, stock: Int)
+
+struct Ask(item: String, count: Int)
+
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+fn show(goods: List<Goods>, name: String) -> Response {
+    let found = goods.first { it.name == name }
+    if found != none {
+        return Response(200, toJson(found))
+    }
+    return failed(404, "there is no ${name}")
+}
+
+// req R1: an order is taken only when there is enough
+fn order(goods: List<Goods>, body: String) -> Response throws {
+    let ask: Ask = fromJson(body)?
+    for g in goods {
+        if g.name == ask.item && ask.count > 0 && ask.count <= g.stock {
+            g.stock = g.stock - ask.count
+            return Response(201, toJson(g))
+        }
+    }
+    return failed(409, "not enough ${ask.item}")
+}
+
+// call C1: GET /goods/fig
+// call C2: POST /orders {"item": "fig", "count": 2}
+// call C3: POST /orders {"item": "fig", "count": 2}
+// call C4: POST /orders {"item": "fig"}
+// call C5: DELETE /orders
+// test T1 R1: 200 {"name":"fig","stock":3}
+// test T2 R1: 201 {"name":"fig","stock":1}
+// test T3 R1: 409 {"error":"not enough fig"}
+// test T4 R1: 400 {"error":"cannot read JSON: count is missing"}
+fn main() throws {
+    var goods = [Goods("fig", 3)]
+    serve(8080) {
+        "GET /goods"        -> Response(200, toJson(goods))
+        "GET /goods/{name}" -> show(goods, name)
+        "POST /orders"      -> order(goods, request.body) catch e -> failed(400, e)
+    }?
+}
+```
+```text
+200 {"name":"fig","stock":3}
+201 {"name":"fig","stock":1}
+409 {"error":"not enough fig"}
+400 {"error":"cannot read JSON: count is missing"}
+405 {"error":"this address does not take DELETE"}
+```
+
+- An address is `"METHOD /path"` with GET, POST, PUT, PATCH or DELETE. `{name}` stands for one whole step of the path and is a `String` in the
+  answer. A step that is written out goes before a `{name}`, in any order.
+- Right of the arrow stands one expression that gives a `Response(status, body)`; the body goes out as JSON. `?` and `throw` have no
+  place there: turn an error into an answer with `catch e -> ...`. `Response` and `Request` are given: do not define them.
+- `request` is a `Request` with `method`, `path`, `query` and `headers` (`Map<String, String>`; header names in lower case) and `body`:
+  `request.query.get("page") ?: "1"`.
+- `serve(8080)` is reached from this computer only, `serve(8080, "0.0.0.0")` from others too. It can fail (the port may be taken), so it
+  ends with `}?` or `} catch e -> ...`. What stands after it runs when the server has ended.
+- Naya answers by itself: 404 for an unknown address, 405 for a method that an address does not take, 400 for an address or a body that is not
+  readable text, 413 for a body over 64 KB, 408 for one that takes longer than 10 seconds.
+- If an answer stops the program (a division by zero, `xs[9]`), the reply is 500. When it could not have changed anything the server goes
+  on; otherwise it ends, so that nobody works with half a change. An external function and `httpSend` count as a change.
+- `check`, `try`, `run` and `naya verify` open no port. They put in the requests of the `// call NAME: METHOD /path BODY` comments one after the
+  other; each answer is one line, `201 {...}`, which `// test` can name. Then the server ends and `main` goes on. `naya run` in a
+  terminal starts the real server.
+- `// call C3 x 60: POST /orders {...}` puts 60 requests in at once (2 to 500; neighbouring `x` calls go in together, at most 500). Its one output
+  line counts the answers: `50 x 201, 10 x 409`. Look with a plain `GET` afterwards at what is left. The run is compared with the same requests
+  one at a time, in the order of their turns; a difference is of the kind `overlap`. The usual cause is a Rust function that is declared
+  `reads only` and keeps something in memory. `unsure` in `at_once`: a library answers the same question differently each time, so nothing could be compared.
+- What makes requests wait: a variable of the server that some address changes, the files, the outside (`httpSend`, external functions without
+  `reads only`), and `print`. An address that needs one of these to change it holds it for its whole answer, a slow `httpSend` included.
+  At most 64 requests are worked on at once.
+- `parallelMap` is compared in the same way when its block asks a Rust function: the items at once against the items one at a time. The
+  difference is of the kind `overlap`, too, with `parallelMap` as its request.
+- `check` of a verification names in `addresses_not_tried_at_once` the addresses that change something and never had several requests at once: `try` them
+  with `x`. It names in `addresses_not_asked` the addresses that no `// call` has reached: write one for each. The person sees a table of the
+  addresses, what each one changes, and the requests and answers of the runs.
+- To `try` other requests, give a `main` with its own `// call` comments inside: they replace those of the file. That is easiest when `serve`
+  stands in a function of its own (`fn start(shop: Shop) throws`) that `main` calls.
+
+## Asking other servers
+
+`httpGet(url)?` asks, `httpSend(method, url, headers, body)?` sends. Both give a `Response` with `status` and `body`. A status such as 404 is
+an answer, not an error; no answer at all is an error.
+
+```naya
+struct Rate(won: Float)
+
+fn rate(day: String) -> Float throws {
+    let r = httpGet("https://rates.example/usd?day=${urlPart(day)}")?
+    if r.status != 200 {
+        throw "no rate: ${r.status}"
+    }
+    let got: Rate = pickJson(r.body)?
+    return got.won
+}
+
+fn tell(text: String, key: String) -> Int throws {
+    var headers: Map<String, String> = mapOf()
+    headers.put("Authorization", "Bearer ${key}")
+    let r = httpSend("POST", "https://news.example/", headers, toJson(text))?
+    return r.status
+}
+
+fn main() {
+    print(rate("1 May") catch e -> 0.0)
+    print(tell("hello", "k") catch e -> 0)
+    let gone = httpGet("https://news.example/old") catch e -> Response(0, e)
+    print(gone.body)
+}
+```
+```http
+GET https://rates.example/usd?day=1%20May
+200
+{"won": 1400.5, "source": "example"}
+```
+```text
+1400.5
+0
+cannot reach https://news.example/old: no answer is prepared for GET https://news.example/old in g.web
+```
+
+- `check`, `try`, `run` and `naya verify` open no connection. The answers come from the folder `NAME.web/` next to `NAME.naya` (the program above is
+  `g.naya`), one file `*.http` each: the request in the first line, the status, and below it the body. Every address that a program asks
+  needs one. `naya run` in a terminal asks the real servers.
+- Between the request and the status there may stand `has TEXT` (the request must contain this: a header is written `name: value` with the name in
+  lower case, the body as it is) and `once` (used one time only). The first file that fits answers, in the order of their names.
+- Instead of a status, `fails: late` (no answer within 10 seconds), `fails: cut` (the connection broke off) or `fails: gone` (nobody
+  there). Prepare one of them for every address, or give it in the `answers` of `try`, and see what the program does.
+- Both implementations must send the same requests, not only print the same. `sent` in the result of `try` lists them.
+- Put every value that goes into an address through `urlPart`. A body goes out as JSON unless a header `Content-Type` says otherwise. The headers of
+  an answer are not told. An answer may have 10 MB and must be UTF-8 text.
+- `httpGet` follows an address that has moved; `httpSend` does not, so that keys and data reach only the server you named.
+- Keys do not belong in the program: take them from `args()` or a file.
+- An MCP server is asked the same way: `examples/asking/mcp.naya` in `naya samples` lists its tools and calls one.
+
+## External Rust libraries
+
+What the language lacks can be written in Rust, in a file of its own next to the program, and declared with `extern`. Naya checks the
+calls against the declaration; `naya verify` checks the Rust file against it. `uses` names the libraries that the file needs.
+
+```naya
+extern "text.rs" uses "regex 1.11.1" {
+    fn findAll(pattern: String, text: String) -> List<String> throws checked by standInText
+    fn longest(words: List<Word>) -> Word? checked by noneIsLonger
+}
+
+fn standInText(pattern: String, text: String, answer: List<String>) -> Bool = !answer.any { !text.contains(it) }
+
+fn noneIsLonger(words: List<Word>, answer: Word?) -> Bool {
+    let size = answer?.size ?: 0
+    return !words.any { it.size > size }
+}
+
+struct Word(text: String, size: Int)
+
+fn main() {
+    let found = findAll("[a-z]+", "3 pears, 12 figs") catch e -> []
+    let words = found.map { Word(it, it.length) }
+    print(found.joinToString(" "))
+    print(longest(words)?.text ?: "no word")
+    let bad = findAll("(", "x") catch e -> ["bad pattern"]
+    print(bad[0])
+}
+```
+```rust
+// text.rs
+use crate::Word;
+use regex::Regex;
+
+pub fn find_all(pattern: &str, text: &str) -> Result<Vec<String>, String> {
+    let re = Regex::new(pattern).map_err(|e| e.to_string())?;
+    Ok(re.find_iter(text).map(|m| m.as_str().to_string()).collect())
+}
+
+pub fn longest(words: &[Word]) -> Option<Word> {
+    words.iter().max_by_key(|w| w.size).cloned()
+}
+```
+```text
+pears figs
+pears
+bad pattern
+```
+
+| Naya | Rust parameter | Rust result |
+|---|---|---|
+| `Int` | `i64` | `i64` |
+| `Float` | `f64` | `f64` |
+| `Bool` | `bool` | `bool` |
+| `String` | `&str` | `String` |
+| `List<Int>` | `&[i64]` | `Vec<i64>` |
+| `Map<String, Int>` | `&BTreeMap<String, i64>` | `BTreeMap<String, i64>` |
+| `String?` | `Option<&str>` | `Option<String>` |
+| `Int?` | `Option<i64>` | `Option<i64>` |
+| `P` (your struct or enum) | `&P` | `P` |
+
+- Functions are `pub` and in snake_case: `findAll` is `find_all`. Structs and enums come from the program: `use crate::Word;`, their fields
+  in snake_case. `throws` is `Result<T, String>`, always with a String; an external function cannot change what it is given.
+- A library is named with its exact version, `"regex 1.11.1"`; several are separated by commas. Its optional parts (features) follow:
+  `"rusqlite 0.44.0 with bundled"`. The first build downloads it and writes
+  `NAME.lock` next to the program: keep that file. Building runs code of the library, so add one only when the task needs it, and tell
+  the person which.
+- Write `reads only` after the result, before `checked by`, when the function changes nothing: no file, no database, nothing of another
+  server. `naya verify` compares the files before and after each call and stops with `NAME is declared reads only, and it changed 'FILE'`.
+  Without the words Naya takes the function to change everything outside the program. A function that makes a table or a file when it is missing
+  does not only read: put that into a function of its own. `fn products(path: String) -> List<Product> throws reads only checked by areSound`
+- Give every external function that answers something a check: `checked by NAME`, last in its line. NAME is a Naya function of the same
+  parameters and the answer that returns `Bool`. It runs on every answer, also when the program is in use; when it says false, the
+  program stops with `NAME refuses the answer of ...`. An error (`throws`) is not judged. A check only reads, and cannot call an
+  external function.
+- Write in the check what must hold whatever the library does: compute it a second way when that is short, else what a wrong answer
+  would break (the size, the order, that it comes from the question). `= true` checks nothing. Without a check the result page lists
+  the function as taken on trust.
+- A file that a library keeps, such as a database, is the library's own. Do not read or write it with `readFile` and the others as well: the
+  second implementation knows only what the Naya code did to files. A connection or a server stays inside the Rust file (a
+  `thread_local!`), and Naya gets its answers as plain values.
+- Keep the Rust file small and without decisions of the program. Rules and requirements belong in Naya.
+- While a program is verified, its external functions really run, once in each situation, in an empty folder. On macOS they are kept
+  from changing other files, from the network and from starting programs; the evidence says so (`isolated`). `run` does not isolate.
+
+## Requirements and tests
+
+```naya
+// req R1: words are counted without regard to case
+fn count(lines: List<String>, word: String) -> Int {
+    var n = 0
+    for line in lines {
+        n = n + line.lowercase().split(" ").count { it == word }
+    }
+    return n
+}
+
+// req R2: a text that is not a number ends the program with an error
+// test T1 R1: 2
+// test T2 R2 exit: 1
+fn main() throws {
+    print(count(["Red red", "blue"], "red"))
+    print(toInt("x")?)
+}
+```
+```text
+2
+```
+
+- `// req R1: text` belongs to the function declared next. Repeat `// req R1` above every other function that implements it; further
+  `// req R1: ..` lines add to its text. Write the person's words, in the person's language: they read them on the result page.
+- `// test T1 R1: line`: the k-th such comment is the k-th line the program must print. `// test T2 R1 exit: 1` is its exit code.
+- `naya verify` runs `main` once, without arguments or input, so let `main` do something worth testing in that case.

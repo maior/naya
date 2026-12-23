@@ -1,0 +1,32 @@
+{
+  "ok": false,
+  "errors": [
+    {
+      "code": "E0277",
+      "message": "can't compare `String` with `&String`",
+      "line": 22,
+      "secondary_lines": [],
+      "primary_span": {
+        "line": 22,
+        "start": 78,
+        "end": 80
+      },
+      "secondary_spans": [
+        {
+          "line": 22,
+          "start": 81,
+          "end": 81
+        }
+      ],
+      "decisions": [
+        "decision:cmp:main:it.name == n#1",
+        "decision:closure:main:ps.any { it.name == n }#1"
+      ],
+      "best": [
+        "decision:cmp:main:it.name == n#1"
+      ],
+      "match": "line",
+      "fn": "main"
+    }
+  ]
+}

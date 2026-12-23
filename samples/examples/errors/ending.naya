@@ -1,0 +1,6 @@
+// When main itself fails, the program ends with the error and exit code 1.
+fn main() throws {
+    print("before")
+    let n = toInt("many")?
+    print(n)
+}

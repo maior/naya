@@ -1,0 +1,109 @@
+Program  @1:1
+  structs:
+    StructDecl User  @1:1
+      Field name: String
+      Field age: Int
+  fns:
+    FnDecl greet -> String  @3:1
+      params:
+        Param u: User  @3:10
+      body:
+        Return  @4:5
+          StrLit  : String  @4:12
+            Text '안녕하세요, '
+            FieldGet .name  : String  @4:22
+              Var u  : User  @4:22
+            Text '님'
+    FnDecl birthday -> Unit  @7:1
+      params:
+        Param u: User  @7:13
+      body:
+        Assign  @8:5
+          FieldGet .age  : Int  @8:5
+            Var u  : User  @8:5
+          Binary +  : Int  @8:19
+            FieldGet .age  : Int  @8:13
+              Var u  : User  @8:13
+            IntLit 1  : Int  @8:21
+    FnDecl rename -> User  @11:1
+      params:
+        Param u: User  @11:11
+        Param name: String  @11:20
+      body:
+        Return  @12:5
+          Call User  : User  @12:12
+            args:
+              Var name  : String  @12:17
+              FieldGet .age  : Int  @12:23
+                Var u  : User  @12:23
+    FnDecl main -> Unit  @15:1
+      body:
+        Var users  @16:5
+          ListLit  : List<User>  @16:17
+            items:
+              Call User  : User  @16:18
+                args:
+                  StrLit  : String  @16:23
+                    Text '김'
+                  IntLit 30  : Int  @16:28
+              Call User  : User  @16:33
+                args:
+                  StrLit  : String  @16:38
+                    Text '이'
+                  IntLit 25  : Int  @16:43
+        ExprStmt  @17:5
+          MethodCall .add  : Unit  @17:11
+            Var users  : List<User>  @17:5
+            args:
+              Call User  : User  @17:15
+                args:
+                  StrLit  : String  @17:20
+                    Text '박'
+                  IntLit 41  : Int  @17:25
+        For u  @18:5
+          Var users  : List<User>  @18:14
+          body:
+            If  @19:9
+              Binary >  : Bool  @19:18
+                FieldGet .age  : Int  @19:12
+                  Var u  : User  @19:12
+                IntLit 28  : Int  @19:20
+              then:
+                ExprStmt  @20:13
+                  Call print  : Unit  @20:13
+                    args:
+                      Call greet  : String  @20:19
+                        args:
+                          Var u  : User  @20:25
+        Var kim  @23:5
+          Call User  : User  @23:15
+            args:
+              StrLit  : String  @23:20
+                Text '김'
+              IntLit 30  : Int  @23:25
+        ExprStmt  @24:5
+          Call birthday  : Unit  @24:5
+            args:
+              Var kim  : User  @24:14
+        ExprStmt  @25:5
+          Call print  : Unit  @25:5
+            args:
+              FieldGet .age  : Int  @25:11
+                Var kim  : User  @25:11
+        Let newName  @26:5
+          StrLit  : String  @26:19
+            Text '킴'
+        Let k2  @27:5
+          Call rename  : User  @27:14
+            args:
+              Var kim  : User  @27:21
+              Var newName  : String  @27:26
+        ExprStmt  @28:5
+          Call print  : Unit  @28:5
+            args:
+              FieldGet .name  : String  @28:11
+                Var k2  : User  @28:11
+        ExprStmt  @29:5
+          Call print  : Unit  @29:5
+            args:
+              Var newName  : String  @29:11

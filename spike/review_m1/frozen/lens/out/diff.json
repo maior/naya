@@ -1,0 +1,77 @@
+{
+  "base": "main",
+  "head": "pr-42",
+  "changes": [
+    {
+      "kind": "new_dependency",
+      "severity": "red",
+      "src": "billing",
+      "dst": "auth",
+      "evidence": [
+        "src/billing/refund.rs:2",
+        "src/billing/refund.rs:9"
+      ]
+    },
+    {
+      "kind": "new_effect",
+      "severity": "yellow",
+      "symbol": "billing::refund",
+      "effect": "db_write",
+      "target": "payments",
+      "evidence": [
+        "src/billing/refund.rs:13"
+      ]
+    },
+    {
+      "kind": "new_shared_state",
+      "severity": "yellow",
+      "symbol": "notify::QUEUE",
+      "fact": "arc_mutex",
+      "evidence": [
+        "src/notify/mod.rs:16"
+      ]
+    },
+    {
+      "kind": "fact_delta",
+      "severity": "info",
+      "fact": "arc_mutex",
+      "base": 0,
+      "head": 1,
+      "evidence": [
+        "src/notify/mod.rs:16"
+      ]
+    },
+    {
+      "kind": "fact_delta",
+      "severity": "info",
+      "fact": "clone",
+      "base": 0,
+      "head": 2,
+      "evidence": [
+        "src/billing/refund.rs:12",
+        "src/billing/refund.rs:18"
+      ]
+    },
+    {
+      "kind": "fact_delta",
+      "severity": "info",
+      "fact": "unwrap",
+      "base": 2,
+      "head": 3,
+      "evidence": [
+        "src/billing/refund.rs:18"
+      ]
+    },
+    {
+      "kind": "intent_without_test",
+      "severity": "red",
+      "intent": "R-12",
+      "text": "결제 후 7일 이내 환불",
+      "spec": "specs/payments.md",
+      "symbol": "billing::refund",
+      "evidence": [
+        "src/billing/refund.rs:8"
+      ]
+    }
+  ]
+}

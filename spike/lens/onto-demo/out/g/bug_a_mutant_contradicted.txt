@@ -1,0 +1,6 @@
+contradicted decisions in bug_a@g: 1
+  decision:cmp:main:it.name == n#1  [compare] value='no deref'
+      rustc E0277 at main.rs:22 (match: line): can't compare `String` with `&String`
+      compiler reason: left 'it.name' is String, right 'n' is &String; compared as String == &String (Rust has PartialEq for it as is)
+suspected (fn-level, not a diagnosis): 1
+  decision:closure:main:ps.any { it.name == n }#1  <- rustc E0277 at main.rs:22

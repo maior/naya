@@ -1,0 +1,13 @@
+struct P(name: String)
+enum E {
+    Find(name: String)
+}
+fn main() {
+    let ps = [P("a")]
+    let es = [Find("a")]
+    for e in es {
+        match e {
+            Find(n) -> print(ps.any { it.name == n })
+        }
+    }
+}

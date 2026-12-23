@@ -1,0 +1,13 @@
+// Counts the words in some lines of text, without regard to case.
+fn count(lines: List<String>) -> Map<String, Int> {
+    var counts: Map<String, Int> = mapOf()
+    for line in lines {
+        for part in line.lowercase().split(" ") {
+            let word = part.trim()
+            if !word.isEmpty() {
+                counts.put(word, (counts.get(word) ?: 0) + 1)
+            }
+        }
+    }
+    return counts
+}

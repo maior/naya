@@ -1,0 +1,46 @@
+// 급여 대장
+import text
+import staff
+import payroll
+
+// req R6: work 마다 "이름 n월차 지급 g 연금 p 소득세 t 지방세 l 실수령 x" 를 출력한다. n은 그 직원의 몇 번째 급여인지이고
+// req R6: 실수령은 지급액에서 연금, 소득세, 지방세를 뺀 금액이다
+fn printSlip(worker: Worker, slip: Payslip) {
+    let taxes = "소득세 ${slip.tax} 지방세 ${slip.local}"
+    print("${worker.name} ${worker.months}월차 지급 ${slip.gross} 연금 ${slip.pension} ${taxes} 실수령 ${takeHome(slip)}")
+}
+
+// req R7: 입력이 끝나면 등록한 순서대로 "합계 이름 지급 g 연금 p 소득세 t 지방세 l" 을 출력한다. 각 값은 월별 값의 합이다.
+// req R7: 마지막 줄은 회사가 내야 할 돈으로 "납부 연금 p 소득세 t 지방세 l" 이고 모든 직원 합계의 합이다
+fn printTotals(workers: List<Worker>) {
+    for w in workers {
+        print("합계 ${w.name} 지급 ${w.gross} 연금 ${w.pension} 소득세 ${w.tax} 지방세 ${w.local}")
+    }
+    let pension = workers.sumOf { it.pension }
+    let tax = workers.sumOf { it.tax }
+    let local = workers.sumOf { it.local }
+    print("납부 연금 ${pension} 소득세 ${tax} 지방세 ${local}")
+}
+
+fn main() {
+    var workers: List<Worker> = []
+    for raw in readLines() {
+        let line = raw.trim()
+        let command = word(line, 0)
+        if command == "emp" {
+            hire(workers, word(line, 1), number(line, 2))
+        } else if command == "raise" {
+            let at = workerIndex(workers, word(line, 1))
+            if at >= 0 {
+                changeWage(workers[at], number(line, 2))
+            }
+        } else if command == "work" {
+            let at = workerIndex(workers, word(line, 1))
+            if at >= 0 {
+                let slip = runMonth(workers[at], number(line, 2), number(line, 3))
+                printSlip(workers[at], slip)
+            }
+        }
+    }
+    printTotals(workers)
+}

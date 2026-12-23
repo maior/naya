@@ -1,0 +1,50 @@
+// spending: 포인트 사용과 선물
+import members
+
+fn oldestFirst(member: Member) -> List<Lot> = member.lots.sortedBy { it.day }
+
+// req R3: 포인트를 쓸 때는 그날 쓸 수 있는 것 중 적립한 날이 빠른 것부터 쓴다
+fn take(member: Member, day: Int, points: Int) -> List<Lot> {
+    var left = points
+    var taken: List<Lot> = []
+    var lots = oldestFirst(member)
+    for lot in lots {
+        if usable(lot, day) && left > 0 {
+            var used = lot.points
+            if left < used {
+                used = left
+            }
+            lot.points = lot.points - used
+            left = left - used
+            taken.add(Lot(lot.day, used))
+        }
+    }
+    member.lots = lots
+    return taken
+}
+
+// req R4: "use 날 회원 점수" 는 사용이다. 쓸 수 있는 포인트가 점수 이상이면 쓰고 "사용 회원 점수" 를,
+// req R4: 모자라면 아무것도 바꾸지 않고 "부족 회원 쓸수있는점수" 를 출력한다
+fn spend(member: Member, day: Int, points: Int) {
+    let have = balance(member, day)
+    if have < points {
+        print("부족 ${member.name} ${have}")
+        return
+    }
+    take(member, day, points)
+    print("사용 ${member.name} ${points}")
+}
+
+// req R5: "gift 날 보내는회원 받는회원 점수" 는 선물이다. R4 처럼 쓴 포인트를 받는 회원에게 주되 원래 적립한 날을 그대로 가진다.
+// req R5: "선물 보내는회원 받는회원 점수" 를 출력하고, 모자라면 R4 와 같이 "부족 보내는회원 쓸수있는점수" 만 출력한다
+fn gift(members: List<Member>, day: Int, from: Int, to: Int, points: Int) {
+    let have = balance(members[from], day)
+    if have < points {
+        print("부족 ${members[from].name} ${have}")
+        return
+    }
+    for lot in take(members[from], day, points) {
+        members[to].lots.add(lot)
+    }
+    print("선물 ${members[from].name} ${members[to].name} ${points}")
+}

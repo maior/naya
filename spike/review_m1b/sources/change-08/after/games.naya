@@ -1,0 +1,22 @@
+// games: 경기 기록
+
+struct Game(home: String, homeGoals: Int, away: String, awayGoals: Int)
+
+// req R1: "team 이름" 은 참가 팀이다. "game 홈 홈득점 원정 원정득점" 은 끝난 경기이다
+fn playedGame(line: String) -> Game {
+    return Game(word(line, 1), number(line, 2), word(line, 3), number(line, 4))
+}
+
+// req R2: "forfeit 팀 상대" 는 팀이 몰수패한 경기이다. 상대가 3:0 으로 이긴 것으로 기록한다
+fn forfeitedGame(line: String) -> Game {
+    return Game(word(line, 1), 0, word(line, 2), 3)
+}
+
+fn word(line: String, i: Int) -> String {
+    return line.split(" ").getOrNull(i) ?: ""
+}
+
+fn number(line: String, i: Int) -> Int {
+    let n = toInt(word(line, i)) catch e -> 0
+    return n
+}

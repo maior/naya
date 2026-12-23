@@ -1,0 +1,21 @@
+// Give change with as few coins as possible, the largest first.
+struct Coins(value: Int, count: Int)
+
+fn change(amount: Int) -> List<Coins> {
+    var left = amount
+    var out: List<Coins> = []
+    for value in [500, 100, 50, 10] {
+        let n = left / value
+        if n > 0 {
+            out.add(Coins(value, n))
+        }
+        left = left - n * value
+    }
+    return out
+}
+
+fn main() {
+    for c in change(1780) {
+        print("${c.count} x ${c.value}")
+    }
+}

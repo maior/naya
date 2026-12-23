@@ -1,0 +1,9 @@
+decision:param:transfer.accounts  (bank@v11)
+  decides   param:transfer.accounts  [param_mode] = 'mut_borrow'
+  because   mutated: assignment to a.balance at 8:13; only its elements change (no .add), so &mut [T] is enough (clippy::ptr_arg)
+    at      bank.naya:8:13
+  at        bank.naya:5:13
+  at        src/main.rs:9
+  produced_by naya-spike 0.4
+  serves     req:R1  송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다
+  contradicted_by (none)

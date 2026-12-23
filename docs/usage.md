@@ -1,0 +1,778 @@
+# Using Naya and Naya Lens, with samples
+
+Every program here is in [`samples/`](../samples), and every command and output on this page is run by a test.
+한국어: [usage.ko.md](usage.ko.md)
+
+1. [Install](#1-install)
+2. [Run your first program](#2-run-your-first-program)
+3. [Samples](#3-samples)
+4. [Requirements and tests in the code](#4-requirements-and-tests-in-the-code)
+5. [See what the compiler decided](#5-see-what-the-compiler-decided)
+6. [Let an AI write, and another verify](#6-let-an-ai-write-and-another-verify)
+7. [In VS Code](#7-in-vs-code)
+8. [When something goes wrong](#8-when-something-goes-wrong)
+
+## 1. Install
+
+```bash
+pip install naya-lang
+```
+
+You need Python 3.11 or newer, and [Rust](https://rustup.rs) to run programs. `naya check` and `naya build` work without Rust.
+
+## 2. Run your first program
+
+<!-- file: hello/hello.naya -->
+```naya
+fn greet(name: String) -> String = "Hello, ${name}!"
+
+fn main() {
+    let names = args()
+    if names.isEmpty() {
+        print(greet("world"))
+    }
+    for name in names {
+        print(greet(name))
+    }
+}
+```
+
+`check` only looks for errors, `run` builds and runs. Words after `--` go to your program:
+
+```console
+$ naya check hello/hello.naya
+ok
+$ naya run hello/hello.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+Hello, world!
+$ naya run hello/hello.naya -- Kim Lee
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+Hello, Kim!
+Hello, Lee!
+```
+
+`exe` makes a native executable. It needs neither Naya nor Rust on the computer where it runs:
+
+```console
+$ naya exe hello/hello.naya -o greet
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+executable: greet
+$ ./greet Naya
+Hello, Naya!
+```
+
+## 3. Samples
+
+### A to-do list that reads commands
+
+Shows: a struct, a list that functions change, errors with `throws` and `catch`, reading input with `readLines()`.
+
+<!-- file: todo/todo.naya -->
+```naya
+struct Task(text: String, done: Bool)
+
+fn finish(tasks: List<Task>, number: Int) throws {
+    if number < 1 || number > tasks.size {
+        throw "there is no task ${number}"
+    }
+    tasks[number - 1].done = true
+}
+
+// One command per line: "add TEXT", "done NUMBER" or "list".
+fn obey(tasks: List<Task>, line: String) throws {
+    let words = line.split(" ")
+    let command = words[0]
+    if command == "add" {
+        tasks.add(Task(line.split("add ").getOrNull(1) ?: "", false))
+    } else if command == "done" {
+        finish(tasks, toInt(words.getOrNull(1) ?: "")?)?
+    } else if command == "list" {
+        var number = 0
+        for task in tasks {
+            number = number + 1
+            var mark = " "
+            if task.done {
+                mark = "x"
+            }
+            print("${number}. [${mark}] ${task.text}")
+        }
+    } else {
+        throw "unknown command: ${command}"
+    }
+}
+
+fn main() {
+    var tasks: List<Task> = []
+    for line in readLines() {
+        obey(tasks, line) catch e -> print("? ${e}")
+    }
+    print("${tasks.count { !it.done }} left to do")
+}
+```
+
+<!-- file: todo/commands.txt -->
+```text
+add buy milk
+add call Kim
+done 1
+done 5
+list
+```
+
+```console
+$ naya exe todo/todo.naya -o todo-app
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+executable: todo-app
+$ ./todo-app < todo/commands.txt
+? there is no task 5
+1. [x] buy milk
+2. [ ] call Kim
+1 left to do
+```
+
+`finish(tasks, ..)?` passes an error on to the caller; `catch e -> ..` in `main` deals with it, so one wrong command does not stop the
+rest. You never write how `tasks` is passed: the compiler sees that `obey` changes it and lends it out as `&mut`.
+
+### Orders that move through states
+
+Shows: enums that carry data, `match`, an error type of your own.
+
+<!-- file: orders/orders.naya -->
+```naya
+enum State { Waiting, Paid(amount: Int), Sent(amount: Int, parcel: String) }
+
+enum OrderError { NotPaid(id: Int), AlreadyPaid(id: Int) }
+
+struct Order(id: Int, state: State)
+
+fn pay(order: Order, amount: Int) throws OrderError {
+    match order.state {
+        Waiting -> {
+            order.state = Paid(amount)
+        }
+        _ -> {
+            throw AlreadyPaid(order.id)
+        }
+    }
+}
+
+fn send(order: Order, parcel: String) throws OrderError {
+    match order.state {
+        Paid(amount) -> {
+            order.state = Sent(amount, parcel)
+        }
+        _ -> {
+            throw NotPaid(order.id)
+        }
+    }
+}
+
+fn describe(state: State) -> String = match state {
+    Waiting -> "waiting"
+    Paid(amount) -> "paid ${amount}"
+    Sent(amount, parcel) -> "sent as ${parcel}, paid ${amount}"
+}
+
+fn explain(e: OrderError) -> String = match e {
+    NotPaid(id) -> "order ${id} is not paid yet"
+    AlreadyPaid(id) -> "order ${id} is already paid"
+}
+
+fn main() {
+    var first = Order(1, Waiting)
+    var second = Order(2, Waiting)
+    pay(first, 30) catch e -> print(explain(e))
+    pay(first, 30) catch e -> print(explain(e))
+    send(first, "P-7") catch e -> print(explain(e))
+    send(second, "P-8") catch e -> print(explain(e))
+    for order in [first, second] {
+        print("order ${order.id}: ${describe(order.state)}")
+    }
+}
+```
+
+```console
+$ naya run orders/orders.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+order 1 is already paid
+order 2 is not paid yet
+order 1: sent as P-7, paid 30
+order 2: waiting
+```
+
+`match` has to cover every variant. If you add one to `State`, the compiler shows every `match` that forgets it.
+
+### Counting words, in two files
+
+Shows: `import`, a `Map`, sorting, an argument and input together.
+
+<!-- file: wordcount/counting.naya -->
+```naya
+// Counts the words in some lines of text, without regard to case.
+fn count(lines: List<String>) -> Map<String, Int> {
+    var counts: Map<String, Int> = mapOf()
+    for line in lines {
+        for part in line.lowercase().split(" ") {
+            let word = part.trim()
+            if !word.isEmpty() {
+                counts.put(word, (counts.get(word) ?: 0) + 1)
+            }
+        }
+    }
+    return counts
+}
+```
+
+<!-- file: wordcount/wordcount.naya -->
+```naya
+import counting
+
+struct Entry(word: String, times: Int)
+
+fn main() throws {
+    let least = toInt(args().getOrNull(0) ?: "1")?
+    let counts = count(readLines())
+    let entries = counts.keys.map { Entry(it, counts.get(it) ?: 0) }
+    for e in entries.filter { it.times >= least }.sortedBy { 0 - it.times } {
+        print("${e.times} ${e.word}")
+    }
+}
+```
+
+```console
+$ naya run wordcount/wordcount.naya -- 2 < wordcount/text.txt
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+3 the
+2 and
+2 cat
+```
+
+### A report from a CSV file
+
+Shows: parsing, sums, `Float`, and an error that ends the program.
+
+<!-- file: report/report.naya -->
+```naya
+struct Sale(region: String, amount: Int)
+
+fn parse(line: String) -> Sale throws {
+    let parts = line.split(",")
+    if parts.size != 2 {
+        throw "expected REGION,AMOUNT but got: ${line}"
+    }
+    return Sale(parts[0].trim(), toInt(parts[1])?)
+}
+
+fn main() throws {
+    var sales: List<Sale> = []
+    for line in readLines() {
+        sales.add(parse(line)?)
+    }
+    var totals: Map<String, Int> = mapOf()
+    for sale in sales {
+        totals.put(sale.region, (totals.get(sale.region) ?: 0) + sale.amount)
+    }
+    let all = sales.sumOf { it.amount }
+    for region in totals.keys {
+        let total = totals.get(region) ?: 0
+        print("${region}: ${total} (${total * 100 / all}%)")
+    }
+    print("average ${all.toFloat() / sales.size.toFloat()}")
+}
+```
+
+```console
+$ naya run report/report.naya < report/sales.csv
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+north: 165 (66%)
+south: 80 (32%)
+west: 5 (2%)
+average 62.5
+$ echo "north 120" | naya run report/report.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+Error: "expected REGION,AMOUNT but got: north 120"
+```
+
+An error that leaves `main` is printed and the exit code is 1.
+
+### Finding order numbers in messages, with an external Rust library
+
+Shows: `extern`, a library with its exact version, a Rust file next to the program.
+
+<!-- file: messages/messages.naya -->
+```naya
+extern "text.rs" uses "regex 1.11.1" {
+    fn findAll(pattern: String, text: String) -> List<String> throws checked by standInText
+}
+
+// What the library answers is judged here, every time, before the program uses it
+fn standInText(pattern: String, text: String, answer: List<String>) -> Bool {
+    return !answer.any { !text.contains(it) }
+}
+
+// req R1: every order number in a message is found, in the order it is written
+fn orderNumbers(message: String) -> List<String> throws {
+    return findAll("ORD-[0-9]+", message)?
+}
+
+// req R2: a message without an order number is passed to a person
+fn route(message: String) -> String throws {
+    let numbers = orderNumbers(message)?
+    if numbers.isEmpty() {
+        return "to a person: ${message}"
+    }
+    return "orders ${numbers.joinToString(", ")}"
+}
+
+// test T1 R1: orders ORD-17, ORD-4
+// test T2 R2: to a person: Where is my parcel?
+fn main() throws {
+    print(route("ORD-17 arrived, but ORD-4 did not")?)
+    print(route("Where is my parcel?")?)
+}
+```
+
+An `extern` block declares functions that are written in Rust. Their code is ordinary Rust in `text.rs`, in the same folder.
+
+<!-- file: messages/text.rs -->
+```rust
+use regex::Regex;
+
+pub fn find_all(pattern: &str, text: &str) -> Result<Vec<String>, String> {
+    let re = Regex::new(pattern).map_err(|e| e.to_string())?;
+    Ok(re.find_iter(text).map(|m| m.as_str().to_string()).collect())
+}
+```
+
+```console
+$ naya run messages/messages.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+orders ORD-17, ORD-4
+to a person: Where is my parcel?
+```
+
+The first build downloads the library. `messages.lock`, next to the program, keeps every version that was used, and later builds use only those.
+The function after `checked by` judges every answer of the library; when it refuses one, the program stops and does not use it.
+A function that changes nothing gets `reads only` before `checked by`. `naya verify` compares the files of the folder before and after every
+call, and stops with the name of the file when one has changed. What is not a file (the library's own memory, another server) it cannot see:
+for that the words are a promise of the person who wrote them.
+The result page lists an external function without a check separately, as taken on trust.
+
+### An order book kept in a file
+
+Shows: reading and writing files, time, tests for both.
+
+<!-- file: orderbook/orderbook.naya -->
+```naya
+struct Order(at: Int, item: String, count: Int)
+
+// req R1: an order is kept with the time at which it came in
+fn add(item: String, count: Int) throws {
+    appendFile("orders.csv", "${timeText(now())},${item},${count}\n")?
+}
+
+fn read() -> List<Order> throws {
+    let text = readFile("orders.csv")?
+    var orders: List<Order> = []
+    for line in text.split("\n").filter { !it.isEmpty() } {
+        let part = line.split(",")
+        orders.add(Order(parseTime(part[0])?, part[1], toInt(part[2])?))
+    }
+    return orders
+}
+
+// req R2: the orders of the last 24 hours are shown, the newest first
+fn recent(orders: List<Order>) -> List<Order> {
+    let yesterday = now() - 24 * 3600000
+    return orders.filter { it.at > yesterday }.sortedBy { 0 - it.at }
+}
+
+// test T1 R1: 3 fig, 2026-01-01T00:00:00Z
+// test T2 R2: 2 pear, 2025-12-31T09:00:00Z
+fn main() throws {
+    let words = args()
+    add(words.getOrNull(0) ?: "fig", toInt(words.getOrNull(1) ?: "3")?)?
+    for order in recent(read()?) {
+        print("${order.count} ${order.item}, ${timeText(order.at)}")
+    }
+}
+```
+
+A check needs files to start with. They lie next to the program, in a folder with its name and `.files`:
+
+<!-- file: orderbook/orderbook.files/orders.csv -->
+```text
+2025-12-30T10:00:00Z,plum,9
+2025-12-31T09:00:00Z,pear,2
+```
+
+```console
+$ naya verify orderbook/orderbook.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 2/2 passed -> out/rustc_check.json
+```
+
+`naya verify` works in a new folder with a copy of these files, and with a clock that starts at 2026-01-01T00:00:00Z. That is why the
+tests can name the time that is printed. A path outside the folder is refused there, and `sleep` does not wait.
+
+```console
+$ naya run orderbook/orderbook.naya -- apple 5 > /dev/null
+$ tail -n 1 orders.csv | cut -d , -f 2,3
+apple,5
+```
+
+`naya run` is the real thing: the real clock, and `orders.csv` in the folder where you gave the command.
+Times are Ints in milliseconds. `timeText` and `parseTime` turn them into text and back, always in UTC.
+
+### JSON and many short examples
+
+`toJson` writes any value, `fromJson` reads the type that the place asks for. What does not fit is refused, with the field and the reason:
+
+```console
+$ naya run examples/json/mistakes.naya | tail -n 4
+cannot read JSON: lines[0].count must be a whole number, not a text
+cannot read JSON: lines is missing
+cannot read JSON: the value has an unknown field "line"
+cannot read JSON: this is not JSON (or it is nested more than 128 deep)
+```
+
+This program is one of 64 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
+with their output.
+
+### A server
+
+`serve` answers requests over HTTP. Every address stands in one line with what it answers. A path may have parts such as `{name}`;
+`request` holds the rest: `method`, `path`, `query`, `headers` and `body`.
+
+```text
+fn main() throws {
+    serve(8080) {
+        "GET /hello/{name}" -> Response(200, toJson("Hello, ${name}!"))
+    }?
+}
+```
+
+`naya run` starts it for this computer only; `serve(8080, "0.0.0.0")` lets others in too. Ctrl+C ends the server, and `main` goes on after
+it. An address that is not there gets 404, a wrong method 405, a body over 64 KB 413, and one that takes longer than 10 seconds to arrive
+408. When an answer stops halfway (a division by zero, say) the server answers 500 and goes on, unless that answer may change something:
+then it ends rather than go on with half a change.
+
+Comments give a checked run its requests. No port is opened, and the second implementation works out every answer by itself:
+
+```text
+// req R1: it greets by name
+// call C1: GET /hello/Mina
+// test T1 R1: 200 "Hello, Mina!"
+```
+
+`naya verify` always uses these requests, `naya run --calls FILE.naya` shows their answers:
+
+```console
+$ naya run --calls examples/server/remembering.naya | tail -n 6
+201 {"id":1,"what":"buy figs","done":false}
+201 {"id":2,"what":"call Lee","done":false}
+200 {"id":2,"what":"call Lee","done":true}
+404 "no task 9"
+200 [{"id":1,"what":"buy figs","done":false},{"id":2,"what":"call Lee","done":true}]
+2 tasks when the server ended
+```
+
+Requests that only look are worked on together. One that changes something waits for the others that use the same thing. The compiler decides
+who waits, so there is nothing to write in the code, and every answer is the one that requests get one at a time. `x 60` puts in sixty requests
+at once to check that.
+
+```text
+// call C1 x 60: POST /tickets
+// test T1 R1: 50 x 201, 10 x 409
+```
+
+`naya verify` works the sixty out again one at a time, in the order in which they got their turns, and compares the answers. When they differ it
+reports `overlap`. A mistake that needs a rare moment may not show in a single run.
+
+Eight programs in `examples/server` go on from here. At most 64 requests are worked on at once, the others wait. Bodies are always sent as JSON,
+and there is no HTTPS: put a server such as nginx or Caddy in front of it.
+
+### Asking other servers
+
+`httpGet` asks another server, `httpSend` sends it something. Both give a `Response`, as `serve` does. `pickJson` reads the fields that a type
+names and passes over the others, since most services send more than you need.
+
+```text
+let r = httpGet("https://rates.example/v1/${urlPart(day)}")?
+let today: Rates = pickJson(r.body)?
+```
+
+A status such as 404 is an answer. No answer within 10 seconds, a broken connection or an unknown server is an error, which `?` or `catch` must
+handle. `https` works, and a server without a valid certificate is refused.
+
+A checked run opens no connection. Its answers stand in the folder `NAME.web`, one file each:
+
+```text
+GET https://rates.example/v1/2026-01-02
+200
+{"base": "USD", "rates": {"KRW": 1441.5}}
+```
+
+`fails: late`, `fails: cut` or `fails: gone` in place of `200` shows what the program does when things go wrong. Naya also compares what the two
+implementations sent. `naya run --calls` uses the prepared answers, `naya run` asks the real servers.
+
+To ask several at once (up to 16), use `parallelMap`. It takes as long as the slowest one, not as all of them together.
+
+```text
+let offers = ["north", "south", "harbour"].parallelMap { ask(it)? }
+```
+
+The answers stay in the order of the list. If several fail, the first error in that order leaves the function. The block may only read: changing a
+variable from outside, printing, writing a file or `httpSend` is refused, also inside the functions that it calls. So the result is the one of
+asking one after the other.
+
+```console
+$ naya run --calls examples/asking/together.naya | tail -n 5
+north 420
+south 390
+harbour 450
+cheapest: south
+hill answered 503
+```
+
+### Calling an MCP server
+
+MCP is how AI programs offer and use tools. Over HTTP one question is one POST, so `httpSend` is enough. `tools/list` asks which tools there
+are, `tools/call` uses one. This is what `examples/asking/mcp.naya` sends to order two figs:
+
+```text
+POST /mcp
+Accept: application/json, text/event-stream
+MCP-Protocol-Version: 2026-07-28
+Mcp-Method: tools/call
+Mcp-Name: order
+
+{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"order","arguments":{"item":"fig","count":2},
+ "_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+```
+
+And this comes back, by itself or as a line `data: {...}` in a stream; the program reads both:
+
+```text
+{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","content":[{"type":"text","text":"2 x fig ordered"}],"isError":false}}
+```
+
+`isError` tells that the tool ran and failed. A question that the server does not understand gets `error` instead of `result`.
+
+```console
+$ naya run --calls examples/asking/mcp.naya | tail -n 4
+stock: How many of an item are there
+order: Order an item
+2 x fig ordered
+the tool failed: only 3 fig left
+```
+
+`mcpserver.naya` in the same folder is the other side: a server whose tools are Naya functions. Start `naya run mcpserver.naya` in one terminal
+and `naya run mcp.naya` in another to see both talk. The two follow the version 2026-07-28 of MCP, which needs no session; servers that know
+only older versions want a greeting (`initialize`) first, which the program does not send. Nor does it repeat arguments as headers (`Mcp-Param-..`),
+which a few servers ask for.
+
+### Larger programs
+
+They are too long to be printed here: open the folders and read them.
+
+| Sample | What it does | Worth a look |
+|---|---|---|
+| [`planner`](../samples/planner/planner.naya) | Shares jobs that wait for one another among workers | finding circles, recursion, a program that checks its own answer |
+| [`stockroom`](../samples/stockroom/stockroom.naya) | Lets the oldest goods leave first and works out the profit | a wrong line is refused with its reason, the others go on |
+| [`sheet`](../samples/sheet/sheet.naya) | Reads formulas like `total = rent + food` and computes them | a parser, requirements spread over two files |
+| [`shop`](../samples/shop/shop.naya) | A backend that takes orders: HTTP, JSON, SQLite, an ontology | the rules and the server are in Naya, SQLite is reached through two Rust files |
+
+```console
+$ naya verify planner/planner.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 14/14 passed -> out/rustc_check.json
+$ naya verify stockroom/stockroom.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 10/10 passed -> out/rustc_check.json
+$ naya verify sheet/sheet.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 11/11 passed -> out/rustc_check.json
+```
+
+### A backend that takes orders
+
+`shop` takes requests with `serve` and reaches SQLite through an external Rust library. Requests that only look are answered together, orders and cancellations one at a time. The first build compiles SQLite as well and may take a minute.
+
+```text
+$ cd shop
+$ cp shop.files/facts.txt .
+$ naya run shop.naya
+serving on http://127.0.0.1:8080 (Ctrl+C ends it)
+```
+
+In another terminal:
+
+<!-- shop -->
+```text
+$ curl -X POST localhost:8080/orders -d '{"item": "salmon", "count": 2}'
+{"id":1,"item":"salmon","count":2,"total":5000,"parcel":"cold","state":"open","at":"2026-12-23T09:00:00Z"}
+$ curl localhost:8080/why/salmon
+{"item":"salmon","kept":"cold","because":["salmon is a fish (product sheet 31)","fish is a seafood (food code, chapter 2)","seafood is kept cold (food code, chapter 5)"]}
+$ curl -X POST localhost:8080/orders -d '{"item": "salmon", "count": 5}'
+{"error":"only 4 salmon left"}
+$ curl -X POST localhost:8080/orders/1/cancel
+{"id":1,"item":"salmon","count":2,"total":5000,"parcel":"cold","state":"cancelled","at":"2026-12-23T09:00:00Z"}
+```
+
+Why salmon is packed cold is not in the code. The answer follows the facts in `ontology.sqlite3`, and every fact has its source. The file
+has the tables of the SQLite store of Logos ontology: when a fact is changed there, the answer changes without a restart.
+
+`naya verify` checks it with the requests of its `// call` comments: twelve one after the other, then 60 orders at once for the 50 figs that are left, of which 50 are taken. When an agent verifies it, the result page has a table of the
+addresses: what each one does, the requests that were tried and their answers. An address that nobody tried is marked.
+One that only looks, like `GET /products`, says "changes nothing" and names the library functions that promised to read only.
+
+Parts of a library are switched on after its version: `uses "rusqlite 0.44.0 with bundled"` puts SQLite into the program itself.
+
+## 4. Requirements and tests in the code
+
+`// req` says what was asked for, above the function that does it. The first `// test` line is what the program must print on its first
+line, the second on its second, and so on.
+
+<!-- file: transfer/before.naya -->
+```naya
+struct Account(owner: String, balance: Int)
+
+// req R1: a transfer moves the amount from one account to the other
+// req R2: a transfer of more than the balance is refused and changes nothing
+fn transfer(accounts: List<Account>, from: String, to: String, amount: Int) throws {
+    for a in accounts {
+        if a.owner == from && a.balance < amount {
+            throw "${from} has only ${a.balance}"
+        }
+    }
+    for a in accounts {
+        if a.owner == from {
+            a.balance = a.balance - amount
+        }
+        if a.owner == to {
+            a.balance = a.balance + amount
+        }
+    }
+}
+
+// test T1 R1: Kim 70, Lee 80
+// test T2 R2: refused: Lee has only 80
+fn main() {
+    var accounts = [Account("Kim", 100), Account("Lee", 50)]
+    transfer(accounts, "Kim", "Lee", 30) catch e -> print("refused: ${e}")
+    print(accounts.map { "${it.owner} ${it.balance}" }.joinToString(", "))
+    transfer(accounts, "Lee", "Kim", 500) catch e -> print("refused: ${e}")
+}
+```
+
+```console
+$ naya verify transfer/before.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 2/2 passed -> out/rustc_check.json
+```
+
+## 5. See what the compiler decided
+
+```console
+$ naya build transfer/before.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+$ naya-lens onto ingest --db decisions.db --rev v1 out/lens.json
+$ naya-lens onto view --db decisions.db --rev v1 --out decisions.html
+```
+
+Open `decisions.html` in a browser. It shows every decision (borrow, move, copy, `mut` ..), its reason, the line it comes from and the
+Rust it became. `out/build/src/main.rs` is the Rust itself.
+
+## 6. Let an AI write, and another verify
+
+Run this once in your project folder:
+
+```console
+$ naya init
+wrote AGENTS.md
+wrote CLAUDE.md
+wrote .mcp.json
+```
+
+`AGENTS.md` tells an agent how to work with Naya, and `.mcp.json` gives it the tools. Claude Code reads both. For another MCP client,
+add the server by hand:
+
+```json
+{
+  "mcpServers": {
+    "naya": { "command": "naya", "args": ["mcp"] }
+  }
+}
+```
+
+Then ask for what you want in your own words, for example:
+
+> Read the Naya guide first. Then change `transfer/before.naya` so that the sender pays a fee of 1 for every transfer. Save it as
+> `transfer/after.naya`, and keep the requirements and tests up to date.
+
+This is what such a change may look like:
+
+<!-- diff: transfer/before.naya transfer/after.naya -->
+```diff
++// req R3: a transfer costs a fee of 1, paid by the sender
+-            a.balance = a.balance - amount
++            a.balance = a.balance - amount - 1
+-// test T1 R1: Kim 70, Lee 80
++// test T1 R1: Kim 69, Lee 80
+```
+
+Its tests pass. Now ask an agent that did not write it, in a new session:
+
+> Verify `transfer/after.naya` with the naya tool `review`. The version before the change is `transfer/before.naya`. The request was:
+> "Charge the sender a fee of 1 for every transfer." Look for ways it breaks its requirements, then show me the page.
+
+These are the calls it makes, with the part of each answer that matters:
+
+<!-- mcp -->
+```text
+compile {"file": "transfer/after.naya"}
+    untested_requirements: ["R3"]
+review {"file": "transfer/after.naya", "base": "transfer/before.naya", "request": "Charge the sender a fee of 1 for every transfer."}
+    ready: true
+check {}
+    builds: true
+try {"requirement": "R2", "title": "Kim sends all 100", "why": "with the fee Kim needs 101, more than the balance", "expect": ["refused: Kim has only 100", "100"], "main": "fn main() {\n    var accounts = [Account(\"Kim\", 100), Account(\"Lee\", 50)]\n    transfer(accounts, \"Kim\", \"Lee\", 100) catch e -> print(\"refused: ${e}\")\n    print(accounts[0].balance)\n}"}
+    passed: false
+    now: {"lines": ["-1"], "exit": 0, "detail": ""}
+report {"requirement": "R2", "verdict": "broken", "summary": "Someone who sends everything they have ends up with -1."}
+    verdict: "broken"
+show {}
+    summary: {"met": 0, "broken": 1, "unsure": 0, "unchecked": 2, "questions": 0}
+```
+
+The agent said beforehand what should happen (`expect`), and the tool compared: someone who sends everything they have ends up with -1.
+The tests of the author did not show that. `show` writes `naya-review/result.html`, a page for a person who does not read code: what was
+asked for, what holds, what does not, and what is theirs to decide.
+
+`run`, `check` and `try` run the program on your computer with your rights. Use them on code you would run yourself.
+
+## 7. In VS Code
+
+1. Install the [Naya extension](https://marketplace.visualstudio.com/items?itemName=naya-lang.naya-lang), or run
+   `code --install-extension naya-lang.naya-lang`.
+2. If it does not find the compiler, set `naya.path` in your user settings to the output of `which naya`.
+3. Open a sample. Errors are underlined while you type; hover over `tasks` in `todo.naya` to see what the compiler decided about it.
+4. The play button at the top right runs the file. "Naya: Open Result Page" opens the page of a verification.
+5. The agent in VS Code is offered the same tools as in section 6.
+
+## 8. When something goes wrong
+
+Errors name the line and, for common habits from other languages, what to write instead:
+
+```console
+$ printf 'fn main() {\n    var n = 1\n    n += 1\n}\n' > wrong.naya
+$ naya check wrong.naya
+wrong.naya:3:8: error: unexpected token '='
+  3 |     n += 1
+    |        ^
+    = help: write it out: `a = a + 2`
+```
+
+| Message | What to do |
+|---|---|
+| `cannot run: Rust is not installed` | Install Rust from [rustup.rs](https://rustup.rs) and open a new terminal. |
+| `naya: command not found` | The virtual environment is not active, or its `bin` folder is not on `PATH`. |
+| An agent does not see the tools | In `.mcp.json`, give the full path of `naya` as the command. |
+
+The whole language is in the guide written for agents, which reads just as well for people: `naya guide`.

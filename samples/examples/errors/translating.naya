@@ -1,0 +1,35 @@
+// catch e -> throw turns an error from below into one that fits here.
+enum OrderError { BadCount(text: String), Unknown(item: String) }
+
+fn count(text: String) -> Int throws OrderError {
+    return toInt(text) catch e -> throw BadCount(text)
+}
+
+fn total(item: String, text: String) -> Int throws OrderError {
+    if item != "fig" {
+        throw Unknown(item)
+    }
+    let n = count(text)?
+    return n * 300
+}
+
+fn told(e: OrderError) -> String = match e {
+    BadCount(text) -> "'${text}' is not a number"
+    Unknown(item) -> "we have no ${item}"
+}
+
+fn line(item: String, text: String) -> String {
+    let t = total(item, text) catch e -> 0
+    return "${item} x ${text} = ${t}"
+}
+
+fn why(item: String, text: String) -> String throws {
+    let t = total(item, text) catch e -> throw told(e)
+    return "fine: ${t}"
+}
+
+fn main() {
+    print(line("fig", "2"))
+    print(why("fig", "two") catch e -> e)
+    print(why("kiwi", "2") catch e -> e)
+}

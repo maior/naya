@@ -1,0 +1,3 @@
+GET https://harbour.example/price/fig
+200
+450

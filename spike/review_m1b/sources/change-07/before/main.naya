@@ -1,0 +1,31 @@
+// 대출 상환표
+import text
+import loans
+import report
+
+fn handle(loans: List<Loan>, line: String) {
+    let command = word(line, 0)
+    let name = word(line, 1)
+    if command == "loan" {
+        openLoan(loans, name, number(line, 2), number(line, 3), number(line, 4))
+        return
+    }
+    let at = loanIndex(loans, name)
+    if at < 0 {
+        return
+    }
+    if command == "rate" {
+        loans[at].changes.add(RateChange(number(line, 2), number(line, 3)))
+    }
+}
+
+fn main() {
+    var loans: List<Loan> = []
+    for raw in readLines() {
+        let line = raw.trim()
+        if !line.isEmpty() {
+            handle(loans, line)
+        }
+    }
+    printAll(loans)
+}

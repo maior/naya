@@ -1,0 +1,64 @@
+struct Employee(name: String, boss: String?)
+
+fn find(list: List<Employee>, name: String) -> Employee? {
+    for e in list {
+        if e.name == name {
+            return e
+        }
+    }
+    return none
+}
+
+fn chain(list: List<Employee>, name: String) -> String {
+    let found = find(list, name)
+    if found != none {
+        let boss = found.boss
+        if boss != none {
+            return "${found.name} > ${chain(list, boss)}"
+        }
+        return found.name
+    }
+    return "없음"
+}
+
+fn depth(list: List<Employee>, name: String) -> Int {
+    let found = find(list, name)
+    if found != none {
+        let boss = found.boss
+        if boss != none {
+            return 1 + depth(list, boss)
+        }
+    }
+    return 0
+}
+
+fn main() {
+    let list = [
+        Employee("최", none),
+        Employee("김", "최"),
+        Employee("박", "김"),
+        Employee("이", "김"),
+        Employee("정", "박"),
+    ]
+    for e in list {
+        print(chain(list, e.name))
+    }
+    print(chain(list, "한"))
+    var reports = 0
+    for e in list {
+        if (e.boss ?: "") == "김" {
+            reports = reports + 1
+        }
+    }
+    print("김의 직속 부하: ${reports}")
+    var best = list[0].name
+    var bestDepth = depth(list, best)
+    for e in list {
+        let d = depth(list, e.name)
+        if d > bestDepth {
+            best = e.name
+            bestDepth = d
+        }
+    }
+    print("가장 깊은 사람: ${best} (${bestDepth})")
+}

@@ -1,0 +1,44 @@
+// lessons: 수업과 교실
+
+struct Lesson(id: String, teacher: String, room: String, day: Int, start: Int, end: Int)
+
+struct Pair(first: Lesson, second: Lesson)
+
+fn dayNumber(name: String) -> Int {
+    let names = ["월", "화", "수", "목", "금"]
+    for i in 0 until names.size {
+        if names[i] == name {
+            return i
+        }
+    }
+    return names.size
+}
+
+// req R1: "class 번호 교사 교실 요일 시작 끝" 은 수업 하나다. 시각은 시:분이고 요일은 월 화 수 목 금 이다
+fn parseLesson(line: String) -> Lesson {
+    let day = dayNumber(word(line, 4))
+    let start = minutes(word(line, 5))
+    let end = minutes(word(line, 6))
+    return Lesson(word(line, 1), word(line, 2), word(line, 3), day, start, end)
+}
+
+fn startsAt(lesson: Lesson) -> Int = lesson.day * 1440 + lesson.start
+
+// req R2: 수업의 순서는 요일, 시작 시각, 입력 순서이다. 두 수업을 짝지을 때 이 순서에서 앞선 것이 앞 수업이다
+fn inOrder(lessons: List<Lesson>) -> List<Lesson> = lessons.sortedBy { startsAt(it) }
+
+fn part(text: String, sep: String, i: Int) -> String {
+    return text.split(sep).getOrNull(i) ?: ""
+}
+
+fn asNumber(text: String) -> Int {
+    let n = toInt(text) catch e -> 0
+    return n
+}
+
+fn word(line: String, i: Int) -> String = part(line, " ", i)
+
+fn minutes(clock: String) -> Int {
+    let hour = asNumber(part(clock, ":", 0))
+    return hour * 60 + asNumber(part(clock, ":", 1))
+}

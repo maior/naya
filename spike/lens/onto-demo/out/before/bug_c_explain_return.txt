@@ -1,0 +1,7 @@
+decision:return:chain  (bug_c@before)
+  decides   fn:chain  [return] = "ref 'a <- emps"
+  because   borrows from 'emps' (lifetime 'a on that param only)
+  at        bug_c.naya:3:1
+  at        src/main.rs:9
+  produced_by naya-spike 0.3
+  contradicted_by rustc E0308 at main.rs:14 (secondary): mismatched types

@@ -1,0 +1,30 @@
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+.venv/
+node_modules/
+.next/
+target/
+*.db
+
+# built packages: packaging/pypi/make.py and packaging/vscode/make.py
+/packaging/*/dist/
+
+# results of runs; the lens tests read the two that are kept
+/spike/naya/out/*
+!/spike/naya/out/lens.json
+!/spike/naya/out/v02/
+/spike/naya/out/v02/*
+!/spike/naya/out/v02/find/
+/spike/naya/out/v02/find/*
+!/spike/naya/out/v02/find/lens.json
+/spike/naya/here.txt
+pytest*.txt
+
+# a git repository of its own, restored from sample-repo.bundle by spike/lens/conftest.py
+/spike/lens/sample-repo/
+/spike/review_m1/frozen/lens/sample-repo/
+
+# not for the public repository (yet)
+/docs/agent-in-language.md

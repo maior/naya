@@ -1,0 +1,2306 @@
+[
+{
+"model": "haiku",
+"case": "p1",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00244295,
+"ms": 8833,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects a job's prerequisites starts at index 1, so it also takes the hours figure (words[1]) as a prerequisite name; it should start at index 2."
+}
+},
+{
+"model": "haiku",
+"case": "p1",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0008909,
+"ms": 7158,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects a job's waiting list starts at index 1, so the hours word (for example \"3\") is added to the job's `after` list as if it were a job name."
+}
+},
+{
+"model": "haiku",
+"case": "p1",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0008249,
+"ms": 7174,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects a job's prerequisites starts at index 1, so it adds the hours number (words[1]) to the `after` list as if it were a job name, which makes checkNames report a nonexistent dependency such as \"3\"."
+}
+},
+{
+"model": "haiku",
+"case": "p1",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0024027000000000002,
+"ms": 6520,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects dependencies starts at index 1, so the hours field (words[1]) is read as a job name; it should start at index 2."
+}
+},
+{
+"model": "haiku",
+"case": "p1",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 1,
+"cost": 0.00068186,
+"ms": 5443,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects a job's prerequisites starts at index 1, so it also takes the hours word (words[1]) as a prerequisite; it should start at index 2."
+}
+},
+{
+"model": "haiku",
+"case": "p1",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00086686,
+"ms": 6474,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects the names a job waits for starts at index 1, which is the hours value, so every job gets its hours as a dependency (\"dig 3\" waits for \"3\"); it should start at index 2."
+}
+},
+{
+"model": "haiku",
+"case": "p2",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00245895,
+"ms": 10506,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "A job that was already fully checked is treated as a circle when another job reaches it again, so a shared dependency is wrongly reported as a cycle; only a job already on the current path should be refused."
+}
+},
+{
+"model": "haiku",
+"case": "p2",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00095552,
+"ms": 8794,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "walk also throws Circle when it reaches a job that is already finished (done.containsKey), so a dependency shared by two paths such as base is wrongly reported as a loop; only a job already on the current path is a circle."
+}
+},
+{
+"model": "haiku",
+"case": "p2",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00107452,
+"ms": 10277,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "walk reports a circle whenever the job it reaches is already in done, but a job that is finished is not on the current path, so a dependency shared by two jobs (a diamond) is wrongly refused as a circle; only a job already on the path should count as a circle."
+}
+},
+{
+"model": "haiku",
+"case": "p2",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.002697325,
+"ms": 8265,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "The circle test also fires when a job is already finished (`done`), so a job that two other jobs wait for is reported as a circle; only a name already on the current path should count as a circle."
+}
+},
+{
+"model": "haiku",
+"case": "p2",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00099185,
+"ms": 8396,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "The cycle test also throws Circle when the job is already in `done`, so any dependency reached a second time through a shared job is reported as a circle; it should throw only when the job is already on the current path."
+}
+},
+{
+"model": "haiku",
+"case": "p2",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00095385,
+"ms": 7792,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "walk throws Circle whenever it reaches a job that is already finished (done), so base waiting for the completed job dig is reported as a cycle; a cycle is only a job reappearing on the current path."
+}
+},
+{
+"model": "haiku",
+"case": "p3",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00124263,
+"ms": 6790,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "It moves `ready` only when a prerequisite's start is later than `ready`, when it should use the prerequisite's end, so a job can start before something it waits for has finished."
+}
+},
+{
+"model": "haiku",
+"case": "p3",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00080686,
+"ms": 7454,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "The comparison that picks the latest finishing prerequisite tests `slot.start` instead of `slot.end`, so `ready` can stay too early and let a job start before something it waits for has finished, which `checkPlan` then rejects."
+}
+},
+{
+"model": "haiku",
+"case": "p3",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00085586,
+"ms": 7561,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "It compares the start of each waited-for slot with `ready` but then stores its end, so the ready hour is only raised when that start is later than the current value. This lets a job start before what it waits for is done, and checkPlan then refuses the plan for that job (base)."
+}
+},
+{
+"model": "haiku",
+"case": "p3",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00212363,
+"ms": 7362,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "readyAt compares the start of each prerequisite slot with `ready` and stores its end, so a job that waits for a finished job can be scheduled before that job ends; the comparison should use the prerequisite's end."
+}
+},
+{
+"model": "haiku",
+"case": "p3",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00085246,
+"ms": 6718,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "It compares the wrong fields, `slot.start > ready`, and sets `ready` to `slot.end`, so a finished predecessor whose start is not after `ready` is ignored and a job is scheduled before what it waits for is done."
+}
+},
+{
+"model": "haiku",
+"case": "p3",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00068996,
+"ms": 5736,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "It compares the start of each prerequisite slot with `ready` but stores the slot's end, so `ready` stays 0 and a job can start before the jobs it waits for are finished."
+}
+},
+{
+"model": "haiku",
+"case": "p4",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.001154005,
+"ms": 6657,
+"why": "",
+"told": {
+"function": "find",
+"cause": "`find` tests whether the query starts with each job name (`name.startsWith(it.name)`) instead of testing for equality, so looking up \"ab\" can return the earlier job \"a\"; `schedule` then uses \"a\"'s hours for \"ab\", and `checkPlan` rejects the mismatched slot."
+}
+},
+{
+"model": "haiku",
+"case": "p4",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00066243,
+"ms": 5688,
+"why": "",
+"told": {
+"function": "find",
+"cause": "find matches any job whose name the given name starts with, so looking up \"a\" can return the job \"ab\", which gives wrong hours and a wrong schedule that checkPlan then rejects."
+}
+},
+{
+"model": "haiku",
+"case": "p4",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00064943,
+"ms": 5488,
+"why": "",
+"told": {
+"function": "find",
+"cause": "`find` matches by prefix (`name.startsWith(it.name)`) instead of equality, so looking up job `a` can return job `ab`, which gives the wrong hours and a slot whose length does not match `ab`'s duration, so `checkPlan` throws `Wrong(\"ab\")`."
+}
+},
+{
+"model": "haiku",
+"case": "p4",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0024020049999999996,
+"ms": 9605,
+"why": "",
+"told": {
+"function": "find",
+"cause": "find matches by prefix (`name.startsWith(it.name)`), so looking up \"ab\" returns job \"a\" (2 hours) instead of \"ab\" (5 hours), and schedule then gives the \"ab\" slot the wrong end time, which checkPlan rejects."
+}
+},
+{
+"model": "haiku",
+"case": "p4",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00108955,
+"ms": 7959,
+"why": "",
+"told": {
+"function": "find",
+"cause": "find matches by prefix with startsWith instead of exact name equality, so the name \"ab\" resolves to job \"a\"; schedule then takes the hours of \"a\" (2) for \"ab\" (which needs 5), and checkPlan rejects the slot."
+}
+},
+{
+"model": "haiku",
+"case": "p4",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0007940499999999999,
+"ms": 5621,
+"why": "",
+"told": {
+"function": "find",
+"cause": "The function matches jobs by prefix (`name.startsWith(it.name)`), so looking up \"ab\" returns job \"a\" with 2 hours instead of \"ab\" with 5 hours, and schedule gives \"ab\" the wrong end time."
+}
+},
+{
+"model": "haiku",
+"case": "s1",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0011618800000000001,
+"ms": 7304,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "When goods are given away at price 0, the income of an item is 0, and percent divides by that zero whole without checking for it, which stops the program."
+}
+},
+{
+"model": "haiku",
+"case": "s1",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00087184,
+"ms": 7658,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "percent divides by whole, which is the income of a profit row and is zero when goods were only given away, and it has no guard for that case."
+}
+},
+{
+"model": "haiku",
+"case": "s1",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00076334,
+"ms": 7255,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "percent divides by `whole` without checking for zero, so an item whose sales have no income (goods given away at price 0) stops the program with a division by zero."
+}
+},
+{
+"model": "haiku",
+"case": "s1",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00204863,
+"ms": 8058,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "percent divides by `whole` without checking for zero, but goods given away at price 0 produce a profit row whose income is 0, so the division stops the program."
+}
+},
+{
+"model": "haiku",
+"case": "s1",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0006633,
+"ms": 5381,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "percent divides by the whole without checking for zero, but goods given away at price 0 (the 'd8,out,cup,2,0' move) make a sale's income 0, so the profit percentage divides by zero."
+}
+},
+{
+"model": "haiku",
+"case": "s1",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0009878,
+"ms": 8281,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "percent divides by `whole` without a zero check, so an item whose goods were given away (income 0, as with the price-0 Out move of cup) divides by zero."
+}
+},
+{
+"model": "haiku",
+"case": "s2",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.001235005,
+"ms": 7125,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The filter after the loop keeps only lots with more than one unit left, so a lot that is down to exactly 1 is silently discarded and its unit vanishes from the stock while `moved` still counts it, so `checkBooks` fails for nut."
+}
+},
+{
+"model": "haiku",
+"case": "s2",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00099999,
+"ms": 8170,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The final filter `it.left > 1` deletes every lot with exactly one unit left, so those units disappear from the stock while `moved` still counts them, and checkBooks finds the mismatch."
+}
+},
+{
+"model": "haiku",
+"case": "s2",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0008584900000000001,
+"ms": 6762,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The final filter keeps only lots with more than one unit left, so a lot with exactly one unit is silently deleted and the stock recorded in `moved` no longer matches the lots, which `checkBooks` then reports."
+}
+},
+{
+"model": "haiku",
+"case": "s2",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0018796300000000002,
+"ms": 6421,
+"why": "",
+"told": {
+"function": "take",
+"cause": "After goods leave, `take` drops every lot with exactly one unit left (`it.left > 1`), so those units vanish from the lots while `moved` still counts them, and `checkBooks` then fails for nut."
+}
+},
+{
+"model": "haiku",
+"case": "s2",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0009744600000000001,
+"ms": 7112,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The final filter keeps only lots with more than one unit left, so a lot that still holds exactly one unit is silently dropped and that unit disappears from the stock while the moved count still includes it."
+}
+},
+{
+"model": "haiku",
+"case": "s2",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0009384600000000001,
+"ms": 7485,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The cleanup after taking goods keeps only lots with more than one unit left, so a lot with exactly one unit left is silently dropped and its stock vanishes from the books, where it should be kept until it is empty (`left > 0`)."
+}
+},
+{
+"model": "haiku",
+"case": "s3",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.001408005,
+"ms": 8417,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop condition `lot.item == item || open > 0` takes from lots of other items whenever units remain open, so other items' stock is drained and their books stop balancing; it should be `&&`."
+}
+},
+{
+"model": "haiku",
+"case": "s3",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0009674900000000001,
+"ms": 7651,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop condition `lot.item == item || open > 0` also drains lots of other items whenever `open` is positive, so another item's stock is reduced and its cost counted, which breaks the books for that item (nut)."
+}
+},
+{
+"model": "haiku",
+"case": "s3",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00093599,
+"ms": 7605,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop condition `lot.item == item || open > 0` takes stock from lots of other items whenever `open` is still positive, so other items' lots are reduced without their `moved` totals changing, and the books for those items no longer balance. The condition should be `lot.item == item && open > 0`."
+}
+},
+{
+"model": "haiku",
+"case": "s3",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00198863,
+"ms": 8069,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The lot loop's condition uses `||` instead of `&&`, so once `open` is above zero, lots of other items are drained, which unbalances the books for those items (here nut)."
+}
+},
+{
+"model": "haiku",
+"case": "s3",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00113646,
+"ms": 8876,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop condition uses `||` instead of `&&`, so once `open` is positive it takes stock from lots of other items, such as nut lots during a pear sale, without recording that removal in `moved`, which leaves the books unbalanced."
+}
+},
+{
+"model": "haiku",
+"case": "s3",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00107746,
+"ms": 8566,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop condition uses `||` instead of `&&`, so goods of other items are taken from their lots whenever `open` is positive, which leaves the nut lots short of the nut moves and breaks the balance check."
+}
+},
+{
+"model": "haiku",
+"case": "s4",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.001025255,
+"ms": 6177,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "`stock` counts lots whose item merely starts with the requested name (`startsWith`), while `take` removes only exact matches (`==`), so for an item such as \"tea\" a lot of \"tea leaf\" is counted as available, `take` cannot fill the order, and the moved total and the lot totals diverge."
+}
+},
+{
+"model": "haiku",
+"case": "s4",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00078405,
+"ms": 7068,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "stock matches lots by prefix with startsWith while take removes only exact item matches, so a lot of another item such as \"teapot\" can pass the availability check and leave the lot totals below the moved count, which checkBooks then reports for \"tea\"."
+}
+},
+{
+"model": "haiku",
+"case": "s4",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00082555,
+"ms": 7524,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "stock matches lots by prefix with startsWith, so take's stock check counts other items such as \"teapot\" lots, lets an exact-match withdrawal pass, and leaves the tea books unbalanced."
+}
+},
+{
+"model": "haiku",
+"case": "s4",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00203188,
+"ms": 7733,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "stock counts lots by prefix (startsWith), so a request for \"tea\" also counts \"teapot\" lots that take never removes, which lets take accept more than is there and leaves the moved count out of step with the lots."
+}
+},
+{
+"model": "haiku",
+"case": "s4",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0008913199999999999,
+"ms": 7598,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "stock counts lots by prefix with startsWith, so an item such as \"tea\" also counts the \"teapot\" lots, and take then removes less than it promised, which leaves the books out of balance."
+}
+},
+{
+"model": "haiku",
+"case": "s4",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00109182,
+"ms": 9015,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "It matches item names with startsWith, so the stock of \"tea\" also counts the \"teapot\" lots; take then sells less tea than it claimed to, and the moved count and the lots drift apart."
+}
+},
+{
+"model": "haiku",
+"case": "x1",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00129813,
+"ms": 8144,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "keep returns r.nodes.size after appending, which is one more than the node's 0-based index, so every stored reference (root and the left/right/of fields) points one place past the node it names, and eval indexes out of range."
+}
+},
+{
+"model": "haiku",
+"case": "x1",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0007331799999999999,
+"ms": 6652,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "keep returns the list size after adding the node, which is one more than the node's 0-based position, so every stored reference is off by one and eval reads past the end of the list (for a one-node formula, nodes[1] of a list of length 1)."
+}
+},
+{
+"model": "haiku",
+"case": "x1",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00075068,
+"ms": 6618,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "keep returns the list length after adding the node, which is one more than the node's 0-based index, so the root and the child references point one past the node they name, and eval reads f.nodes[1] in a one-node list."
+}
+},
+{
+"model": "haiku",
+"case": "x1",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.001993505,
+"ms": 8233,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "keep returns the node count, which is one more than the new node's zero-based place in the list, so every stored index (root and the left and right of each Pair) is off by one and eval's nodes[at] goes past the end."
+}
+},
+{
+"model": "haiku",
+"case": "x1",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": false,
+"invented": 0,
+"cost": 0.0015826699999999998,
+"ms": 13606,
+"why": "",
+"told": {
+"function": "eval",
+"cause": "`keep` and `parseFormula` store node positions counting from 1 (`return r.nodes.size`, and a one-node formula has `root: 1`), but `eval` reads `f.nodes[at]` as if positions counted from 0, so it reads one past the end of the list."
+}
+},
+{
+"model": "haiku",
+"case": "x1",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 1,
+"cost": 0.0008911699999999999,
+"ms": 7521,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "keep returns the 1-based count of nodes (r.nodes.size) while eval, Pair and Minus index the list from 0, so the root and child indices point one past the end of the list."
+}
+},
+{
+"model": "haiku",
+"case": "x2",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0017600049999999998,
+"ms": 11039,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "After the character loop, the word still being built is never added to the token list, so a formula that ends with a number loses its last token and the parser reaches the end too early."
+}
+},
+{
+"model": "haiku",
+"case": "x2",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0011349099999999998,
+"ms": 9375,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "The loop only adds a pending word when it meets a space or sign, so a formula ending in a number or name (such as `10 - 4 - 3`) drops its last token, and the parser then runs out of tokens."
+}
+},
+{
+"model": "haiku",
+"case": "x2",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00089291,
+"ms": 7414,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "The function never adds the final word to `found` when the text does not end with an operator, bracket, or space, so `10 - 4 - 3` loses its last token and the parser reaches the end of the formula too early."
+}
+},
+{
+"model": "haiku",
+"case": "x2",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.001191505,
+"ms": 4936,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "The loop only adds a pending word when it meets a sign or a space, so a formula that ends in a number (such as \"4\") never flushes its last word, and the token list comes back empty."
+}
+},
+{
+"model": "haiku",
+"case": "x2",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00074187,
+"ms": 6073,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "The loop appends a word to the list only when it meets a space or sign, so a formula that ends in a word, such as \"4\", leaves its last token out and parseFormula receives an empty token list."
+}
+},
+{
+"model": "haiku",
+"case": "x2",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00076337,
+"ms": 6592,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "The loop only adds a word to `found` when it meets a sign or a space, so a word that ends the text (such as the lone number 4) is never added and the function returns an empty list."
+}
+},
+{
+"model": "haiku",
+"case": "x3",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.014089754999999999,
+"ms": 119094,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "The cell name is stored exactly as written before \" = \", so a name with extra spaces before the equals sign (such as \"b  = ...\", stored as \"b \") never matches a reference to b, and valueOf reports that no cell b exists."
+}
+},
+{
+"model": "haiku",
+"case": "x3",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.007688509999999999,
+"ms": 64452,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "parseSheet stores each cell name untrimmed, so an indented or padded line such as \"  b = ...\" is saved under the name \"  b\" and a formula that refers to b never finds it."
+}
+},
+{
+"model": "haiku",
+"case": "x3",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.014788510000000001,
+"ms": 129702,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "The cell name is taken as `part[0]` without `trim()`, so a row padded before its `=` (for example `b   = 3`) is stored under the name `\"b   \"`, and a formula that references `b` then finds no cell."
+}
+},
+{
+"model": "haiku",
+"case": "x3",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00239638,
+"ms": 8192,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "The name is taken from `row.split(\" = \")` without trimming, so the spaces before the equals sign stay in the name (`\"b    \"`), and later lookups for `b` find no cell."
+}
+},
+{
+"model": "haiku",
+"case": "x3",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 1,
+"cost": 0.0010604199999999999,
+"ms": 7747,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "parseSheet stores the name exactly as split, so the spaces before \"=\" in \"b     = 6\" become part of the name (\"b    \"), and the later reference to \"b\" finds no cell; the name must be trimmed."
+}
+},
+{
+"model": "haiku",
+"case": "x3",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00088592,
+"ms": 6704,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "parseSheet stores the cell name without trimming it, so the spaces in \"b     = 6\" become part of the name \"b    \", and the later lookup for \"b\" finds no cell."
+}
+},
+{
+"model": "haiku",
+"case": "x4",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00311463,
+"ms": 24422,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "The right operand of + and - is parsed by calling sum again, so a - b - c is read as a - (b - c) instead of (a - b) - c; a divisor such as 5 - 8 - 3 then evaluates to 0 where it should be -6, and compute divides by zero."
+}
+},
+{
+"model": "haiku",
+"case": "x4",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00105404,
+"ms": 9279,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "The right operand of + and - is parsed with sum instead of product, so a chain like 10 - 4 - 3 groups from the right (10 - (4 - 3) = 9 instead of 3), and the wrong value can make a later division divide by zero."
+}
+},
+{
+"model": "haiku",
+"case": "x4",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00148354,
+"ms": 13211,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "sum parses the right side of each + or - by calling sum again, so a chain like 1 - 3 - 2 groups as 1 - (3 - 2) instead of going from left to right, which can make a legitimate divisor such as (1 - 3 - 2) evaluate to zero."
+}
+},
+{
+"model": "haiku",
+"case": "x4",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.002263755,
+"ms": 7721,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "sum parses the right operand of + and - with sum itself instead of product, so a chain of subtractions groups from the right: a - b - c becomes a - (b - c), which breaks the required left-to-right order."
+}
+},
+{
+"model": "haiku",
+"case": "x4",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00103161,
+"ms": 7791,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "The right operand of `+` and `-` is parsed by calling `sum` recursively, which makes subtraction right-associative, so `a - b - c` becomes `a - (b - c)` instead of `(a - b) - c` as R1 requires; `product` already parses its right operand with `single`, which is correct for left-to-right grouping."
+}
+},
+{
+"model": "haiku",
+"case": "x4",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.00096011,
+"ms": 6876,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "The right operand of + and - is parsed by calling sum recursively instead of product, so a - b - c groups as a - (b - c) rather than left to right, making e = 12 / (a - b - c) divide by zero."
+}
+},
+{
+"model": "sonnet",
+"case": "p1",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0371465,
+"ms": 5609,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects the jobs waited for starts at word 1, which is the hours, instead of word 2, so every job's number of hours is treated as the name of a job it waits for."
+}
+},
+{
+"model": "sonnet",
+"case": "p1",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0080689,
+"ms": 5602,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects the jobs a job waits for starts at word 1, which is the hours, instead of word 2, so the hours value (here 3 for dig) is treated as the name of a job that must come first."
+}
+},
+{
+"model": "sonnet",
+"case": "p1",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0078089000000000006,
+"ms": 5376,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects the jobs to wait for starts at word 1 instead of word 2, so the hours (\"3\" for dig) are also stored as a dependency and checkNames reports them as an unplanned job."
+}
+},
+{
+"model": "sonnet",
+"case": "p1",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.03972150000000001,
+"ms": 4689,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects dependencies starts at word index 1 instead of 2, so each job's hours figure is also recorded as a job it waits for, and checkNames then refuses `3` as an unplanned job."
+}
+},
+{
+"model": "sonnet",
+"case": "p1",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0071935,
+"ms": 4559,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects the jobs waited for starts at index 1, which is the hours column, so each job's hours are recorded as a job it waits for (the names start at index 2)."
+}
+},
+{
+"model": "sonnet",
+"case": "p1",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0072335,
+"ms": 4566,
+"why": "",
+"told": {
+"function": "parse",
+"cause": "The loop that collects the jobs a job waits for starts at word index 1, which is the hours field, so the number of hours is treated as a job name (dig appears to wait for \"3\")."
+}
+},
+{
+"model": "sonnet",
+"case": "p2",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0357865,
+"ms": 5811,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "`walk` reports a circle when it reaches a job that is already in `done`, although such a job has only been checked before (for example a `dig` that `base` waits for), and only a job already on the current path closes a circle."
+}
+},
+{
+"model": "sonnet",
+"case": "p2",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0067501,
+"ms": 4922,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "walk reports a circle whenever it reaches a job that was already fully checked (done), not only when the job is on the current path, so a legitimate job that two walks reach, such as dig, is wrongly refused."
+}
+},
+{
+"model": "sonnet",
+"case": "p2",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.008650099999999999,
+"ms": 6729,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "`walk` reports a circle when it reaches a job that was already fully checked (`done`), not only when the job is on the current path, so a legitimate dependency on an already checked job is refused."
+}
+},
+{
+"model": "sonnet",
+"case": "p2",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.044994000000000006,
+"ms": 6315,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "`walk` reports a circle not only when a job is already on the current path but also when it has merely been checked before (`done`), so the legitimate dependency of `base` on the already checked `dig` is refused."
+}
+},
+{
+"model": "sonnet",
+"case": "p2",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0079984,
+"ms": 5318,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "walk reports a circle when the job has already been fully checked (it is in done), not only when it is on the current path, so any job that two walks share, such as dig reached again from base, is refused as a circle."
+}
+},
+{
+"model": "sonnet",
+"case": "p2",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0082684,
+"ms": 5596,
+"why": "",
+"told": {
+"function": "walk",
+"cause": "walk throws Circle for any job already in `done` (fully checked, not part of a circle), so a job reached a second time, such as `dig` from `base`, is wrongly reported as a circle."
+}
+},
+{
+"model": "sonnet",
+"case": "p3",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0156833,
+"ms": 4551,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "It compares a dependency's start time, not its end time, with the current ready hour, so a dependency that starts at hour 0, or before the current ready hour but ends after it, is ignored and a job can be scheduled before what it waits for is done, which checkPlan then refuses."
+}
+},
+{
+"model": "sonnet",
+"case": "p3",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0065985,
+"ms": 5225,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "It compares each prerequisite's start, not its end, with the latest ready time, so a prerequisite that ends later can be ignored (for example one starting at hour 0), and a job is scheduled before what it waits for is done, which checkPlan then rejects."
+}
+},
+{
+"model": "sonnet",
+"case": "p3",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0067285,
+"ms": 4901,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "readyAt compares a prerequisite's start instead of its end with the latest ready hour, so a prerequisite that starts at hour 0 (or no later than the current ready hour) but ends later is ignored, the dependent job is scheduled too early, and checkPlan rejects the plan."
+}
+},
+{
+"model": "sonnet",
+"case": "p3",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0314133,
+"ms": 4239,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "It compares the prerequisite slot's start (not its end) with the ready hour, so a prerequisite that starts at hour 0 is ignored and base is scheduled at hour 0 while dig runs until hour 3, which checkPlan then correctly rejects."
+}
+},
+{
+"model": "sonnet",
+"case": "p3",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0063345,
+"ms": 4175,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "readyAt compares a prerequisite's start instead of its end with the latest ready hour, so a prerequisite starting at hour 0 is ignored (ready stays 0) and base is scheduled at 0-5 while dig runs 0-3."
+}
+},
+{
+"model": "sonnet",
+"case": "p3",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0064645,
+"ms": 4259,
+"why": "",
+"told": {
+"function": "readyAt",
+"cause": "readyAt compares the prerequisite's start (slot.start) with the latest ready time instead of its end, so a prerequisite starting at hour 0 (dig) is ignored and base is scheduled at hour 0 before dig is done."
+}
+},
+{
+"model": "sonnet",
+"case": "p4",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0139208,
+"ms": 3874,
+"why": "",
+"told": {
+"function": "find",
+"cause": "`find` matches any job whose name is a prefix of the wanted name (`name.startsWith(it.name)`), so looking up `ab` can return an earlier job such as `a`, which gives `ab` the wrong number of hours in `schedule`, and `checkPlan` then rejects the plan."
+}
+},
+{
+"model": "sonnet",
+"case": "p4",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0050792,
+"ms": 3772,
+"why": "",
+"told": {
+"function": "find",
+"cause": "find matches any job whose name is a prefix of the requested name (name.startsWith(it.name)) instead of the exact name, so for \"ab\" it can return an earlier job such as \"a\", giving the slot the wrong hours, which checkPlan then rejects."
+}
+},
+{
+"model": "sonnet",
+"case": "p4",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0050292,
+"ms": 3719,
+"why": "",
+"told": {
+"function": "find",
+"cause": "`find` matches any job whose name is a prefix of the requested name (`name.startsWith(it.name)`), so looking up `ab` can return an earlier job such as `a`, giving `ab` the wrong duration in the schedule, which `checkPlan` then rejects."
+}
+},
+{
+"model": "sonnet",
+"case": "p4",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0304208,
+"ms": 3813,
+"why": "",
+"told": {
+"function": "find",
+"cause": "find matches any job whose name is a prefix of the wanted name (name.startsWith(it.name)) instead of the job with exactly that name, so looking up \"ab\" returns job \"a\" and \"ab\" is planned with 2 hours instead of 5, which checkPlan then rejects."
+}
+},
+{
+"model": "sonnet",
+"case": "p4",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0055504000000000005,
+"ms": 3724,
+"why": "",
+"told": {
+"function": "find",
+"cause": "find matches any job whose name is a prefix of the requested name (`startsWith`), so looking up \"ab\" returns job \"a\" and \"ab\" is scheduled for 2 hours instead of 5, which checkPlan then rejects."
+}
+},
+{
+"model": "sonnet",
+"case": "p4",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0062404,
+"ms": 4072,
+"why": "",
+"told": {
+"function": "find",
+"cause": "`find` matches any job whose name is a prefix of the requested name (`name.startsWith(it.name)`), so looking up \"ab\" returns job \"a\", and `schedule` gives \"ab\" 2 hours instead of 5, which `checkPlan` then rejects."
+}
+},
+{
+"model": "sonnet",
+"case": "s1",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0173383,
+"ms": 8206,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "`percent` divides by `whole` without handling zero, so an item whose sales brought no income in total (such as goods given away at price 0) stops the program in the profit report; returning 0 in that case is a chosen convention, since there is no income to compare with."
+}
+},
+{
+"model": "sonnet",
+"case": "s1",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0099783,
+"ms": 7303,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "`percent` divides by `whole` without handling zero, so an item that was only given away (price 0, hence total income 0) stops the report with a division by zero; the repair shows 0% for it, which is a chosen convention because there is no income to compare the profit with."
+}
+},
+{
+"model": "sonnet",
+"case": "s1",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0107983,
+"ms": 7748,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "percent divides by the income without handling an income of zero, which happens legitimately when all goods of an item are given away at price 0, so the report stops with a division by zero (it now returns 0% in that case)."
+}
+},
+{
+"model": "sonnet",
+"case": "s1",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.033733299999999994,
+"ms": 7276,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "percent divides by the income without handling an income of zero, which happens legitimately when goods are given away (the cups sold at price 0, giving percent(-6, 0)), so it now returns 0 in that case."
+}
+},
+{
+"model": "sonnet",
+"case": "s1",
+"cond": "B",
+"k": "1",
+"fixed": false,
+"fn": false,
+"invented": 0,
+"cost": 0.0124329,
+"ms": 8156,
+"why": "other output: different lines",
+"told": {
+"function": "profits",
+"cause": "profits asks for a percentage of the income even when an item was only given away (the cups, sold at price 0), so percent divides by an income of zero; the row for such an item should have no percentage."
+}
+},
+{
+"model": "sonnet",
+"case": "s1",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0094529,
+"ms": 6479,
+"why": "",
+"told": {
+"function": "percent",
+"cause": "percent divides by the income without handling zero, so an item that was only given away (cup: income 0, cost 6) stops the report with a division by zero; the repair returns 0 as the percentage when there is no income to compare with."
+}
+},
+{
+"model": "sonnet",
+"case": "s2",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0142808,
+"ms": 4899,
+"why": "",
+"told": {
+"function": "take",
+"cause": "After taking goods, `take` keeps only lots with more than 1 left, so a lot with exactly 1 item remaining is silently discarded and the remaining stock no longer matches what came in less what went out (which `checkBooks` reports, here for nut)."
+}
+},
+{
+"model": "sonnet",
+"case": "s2",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0065248,
+"ms": 4358,
+"why": "",
+"told": {
+"function": "take",
+"cause": "After taking goods, `take` keeps only lots with more than 1 unit left, so a lot with exactly 1 unit remaining is silently thrown away and the lots no longer add up to what came in less what went out, which `checkBooks` then reports."
+}
+},
+{
+"model": "sonnet",
+"case": "s2",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0068548,
+"ms": 4778,
+"why": "",
+"told": {
+"function": "take",
+"cause": "After taking goods, `take` keeps only lots with more than 1 unit left, so a lot with exactly 1 unit is discarded and the stock no longer matches the recorded movements, which `checkBooks` then reports."
+}
+},
+{
+"model": "sonnet",
+"case": "s2",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0284333,
+"ms": 4718,
+"why": "",
+"told": {
+"function": "take",
+"cause": "After taking goods, `take` keeps only lots with more than 1 left, so a lot with exactly 1 item remaining is discarded (8 nut in, 7 out leaves 1, which vanishes) and the books no longer balance."
+}
+},
+{
+"model": "sonnet",
+"case": "s2",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0080845,
+"ms": 5032,
+"why": "",
+"told": {
+"function": "take",
+"cause": "After taking goods, `take` keeps only lots with more than 1 unit left, so a lot with exactly 1 unit (the last nut, after 7 of 8 left) is thrown away and the books no longer balance."
+}
+},
+{
+"model": "sonnet",
+"case": "s2",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.008414499999999998,
+"ms": 5020,
+"why": "",
+"told": {
+"function": "take",
+"cause": "After taking goods, `take` keeps only lots with more than 1 left, so a lot with exactly one item remaining (here 8 nuts in, 7 out) is thrown away and `checkBooks` finds the books do not balance."
+}
+},
+{
+"model": "sonnet",
+"case": "s3",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0140108,
+"ms": 4921,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop condition uses `||` instead of `&&`, so while some count is still open, goods are also taken from lots of other items, and those items' stock no longer matches the recorded movements (here `nut`)."
+}
+},
+{
+"model": "sonnet",
+"case": "s3",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0068348,
+"ms": 4670,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop condition uses `||` instead of `&&`, so while some count is still open, goods are also taken from lots of other items, and their stock (here nut) no longer matches the recorded moves."
+}
+},
+{
+"model": "sonnet",
+"case": "s3",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0075448,
+"ms": 5209,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop's condition uses `||` where it needs `&&`, so while some of the count is still open, goods are also taken from lots of other items (such as nut), and their remaining stock no longer matches what was moved."
+}
+},
+{
+"model": "sonnet",
+"case": "s3",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0288533,
+"ms": 5540,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop uses `||` where it needs `&&`, so once the oldest pear lot is used up, the rest of the pears leaving are taken from the next lot of any item (here 1 nut), and the nut stock no longer matches the books."
+}
+},
+{
+"model": "sonnet",
+"case": "s3",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0095645,
+"ms": 5936,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The lot filter uses `||` instead of `&&`, so while units are still owed `take` also removes them from other items' lots (selling 7 pear took 1 from the nut lot), leaving the nut stock short of its recorded movements."
+}
+},
+{
+"model": "sonnet",
+"case": "s3",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.009524500000000002,
+"ms": 6161,
+"why": "",
+"told": {
+"function": "take",
+"cause": "The loop condition uses `||` instead of `&&`, so while there is still something to take, lots of other items are reduced too: the 7th pear was taken from the nut lot, so the nut books no longer balance."
+}
+},
+{
+"model": "sonnet",
+"case": "s4",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0126758,
+"ms": 4016,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "stock counts every lot whose item name merely starts with the requested name (so \"tea\" also counts e.g. \"teapot\"), so take lets more tea leave than there is, removes only the real tea lots, and the books then no longer balance."
+}
+},
+{
+"model": "sonnet",
+"case": "s4",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0055054,
+"ms": 4288,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "`stock` counts every lot whose item name merely starts with the requested name, so `take` accepts a move larger than the stock of that exact item, removes only what exists under that name, and `apply` still records the full count as gone."
+}
+},
+{
+"model": "sonnet",
+"case": "s4",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0058054000000000005,
+"ms": 4486,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "`stock` counts every lot whose item name merely starts with the requested name (e.g. \"teapot\" for \"tea\"), so `take` lets more leave than there is of that item, removes only what the exact-name lots hold, and `apply` still books the full count, so `checkBooks` fails."
+}
+},
+{
+"model": "sonnet",
+"case": "s4",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0305683,
+"ms": 5249,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "`stock` matches lots with `startsWith`, so teapot lots are counted as tea, which lets `take` accept more tea than there is and silently remove less than asked, while `apply` still subtracts the full count from `moved`, so the books do not balance."
+}
+},
+{
+"model": "sonnet",
+"case": "s4",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.006613099999999999,
+"ms": 4316,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "`stock` counts every lot whose item name merely starts with the requested name (so teapot lots count as tea), which lets `take` accept more tea than exists, take only part or none of it, and leave the books unbalanced."
+}
+},
+{
+"model": "sonnet",
+"case": "s4",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0071231,
+"ms": 4864,
+"why": "",
+"told": {
+"function": "stock",
+"cause": "`stock` matches lots with `startsWith`, so teapot lots are counted as tea; `take` then lets more tea leave than there is, removes only the real tea lots while `apply` subtracts the full count, and the books no longer balance."
+}
+},
+{
+"model": "sonnet",
+"case": "x1",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0129533,
+"ms": 3496,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "keep returns the list size after adding the node, which is one past the new node's 0-based position, so every node reference (including the root) points one place too far and reading f.nodes[at] goes out of bounds."
+}
+},
+{
+"model": "sonnet",
+"case": "x1",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0040917,
+"ms": 2988,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "keep returns the list's size after adding the node, which is one past the new node's zero-based index, so eval reads f.nodes out of range (index 1 in a list of length 1)."
+}
+},
+{
+"model": "sonnet",
+"case": "x1",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0044716999999999995,
+"ms": 3516,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "`keep` returns the list's size after adding the node, which is one past the new node's 0-based place, so the root and part references point to the wrong nodes and `eval` reads past the end of `f.nodes`."
+}
+},
+{
+"model": "sonnet",
+"case": "x1",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.026990800000000002,
+"ms": 3803,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "`keep` returns the list size after adding the node, which is one past the new node's index, so every stored root and child reference is off by one and `eval` reads past the end of the list."
+}
+},
+{
+"model": "sonnet",
+"case": "x1",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.005021599999999999,
+"ms": 3597,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "`keep` returns the list size after adding, which is one past the new node's zero-based index, so every root and child reference points one place too far and `eval` reads out of bounds."
+}
+},
+{
+"model": "sonnet",
+"case": "x1",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.005701599999999999,
+"ms": 3834,
+"why": "",
+"told": {
+"function": "keep",
+"cause": "keep returns r.nodes.size after adding the node, which is one past the new node's zero-based position, so every root, left, right and of index is off by one and eval reads out of bounds."
+}
+},
+{
+"model": "sonnet",
+"case": "x2",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0168808,
+"ms": 6050,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "`tokens` adds a word to the list only when a sign or space follows it and never adds the word still pending after the loop, so the last number or name of a formula is lost and the parser reports that the formula ends too early."
+}
+},
+{
+"model": "sonnet",
+"case": "x2",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.007013999999999999,
+"ms": 5706,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "The last word is added to the list only when a sign or space follows it, so a number or name at the end of a formula is lost and the parser runs out of tokens."
+}
+},
+{
+"model": "sonnet",
+"case": "x2",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.006293999999999999,
+"ms": 4480,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "`tokens` adds a word to the list only when a sign or space follows it, so the last number or name of a formula is dropped and the parser runs out of tokens."
+}
+},
+{
+"model": "sonnet",
+"case": "x2",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0191408,
+"ms": 4430,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "`tokens` adds a collected word only when a sign or space follows it, so the last word of a formula is dropped and \"4\" produces no tokens, which makes the parser report that the formula ends too early."
+}
+},
+{
+"model": "sonnet",
+"case": "x2",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0057136,
+"ms": 3851,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "The last word is added only when a sign or space follows it, so a number or name at the end of the text is lost and the formula \"4\" yields no tokens."
+}
+},
+{
+"model": "sonnet",
+"case": "x2",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0061936,
+"ms": 4280,
+"why": "",
+"told": {
+"function": "tokens",
+"cause": "`tokens` adds a collected word only when a sign or space follows it, so the last word of a formula is lost and `4` becomes an empty token list."
+}
+},
+{
+"model": "sonnet",
+"case": "x3",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.020225800000000002,
+"ms": 8894,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "The cell name is stored as `part[0]` without trimming, so a line with extra spaces around the name (such as `b  = 3`) creates a cell that a formula asking for `b` cannot find; `budget.txt` is not shown, so this is inferred from the code and the error."
+}
+},
+{
+"model": "sonnet",
+"case": "x3",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.013505,
+"ms": 10241,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "The cell name is stored with its surrounding spaces (for example `b ` from an aligned line `b  = 2`), while references in formulas are tokenized without spaces, so the lookup for `b` fails; budget.txt is not shown, so this padding is inferred from the error."
+}
+},
+{
+"model": "sonnet",
+"case": "x3",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.014455,
+"ms": 10534,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "The cell name is stored exactly as written before ` = `, so extra spaces around it (for example to align the equals signs) become part of the name and a later reference to `b` does not find the cell; budget.txt was not shown, so this is inferred from the code and the error."
+}
+},
+{
+"model": "sonnet",
+"case": "x3",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0355983,
+"ms": 5521,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "parseSheet keeps the spaces that align the `=` as part of the cell name, so the cell is stored as \"b    \" and a formula that refers to `b` cannot find it."
+}
+},
+{
+"model": "sonnet",
+"case": "x3",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0086291,
+"ms": 5144,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "parseSheet stores the text before \" = \" as the cell name without trimming it, so the line \"b     = 6\" creates a cell named \"b    \" that a formula referring to \"b\" cannot find."
+}
+},
+{
+"model": "sonnet",
+"case": "x3",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0085691,
+"ms": 5102,
+"why": "",
+"told": {
+"function": "parseSheet",
+"cause": "parseSheet splits each row at \" = \" and stores the left part untrimmed, so the aligned line `b     = 6` creates a cell named \"b    \" that a formula referring to `b` cannot find."
+}
+},
+{
+"model": "sonnet",
+"case": "x4",
+"cond": "A",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0146733,
+"ms": 4551,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "`sum` reads its right operand with `sum` instead of `product`, so chains of + and - group from right to left (10 - 4 - 3 becomes 10 - (4 - 3)), which breaks R1 and can turn a legitimate divisor into zero."
+}
+},
+{
+"model": "sonnet",
+"case": "x4",
+"cond": "A",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.006105299999999999,
+"ms": 4654,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "`sum` reads the right side of `+` or `-` by calling itself instead of `product`, so chains of these operators group from right to left (`10 - 4 - 3` becomes `10 - (4 - 3)`), which breaks R1 and can turn a legitimate divisor into zero."
+}
+},
+{
+"model": "sonnet",
+"case": "x4",
+"cond": "A",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0068853,
+"ms": 5115,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "`sum` reads its right operand with `sum(r)` instead of `product(r)`, so chains of + and - group from the right (`a - b + c` is computed as `a - (b + c)`), against R1; this gives wrong values that can make a legitimate divisor zero."
+}
+},
+{
+"model": "sonnet",
+"case": "x4",
+"cond": "B",
+"k": "0",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.0328358,
+"ms": 4057,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "`sum` reads the right side of + or - by calling `sum` again instead of `product`, so subtraction groups from the right: `a - b - c` becomes `a - (b - c)` = 0 rather than -4, and `e` then divides by zero."
+}
+},
+{
+"model": "sonnet",
+"case": "x4",
+"cond": "B",
+"k": "1",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.008701,
+"ms": 4970,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "`sum` reads its right operand with a recursive call to `sum`, so + and - group from the right: `a - b - c` becomes `a - (b - c)`, which is 0 instead of -4 and causes the division by zero in `e`."
+}
+},
+{
+"model": "sonnet",
+"case": "x4",
+"cond": "B",
+"k": "2",
+"fixed": true,
+"fn": true,
+"invented": 0,
+"cost": 0.006591,
+"ms": 4066,
+"why": "",
+"told": {
+"function": "sum",
+"cause": "sum parses the right operand of + and - by calling sum recursively instead of product, so subtraction groups from the right: a - b - c becomes a - (b - c) = 0 instead of -4, and e then divides by zero."
+}
+}
+]

@@ -1,0 +1,56 @@
+struct User(name: String, age: Int)
+fn rename(u: User, name: String) -> String
+fn lookup(users: List<User>, name: String, fallback: User) -> User
+fn birthday(u: User) -> Int
+fn main() -> Unit
+
+-- fn rename
+-- fn lookup
+  11:5  loop u: User
+-- fn birthday
+-- fn main
+  25:5  var users: List<User>
+  27:5  let kim: User
+  28:5  let newName: String
+  31:5  let found: User
+
+-- expression types
+  6:12  "${u.name} -> ${name}" : String
+  6:15  u.name : String
+  6:15  u : User
+  6:28  name : String
+  11:14  users : List<User>
+  12:12  u.name : String
+  12:12  u : User
+  12:22  name : String
+  13:20  u : User
+  16:12  fallback : User
+  21:12  u.age : Int
+  21:12  u : User
+  25:18  User("kim", 30) : User
+  25:23  "kim" : String
+  25:35  User("lee", 25) : User
+  25:40  "lee" : String
+  26:5  users : List<User>
+  26:15  User("park", 41) : User
+  26:20  "park" : String
+  27:15  User("kim", 30) : User
+  27:20  "kim" : String
+  28:19  "킴" : String
+  29:5  print(rename(kim, newName)) : Unit
+  29:11  rename(kim, newName) : String
+  29:18  kim : User
+  29:23  newName : String
+  30:5  print(newName) : Unit
+  30:11  newName : String
+  31:17  lookup(users, "lee", User("nobody", 0)) : User
+  31:24  users : List<User>
+  31:31  "lee" : String
+  31:38  User("nobody", 0) : User
+  31:43  "nobody" : String
+  32:5  print(found.name) : Unit
+  32:11  found.name : String
+  32:11  found : User
+  33:5  print(birthday(kim)) : Unit
+  33:11  birthday(kim) : Int
+  33:20  kim : User

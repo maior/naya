@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naya 언어 MVP</title>
+<meta name="claude:search" content="Naya 언어 MVP의 분석, 설계, 구현, 테스트 결과를 정리한 기술 문서 페이지. Naya 소스, 생성된 Rust, 실행 파일 실행 결과를 나란히 보여 주고, 판단 귀속률 측정 막대와 기능 표가 있습니다. 컴파일러 개발 보고서, 언어 설계 노트.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=Geist+Mono&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#111,#eceef0);--mute:light-dark(#555a60,#9aa0a6);--card:light-dark(#fff,#1d1f22);--line:light-dark(#c9ccd1,#2c2f33);--acc:#ff4f00;--code:light-dark(#f6f6f7,#0f1012)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 Geist,system-ui,sans-serif;overflow-x:clip}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere;font-family:'Geist Mono',ui-monospace,monospace;font-size:.92em}html{scroll-padding-top:72px}
+.in{max-width:1240px;margin:0 auto;padding:48px 20px}
+h1{font-weight:500;font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 14px}
+h2{font-weight:500;font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 12px}
+p{max-width:70ch}.mute{color:var(--mute)}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:18px;max-width:1240px;margin:0 auto;padding:12px 20px;white-space:nowrap}
+nav a{color:var(--ink);text-decoration:none;font-size:14px;flex:none}nav a:hover{color:var(--acc)}
+@media(max-width:900px){nav{position:static}}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:14px;margin-top:26px}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--card);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column}
+.pane h3{margin:0;padding:10px 14px;font-size:14px;font-weight:500;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px}
+.pane h3 span{color:var(--acc)}
+.pane pre{margin:0;padding:12px 14px;font:12.5px/1.5 'Geist Mono',ui-monospace,monospace;max-height:430px;background:var(--code);border-radius:0 0 10px 10px;flex:1}
+.term pre{background:#0b0c0d;color:#e6e6e6}
+.arrow{color:var(--acc);font-weight:700}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:22px}
+@media(max-width:800px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi div{border-top:3px solid var(--ink);padding-top:8px}.kpi div:first-child{border-color:var(--acc)}
+.kpi b{display:block;font-size:30px;font-weight:500;line-height:1.1}.kpi span{font-size:14px;color:var(--mute)}
+.band{border-top:1px solid var(--line)}.alt{background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:500;color:var(--mute);font-size:13px}
+.st{background:var(--acc);color:#fff;border-radius:4px;padding:1px 7px;font-size:13px}
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:28px}@media(max-width:800px){.cols{grid-template-columns:minmax(0,1fr)}}
+ul.later{padding-left:18px;margin:6px 0}ul.later li{margin:4px 0}
+.dg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}@media(max-width:900px){.dg{grid-template-columns:minmax(0,1fr)}}
+.d b{display:block;font-weight:500;font-size:17px;margin-bottom:4px}.d p{margin:0;color:var(--mute);font-size:15px}
+ol.steps{list-style:none;padding:0;margin:18px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;counter-reset:s}
+@media(max-width:900px){ol.steps{grid-template-columns:minmax(0,1fr)}}
+ol.steps li{border-top:3px solid var(--ink);padding:10px 14px 0 0;position:relative}
+ol.steps li:last-child{border-color:var(--acc)}
+ol.steps b{display:block;font-weight:500;font-size:17px}ol.steps span{font-size:13px;color:var(--acc)}ol.steps p{font-size:15px;color:var(--mute);margin:6px 0}
+.bar{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) 120px;gap:14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+@media(max-width:700px){.bar{grid-template-columns:minmax(0,1fr) 96px}.bt{grid-column:1/-1;grid-row:2}}
+.bl{font-size:15px}.bl span{display:block;font-size:13px;color:var(--mute)}
+.bt{height:14px;background:light-dark(#d6d8dc,#2a2d31);border-radius:2px;overflow:hidden}.bt i{display:block;height:100%;background:var(--ink)}
+.bar:nth-last-child(-n+2) .bt i{background:var(--acc)}
+.bn{font-size:14px;text-align:right}.bn b{font-weight:500;font-size:17px}
+.copy{font:inherit;font-size:13px;background:none;border:1px solid var(--line);color:var(--ink);border-radius:6px;padding:2px 10px;min-height:28px;cursor:pointer}
+.copy:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<nav><div class="scroll"><a href="#top">결과</a><a href="#scope">분석·범위</a><a href="#design">설계</a><a href="#build">구현·테스트</a><a href="#decisions">판단 기록</a><a href="#verify">판단 검증</a><a href="#modules">여러 파일</a><a href="#generics">제네릭</a><a href="#errors">오류 타입</a><a href="#index">인덱싱·Float</a><a href="#coverage">커버리지</a><a href="#diff">차분 테스트</a><a href="#fuzz">생성 프로그램</a><a href="#tbox">온톨로지 TBox</a><a href="#forms">값 형태</a><a href="#places">접근</a><a href="#parens">괄호</a><a href="#basis">근거 검사</a><a href="#ironly">짐작 없는 생성기</a><a href="#wide">넓힌 생성기</a><a href="#view">웹 뷰</a><a href="#result">결과 화면</a><a href="#agents">에이전트 측정</a><a href="#review">평가</a><a href="#next">다음</a><a href="#repro">재현</a></div></nav>
+<header class="in" id="top">
+<h1>Naya로 쓴 CLI 도구가 실행 파일 하나로 나옵니다</h1>
+<p>MVP의 목표는 처음 요청 그대로입니다: Naya를 컴파일하면 Rust를 만들고, 그 Rust를 컴파일해 <b>실행 파일</b>을 남긴다. 아래는 표준 입력의 단어를 세는 <code>wordfreq.naya</code>가 실제로 지나간 세 단계입니다. 생성된 Rust는 <code>clippy -D warnings</code>를 통과하고, 실행 파일(470 KB)은 Naya도 cargo도 없이 돌아갑니다.</p>
+<div class="hero">
+<div class="pane"><h3>wordfreq.naya <span>Naya</span></h3><pre>// wordfreq: count the words read from stdin; print those seen at least N times, in alphabetical order.
+// N is the first argument (default 2).
+// req R1: words are counted case-insensitively
+// req R2: a bad N is reported with exit code 1
+fn count(lines: List&lt;String&gt;) -&gt; Map&lt;String, Int&gt; {
+    var m: Map&lt;String, Int&gt; = mapOf()
+    for line in lines {
+        for w in line.lowercase().split(&quot; &quot;) {
+            let t = w.trim()
+            if !t.isEmpty() {
+                m.put(t, (m.get(t) ?: 0) + 1)
+            }
+        }
+    }
+    return m
+}
+
+fn main() throws {
+    let a = args()
+    let n = toInt(a.getOrNull(0) ?: &quot;2&quot;)?
+    let m = count(readLines())
+    for k in m.keys {
+        let c = m.get(k) ?: 0
+        if c &gt;= n {
+            print(&quot;${k}: ${c}&quot;)
+        }
+    }
+    print(&quot;${m.size} distinct words&quot;)
+}
+</pre></div>
+<div class="pane"><h3>build/src/main.rs <span class="arrow">→ Rust</span></h3><pre>// Generated by naya-spike from wordfreq.naya. Do not edit.
+
+use std::collections::BTreeMap;
+
+fn count(lines: &amp;[String]) -&gt; BTreeMap&lt;String, i64&gt; {
+    let mut m = BTreeMap::new();
+    for line in lines {
+        for w in &amp;line
+            .to_lowercase()
+            .split(&quot; &quot;)
+            .map(|p| p.to_string())
+            .collect::&lt;Vec&lt;_&gt;&gt;()
+        {
+            let t = w.trim().to_string();
+            if !t.is_empty() {
+                m.insert(t.clone(), m.get(&amp;t).copied().unwrap_or(0) + 1);
+            }
+        }
+    }
+    m
+}
+
+fn main() -&gt; Result&lt;(), String&gt; {
+    let a = std::env::args().skip(1).collect::&lt;Vec&lt;String&gt;&gt;();
+    let n = to_int(
+        &amp;usize::try_from(0)
+            .ok()
+            .and_then(|n| a.get(n))
+            .cloned()
+            .unwrap_or_else(|| &quot;2&quot;.to_string()),
+    )?;
+    let m = count(
+        &amp;std::io::stdin()
+            .lines()
+            .map_while(Result::ok)
+            .collect::&lt;Vec&lt;String&gt;&gt;(),
+    );
+    for k in &amp;m.keys().cloned().collect::&lt;Vec&lt;_&gt;&gt;() {
+        let c = m.get(k).copied().unwrap_or(0);
+        if c &gt;= n {
+            println!(&quot;{}: {}&quot;, k, c);
+        }
+    }
+    println!(&quot;{} distinct words&quot;, m.len() as i64);
+    Ok(())
+}
+
+fn to_int(s: &amp;str) -&gt; Result&lt;i64, String&gt; {
+    s.trim()
+        .parse::&lt;i64&gt;()
+        .map_err(|e| format!(&quot;cannot convert {:?} to Int: {}&quot;, s, e))
+}
+</pre></div>
+<div class="pane term"><h3>터미널 <span class="arrow">→ 실행 파일</span></h3><pre>$ python3 naya.py exe examples/mvp/wordfreq.naya --out out/mvp_demo
+ok: wrote out/mvp_demo/ (tokens, ast, types, ownership, lens.json, build/)
+executable: out/mvp_demo/wordfreq
+
+$ printf &#x27;A b a\nB a c\nthe The a\n&#x27; | ./wordfreq 2
+a: 4
+b: 2
+the: 2
+4 distinct words
+
+$ echo x | ./wordfreq abc; echo $?
+Error: &quot;cannot convert \&quot;abc\&quot; to Int: invalid digit found in string&quot;
+1
+</pre></div>
+</div>
+<div class="kpi">
+<div><b>628 · 75 · 111</b><span>Naya · Lens · 검증 에이전트 도구 테스트 통과 (MVP 21 · 여러 파일 14 · 제네릭 8 · 오류 타입 12 · 인덱싱·Float 8 · 커버리지 9 · 차분 테스트 28 · 생성 프로그램 35 · 값 형태 16 · 접근 13 · 괄호 23 · IR 그래프 4+14 · 짐작 없는 생성기 27 · 넓힌 생성기 12+48 · 온톨로지 TBox 9 · 웹 뷰 7 포함)</span></div>
+<div><b>99%</b><span>37개 프로그램, 908곳 돌연변이: rustc 오류가 뒤집은 판단에 닿음 (641/648)</span></div>
+<div><b>19</b><span>wordfreq의 판단, 모두 이유와 함께 lens.json에</span></div>
+<div><b>0</b><span>rustc가 받아 준 돌연변이 252건 중 출력이 바뀐 것</span></div>
+</div>
+</header>
+
+<section class="band alt" id="scope"><div class="in">
+<h2>분석: 예제는 돌았지만, 실제 도구를 쓰기엔 반복문·문자열·맵·입출력이 없었습니다</h2>
+<p>v0.2까지의 Naya는 구조체·enum·옵셔널·오류·람다로 소유권 판단을 보여 주는 데 집중했습니다. 단어 세기 같은 작은 도구조차 <code>while</code>, 문자열 나누기, 맵, 명령줄 인자, 표준 입력이 없어 쓸 수 없었고, 실행 파일을 만드는 명령도 없었습니다. MVP는 이 빈칸만 채웁니다.</p>
+<div class="cols">
+<table class="stack"><thead><tr><th>MVP에 넣은 것</th><th>단계</th><th>Rust에서는</th></tr></thead><tbody><tr><td>while · break · continue</td><td><span class='st'>I1</span></td><td>while true → loop (rustc while_true)</td></tr><tr><td>범위 for i in 0 until n / 1..n</td><td><span class='st'>I1</span></td><td>0..n / 1..=n, 루프 변수는 읽기 전용 Int</td></tr><tr><td>String: length, trim, uppercase, split, contains …</td><td><span class='st'>I2</span></td><td>length = 글자 수 (chars), 바이트 아님</td></tr><tr><td>List: size, isEmpty, getOrNull, joinToString, sorted</td><td><span class='st'>I2</span></td><td>음수 인덱스는 범위 밖 → none</td></tr><tr><td>Map&lt;K, V&gt;: mapOf, put, get → V?, containsKey, keys</td><td><span class='st'>I2</span></td><td>BTreeMap: 키 순서로 출력, 재현 가능</td></tr><tr><td>args(), readLines()</td><td><span class='st'>I2</span></td><td>명령줄 인자, 표준 입력</td></tr><tr><td>naya.py exe → 네이티브 실행 파일</td><td><span class='st'>I3</span></td><td>cargo build --release 후 복사</td></tr><tr><td>naya.py run f.naya -- a b</td><td><span class='st'>I3</span></td><td>-- 뒤는 프로그램 인자</td></tr></tbody></table>
+<div><b>MVP 밖 (다음)</b><ul class="later"><li>제네릭 구조체</li><li>인터페이스(trait)·명시적 바운드</li><li>파일 입출력</li><li>Rust로 컴파일러 재작성</li></ul><p class="mute" style="font-size:14px"><code>"".isEmpty()</code>처럼 리터럴에 바로 부르면 clippy의 <code>const_is_empty</code>에 걸립니다. 알려진 한계로 적어 둡니다.</p></div>
+</div>
+</div></section>
+
+<section class="band" id="design"><div class="in">
+<h2>설계: 표준 라이브러리를 표 하나로 두고, 그 표가 소유권 판단까지 정합니다</h2>
+<div class="dg"><div class='d'><b>이름은 Kotlin을 따른다</b><p>AI가 이미 아는 이름(trim, split, getOrNull, joinToString)이면 처음 쓴 코드가 맞을 가능성이 높다고 봤습니다. 측정한 것은 아니고 설계 근거입니다.</p></div><div class='d'><b>표준 라이브러리는 표 하나</b><p><code>nayac/stdlib.py</code>의 한 표를 검사기·소유권·코드 생성이 모두 읽습니다. 메서드마다 <b>읽기</b>(인자를 빌림)와 <b>변경</b>(인자를 저장)을 적어 두면, 매개변수가 <code>&amp;</code>인지 <code>&amp;mut</code>인지가 그 표에서 나옵니다.</p></div><div class='d'><b>Map은 BTreeMap</b><p>HashMap은 실행할 때마다 순서가 바뀝니다. 출력이 같아야 테스트와 판단 검증이 됩니다.</p></div><div class='d'><b>타입을 모르는 빈 값은 오류</b><p><code>let m = mapOf()</code>는 키·값 타입을 알 수 없어 Naya 오류로 막고, 고칠 문장을 보여 줍니다: <code>var m: Map&lt;String, Int&gt; = mapOf()</code>.</p></div><div class='d'><b>실행 파일은 cargo가 만든 그대로</b><p><code>exe</code>는 <code>cargo build --release</code> 결과를 복사합니다. 런타임도 Naya도 필요 없는 바이너리입니다.</p></div><div class='d'><b>컴파일러는 아직 Python</b><p>언어가 매주 바뀌는 동안은 Python이 빠릅니다. 문법과 판단 종류가 굳으면 Rust로 옮깁니다(MVP 밖).</p></div></div>
+</div></section>
+
+<section class="band alt" id="build"><div class="in">
+<h2>구현과 테스트: 단계마다 테스트를 먼저 쓰고, 실패를 본 뒤 구현했습니다</h2>
+<p>각 단계의 Red 결과는 <code>spike/naya/out/pytest_red_i1.txt</code>, <code>…_i2.txt</code>, <code>…_i3.txt</code>에 남아 있습니다. 테스트는 생성된 Rust를 실제로 빌드·실행하고 <code>clippy -D warnings</code>까지 돌립니다. 테스트를 쓰다가 <code>while true</code>가 rustc 경고(<code>while_true</code>)에 걸린다는 것을 알게 되어, Naya의 <code>while true</code>는 Rust <code>loop</code>로 옮기도록 정했습니다.</p>
+<ol class="steps"><li><b>I1 제어 흐름</b><span>6개 테스트</span><p>while·break·continue·범위. Red: 파서가 <code>until</code>을 몰라 실패</p></li><li><b>I2 표준 라이브러리</b><span>7개 테스트</span><p>String·List·Map·args·readLines. Red: unknown method / undefined function</p></li><li><b>I3 실행 파일</b><span>4개 테스트</span><p>exe, -o, run -- 인자. Red: usage 오류(명령 없음)</p></li><li><b>예제 wordfreq</b><span>2개 테스트</span><p>모든 기능을 한 프로그램에서. clippy -D warnings 통과</p></li></ol>
+</div></section>
+
+<section class="band" id="decisions"><div class="in">
+<h2>판단 기록: 새 기능도 기존 판단 그래프에 그대로 들어갑니다</h2>
+<p>표준 라이브러리의 읽기 메서드는 인자를 빌리므로, 인자 넘기기는 기존 <code>pass</code> 판단으로 기록됩니다. wordfreq의 판단 19개: <code>mut_binding</code> 6, <code>pass</code> 4, <code>loop_iter</code> 3, <code>elvis</code> 3, <code>clone</code> 2, <code>param_mode</code> 1. 그중 몇 개를 lens.json에서 그대로 옮깁니다.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>종류</th><th>값</th><th>컴파일러가 남긴 이유</th></tr></thead><tbody><tr><td><code>param_mode</code></td><td><code>borrow</code></td><td>only read in the body</td></tr><tr><td><code>clone</code></td><td><code>.clone()</code></td><td>&#x27;t&#x27; used again at 11:33</td></tr><tr><td><code>clone</code></td><td><code>move</code></td><td>last use of &#x27;m&#x27; (return): moved, no copy needed</td></tr><tr><td><code>loop_iter</code></td><td><code>for x in xs</code></td><td>already a reference: iterate it as is</td></tr></tbody></table></div>
+<p class="mute">돌연변이 검증(wordfreq 단독): 22곳 중 rustc가 거부한 10건이 모두 뒤집은 판단에 연결, 받아 준 12건 중 출력이 바뀐 것 0건.</p>
+</div></section>
+
+<section class="band alt" id="verify"><div class="in">
+<h2>판단 검증 (Track H): 남은 한계를 닫아 귀속률이 99%가 되었습니다</h2>
+<p>컴파일러가 고른 선택을 하나씩 뒤집어 빌드하고, rustc 오류가 <b>뒤집은 그 판단</b>에 닿는지 셉니다. H4는 생성 코드에 보이지 않는 표식 문자를 넣었다가 rustfmt 전에 지우고 다시 맞춰, 판단마다 정확한 Rust 줄·열을 얻습니다(출력은 바이트 단위로 같음). H2는 rustc가 <b>변수를 쓰는 곳</b>을 짚을 때, 그 변수를 만든 판단으로 연결합니다. H1은 오류가 다른 함수의 판단(받는 쪽 매개변수)도 짚으면 둘을 <code>conflicts_with</code> 쌍으로 저장합니다.</p>
+<div><div class="bar"><div class="bl">Track G 시작 · 선택이 판단으로 기록되기 전<span>16개 프로그램</span></div><div class="bt"><i style="width:10.1%"></i></div><div class="bn"><b>35/346</b> 10%</div></div><div class="bar"><div class="bl">Track G 끝 · 빠진 선택을 판단으로<span>16개</span></div><div class="bt"><i style="width:85.5%"></i></div><div class="bn"><b>296/346</b> 86%</div></div><div class="bar"><div class="bl">H4 소스맵 + H3 판단 3종 + H2 변수 사용(1차)<span>16개</span></div><div class="bt"><i style="width:91.3%"></i></div><div class="bn"><b>327/358</b> 91%</div></div><div class="bar"><div class="bl">H2 순위(라벨 &gt; 사용 &gt; note) + match 갈래<span>16개</span></div><div class="bt"><i style="width:98.6%"></i></div><div class="bn"><b>353/358</b> 99%</div></div><div class="bar"><div class="bl">H5 표본 확대: 1·2차 실험 프로그램 추가<span>37개 · 908곳</span></div><div class="bt"><i style="width:98.9%"></i></div><div class="bn"><b>641/648</b> 99%</div></div></div>
+<p class="mute">남은 7건: rustc의 유일한 위치가 다른 판단의 글자 위에 있는 경우(반복 2, 인자 4, collect 1). 매개변수·match 판단은 귀속 100%지만 rustc의 주 위치가 사용하는 곳이라 "주 위치에서 가장 가까움"(정밀)은 낮습니다. 전체 정밀 437/648 = 67%.</p>
+</div></section>
+
+<section class="band alt" id="modules"><div class="in">
+<h2>여러 파일 (I4): <code>import counting</code>으로 나눠 써도 판단은 파일까지 기록됩니다</h2>
+<p><code>import util</code>은 같은 폴더의 <code>util.naya</code>를 불러 하나의 이름 공간에 합칩니다. 가져오기는 이어지고(공유 모듈은 한 번만), 순환도 허용합니다. Rust는 여전히 <code>main.rs</code> 하나이고, 가져온 항목 위에 <code>// from counting.naya</code>가 붙습니다. 오류와 모든 판단에 파일 이름(<code>naya_file</code>)이 붙고, lens.json에 <code>modules</code>가 생깁니다. 같은 이름을 두 번 정의하면 두 위치를 모두 보여 주는 오류입니다.</p>
+<div class="hero" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)">
+<div class="pane"><h3>wordfreq.naya <span>진입 파일</span></h3><pre>// wordfreq (two files): the CLI here, the counting in counting.naya
+import counting
+
+fn main() throws {
+    let n = toInt(args().getOrNull(0) ?: &quot;2&quot;)?
+    let m = count(readLines())
+    for w in frequent(m, n) {
+        print(&quot;${w}: ${m.get(w) ?: 0}&quot;)
+    }
+    print(&quot;${m.size} distinct words&quot;)
+}
+</pre></div>
+<div class="pane"><h3>counting.naya <span>가져온 파일</span></h3><pre>// counting: word counts over lines of text
+// req R1: words are counted case-insensitively
+fn count(lines: List&lt;String&gt;) -&gt; Map&lt;String, Int&gt; {
+    var m: Map&lt;String, Int&gt; = mapOf()
+    for line in lines {
+        for w in line.lowercase().split(&quot; &quot;) {
+            let t = w.trim()
+            if !t.isEmpty() {
+                m.put(t, (m.get(t) ?: 0) + 1)
+            }
+        }
+    }
+    return m
+}
+
+fn frequent(m: Map&lt;String, Int&gt;, n: Int) -&gt; List&lt;String&gt; {
+    var out: List&lt;String&gt; = []
+    for k in m.keys {
+        if (m.get(k) ?: 0) &gt;= n {
+            out.add(k)
+        }
+    }
+    return out
+}
+</pre></div>
+<div class="pane"><h3>main.rs (일부) <span class="arrow">→ Rust</span></h3><pre>// from counting.naya
+fn count(lines: &amp;[String]) -&gt; BTreeMap&lt;String, i64&gt; {
+    let mut m = BTreeMap::new();
+    ...</pre></div>
+</div>
+<p>이 예제를 쓰다가 컴파일러 결함 두 개를 찾아 테스트와 함께 고쳤습니다. (1) 함수에 빌려 주기만 하는 리스트 리터럴이 <code>&amp;vec![..]</code>로 나와 clippy에 걸렸습니다. 이제 <code>&amp;[..]</code>입니다. (2) <code>args().getOrNull(0)</code>이 임시 리스트를 클로저 안에 넣어 rustc E0515가 났습니다. <code>verify</code>가 이 오류를 잡았지만 함수 단위 의심으로만 연결했습니다. 표준 라이브러리 번역은 고정된 규칙이라 판단이 아니기 때문입니다. 그래서 이런 오류는 "잘못된 선택"이 아니라 컴파일러 버그로 분류됩니다. 빈 리스트도 타입을 적으면 쓸 수 있게 했습니다: <code>var out: List&lt;String&gt; = []</code>.</p>
+<p class="mute">2파일 wordfreq: verify 오류 0, clippy OK, 돌연변이 15/15 귀속(가져온 파일의 판단 포함). 재측정(39개 프로그램, 958곳): 666/673 = 99%, 출력이 바뀐 돌연변이 0, 컴파일러 오류 0. 결과 <code>out/mutation/i4.log</code>.</p>
+</div></section>
+
+<section class="band" id="generics"><div class="in">
+<h2>제네릭 (I5): <code>fn largest&lt;T&gt;</code> 하나로 Int와 String을 처리하고, Rust 바운드는 이유와 함께 기록합니다</h2>
+<p>Naya에서는 <code>T</code>만 적습니다. Rust가 요구하는 바운드(<code>PartialOrd</code> 등)는 컴파일러가 본문에서 찾습니다: <code>&gt;</code> → PartialOrd, <code>==</code> → PartialEq, 출력 → Debug, Clone은 항상. 찾은 바운드는 판단 <code>bound</code>가 되고, 이유에 "어느 줄의 어떤 사용 때문에"가 남습니다. T는 호출마다 인자에서 추론합니다. 비교할 수 없는 구조체를 T 자리에 넣으면 Naya가 그 사용 위치를 가리키는 오류를 냅니다. 읽기만 하는 T 인자는 <code>&amp;T</code>로 빌립니다. 람다는 <code>sortedBy</code>(정렬된 사본)와 <code>sumOf</code>가 늘었습니다.</p>
+<div class="hero" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+<div class="pane"><h3>ranking.naya <span>examples/mvp/generic</span></h3><pre>// ranking: generic helpers + sortedBy / sumOf
+struct Player(name: String, score: Int)
+
+fn largest&lt;T&gt;(xs: List&lt;T&gt;, first: T) -&gt; T {
+    var best = first
+    for x in xs {
+        if x &gt; best {
+            best = x
+        }
+    }
+    return best
+}
+
+fn countOf&lt;T&gt;(xs: List&lt;T&gt;, v: T) -&gt; Int = xs.count { it == v }
+
+fn main() {
+    let ps = [Player(&quot;kim&quot;, 70), Player(&quot;lee&quot;, 95), Player(&quot;ahn&quot;, 82)]
+    for p in ps.sortedBy { 0 - it.score } {
+        print(&quot;${p.name} ${p.score}&quot;)
+    }
+    print(ps.sumOf { it.score })
+    print(largest(ps.map { it.score }, 0))
+    print(largest(ps.map { it.name }, &quot;&quot;))
+    print(countOf([1, 2, 1, 3], 1))
+}
+</pre></div>
+<div class="pane"><h3>main.rs (일부) <span class="arrow">→ Rust</span></h3><pre>fn largest&lt;T: Clone + PartialOrd&gt;(xs: &amp;[T], first: T) -&gt; T {
+    ...
+fn count_of&lt;T: Clone + PartialEq&gt;(xs: &amp;[T], v: &amp;T) -&gt; i64 {
+    xs.iter().filter(|it| *it == v).count() as i64
+}</pre>
+<h3>lens.json의 bound 판단</h3><pre>{
+ &quot;id&quot;: &quot;decision:bound:largest.T&quot;,
+ &quot;kind&quot;: &quot;bound&quot;,
+ &quot;value&quot;: &quot;Clone + PartialOrd&quot;,
+ &quot;reason&quot;: &quot;Clone: always added: every Naya type is Clone, so the body may copy a T (a fn that never does still compiles without it); PartialOrd: compared with &gt; at 7:14&quot;,
+ &quot;alts&quot;: [
+  &quot;Clone&quot;,
+  &quot;PartialOrd&quot;
+ ]
+}</pre></div>
+</div>
+<p>돌연변이 검증이 이번에도 기록의 거짓을 하나 찾았습니다. 처음에는 Clone의 이유를 "남은 값을 복사하므로 필요"라고 적었는데, <code>countOf</code>에서 Clone을 빼도 컴파일되고 출력이 같았습니다(accepted). 필요하지 않은 곳에서 필요하다고 기록한 셈이라, 이유를 사실대로 고쳤습니다: "항상 붙임. 복사하지 않는 함수는 없어도 컴파일됨." 또 하나: 필요한 바운드를 빼면 rustc는 시그니처가 아니라 사용 위치(<code>x &gt; best</code>)를 가리키므로, <code>bound</code> 판단은 후보 4~7개 중 하나로만 연결됩니다(정밀 0/3). 숨기지 않고 한계로 적었습니다.</p>
+<p class="mute">예제: verify 오류 0, clippy OK, 돌연변이 26/26 귀속. 재측정(40개 프로그램, 991곳): 692/699 = 99%, 출력이 바뀐 돌연변이 0, 컴파일러 오류 0, 놓친 7건은 이전과 같음. 결과 <code>out/mutation/i5.log</code>.</p>
+</div></section>
+
+<section class="band alt" id="errors"><div class="in">
+<h2>오류 타입 (I6): <code>throws LineError</code>와 <code>catch</code>, 그리고 catch를 Rust로 옮기는 방식도 판단입니다</h2>
+<p>오류는 이제 문자열만이 아닙니다. 함수가 <code>throws LineError</code>처럼 enum이나 struct를 던질 수 있고, 받는 쪽은 <code>call catch e -&gt; 값</code>으로 그 자리에서 처리하거나 <code>catch e -&gt; throw X(..)</code>로 자기 오류 타입으로 바꿔 던집니다. <code>?</code>는 오류 타입이 같은 함수로만 넘길 수 있고, 다르면 <code>catch</code>를 쓰라는 오류가 납니다.</p>
+<div class="hero" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+<div class="pane"><h3>ages.naya <span>examples/mvp/errors</span></h3><pre>// ages: read &quot;name,age&quot; lines; bad lines are reported with a typed error, good ones summed
+enum LineError {
+    MissingComma(line: String),
+    BadAge(name: String, text: String),
+    OutOfRange(name: String, age: Int)
+}
+
+struct Person(name: String, age: Int)
+
+fn parseLine(line: String) -&gt; Person throws LineError {
+    let parts = line.split(&quot;,&quot;)
+    if parts.size != 2 {
+        throw MissingComma(line)
+    }
+    let name = parts.getOrNull(0) ?: &quot;&quot;
+    let text = parts.getOrNull(1) ?: &quot;&quot;
+    let age = toInt(text) catch e -&gt; throw BadAge(name, text)
+    if age &lt; 0 {
+        throw OutOfRange(name, age)
+    }
+    if age &gt; 150 {
+        throw OutOfRange(name, age)
+    }
+    return Person(name, age)
+}
+
+fn explain(e: LineError) -&gt; String {
+    return match e {
+        MissingComma(line) -&gt; &quot;no comma in &#x27;${line}&#x27;&quot;,
+        BadAge(name, text) -&gt; &quot;${name}: &#x27;${text}&#x27; is not a number&quot;,
+        OutOfRange(name, age) -&gt; &quot;${name}: ${age} is out of range&quot;
+    }
+}
+
+fn main() {
+    var total = 0
+    var good = 0
+    for line in readLines() {
+        let p = parseLine(line) catch e -&gt; Person(&quot;&quot;, -1)
+        if p.age &gt;= 0 {
+            total = total + p.age
+            good = good + 1
+        }
+        checkLine(line) catch e -&gt; print(&quot;skip: ${explain(e)}&quot;)
+    }
+    print(&quot;${good} people, total age ${total}&quot;)
+}
+
+fn checkLine(line: String) throws LineError {
+    let p = parseLine(line)?
+    print(&quot;ok: ${p.name} ${p.age}&quot;)
+}
+</pre></div>
+<div class="pane"><h3>main.rs (일부) <span class="arrow">→ Rust</span></h3><pre>    let age = match to_int(&amp;text) {
+        Ok(v) =&gt; v,
+        Err(_) =&gt; {
+            return Err(LineError::BadAge {
+                name: name.clone(),
+                text,
+            })
+        }
+    };
+    ...
+        let p = parse_line(line.clone()).unwrap_or_else(|_| Person {
+    ...
+        check_line(line.clone()).unwrap_or_else(|e| println!(&quot;skip: {}&quot;, explain(&amp;e)));</pre>
+<h3>실행 (stdin 5줄)</h3><pre>ok: kim 42
+skip: no comma in &#x27;lee&#x27;
+skip: park: &#x27;x&#x27; is not a number
+skip: ahn: 200 is out of range
+ok: choi 30
+2 people, total age 72
+</pre></div>
+</div>
+<p><b>lens.json의 catch 판단 3개</b></p>
+<div class="scroll"><table class="stack"><thead><tr><th>Naya</th><th>값</th><th>컴파일러가 남긴 이유</th></tr></thead><tbody><tr><td><code>toInt(text) catch e -&gt; throw BadAge(name, text)</code></td><td><code>match</code></td><td>the fallback throws: a closure cannot return from the fn, so match and return Err</td></tr><tr><td><code>parseLine(line) catch e -&gt; Person(&quot;&quot;, -1)</code></td><td><code>unwrap_or_else</code></td><td>the fallback runs only on error (it calls code or uses the error)</td></tr><tr><td><code>checkLine(line) catch e -&gt; print(&quot;skip: ${explain(e)}&quot;)</code></td><td><code>unwrap_or_else</code></td><td>the fallback runs only on error (it calls code or uses the error)</td></tr></tbody></table></div>
+<p>세 방식은 취향이 아니라 의미가 다릅니다. 다시 던지는 catch는 함수에서 <code>return</code>해야 하는데 클로저 안에서는 그럴 수 없어 <code>match</code>입니다. 출력하는 대체값을 <code>unwrap_or</code>(즉시 계산)로 바꾸면 rustc는 받아들이지만 성공할 때도 출력해서 결과가 달라집니다. 테스트가 이 차이를 고정합니다.</p>
+<p>예제를 쓰다가 결함 세 개를 찾아 테스트와 함께 고쳤습니다. (1) 리스트 리터럴을 도는 for 루프가 <code>&amp;vec![..]</code>로 나와 clippy에 걸렸습니다. (2) rustfmt가 여러 줄로 편 catch를 첫 줄로만 기록해서, 그 돌연변이의 오류가 다른 판단들 사이에 "의심"으로만 남았습니다. 이제 catch 판단은 자기 줄을 모두 가지고, catch 2/2가 정확히 귀속됩니다. (3) 돌연변이 하네스가 프로그램에 자기 stdin을 물려줘서 줄을 읽는 프로그램이 멈출 수 있었습니다. 이제 빈 stdin을 줍니다.</p>
+<p class="mute">예제: verify 오류 0, clippy OK, 돌연변이 14/14 귀속. 재측정(41개 프로그램, 1024곳): 705/712 = 99%, 출력이 바뀐 돌연변이 0, 컴파일러 오류 0, 놓친 7건은 이전과 같음. 결과 <code>out/mutation/i6.log</code>. <code>age &lt; 0 || age &gt; 150</code>은 clippy의 manual_range_contains에 걸려서 if 두 개로 썼습니다. 알려진 한계입니다.</p>
+</div></section>
+
+<section class="band" id="index"><div class="in">
+<h2>인덱싱과 Float (I7): <code>xs[i]</code>와 <code>2.5</code>, 그리고 평가하다 찾은 의미 결함</h2>
+<p><code>xs[i]</code>를 읽고 쓰고(<code>ps[i].n = 9</code>, <code>grid[i][j]</code>도), Float로 계산합니다. 음수 인덱스는 "index -1 is negative"로 멈춥니다. Rust의 <code>as usize</code>는 음수를 큰 수로 바꿔 버리기 때문입니다. Int와 Float는 섞이지 않고 <code>toFloat()</code>/<code>toInt()</code>로 바꿉니다. Float는 <code>{:?}</code>로 출력해서 <code>2.0</code>이 <code>2</code>가 되지 않고, 정렬은 <code>total_cmp</code>를 씁니다. 원소만 바뀌고 커지지 않는 리스트는 이제 배열입니다.</p>
+<div class="hero" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)">
+<div class="pane"><h3>stats.naya <span>examples/mvp/stats</span></h3><pre>// stats: numbers from stdin (one per line) -&gt; count, mean, median, min/max; bad lines are skipped
+fn median(sorted: List&lt;Float&gt;) -&gt; Float {
+    let n = sorted.size
+    if n % 2 == 1 {
+        return sorted[n / 2]
+    }
+    return (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0
+}
+
+fn main() {
+    var xs: List&lt;Float&gt; = []
+    var bad = 0
+    for line in readLines() {
+        let n = toInt(line) catch e -&gt; -1
+        if n &lt; 0 {
+            bad = bad + 1
+        } else {
+            xs.add(n.toFloat())
+        }
+    }
+    if xs.isEmpty() {
+        print(&quot;no numbers (${bad} bad lines)&quot;)
+        return
+    }
+    let s = xs.sorted()
+    var total = 0.0
+    for x in s {
+        total = total + x
+    }
+    print(&quot;count ${s.size}, skipped ${bad}&quot;)
+    print(&quot;mean ${total / s.size.toFloat()}&quot;)
+    print(&quot;median ${median(s)}&quot;)
+    print(&quot;min ${s[0]} max ${s[s.size - 1]}&quot;)
+}
+</pre></div>
+<div class="pane"><h3>main.rs (일부) <span class="arrow">→ Rust</span></h3><pre>fn median(sorted: &amp;[f64]) -&gt; f64 {
+    let n = sorted.len() as i64;
+    if n % 2 == 1 {
+        return sorted[ix(n / 2)];
+    }
+    (sorted[ix(n / 2 - 1)] + sorted[ix(n / 2)]) / 2.0
+}
+
+fn ix(i: i64) -&gt; usize {
+    usize::try_from(i).unwrap_or_else(|_| panic!(&quot;index {i} is negative&quot;))
+}</pre>
+<h3>실행 (stdin 7줄)</h3><pre>count 6, skipped 1
+mean 18.0
+median 15.5
+min 4.0 max 42.0
+</pre></div>
+</div>
+<p><b>평가하다 찾은 결함 (모두 테스트와 함께 수정)</b></p>
+<ul>
+<li><b>Int가 i64가 아니었던 경우.</b> <code>var x = 1</code>처럼 리터럴로만 타입이 정해지는 Int를 Rust가 기본값 <b>i32</b>로 잡았습니다. 2를 40번 곱하면 멈추고, <code>let big = 3000000000</code>은 컴파일되지 않았습니다. 지금까지 테스트는 모두 필드·인자·반환 타입이 타입을 정해 주는 경우라 이것을 못 봤습니다. 이제 <code>: i64</code> / <code>_i64</code>를 붙입니다.</li>
+<li><b>같은 프로그램, 두 가지 결과.</b> 오버플로가 <code>naya.py run</code>(debug)에서는 멈추고 <code>naya.py exe</code>(release)에서는 조용히 0을 출력했습니다. 이제 release도 <code>overflow-checks = true</code>입니다.</li>
+<li>쓰지 않는 범위 루프 변수가 <code>_</code>가 아니어서 rustc 경고. <code>catch e -&gt; -1</code>을 상수로 보지 않아 clippy 경고.</li>
+</ul>
+<p class="mute">예제: verify 오류 0, clippy OK. 재측정(42개 프로그램, 1037곳): 714/721 = 99%, 출력이 바뀐 돌연변이 0, 컴파일러 오류 0, 놓친 7건은 이전과 같음. 결과 <code>out/mutation/i7.log</code>.</p>
+</div></section>
+
+<section class="band alt" id="coverage"><div class="in">
+<h2>커버리지 (J1): 생성된 Rust의 모든 토큰은 누가 만들었나</h2>
+<p>판단은 대안이 있는 선택입니다. 고정 번역에는 대안이 없습니다(<code>String.length</code> → <code>chars().count() as i64</code>, <code>xs[i]</code> → <code>xs[ix(i)]</code>). J1은 고정 번역에도 <b>규칙 id</b>를 줍니다. 규칙은 <code>nayac/rules.py</code>에 55개가 있고, 표준 라이브러리 메서드마다 <code>stdlib.&lt;타입&gt;.&lt;메서드&gt;</code>가 하나씩 있습니다. 규칙이 만든 글자는 판단과 같은 소스맵으로 표시합니다. 규칙 안의 피연산자는 표시하지 않으므로 각자 자기 판단을 유지합니다. 그러면 <code>main.rs</code>의 토큰 하나하나를 넷 중 하나로 나눌 수 있습니다. <b>판단</b>, <b>규칙</b>, <b>구조</b>(Naya에 쓴 이름·리터럴·키워드·연산자를 그대로 옮긴 것. <code>&amp;</code>, <code>mut</code>, 역참조 <code>*</code>, <code>'a</code>, clone은 구조가 아닙니다), 그리고 <b>미귀속</b>, 즉 아무도 기록하지 않은 선택입니다.</p>
+<div><div class="bar"><div class="bl">규칙 표식 전<span>42개 프로그램 · 14716 토큰</span></div><div class="bt"><i style="width:7.7%"></i></div><div class="bn"><b>1126</b> 미귀속 8%</div></div><div class="bar"><div class="bl">규칙 표식 후<span>남은 것이 실제 결함을 가리킴</span></div><div class="bt"><i style="width:0.25%"></i></div><div class="bn"><b>37</b> 0.25%</div></div><div class="bar"><div class="bl">결함 3건 수정 후<span>out/coverage_j1.txt</span></div><div class="bt"><i style="width:0%"></i></div><div class="bn"><b>0</b> 미귀속</div></div></div>
+<p>지금 토큰 구성: 판단 4133개(28%), 규칙 4277개(29%), 구조 6306개(43%), 미귀속 0개.</p>
+<p><b>남은 37개는 소음이 아니라 결함이었습니다.</b> (1) rustfmt가 여러 줄로 나눈 판단 표식이 첫 줄만 주장했습니다. <code>.cloned()</code>와 <code>.collect()</code>가 아래 줄에 있으면 그 줄에서 난 rustc 오류가 판단에 닿지 않습니다. I6에서는 catch만 고쳤는데, 이제 나뉜 표식은 모두 전체 줄을 주장합니다. (2) <code>fn find&lt;'a&gt;</code>의 <code>'a</code> 선언이 어느 판단에도 속하지 않아서, 이제 return 판단에 포함합니다. (3) 람다가 <code>it</code>을 안 쓸 때 나오는 <code>|_|</code>가 기록되지 않아서, 규칙 <code>lambda.unused_param</code>을 추가했습니다. rustfmt 없이 재면 같은 말뭉치가 37이 아니라 11로 나옵니다. 줄 나뉨 결함은 포맷 뒤에만 보입니다.</p>
+<p><b>대가와 교정.</b> 이어진 줄까지 주장하자 돌연변이 회귀에서 정밀 귀속 1건이 줄었습니다. collect 사슬이 그 둘째 줄에 쓰인 클로저 판단을 이겼기 때문입니다. "감싸는 쪽을 낮춘다" 규칙을 먼저 넣었더니 과교정이 되어 476/721로 떨어졌습니다. 최종 규칙은 "이어진 줄은 그 줄에 직접 쓰인 판단 뒤에 선다"입니다. 이 규칙으로 회귀 결과가 I7과 같아졌습니다(714/721 귀속, 정밀 480/721, 출력 바뀐 돌연변이 0). 그리고 첫 규칙은 한동안 아무 일도 하지 않았습니다. CPython은 <code>list.sort</code> 동안 리스트를 비워 두는데, 정렬 키가 그 리스트를 읽고 있었기 때문입니다. 전체 테스트는 초록이었고, 규칙을 일부러 지워 보는 확인에서야 드러났습니다.</p>
+<p><b>verify도 바뀌었습니다.</b> 오류마다 그 줄의 규칙 인스턴스(<code>rules</code>)를 붙입니다. 판단이 없는 줄이면 예전처럼 함수의 판단 전부로 넘어가지 않고 <code>match: "rule"</code>로 규칙을 가리킵니다. 테스트에서는 옛 <code>getOrNull</code> 번역(E0515)을 다시 넣었을 때 오류가 <code>rule:stdlib.List.getOrNull</code>에 닿는지 확인합니다.</p>
+<p><b>한계.</b> 커버리지는 만들어진 것만 봅니다. I7의 i32 결함처럼 <em>빠진</em> <code>: i64</code>는 토큰이 아니므로 이 방법으로 잡을 수 없습니다. 그래서 다음 단계가 참조 인터프리터와 차분 테스트입니다.</p>
+</div></section>
+
+<section class="band" id="diff"><div class="in">
+<h2>차분 테스트 (J2): 두 번째 구현으로 첫 번째를 검사한다</h2>
+<p>커버리지는 컴파일러가 <em>쓴</em> 토큰의 출처를 잽니다. 프로그램이 Naya 원문과 <em>같은 뜻</em>인지는 재지 않습니다. J2는 검사된 AST를 직접 실행하는 <b>참조 인터프리터</b>(<code>nayac/interp.py</code>)를 만들었습니다. 소유권·codegen·규칙 코드는 하나도 쓰지 않고, 시험이 그 import를 막습니다. <code>difftest.py</code>는 프로그램마다 생성된 Rust를 <code>rustc -C overflow-checks=on</code>으로 빌드합니다. 그리고 같은 인자와 표준 입력으로 두 구현을 실행해 stdout, 종료 코드, 오류 문구를 비교하고, 처음 갈라지는 줄을 알려 줍니다. 입력을 읽는 프로그램에는 표준 입력 6종 × 인자 5종을 넣습니다(부호, 공백, 빈 줄, 오버플로, CRLF, 한글, 쉼표 빠진 줄).</p>
+<div><div class="bar"><div class="bl">말뭉치 42 + 탐침 1<span>43개 프로그램 · 111회 실행</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>111</b> 일치</div></div><div class="bar"><div class="bl">I7 결함을 다시 넣으면<span>리터럴 Int에 <code>: i64</code> 없음</span></div><div class="bt"><i style="width:0.9%"></i></div><div class="bn"><b>1</b> 불일치</div></div></div>
+<p>일치한 111회에는 출력 410줄과 <code>Error: ...</code>로 끝난 17회가 들어 있습니다. 비교가 눈감고 있지 않다는 것도 확인했습니다. I7의 i32 결함을 다시 넣으면 탐침에서 정확히 한 번이 갈립니다: <code>rust 101 attempt to add with overflow | interp 0</code>. 커버리지로는 볼 수 없던 <em>빠진</em> 토큰입니다.</p>
+<p><b>찾은 것: 출력에 Rust 이름이 새어 나왔습니다.</b> <code>struct Person(firstName: String)</code>을 출력하면 <code>Person { first_name: "ann" }</code>이 나왔습니다. 프로그램에 쓴 적 없는 이름입니다(enum 필드 <code>user_name</code>도 같음). 말뭉치는 그런 값을 출력한 적이 없어서 111회가 모두 일치했고, 그 지점을 겨눈 탐침이 찾았습니다. <b>판단:</b> Naya 원문의 이름이 의미입니다. Rust 필드는 관례대로 snake_case로 두고, 이름이 바뀌는 타입에만 <code>derive(Debug)</code> 대신 <code>impl Debug</code>를 직접 만듭니다(규칙 <code>debug.naya_names</code>, 규칙은 이제 56개). <b>기각한 대안:</b> Rust 필드를 camelCase로 두고 <code>#[allow(non_snake_case)]</code>를 붙이는 방법입니다. 출력 하나를 고치려고 모든 사용처의 Rust 관례를 버리게 됩니다. 이름이 그대로인 타입은 지금처럼 derive합니다. 말뭉치에서 Rust가 바뀐 프로그램은 <code>showcase.naya</code>(<code>Guest(invitedBy)</code>) 하나이고, 커버리지 미귀속은 0 그대로입니다. 같은 42개 말뭉치의 돌연변이 회귀도 J1과 한 줄도 다르지 않습니다(714/721 귀속, 정밀 480/721, 출력 바뀐 돌연변이 0, <code>out/mutation/j2.log</code>).</p>
+<p class="mute">고치지 않고 기록만 한 것: 출력은 맞지만 clippy가 지적하는 두 경우(리터럴 리스트를 바로 <code>.sorted()</code>할 때 <code>useless_vec</code>, <code>print(s.trim())</code>의 <code>to_string</code>). 한계: 입력은 고정 집합이라 어떤 입력도 닿지 않는 분기는 비교되지 않습니다. 말뭉치도 컴파일러와 같은 손이 썼습니다. 결과 <code>out/diff_j2/summary.txt</code>, <code>out/coverage_j2.txt</code>.</p>
+</div></section>
+
+<section class="band alt" id="fuzz"><div class="in">
+<h2>생성 프로그램 (J3): 아무도 쓰지 않은 프로그램으로 검사한다</h2>
+<p>J2는 컴파일러를 만든 손이 쓴 프로그램으로 비교했습니다. J3의 <code>fuzz.py</code>는 시드 하나로 타입이 맞는 Naya 프로그램을 만듭니다. 구조체, 필드 이름이 바뀌는 enum, 예외를 던지는 fn, 리스트를 바꾸는 fn이 있는 고정 앞부분에 도우미 fn 0–2개와 <code>main</code>의 문장 14–26개를 붙입니다. Int·Float·Bool·String·리스트·옵셔널·Map, <code>if</code>/좁히기/<code>for</code>/<code>while</code>/<code>match</code>/<code>readLines()</code>/람다/<code>?</code>/<code>catch</code>가 들어갑니다. 결과는 다섯 갈래로 나눕니다: <b>Naya 거부</b>, <b>컴파일러 충돌</b>, <b>rustc 거부</b>(Naya는 받았는데), <b>출력 불일치</b>, <b>일치</b>. 발견은 같은 갈래·같은 열쇠로 실패하는 가장 작은 프로그램으로 줄여 둡니다.</p>
+<div><div class="bar"><div class="bl">수정 전 (시드 0–39)<span>40개 프로그램</span></div><div class="bt"><i style="width:5%"></i></div><div class="bn"><b>2</b> 일치</div></div><div class="bar"><div class="bl">5건 수정 후<span>200개</span></div><div class="bt"><i style="width:84.5%"></i></div><div class="bn"><b>169</b> 일치</div></div><div class="bar"><div class="bl">12건 수정 후<span>300개</span></div><div class="bt"><i style="width:97.7%"></i></div><div class="bn"><b>293</b> 일치</div></div><div class="bar"><div class="bl">18건 수정 후<span>1000개</span></div><div class="bt"><i style="width:99.5%"></i></div><div class="bn"><b>995</b> 일치</div></div><div class="bar"><div class="bl">20건 수정 후 (최종 코드)<span>1000개 · 123,112줄 · 5,275회 실행</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>1000</b> 일치</div></div></div>
+<p>라운드마다 발견을 먼저 시험으로 만들어 Red를 본 뒤 고쳤고(<code>test_fuzz.py</code>), 다음 라운드는 시드 0부터 다시 돌렸습니다. 고친 것을 하나씩 일부러 깨면 정확히 그 시험만 실패합니다(<code>out/break_j3.txt</code>).</p>
+<p><b>컴파일러 충돌 1.</b> rustfmt는 빈 본문을 머리 줄에 접습니다(<code>fn noop() {}</code>). span 탐색이 <code>}</code>로 시작하는 다음 줄을 찾아서, fn이 다음 fn의 줄까지 가져갔고 빈 <em>마지막</em> fn에서는 <code>StopIteration</code>이 났습니다. 축소기가 처음 만든 후보 <code>fn main() {}</code>에서 드러났습니다.</p>
+<p><b>Naya는 받고 rustc는 거부한 것 10종.</b> 타입을 말해 주는 사용처가 없는 <code>mapOf()</code>(E0282). <code>match</code>/<code>if</code>/<code>while</code>/<code>for</code> 머리의 생성자("struct literals are not allowed here", 규칙 <code>struct.head</code>). 소유 값으로 쓴 <code>List&lt;String&gt;.first { }</code>(E0631 → <code>.cloned()</code>). 리스트·템플릿·비교·캐스트·람다·메서드 인자 속 리터럴 Int(I7의 i32가 여섯 곳에서 다시). Pattern·맵 키·<code>toInt</code>·빌린 매개변수에 참조 깊이가 다른 String 인자(규칙 <code>str.arg_depth</code>). <code>f(&amp;mut v, v.size)</code>(E0502 → 다른 인자를 순서대로 임시 변수에, 규칙 <code>call.args_first</code>). <code>xs.count { } &lt; c</code>(<code>as i64 &lt;</code>를 제네릭으로 읽음). 루프 변수와 <code>?:</code>·<code>uppercase()</code> 결과의 비교. rustc가 상수로 보는 오버플로 <code>3 * 9223372036854775807</code>: Naya는 실행 중에 멈춘다고 하는데 rustc의 deny 린트가 빌드를 거부했습니다. <b>판단:</b> 모든 파일 첫머리에 <code>#![allow(arithmetic_overflow, unconditional_panic)]</code>(규칙 <code>panic.runtime</code>). 빌드 여부가 rustc의 상수 접기 깊이에 달려서는 안 되기 때문입니다. 그리고 <b>반환 없이 끝날 수 있는 fn</b>을 Naya가 받아 주었습니다. 이제 Naya 오류입니다: <code>fn 'f' returns Int but can end without returning</code>.</p>
+<p><b>출력 불일치 2, 판단이 서로 반대로 났습니다.</b> (1) 키에 부수 효과가 있는 <code>xs.sortedBy { key(it) }</code>. Rust의 <code>sort_by_key</code>는 비교할 때마다 키를 부르고 인터프리터는 원소마다 한 번 불렀습니다. <b>판단:</b> 키는 <b>원소마다 정확히 한 번, 리스트 순서로</b> 실행합니다. <b>컴파일러를 고쳤습니다</b>: 도우미가 (키, 위치) 쌍을 만들어 정렬하고, 위치로 안정성을 지킵니다. <b>기각한 대안:</b> <code>sort_by_cached_key</code>. 원소가 2개 미만이면 키를 부르지 않습니다. (2) <code>(2.0 - 1e16) / -6.0</code>은 정확히 <code>…666.25</code>이고, 17자리 최단 표기 두 개의 한가운데입니다. Python <code>repr</code>은 짝수로(<code>.2</code>), Rust는 올림으로(<code>.3</code>) 씁니다. J2의 판단대로 Naya는 Rust 표기가 의미이므로 <b>인터프리터를 고쳤습니다</b>. rustc <code>{:?}</code>와 무작위 Float 39,992개를 대조해 0개 차이(그중 535개가 이런 동점, <code>out/float_tie_check.txt</code>). 이 수정의 첫 판이 <code>-0.0</code>을 <code>0.0</code>으로 찍은 것도 탐침이 잡았습니다.</p>
+<p><b>돌연변이 회귀가 내 수정을 잡았습니다.</b> 빌린 매개변수 인자에 <code>&amp;</code>를 붙이는 첫 수정은 소유권이 이미 clone으로 정한 인자까지 고쳤습니다. 그래서 <code>param_mode</code>를 뒤집은 돌연변이가 호출 자리에서 빌드되고, 오류가 피호출 fn 안의 clone 판단으로 옮겨 갔습니다(94/94 → 90/94). 소유권이 형태를 정하지 않은 인자만 건드리게 좁혀 94/94로 돌아왔습니다. 최종 코드에서 42개 말뭉치: 716/723 귀속, 정밀 482/723, 출력 바뀐 돌연변이 0. 다른 종류는 J1과 같고, compare에 귀속된 자리 4곳이 새로 생겼습니다. 말뭉치 차분 테스트는 111/111, 커버리지 미귀속은 0입니다(16,754토큰).</p>
+<p class="mute">생성기와 오류 문구도 하나씩 고쳤습니다: 좁혀진 변수를 다시 <code>!= none</code>으로 비교하던 생성기, 그리고 <code>checked(n)?.toFloat()</code>가 <code>?.</code>로 읽혀 <code>expected COMMA</code>만 말하던 파서(이제 <code>(checked(n)?).toFloat()</code>로 쓰라고 알려 줍니다). 한계: 생성기는 저자가 아는 만큼만 언어를 압니다(제네릭 fn, 모듈, 구조체 리스트, <code>Map&lt;String, Int&gt;</code> 밖의 Map은 만들지 않음). 입력은 J2의 고정 집합입니다. 두 구현이 같은 방식으로 틀리면 잡지 못합니다. 결과 <code>out/fuzz_j3/summary.txt</code>, <code>out/mutation/j3.log</code>, <code>out/diff_j3</code>, <code>out/coverage_j3.txt</code>.</p>
+</div></section>
+
+<section class="band" id="tbox"><div class="in">
+<h2>온톨로지 TBox (K1): 관계를 선언하고 그래프를 스스로 검사한다</h2>
+<p>지금까지 노드 종류와 관계는 <code>ingest</code>와 시험 속 목록이 함께 지키는 약속이었습니다. K1은 skku/Logos/ontology의 방식(<code>core/ontology_schema.py</code>, <code>core/consistency_checker.py</code>)대로 이것을 <b>TBox</b>로 적었습니다(<code>spike/lens/onto_schema.py</code>). 노드 종류 10개는 7개 클래스 아래에 놓입니다: artifact(Revision, Producer), code(Symbol), <b>authorship</b>(Decision, RuleUse: J1이 센 "누가 Rust 토큰을 썼는가"), explanation(Reason), location(Evidence), observation(RustcError, Test), intent(Requirement). 관계 15개는 각각 domain·range·전이성을 선언합니다. 클래스에 선언한 관계는 하위 클래스도 받습니다(<code>at</code>은 authorship에 선언, Decision과 RuleUse 모두 위치를 가짐).</p>
+<p><b>Logos에서 가져와 각각 시험으로 고정한 네 원칙.</b> (1) 적재 검증은 <b>경고만</b> 합니다. 위반은 <code>schema_warnings</code>로 세고 간선은 저장합니다. 거부하면 증거를 버리게 됩니다. (2) 린트(<code>lens.py onto lint</code>)는 <b>판단이 아니라 스캔</b>입니다: range_violation·dangling_edge·전이 관계의 cycle(오류), unknown_kind·undeclared_relation·이유나 위치 없는 판단(경고). 정렬되어 결정적이고, 오류가 먼저이며, 오류가 있으면 종료 코드 1입니다. (3) 발견은 <b>저장하지 않고</b> 매번 그래프에서 다시 계산합니다. 저장하면 그래프와 어긋난 순간 어느 쪽이 진실인지 모릅니다. (4) 선언된 <b>전이성은 실제로 읽힙니다</b>. Logos는 <code>transitive</code> 플래그를 선언만 하고 아무도 읽지 않았다고 기록해 두었습니다. 여기서는 플래그를 뒤집으면 <code>depends_on</code> 폐포가 한 단계에서 멈추는 것을 시험이 확인합니다.</p>
+<div><div class="bar"><div class="bl">J2 말뭉치 검증·적재<span>43개 프로그램 · 판단 1,019 · 규칙 적용 1,762</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>43</b>/43 린트 0건</div></div><div class="bar"><div class="bl">bug A 돌연변이<span>E0277이 compare 판단을 반박</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>1</b>/1 린트 0건</div></div></div>
+<p><b>조사하다 찾은 빈칸.</b> J1의 규칙 적용은 <code>lens.json</code>에만 있고 그래프에는 들어오지 않았습니다. 이제 <code>RuleUse</code> 노드(<code>applies_in</code> fn, <code>at</code> Rust 줄)로 적재되어, 그래프가 두 종류의 저자를 모두 가집니다. 구현 일부를 일부러 깨면(전이성 무시, 하위 클래스 무시, 정렬 제거, cycle 검사 제거, 규칙 적재 제거, 다른 리비전 간선을 끊긴 것으로 봄, 종료 코드 고정) 7가지 모두 해당 시험이 실패합니다(<code>out/break_k1.txt</code>).</p>
+<p class="mute">가져오지 않은 것: 생애주기(experimental/active/deprecated)와 액션(묶음 편집 검사). 이 그래프는 빌드마다 다시 쓰이고, <code>ingest</code>와 <code>changed</code> 말고는 편집하는 곳이 없어 아직 적용할 대상이 없습니다. 결과 <code>out/onto_k1/lint_corpus.txt</code>, 설명 <code>spike/lens/ONTOLOGY.md</code>.</p>
+</div></section>
+
+<section class="band alt" id="forms"><div class="in">
+<h2>값 형태 (K2): 중간 표현의 첫 층 — "이 식은 Rust에서 어떤 값인가"를 한 번만 정한다</h2>
+<p>J3 결함 대부분은 한 습관에서 나왔습니다. 코드 생성기가 출력하는 도중에 식마다 그것이 <code>String</code>인지 <code>&amp;String</code>인지 <code>&amp;str</code>인지 <code>&amp;&amp;Vec&lt;i64&gt;</code>인지 짐작했고, 그것도 String만, 클로저 깊이 스택으로 했습니다. K2는 이것을 소유권 다음의 독립 패스(<code>nayac/forms.py</code>)로 뺐습니다. Copy가 아닌 모든 식이 <b>형태</b> <code>(base, depth)</code>를 받습니다: 빌린 String 매개변수 <code>("str", 1)</code>, 루프 항목 <code>("String", 1)</code>, filter의 <code>it</code> <code>("String", 2)</code>, 리스트 매개변수 <code>("slice", 1)</code>, 필드 <code>("P", 0)</code>. 생성기는 읽기만 하고, 짐작하던 함수 셋(<code>str_shape</code>·<code>str_derefs</code>·<code>tdepth</code>)과 깊이 스택은 지웠습니다. 비교의 <code>*</code> 개수는 규칙 하나(<code>forms.derefs</code>)가 모든 타입에 대해 정하고, 판단(<code>compare</code>)으로 기록됩니다. 프로그램이 비교하는 구조체·열거형은 (리스트·옵셔널·필드 안쪽까지) <code>PartialEq</code>를 derive합니다.</p>
+<p><b>안전장치: 바이트 동일.</b> K2 이전 컴파일러로 말뭉치 43개와 고정 fuzz 200개의 Rust 해시를 먼저 적어 두었고, 지금도 한 글자도 다르지 않습니다. 옛 함수를 지우기 전에 옛 답과 새 형태를 3,403곳(인자 2,201 · 비교 피연산자 1,202, 말뭉치 + fuzz 1000)에서 대조해 차이 0이었습니다. 도중에 제네릭 분기가 <code>*x &gt; best</code>의 <code>*</code>를 잃었는데(옛 함수는 <code>==</code>만이 아니라 T의 모든 연산자에 쓰였음) 바이트 시험이 <code>ranking.naya</code>에서 잡았습니다.</p>
+<div><div class="bar"><div class="bl">비교 행렬 1차<span>피연산자 7종 × 7종 × 타입 5개</span></div><div class="bt"><i style="width:95.9%"></i></div><div class="bn"><b>235</b>/245</div></div><div class="bar"><div class="bl">비교 행렬 2차<span>배열 지역 변수 원인 수정 후</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>245</b>/245</div></div><div class="bar"><div class="bl">생성 프로그램 1000개<span>J3와 같은 123,112줄 · 5,275회 실행</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>1000</b>/1000</div></div></div>
+<p><b>고친 것.</b> 람다·루프 안의 리스트 비교(<code>&amp;&amp;Vec&lt;i64&gt; == Vec&lt;i64&gt;</code>, E0277), 구조체·열거형 <code>==</code>(E0369), 중첩 구조체, 매개변수·루프 항목을 통한 구조체 비교. 비교 행렬(리터럴·지역 변수·매개변수·루프 항목·<code>it</code>·필드·호출 결과를 서로 비교, String·List&lt;Int&gt;·List&lt;String&gt;·구조체·열거형)은 1차에서 10칸이 실패했고 원인은 하나였습니다: 읽기만 하는 리스트 지역 변수는 배열로 쓰는데 Rust에 <code>[T; N] == Vec&lt;T&gt;</code>가 없습니다. 이제 소유권이 비교되는 리스트를 Vec로 두고 그 이유를 list 판단에 적습니다.</p>
+<p class="mute">회귀: 시험 441, 말뭉치 차분 111/111, 커버리지 미귀속 0(16,754 토큰), 돌연변이 716/723 · 정밀 482/723 · 수용된 불일치 0으로 J3와 줄마다 같음, 말뭉치 비교 45건 중 형태 모름 0. 일부러 깨기 8가지 모두 시험 실패(<code>out/break_k2.txt</code>). 아직 아닌 것: 값 층만 했습니다. 자리·이동·빌림 노드(인자 평가 순서·머리 자리 괄호를 한곳에서)와 형태를 Lens 그래프 노드로 올리는 것이 다음입니다.</p>
+</div></section>
+
+<section class="band" id="places"><div class="in">
+<h2>접근 (K3): 변수의 모든 쓰임을 한 기록으로 — 인자 순서와 빌림 검사가 같은 사실을 읽는다</h2>
+<p>소유권 분석은 변수가 어떻게 쓰이는지 알고 있었지만, 네 목록(매개변수 모드·변환·이동·변경)에 흩어져 있었습니다. K3는 변수의 쓰임 하나하나를 <b>접근</b>으로 기록합니다: 자리(변수와 그 아래 필드·인덱스, <code>kim.age = 2</code>는 <code>kim</code>의 <code>("age",)</code>), 종류(read·borrow·mut·move·clone·copy), 위치, 둘러싼 루프(<code>nayac/places.py</code>). 두 판단이 이 기록을 읽습니다.</p>
+<p><b>인자 평가 순서.</b> <code>grow(v, v.size)</code>에서 <code>v</code>를 <code>&amp;mut</code>로 빌려주면 다른 인자를 먼저 임시 변수에 넣습니다. 지금까지 생성기는 <em>자기가 출력한 글자</em>가 <code>&amp;mut </code>로 시작하는지 보고 정했습니다. 이제 접근 기록을 묻고, 돌연변이가 <code>&amp;mut</code>를 빼는 선택도 같은 기록에 반영됩니다.</p>
+<p><b>루프를 건너는 빌림.</b> 루프 밖에서 만든 참조를 루프 안에서 쓰고 원본을 바꾸면, 다음 반복이 바뀐 뒤의 참조를 읽습니다. 직선으로만 위치를 비교하던 검사는 이것을 놓쳤고 rustc가 E0506으로 거부했습니다(README에 적어 둔 한계). 이제 Naya가 먼저 말합니다: <code>'kim' is mutated while borrowed by nameOf() at 9:13 (used again at 11:15 in the next iteration of the loop at 10:5)</code>.</p>
+<div><div class="bar"><div class="bl">빌림 행렬 36가지<span>바인딩 위치 × 쓰임·변경 순서 × 루프 뒤 사용 × for·while·중첩</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>36</b>/36 rustc와 일치</div></div><div class="bar"><div class="bl">K3가 바꾼 판정<span>전엔 Naya 통과·rustc 거부</span></div><div class="bt"><i style="width:8.3%"></i></div><div class="bn"><b>3</b>/36</div></div><div class="bar"><div class="bl">생성 프로그램 1000개<span>K2 바이트 동일 보장도 유지</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>1000</b>/1000</div></div></div>
+<p class="mute">행렬은 각 경우를 세 번 분류합니다: Naya, K3 이전 Naya, 검사를 끈 Naya가 만든 Rust에 대한 rustc(<code>borrow_matrix.py</code>, <code>out/borrow_matrix_k3/summary.txt</code>). 회귀: 시험 454, 차분 111/111, 커버리지 미귀속 0, 돌연변이 K2와 줄마다 같음, 일부러 깨기 7가지 모두 시험 실패. 남은 한계: 별칭은 추적하지 않고, 루프 몸체는 다시 돈다고 가정합니다(<code>break</code> 뒤의 변경도 충돌로 봄).</p>
+</div></section>
+
+<section class="band alt" id="parens"><div class="in">
+<h2>괄호 (K4): 트리의 묶음을 텍스트에 되살리는 결정을 한곳에서 — 이유와 함께</h2>
+<p>Naya 식은 트리이고 Rust는 텍스트입니다. 괄호는 텍스트가 트리처럼 묶이게 하는 장치인데, 생성기가 출력하면서 정하고 있었습니다. 먼저 행렬로 쟀습니다: Int·Float·Bool 식 종류마다 모든 연산자 자리에 넣은 프로그램 328개(<code>paren_matrix.py</code>). <b>4개를 rustc가 거부했습니다.</b> Naya의 <code>(n &gt; 1) == false</code>가 Rust <code>n &gt; 1 == false</code>가 됐는데, Rust의 비교 연산자는 결합하지 않습니다(연쇄 금지). 표가 Naya의 우선순위(<code>==</code>가 <code>&lt;</code>보다 약함)를 담고 있어서 괄호가 필요 없다고 판단한 것입니다.</p>
+<p>이제 <code>prec.parens(노드, 문맥)</code> 한 함수가 모든 피연산자의 괄호를 정합니다. 문맥은 이항 연산의 왼쪽·오른쪽, 또는 수신자·단항 피연산자입니다. 연산자 안의 캐스트(<code>(xs.len() as i64) &lt; 3</code>, 괄호가 없으면 <code>i64&lt;</code>가 제네릭으로 읽힘)는 출력 텍스트가 <code> as i64</code>로 끝나는지 보던 것을 노드에서 정하고, 텍스트는 검사로만 남겼습니다: 둘이 어긋나면 컴파일이 멈춥니다. 괄호마다 이유가 규칙(<code>paren.prec</code>·<code>paren.compare</code>·<code>paren.cast</code>)으로 기록됩니다.</p>
+<div><div class="bar"><div class="bl">괄호 행렬 (K4 전)<span>식 종류 × 연산자 자리</span></div><div class="bt"><i style="width:98.8%"></i></div><div class="bn"><b>324</b>/328</div></div><div class="bar"><div class="bl">괄호 행렬 (K4 후)<span>비교 연쇄 4개 해결</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>328</b>/328</div></div><div class="bar"><div class="bl">이유가 붙은 괄호<span>코퍼스, 구조로 세던 것이 규칙으로</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>16</b>개</div></div></div>
+<p class="mute">회귀: 시험 477(괄호 23 신규), K2 바이트 동일 유지(코퍼스 43 + 생성 200), 생성 프로그램 1000/1000 일치, 차분 111/111, 커버리지 미귀속 0, 돌연변이 K3와 줄마다 같음, 일부러 깨기 7가지 모두 시험 실패(<code>out/break_k4.txt</code>). 남은 한계: 문장 맨 앞의 블록 식(<code>{ let a1 = ..; f(a1) }</code>)은 괄호를 두지 않습니다.</p>
+</div></section>
+
+<section class="band" id="basis"><div class="in">
+<h2>근거 검사 (K5): 판단을 그것이 읽은 사실에 잇고, 그 사실로 판단을 검사한다 — rustc 없이</h2>
+<p>판단에는 이유(글)와 증거(위치)가 있었습니다. K5는 판단이 <b>읽은 사실</b>을 그래프에 넣습니다. 변수의 쓰임 하나하나가 <code>Access</code> 노드(K3), 비교되는 두 값의 형태가 <code>Form</code> 노드(K2)가 되어 TBox의 새 갈래 <code>ir</code> 아래에 놓이고, 판단에서 <code>based_on</code> 간선이 이어집니다(종류 12, 관계 17). 이 사실은 소유권 분석이 다른 선택보다 먼저 남긴 기록이라, 판단이 이것과 어긋나면 판단이 잘못 쓰인 것입니다. <code>onto lint</code>가 그것을 <code>basis_disagrees</code>로 보고합니다: 바뀌는 매개변수인데 <code>&amp;mut</code>이 아님, 바뀌는 바인딩인데 <code>let mut</code>이 아님, 옮기는 자리인데 복사함, 비교의 역참조가 형태와 맞지 않음.</p>
+<div class="pane term"><h3>터미널 <span class="arrow">onto explain</span></h3><pre>$ python3 lens.py onto explain --db X --rev bank decision:param:transfer.accounts
+decision:param:transfer.accounts  (bank)
+  decides   param:transfer.accounts  [param_mode] = &#x27;mut_borrow&#x27;
+  because   mutated: assignment to a.balance at 8:13; only its elements change (no .add), so &amp;mut [T] is enough (clippy::ptr_arg)
+    at      examples/v11/bank.naya:8:13
+  at        examples/v11/bank.naya:5:13
+  at        src/main.rs:11
+  based_on  Access mut param:transfer.accounts  at examples/v11/bank.naya:6:14
+  produced_by naya-spike 0.4
+  serves     req:R1  송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다
+  contradicted_by (none)</pre></div>
+<p>같은 lens.json에서 그 판단 하나만 <code>borrow</code>로 바꾸면, 빌드 없이 그래프만으로:</p>
+<div class="pane term"><h3>터미널 <span class="arrow">onto lint</span></h3><pre>$ python3 lens.py onto lint --db X --rev wrong
+lint wrong: 1 errors, 0 warnings
+  error basis_disagrees            decision:param:transfer.accounts  value &#x27;borrow&#x27;, but its basis (mut at 6:14) allows [&#x27;mut_borrow&#x27;]</pre></div>
+<div><div class="bar"><div class="bl">그래프가 찾은 돌연변이<span>param·mut·clone·compare 399개, 빌드 없이</span></div><div class="bt"><i style="width:99.7%"></i></div><div class="bn"><b>398</b>/399</div></div><div class="bar"><div class="bl">rustc가 거부한 돌연변이<span>같은 399개</span></div><div class="bt"><i style="width:59.4%"></i></div><div class="bn"><b>237</b>/399</div></div><div class="bar"><div class="bl">rustc가 통과시켰는데 그래프가 찾음<span>불필요한 mut·복사, 다른 역참조</span></div><div class="bt"><i style="width:40.6%"></i></div><div class="bn"><b>162</b></div></div><div class="bar"><div class="bl">컴파일러 자신의 판단에 대한 오탐<span>코퍼스 42개, 규칙 대상 판단 374개</span></div><div class="bt"><i style="width:0%"></i></div><div class="bn"><b>0</b></div></div></div>
+<p class="mute">rustc만 잡은 1개는 복사되는 값이 변수가 아니라 호출 결과(<code>users.first { .. }</code>)라 접근 기록이 없는 경우입니다. <code>list</code>(배열/Vec) 규칙은 시도했다가 버렸습니다: 배열도 원소는 제자리에서 바뀔 수 있고 접근은 목록이 자라는지를 말하지 않아 오탐 9건이 났습니다. 확인 과정에서 "생성기의 접근 기록은 돌연변이를 따라간다"는 제 주장이 지금은 사실이 아님을 알게 되어 문서에서 뺐습니다. 근거: <code>basis_eval.py</code>, <code>out/basis_k5/summary.txt</code>, <code>out/break_k5.txt</code>.</p>
+</div></section>
+
+<section class="band alt" id="ironly"><div class="in">
+<h2>짐작 없는 생성기 (K6): 컴파일은 되는데 답이 틀리던 프로그램 5개를 찾아 고쳤다</h2>
+<p>생성기에는 짐작이 남아 있었습니다. 방금 출력한 Rust 글자를 비교하거나 검색했고, 자기가 덧붙이는 이름(<code>ix</code>, <code>a1</code>)이 비어 있다고 가정했고, 값이 이미 참조인지 추측했습니다. 짐작마다 틀리는 프로그램을 찾아 참조 해석기와 비교했습니다. 15개 중 10개는 rustc가 거부했고, <b>5개는 rustc가 통과시켰는데 답이 틀렸습니다.</b></p>
+<div class="pane term"><h3>호출 하나가 사라짐 <span class="arrow">xs[next(log)] = xs[next(log)] + 1</span></h3><pre>전  xs[ix(next(&amp;mut log))] += 1;                                 → [11, 20, 30]
+후  xs[ix(next(&amp;mut log))] = xs[ix(next(&amp;mut log))] + 1;        → [10, 11, 30]</pre></div>
+<div class="pane term"><h3>임시 변수가 사용자의 a1을 가림 <span class="arrow">put(v, a2, v.size + a1)</span></h3><pre>전  let a1 = a2;   let a2 = (v.len() as i64) + a1;   put(&amp;mut v, a1, a2)      → [1, 19]
+후  let a_1 = a2;  let a_2 = (v.len() as i64) + a1;  put(&amp;mut v, a_1, a_2)    → [1, 17]</pre></div>
+<p>이제 이 선택들은 IR에 묻습니다. <code>+=</code>로 줄여도 되는지는 접근 기록(같은 자리인가, 오른쪽이 그 자리를 바꾸는가), <code>for</code>·<code>match</code>·<code>?.</code>의 참조 여부는 값 형태, 덧붙이는 이름은 프로그램의 이름표가 답합니다. <code>type</code> 같은 Rust 예약어도 이름으로 쓸 수 있고, Rust에서 철자가 같아지는 두 이름(<code>fooBar</code>, <code>foo_bar</code>)은 Naya 오류로 알려 줍니다. 생성기가 출력 글자로 결정하거나 트리를 고쳐 쓰면 실패하는 시험도 붙였습니다.</p>
+<div><div class="bar"><div class="bl">참조 해석기와 일치 (K6 전)<span>짐작을 겨눈 프로그램 15개</span></div><div class="bt"><i style="width:0%"></i></div><div class="bn"><b>0</b>/15</div></div><div class="bar"><div class="bl">참조 해석기와 일치 (K6 후)<span>같은 15개</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>15</b>/15</div></div><div class="bar"><div class="bl">돌연변이 결과가 K4와 같음<span>하나하나 비교</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>1041</b>/1041</div></div></div>
+<p class="mute">회귀: 시험 508 · 66, 바이트 동일(코퍼스 43 + 생성 200), 생성 프로그램 1000/1000, 차분 111/111, 미귀속 토큰 0, 괄호 328/328, 빌림 36/36. 일부러 깨기 16가지 중 처음에 2가지를 시험이 놓쳐 프로그램 2개를 더했고, 이제 모두 잡습니다. 생성 프로그램 1000개는 이 결함들을 하나도 만들지 못했고, 그래서 J4에서 생성기를 넓혔습니다. 근거: <code>test_codegen_ir.py</code>, <code>out/k6_before.txt</code>, <code>out/break_k6.txt</code>, <code>out/mutation/k6/</code>.</p>
+</div></section>
+<section class="band" id="wide"><div class="in">
+<h2>넓힌 생성기 (J4): 이전 컴파일러는 처음 200개를 하나도 통과시키지 못했다</h2>
+<p>J3의 생성 프로그램 1000개는 모두 일치했지만, K6에서 손으로 찾은 결함은 하나도 만들지 못했습니다. 약한 쪽은 생성기였습니다. J4는 생성기가 쓰지 않던 것을 넣었습니다: 부딪히는 이름과 예약어, 부작용 있는 인덱스와 인자, 참조를 돌려주는 호출, 제네릭, 구조체 리스트와 옵셔널, 파일 1·2·4개짜리 프로그램, 생성된 입력.</p>
+<p><b>생성기부터 검사했습니다.</b> K6에서 고친 결함 6가지를 하나씩 되살리면 생성기가 6가지를 모두 찾아냅니다. 그 생성기를 K6 컴파일러에 돌리자 200개가 모두 rustc에서 거부됐습니다. 대부분은 옵셔널 필드를 돌려주는 함수 하나 때문이었고, 그것을 고치며 나온 원인을 프로그램 16개로 줄였습니다.</p>
+<div><div class="bar"><div class="bl">K6 컴파일러<span>넓힌 생성기의 첫 200개</span></div><div class="bt"><i style="width:0%"></i></div><div class="bn"><b>0</b>/200</div></div><div class="bar"><div class="bl">J4 컴파일러<span>처음 보는 씨앗</span></div><div class="bt"><i style="width:99.7%"></i></div><div class="bn"><b>997</b>/1000</div></div><div class="bar"><div class="bl">되살린 K6 결함<span>생성기가 찾은 수</span></div><div class="bt"><i style="width:100%"></i></div><div class="bn"><b>6</b>/6</div></div></div>
+<div class="pane term"><h3>읽는 중에 바꾸기 <span class="arrow">for x in xs { xs.add(x) }</span></h3><pre>전  Naya 통과 → rustc가 생성된 Rust를 두고 오류 (E0502)
+후  Naya 오류: 줄과 칸, 어느 반복문이 읽는 중인지, 고치는 방법</pre></div>
+<p>읽고 있는 것을 바꾸는 프로그램 19가지는 모두 rustc 오류로 새어 나갔습니다. 이제 Naya가 먼저 알려 줍니다. 비슷하지만 괜찮은 프로그램 11가지가 계속 통과하는지도 함께 시험합니다.</p>
+<p><b>판단 그래프도 고쳤습니다.</b> 한 함수에 같은 이름의 변수가 둘이면 그래프에서 한 노드로 합쳐져, 린트가 엉뚱한 변수를 의심했습니다. 반복문 안에서 복사되는 파라미터도 거짓 경보였습니다. 생성 프로그램 80개에서 거짓 경보 17건이 나왔고, 고친 뒤에는 159개에서 0건입니다. 돌연변이 413개 중 412개를 잡는 능력은 그대로입니다.</p>
+<p class="mute">회귀: 시험 568 · 68, 생성 프로그램(J3) 1001/1001, 차분 111/111, 미귀속 토큰 0, 돌연변이 1041개 하나하나 K6와 같음, 일부러 깨기 24가지 모두 시험 실패. 새 프로그램 1000개(209,502줄)에서 rustc 거부와 다른 출력은 0이고, 일치하지 않은 3개는 Naya가 오류로 알려 준 것입니다(검사를 끄면 rustc도 거부). 처음 돌렸을 때는 Naya가 괜찮은 프로그램 하나를 잘못 거부했고, 고쳐서 시험으로 남겼습니다. 기존 프로그램 243개의 Rust는 한 파일만 달라졌습니다(제네릭에 넘긴 <code>1</code>이 <code>1_i64</code>로). 남은 한계: 좁혀진 옵셔널이나 <code>it</code>을 직접 바꾸는 것은 Naya 오류이고, 변수에 복사해 바꾼 뒤 다시 넣어야 합니다. 근거: <code>test_fuzz_wide.py</code>, <code>test_fuzz_found.py</code>, <code>out/j4_before.txt</code>, <code>out/fuzz_j4/</code>, <code>out/break_j4.txt</code>, <code>out/basis_j4/</code>.</p>
+</div></section>
+
+<section class="band alt" id="view"><div class="in">
+<h2>웹 뷰 (L2): 판단에서 이유와 근거까지 눌러 따라간다</h2>
+<p>판단 그래프를 보는 방법은 명령줄 글자뿐이었습니다. 이제 HTML 파일 하나로 봅니다. 판단을 고르면 <b>이유 → 근거 사실과 거기서 가능한 값 → 생성된 Rust</b>가 이어지고, Naya와 Rust 양쪽 코드에서 그 자리가 켜집니다. 반대로 코드의 점선을 눌러 그 줄을 쓴 판단을 찾을 수도 있습니다. 아래 결과 화면의 "상세 화면" 링크가 이 화면입니다.</p>
+<div class="pane term"><h3>rustc가 거부한 프로그램 <span class="arrow">out/view_l2/bad.html, 한 판단에 모이는 것</span></h3><pre>판단       it.name == n  →  no deref
+이유       left 'it.name' is String, right 'n' is &amp;String; ...
+근거 사실  it.name의 형태 String, n의 형태 &amp;String  →  가능한 값: deref right (맞지 않음)
+Rust       main.rs:24  rustc E0277: can't compare `String` with `&amp;String`</pre></div>
+<p><b>만들다가 그래프의 결함을 찾았습니다.</b> 여러 파일로 나뉜 프로그램에서 모든 위치가 첫 파일로 기록되고 있었습니다. 두 파일짜리 <code>wordfreq</code>는 판단 25개 중 16개가 엉뚱한 파일을 가리켰습니다. 이제 위치는 그 함수가 있는 파일에 기록됩니다. 컴파일한 뒤 소스가 바뀌었으면, 틀린 줄을 켜는 대신 다시 빌드하라고 알립니다.</p>
+<p class="mute">확인: 말뭉치 43개의 판단 1019개를 브라우저에서 모두 눌러, 켜진 글자·줄·파일·근거·이유가 그래프와 다른 것이 0건입니다. 시험 568 · 75, 일부러 깨기 12가지 모두 시험 실패. 한계: 한 화면에 프로그램 하나, 검색 없음, 이유 문장은 컴파일러가 쓴 영어 그대로이고, 코드를 고치면 화면을 다시 만들어야 합니다. 근거: <code>lens/test_view.py</code>, <code>out/pytest_red_l2.txt</code>, <code>out/break_l2.txt</code>, <code>out/view_l2/</code>.</p>
+</div></section>
+
+<section class="band" id="result"><div class="in">
+<h2>결과 화면 (L1): 코딩은 AI, 검증은 에이전트, 사람은 결과를 확인한다</h2>
+<p>앞의 웹 뷰는 컴파일러의 판단을 보여 주므로 개발자와 에이전트에게 맞습니다. 사람이 알고 싶은 것은 <b>부탁한 것이 됐는지, 무엇을 정해야 하는지</b>입니다. 그래서 작성자가 아닌 에이전트가 도구로 프로그램을 직접 실행해 검증하고, 사람은 그 결과를 그림으로 봅니다. <a href="https://claude.ai/artifact/7kUtv6287ykoEDFtwL4ViR">실제 결과 화면</a></p>
+<div class="pane term"><h3>"잔액이 모자라면 송금이 안 되게 막아 주세요" <span class="arrow">out/agent_l1, 실제 실행 값</span></h3><pre>부탁하신 것   됩니다        100원에서 150원 송금: 이전 버전 -50원, 지금 100원 그대로
+작성자의 시험  3개 중 3개 통과
+에이전트가 찾은 결함 (모두 이번 변경 전부터)
+  없는 사람에게 30원 송금          보낸 사람 100 → 70, 받은 사람 없음
+  보내는 사람과 같은 이름이 둘      둘째 사람 10 → -40
+  받는 사람과 같은 이름이 둘        모두 더한 돈 100 → 150
+사람이 정할 것 4개: 위의 두 경우, 0보다 작은 금액, 막혔을 때 알릴지</pre></div>
+<p><b>에이전트의 말이 아니라 실행이 근거입니다.</b> 에이전트는 기대값을 먼저 적고 도구가 비교합니다. 통과한 실행이 없으면 "지켜짐"을, 어긋난 실행이 없으면 "어긋남"을 보고할 수 없습니다. 그림의 숫자는 출력에서 읽습니다. 코드가 바뀌면 모든 결과가 "확인 안 됨"으로 돌아갑니다. 첫 검증에서는 요구사항에 없는 동작이 통과로 기록됐습니다. 에이전트가 이를 지적해, 지금은 반드시 사람에게 묻게 합니다.</p>
+<p class="mute">한계: 예제 하나로 확인했고, 에이전트가 결함을 얼마나 놓치는지는 아래에서 따로 쟀습니다. 제목과 설명 문장은 에이전트가 쓴 것이라 도구가 검사하지 못합니다. 그림은 숫자 막대뿐입니다. 시험 28개, 일부러 깨기 16가지 중 처음에 놓친 2가지는 시험을 더해 모두 잡음. 근거: <code>agent/test_agent.py</code>, <code>out/pytest_red_l1.txt</code>, <code>out/break_l1.txt</code>.</p>
+</div></section>
+
+<section class="band alt" id="agents"><div class="in">
+<h2>검증 에이전트 측정: 결함은 다 찾았지만, 도구 덕이라고는 말할 수 없다</h2>
+<p>결함을 심은 변경 5개와 정상 변경 3개를, 변경마다 새 에이전트가 검증했습니다. 결함이 있는지, 몇 개인지는 알려 주지 않았습니다. 합격 기준(5개 중 4개 이상, 정상 변경 오경보 1개 이하)은 실행 전에 적어 두었습니다.</p>
+<div class="pane term"><h3>8개 변경, 조건마다 에이전트 8개 <span class="arrow">out/m1a/score.txt</span></h3><pre>                       찾은 결함   잘못 의심한 정상 변경
+MCP 도구로 실행하며      5 / 5       0 / 3
+코드만 읽고              5 / 5       1 / 3</pre></div>
+<p><b>읽는 해석.</b> 두 쪽 모두 기준을 넘었고, 발견 수에는 차이가 없었습니다. 40줄 안팎의 프로그램은 이 모델이 읽기만 해도 결함을 찾습니다. 차이는 요구사항이 애매한 곳에서 났습니다. 읽기만 한 쪽은 "부족"과 "부족 A" 중 무엇이 맞는지 같은 문제를 결함이라고 단정했고, 도구를 쓴 쪽은 사람에게 묻는 질문으로 올렸습니다. 다만 읽는 쪽에는 질문할 칸을 주지 않았으므로 이것도 도구의 효과로 단정할 수 없습니다.</p>
+<p class="mute">채점은 사람이 하지 않습니다. 에이전트가 낸 입력과 기대 출력을, 결함만 고친 프로그램에 돌려 맞으면 발견으로 셉니다. 측정 전에 도구를 한 번 고쳤습니다. 프로그램을 원래 모습 그대로 실행할 수 없어 <code>main</code> 안의 결함에 닿지 못했기 때문입니다. 한계: 변경 8개, 한 번씩, 모델 하나이고, 결함은 같은 제작자가 심었습니다. 근거: <code>agent/eval/</code>, <code>out/m1a/</code>.</p>
+<h3>AI가 Naya로 코딩하게 하기 (N7)</h3>
+<p>어떤 LLM도 Naya를 학습한 적이 없습니다. 그래서 AI용 언어 설명서(<code>naya guide</code>)와 코딩용 MCP 도구를 만들었습니다. 도구는 <code>guide</code>(설명서), <code>compile</code>(모든 오류와 고치는 법), <code>run</code>(실행과 시험), <code>decisions</code>(컴파일러의 판단과 이유), <code>review</code>(다른 에이전트의 검증 시작)입니다. <code>naya init</code>은 프로젝트에 AI용 지침과 MCP 설정을 만듭니다.</p>
+<div class="pane term"><h3>Naya를 모르는 에이전트에게 어려운 과제 5개 <span class="arrow">experiment/runs_guide/</span></h3><pre>설명서 있음    첫 초안 5 / 5 정답    검사  5번    최종 5 / 5
+설명서 없음    첫 초안 0 / 5 정답    검사 24번    최종 5 / 5</pre></div>
+<p>설명서가 있으면 처음부터 맞게 씁니다. 없어도 오류의 안내만으로 결국 맞췄지만 검사와 수정을 여러 번 거쳤습니다. 한계: 조건마다 에이전트 하나로 한 번 쟀고, 과제는 설명서를 쓰기 전부터 있던 것입니다. 설명서의 예제는 모두 시험에서 컴파일하고 실행합니다.</p>
+<h3>더 어려운 프로그램으로 다시 (M1b)</h3>
+<p>파일 5개, 186~225줄짜리 업무 프로그램에 결함 6개를 심고 정상 변경 3개를 섞었습니다. 할인 금액을 두 번 버림하거나, 취소된 주문의 판매량이 남는 식의 결함입니다. 이번에는 읽는 쪽에도 질문할 칸을 주었습니다.</p>
+<div class="pane term"><h3>9개 변경, 조건마다 에이전트 9개 <span class="arrow">out/m1b/score.txt</span></h3><pre>                       찾은 결함   잘못 의심한 정상 변경   변경 하나에 걸린 시간
+MCP 도구로 실행하며      6 / 6       0 / 3                 약 110초
+코드만 읽고              6 / 6       0 / 3                 약 20초</pre></div>
+<p><b>읽는 해석.</b> 이번에도 차이가 없었습니다. 200줄 정도로는 이 모델이 읽기만 해도 정확한 기대 출력까지 계산해 냅니다. 그러므로 "도구가 결함을 더 찾게 한다"는 주장은 하지 않습니다. 도구가 주는 것은 모든 주장이 실제로 실행된 근거라는 점과, 코드를 읽지 않는 사람이 볼 화면입니다. 이 가치는 사람과 실제 코드로 재야 합니다.</p>
+<p>측정은 도구의 결함도 하나 찾았습니다. 같은 요구사항을 <code>// req R1: …</code> 두 줄로 적으면 둘째 줄이 말없이 사라졌습니다. 도구를 쓴 에이전트 여러 명이 "요구사항 글이 잘려 보인다"고 보고해 드러났고, 측정이 끝난 뒤에 고쳤습니다.</p>
+</div></section>
+
+<section class="band" id="review"><div class="in">
+<h2>평가: 지금 방식의 강점과 약점 (상위 1% 컴파일러 관점)</h2>
+<p><b>강점.</b> 코드 생성의 선택을 판단으로 남기고, 그 판단을 하나씩 뒤집어 rustc 오류가 제 판단으로 돌아오는지 재는 방식은 드문 평가 방법입니다. 이 장치가 기록된 이유가 사실이 아닌 곳을 실제로 두 번 찾았습니다(Clone이 "필요"하다는 이유, 여러 줄 catch의 위치). rustc·clippy를 판정자로 쓰고, 결과를 정직하게 숫자로 남기는 습관도 좋습니다.</p>
+<p><b>가장 큰 약점: 99%가 재는 것과 재지 못하는 것.</b> 돌연변이 대상은 기록된 판단에서 만들어집니다. 그래서 99%는 "기록된 판단은 뒤집으면 제자리로 돌아온다"이지 "모든 선택이 기록되었다"가 아닙니다. 고정 규칙(표준 라이브러리 번역, <code>ix</code>, 출력 형식, 정수 리터럴 타입)은 구조상 보이지 않습니다. 실제로 이번까지 찾은 결함 약 12개 중 하네스가 찾은 것은 2개이고, 나머지는 예제를 쓰거나 이번 평가처럼 직접 따져 보다가 찾았습니다. i32 결함이 대표적입니다.</p>
+<p><b>그 밖의 약점.</b> (1) 말뭉치·테스트·컴파일러를 같은 작성자가 만들어 과적합 위험이 큽니다. (2) 중간 표현 없이 AST에 속성을 덧붙이고 문자열로 Rust를 만듭니다. 기능 하나에 파일 8개를 고치고, 소유권 추론이 위치 순서 비교라 루프·분기에서 약합니다. (3) Naya 의미가 명세가 아니라 "Rust와 clippy가 하는 대로"라 i32·오버플로 같은 구멍이 생깁니다. (4) 테스트 단언 568개 중 52개가 생성된 Rust 문자열에 묶여 있어 리팩터링에 약합니다. (5) Lens의 핵심 가설인 "판단 기록이 사람·AI의 수정을 돕는다"는 아직 사용자나 AI 과제로 잰 적이 없습니다.</p>
+<p><b>권하는 순서.</b> (1) 고정 규칙에도 규칙 id를 주고, 생성된 Rust의 모든 토큰이 판단이나 규칙에 귀속되는지 재는 <b>커버리지 지표</b>. (2) 참조 인터프리터를 만들고 무작위 프로그램으로 컴파일 결과와 비교하는 <b>차분 테스트</b>. 이번 i32·오버플로 결함을 자동으로 잡았을 장치입니다. (3) 제네릭 구조체·인터페이스 전에 명시적 자리·이동·빌림을 가진 <b>중간 표현</b>과 흐름 분석. (4) 남이 쓴 과제와 다른 모델이 쓴 Naya로 <b>외부 평가</b>, Lens가 실제로 수정을 돕는지 과제로 측정. (5) Rust 툴체인 고정(clippy 규칙은 버전마다 바뀝니다).</p>
+</div></section>
+
+<section class="band alt" id="next"><div class="in">
+<h2>다음: 기능보다 검증 장치</h2>
+<p>MVP로 작은 도구는 끝까지 갑니다. 여러 파일(I4), 제네릭 함수(I5), 오류 타입(I6), 인덱싱·Float(I7)도 들어왔습니다. 평가 결과에 따라 다음은 기능보다 검증 장치입니다. (1) 판단·규칙 커버리지는 J1(미귀속 0), (2) 참조 인터프리터와 차분 테스트는 J2(111회 일치, 실제 불일치 1건 수정)와 J3(생성 프로그램 1000개 모두 일치, 결함 20건 수정)로 끝났습니다. (3) <b>중간 표현</b>은 다섯 단계로 끝났습니다: 값 형태(K2), 접근(K3), 괄호(K4), 이것들을 판단 그래프에 싣고 판단을 그 사실로 검사하는 K5, 그리고 생성기에 남은 짐작을 IR 질의로 바꾼 K6. 프로그램 생성기도 이름 충돌·제네릭·모듈·입력까지 넓혔습니다(J4). 다음은 사람 리뷰 실험(M1, 자료는 준비됐고 측정이 남음)과 AI가 같은 그래프를 묻는 MCP 도구(L1)입니다. 사람이 보는 웹 뷰(L2)는 만들었습니다. 기능마다 같은 규칙을 지킵니다: 선택은 판단으로 기록하고, 돌연변이 검증으로 기록이 빠짐없는지 잽니다.</p>
+</div></section>
+
+<section class="band" id="repro"><div class="in">
+<h2>재현</h2>
+<p><button class="copy" type="button" data-t="rp">복사</button></p>
+<pre id="rp" style="background:var(--code);padding:14px;border-radius:8px;font:13px/1.5 'Geist Mono',monospace">cd spike/naya
+python3 -m pytest -q test_mvp.py                      # MVP 19개
+python3 naya.py exe examples/mvp/wordfreq.naya --out out/mvp_demo
+printf 'A b a\nB a c\n' | out/mvp_demo/wordfreq 2
+python3 mutation.py --out out/mutation/h $(tail -1 out/mutation/corpus_h.txt)   # 37개 프로그램
+python3 coverage.py $(tail -1 out/mutation/corpus_h.txt) examples/mvp/*.naya examples/mvp/*/*.naya   # J1 커버리지
+python3 difftest.py --out out/diff_j2 $(cat out/corpus_j2.txt)   # J2 차분 테스트 (rustc 필요)
+python3 fuzz.py --out out/fuzz_j3 --count 1000 --shrink 1      # J3 생성 프로그램 (rustc·rustfmt 필요)
+python3 -m pytest -q test_forms.py                     # K2 값 형태 (바이트 동일 포함)
+python3 forms_matrix.py out/forms_matrix_k2           # K2 비교 행렬 245칸
+python3 borrow_matrix.py out/borrow_matrix_k3         # K3 빌림 행렬 36가지
+python3 paren_matrix.py out/paren_matrix_k4           # K4 괄호 행렬 328개
+python3 basis_eval.py out/basis_k5 out/mutation/k4/mutants.json $(cat out/mutation/corpus_k2.txt)   # K5 근거 검사
+python3 -m pytest -q test_codegen_ir.py                # K6 짐작 없는 생성기
+python3 fuzz.py --wide --out out/fuzz_j4 --count 100 --shrink 1   # J4 넓힌 생성기
+python3 ../lens/lens.py onto ingest --db g.db --rev v1 OUT/lens.json   # L2 웹 뷰: naya.py build --out OUT 다음에
+python3 ../lens/lens.py onto view --db g.db --rev v1 --out view.html</pre>
+<p class="mute">모든 코드·출력·수치는 실제 파일과 실행에서 가져왔습니다: <code>examples/mvp/wordfreq.naya</code>, <code>out/mvp_demo/</code>, <code>out/mutation/h_small.log</code>, <code>out/mutation/h.log</code>, <code>out/coverage_j1.txt</code>, <code>out/mutation/j1.log</code>, <code>out/diff_j2/summary.txt</code>, <code>out/coverage_j2.txt</code>, <code>out/mutation/j2.log</code>, <code>out/fuzz_j3/summary.txt</code>, <code>out/mutation/j3.log</code>, <code>out/float_tie_check.txt</code>, <code>out/onto_k1/lint_corpus.txt</code>, <code>out/forms_matrix_k2/summary.txt</code>, <code>out/mutation/k2.log</code>, <code>out/borrow_matrix_k3/summary.txt</code>, <code>out/mutation/k3.log</code>, <code>out/paren_matrix_k4/summary.txt</code>, <code>out/mutation/k4.log</code>, <code>out/basis_k5/summary.txt</code>, <code>out/onto_k5/</code>, <code>out/k6_before.txt</code>, <code>out/break_k6.txt</code>, <code>out/mutation/k6/summary.txt</code>.</p>
+</div></section>
+<script>{for(const b of document.querySelectorAll('.copy'))b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById(b.dataset.t).textContent);b.textContent='복사됨'}catch(e){b.textContent='복사 실패'}})}</script>
+</body></html>

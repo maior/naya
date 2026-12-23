@@ -1,0 +1,497 @@
+{
+  "source": "../../naya/examples/v02/lambda.naya",
+  "generator": "naya-spike 0.3",
+  "symbols": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "age",
+          "type": "Int"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          2,
+          1
+        ],
+        "end": [
+          2,
+          35
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 7
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "oldest",
+      "rust_name": "oldest",
+      "params": [
+        {
+          "name": "users",
+          "type": "List<User>",
+          "mode": "borrow",
+          "rust_type": "&[User]",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "User?",
+      "returns_rust": "Option<&User>",
+      "throws": false,
+      "return_borrow": {
+        "kind": "ref",
+        "source_param": "users",
+        "lifetime": "elided"
+      },
+      "naya_span": {
+        "start": [
+          5,
+          1
+        ],
+        "end": [
+          5,
+          67
+        ]
+      },
+      "rust_span": {
+        "start_line": 9,
+        "end_line": 11
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "namesOf",
+      "rust_name": "names_of",
+      "params": [
+        {
+          "name": "users",
+          "type": "List<User>",
+          "mode": "borrow",
+          "rust_type": "&[User]",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "minAge",
+          "type": "Int",
+          "mode": "copy",
+          "rust_type": "i64",
+          "reason": "Copy type, passed by value"
+        }
+      ],
+      "returns": "List<String>",
+      "returns_rust": "Vec<String>",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          7,
+          1
+        ],
+        "end": [
+          9,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 13,
+        "end_line": 19
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          11,
+          1
+        ],
+        "end": [
+          28,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 21,
+        "end_line": 68
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "main",
+      "callee": "oldest",
+      "naya_pos": [
+        13,
+        13
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "namesOf",
+      "naya_pos": [
+        15,
+        11
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "26",
+          "param": "minAge",
+          "mode": "copy",
+          "passed": "copy"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        14,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        15,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        17,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        18,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        20,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        22,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        25,
+        9
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        27,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [
+    {
+      "fn": "namesOf",
+      "naya_pos": [
+        8,
+        52
+      ],
+      "expr": "it.name",
+      "rust": ".clone()",
+      "reason": "field of a value that is still in use (map result)"
+    }
+  ],
+  "clone_count": 1,
+  "mutable_bindings": [],
+  "borrows": [
+    {
+      "fn": "main",
+      "binding": "o",
+      "source": "users",
+      "via": "oldest",
+      "naya_pos": [
+        13,
+        13
+      ],
+      "last_use": [
+        14,
+        11
+      ]
+    },
+    {
+      "fn": "main",
+      "binding": "young",
+      "source": "users",
+      "via": "first",
+      "naya_pos": [
+        23,
+        23
+      ],
+      "last_use": [
+        25,
+        25
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decision:param:oldest.users",
+      "kind": "param_mode",
+      "fn": "oldest",
+      "subject": "param:oldest.users",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          5,
+          11
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 11,
+          "end": 25
+        }
+      ],
+      "rust": "&[User]"
+    },
+    {
+      "id": "decision:return:oldest",
+      "kind": "return",
+      "fn": "oldest",
+      "subject": "fn:oldest",
+      "value": "ref elided <- users",
+      "reason": "borrows from 'users' (lifetime elided: it is the only reference param)",
+      "naya_span": {
+        "start": [
+          5,
+          1
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 27,
+          "end": 43
+        }
+      ],
+      "rust": "Option<&User>"
+    },
+    {
+      "id": "decision:param:namesOf.users",
+      "kind": "param_mode",
+      "fn": "namesOf",
+      "subject": "param:namesOf.users",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          7,
+          12
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        13
+      ],
+      "rust_cols": [
+        {
+          "line": 13,
+          "start": 13,
+          "end": 27
+        }
+      ],
+      "rust": "&[User]"
+    },
+    {
+      "id": "decision:param:namesOf.minAge",
+      "kind": "param_mode",
+      "fn": "namesOf",
+      "subject": "param:namesOf.minAge",
+      "value": "copy",
+      "reason": "Copy type, passed by value",
+      "naya_span": {
+        "start": [
+          7,
+          31
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        13
+      ],
+      "rust_cols": [
+        {
+          "line": 13,
+          "start": 29,
+          "end": 41
+        }
+      ],
+      "rust": "i64"
+    },
+    {
+      "id": "decision:clone:namesOf:it.name#1",
+      "kind": "clone",
+      "fn": "namesOf",
+      "subject": "fn:namesOf",
+      "value": ".clone()",
+      "reason": "field of a value that is still in use (map result)",
+      "naya_span": {
+        "start": [
+          8,
+          52
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        17
+      ],
+      "rust_cols": [
+        {
+          "line": 17,
+          "start": 19,
+          "end": 34
+        }
+      ],
+      "expr": "it.name"
+    },
+    {
+      "id": "decision:borrow:main.o",
+      "kind": "borrow",
+      "fn": "main",
+      "subject": "local:main.o",
+      "value": "ref <- users via oldest",
+      "reason": "oldest() returns a reference into 'users'; 'users' is not changed before the last use (14:11)",
+      "naya_span": {
+        "start": [
+          13,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        36
+      ],
+      "rust_cols": [
+        {
+          "line": 36,
+          "start": 5,
+          "end": 10
+        }
+      ],
+      "source": "users",
+      "via": "oldest"
+    },
+    {
+      "id": "decision:borrow:main.young",
+      "kind": "borrow",
+      "fn": "main",
+      "subject": "local:main.young",
+      "value": "ref <- users via first",
+      "reason": "first() returns a reference into 'users'; 'users' is not changed before the last use (25:25)",
+      "naya_span": {
+        "start": [
+          23,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        57
+      ],
+      "rust_cols": [
+        {
+          "line": 57,
+          "start": 5,
+          "end": 14
+        }
+      ],
+      "source": "users",
+      "via": "first"
+    }
+  ]
+}

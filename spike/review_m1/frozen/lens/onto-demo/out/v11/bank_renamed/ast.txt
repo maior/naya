@@ -1,0 +1,115 @@
+Program  @1:1
+  structs:
+    StructDecl Account  @2:1
+      Field owner: String
+      Field balance: Int
+  fns:
+    FnDecl transfer -> Unit  @5:1
+      params:
+        Param accts: List<Account>  @5:13
+        Param from: String  @5:35
+        Param to: String  @5:49
+        Param amount: Int  @5:61
+      body:
+        For a  @6:5
+          Var accts  : List<Account>  @6:14
+          body:
+            If  @7:9
+              Binary ==  : Bool  @7:20
+                FieldGet .owner  : String  @7:12
+                  Var a  : Account  @7:12
+                Var from  : String  @7:23
+              then:
+                Assign  @8:13
+                  FieldGet .balance  : Int  @8:13
+                    Var a  : Account  @8:13
+                  Binary -  : Int  @8:35
+                    FieldGet .balance  : Int  @8:25
+                      Var a  : Account  @8:25
+                    Var amount  : Int  @8:37
+            If  @10:9
+              Binary ==  : Bool  @10:20
+                FieldGet .owner  : String  @10:12
+                  Var a  : Account  @10:12
+                Var to  : String  @10:23
+              then:
+                Assign  @11:13
+                  FieldGet .balance  : Int  @11:13
+                    Var a  : Account  @11:13
+                  Binary +  : Int  @11:35
+                    FieldGet .balance  : Int  @11:25
+                      Var a  : Account  @11:25
+                    Var amount  : Int  @11:37
+    FnDecl summary -> String  @17:1
+      params:
+        Param accounts: List<Account>  @17:12
+      body:
+        Var s  @18:5
+          StrLit  : String  @18:13
+            Text ''
+        For a  @19:5
+          Var accounts  : List<Account>  @19:14
+          body:
+            If  @20:9
+              Binary ==  : Bool  @20:14
+                Var s  : String  @20:12
+                StrLit  : String  @20:17
+                  Text ''
+              then:
+                Assign  @21:13
+                  Var s  : String  @21:13
+                  StrLit  : String  @21:17
+                    FieldGet .owner  : String  @21:20
+                      Var a  : Account  @21:20
+                    Text ' '
+                    FieldGet .balance  : Int  @21:31
+                      Var a  : Account  @21:31
+              else_:
+                Assign  @23:13
+                  Var s  : String  @23:13
+                  StrLit  : String  @23:17
+                    Var s  : String  @23:20
+                    Text ', '
+                    FieldGet .owner  : String  @23:26
+                      Var a  : Account  @23:26
+                    Text ' '
+                    FieldGet .balance  : Int  @23:37
+                      Var a  : Account  @23:37
+        Return  @26:5
+          Var s  : String  @26:12
+    FnDecl main -> Unit  @31:1
+      body:
+        Var accounts  @32:5
+          ListLit  : List<Account>  @32:20
+            items:
+              Call Account  : Account  @32:21
+                args:
+                  StrLit  : String  @32:29
+                    Text '김'
+                  IntLit 100  : Int  @32:34
+              Call Account  : Account  @32:40
+                args:
+                  StrLit  : String  @32:48
+                    Text '이'
+                  IntLit 50  : Int  @32:53
+        ExprStmt  @33:5
+          Call print  : Unit  @33:5
+            args:
+              Call summary  : String  @33:11
+                args:
+                  Var accounts  : List<Account>  @33:19
+        ExprStmt  @34:5
+          Call transfer  : Unit  @34:5
+            args:
+              Var accounts  : List<Account>  @34:14
+              StrLit  : String  @34:24
+                Text '김'
+              StrLit  : String  @34:29
+                Text '이'
+              IntLit 30  : Int  @34:34
+        ExprStmt  @35:5
+          Call print  : Unit  @35:5
+            args:
+              Call summary  : String  @35:11
+                args:
+                  Var accounts  : List<Account>  @35:19

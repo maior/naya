@@ -1,0 +1,9 @@
+// Int is a whole number, Float has a fraction. They are never mixed by accident.
+fn main() {
+    print(7 / 2)
+    print(7 % 2)
+    print(7.0 / 2.0)
+    print(7.toFloat() / 2.0)
+    print(3.9.toInt())
+    print(-7 / 2)
+}

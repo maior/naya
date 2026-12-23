@@ -1,0 +1,16 @@
+의미 변화 (v1.naya → v2.naya)  producer: naya-spike 0.2
+  ~ 소유권   rename.name : borrow → move                 v2.naya:6:12  [red]
+      이유: escapes: stored into constructor User(...) at 6:12
+  - 매개변수  lookup.fallback : move                      v2.naya:10:1
+  ~ 반환     lookup : 소유 User → 참조 Option<&'a User> ← users  v2.naya:10:1
+      이유: result points into parameter 'users' (lifetime 'a) (이전: also returns parameter 'fallback' itself (moved))
+  ~ 소유권   birthday.u : borrow → mut_borrow            v2.naya:21:5  [red]
+      이유: mutated: assignment to u.age at 21:5
+  + 효과     birthday  mutates:u                         v2.naya:20:1
+  + 복사     main: newName.clone()                       v2.naya:29:26  [red]
+      이유: 'newName' used again at 31:11
+  - 복사     lookup: u.clone()                           v1.naya:13:20
+      이유: 'u' is only borrowed here (return)
+  + 가변     main.kim (let mut)                          v2.naya:36:14
+      이유: passed as &mut to birthday at 36:14
+  + 빌림     main.found ← users (via lookup)             v2.naya:32:17

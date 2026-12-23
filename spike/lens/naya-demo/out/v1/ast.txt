@@ -1,0 +1,111 @@
+Program  @1:1
+  structs:
+    StructDecl User  @2:1
+      Field name: String
+      Field age: Int
+  fns:
+    FnDecl rename -> String  @5:1
+      params:
+        Param u: User  @5:11
+        Param name: String  @5:20
+      body:
+        Return  @6:5
+          StrLit  : String  @6:12
+            FieldGet .name  : String  @6:15
+              Var u  : User  @6:15
+            Text ' -> '
+            Var name  : String  @6:28
+    FnDecl lookup -> User  @10:1
+      params:
+        Param users: List<User>  @10:11
+        Param name: String  @10:30
+        Param fallback: User  @10:44
+      body:
+        For u  @11:5
+          Var users  : List<User>  @11:14
+          body:
+            If  @12:9
+              Binary ==  : Bool  @12:19
+                FieldGet .name  : String  @12:12
+                  Var u  : User  @12:12
+                Var name  : String  @12:22
+              then:
+                Return  @13:13
+                  Var u  : User  @13:20
+        Return  @16:5
+          Var fallback  : User  @16:12
+    FnDecl birthday -> Int  @20:1
+      params:
+        Param u: User  @20:13
+      body:
+        Return  @21:5
+          Binary +  : Int  @21:18
+            FieldGet .age  : Int  @21:12
+              Var u  : User  @21:12
+            IntLit 1  : Int  @21:20
+    FnDecl main -> Unit  @24:1
+      body:
+        Var users  @25:5
+          ListLit  : List<User>  @25:17
+            items:
+              Call User  : User  @25:18
+                args:
+                  StrLit  : String  @25:23
+                    Text 'kim'
+                  IntLit 30  : Int  @25:30
+              Call User  : User  @25:35
+                args:
+                  StrLit  : String  @25:40
+                    Text 'lee'
+                  IntLit 25  : Int  @25:47
+        ExprStmt  @26:5
+          MethodCall .add  : Unit  @26:11
+            Var users  : List<User>  @26:5
+            args:
+              Call User  : User  @26:15
+                args:
+                  StrLit  : String  @26:20
+                    Text 'park'
+                  IntLit 41  : Int  @26:28
+        Let kim  @27:5
+          Call User  : User  @27:15
+            args:
+              StrLit  : String  @27:20
+                Text 'kim'
+              IntLit 30  : Int  @27:27
+        Let newName  @28:5
+          StrLit  : String  @28:19
+            Text '킴'
+        ExprStmt  @29:5
+          Call print  : Unit  @29:5
+            args:
+              Call rename  : String  @29:11
+                args:
+                  Var kim  : User  @29:18
+                  Var newName  : String  @29:23
+        ExprStmt  @30:5
+          Call print  : Unit  @30:5
+            args:
+              Var newName  : String  @30:11
+        Let found  @31:5
+          Call lookup  : User  @31:17
+            args:
+              Var users  : List<User>  @31:24
+              StrLit  : String  @31:31
+                Text 'lee'
+              Call User  : User  @31:38
+                args:
+                  StrLit  : String  @31:43
+                    Text 'nobody'
+                  IntLit 0  : Int  @31:53
+        ExprStmt  @32:5
+          Call print  : Unit  @32:5
+            args:
+              FieldGet .name  : String  @32:11
+                Var found  : User  @32:11
+        ExprStmt  @33:5
+          Call print  : Unit  @33:5
+            args:
+              Call birthday  : Int  @33:11
+                args:
+                  Var kim  : User  @33:20

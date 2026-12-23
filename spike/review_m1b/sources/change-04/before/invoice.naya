@@ -1,0 +1,60 @@
+// invoice: 고객별 청구서
+import contracts
+import fees
+
+struct Totals(supply: Int, tax: Int, unbilled: Int)
+
+fn contractLine(contract: Contract, days: Int, fee: Int) -> String {
+    return "  ${contract.plan} ${contract.from}-${contract.to} 인원일 ${days} 요금 ${fee}"
+}
+
+// req R5: 고객마다 "고객" 한 줄, 계약을 입력 순서대로 "  요금제 시작일-종료일 인원일 n 요금 f" 한 줄씩,
+// req R5: "  공급가 s 세액 t 청구 u" 한 줄을 출력한다. u 는 s + t 이고 고객은 첫 계약이 입력된 순서이다
+// req R6: 공급가와 세액의 합이 1,000원 미만인 고객은 마지막 줄을 "  소액 u 청구 안 함" 으로 출력한다
+fn printInvoice(book: Book, customer: String, totals: Totals) {
+    print(customer)
+    var supply = 0
+    for c in book.contracts.filter { it.customer == customer } {
+        let days = seatDays(book, c)
+        let fee = prorated(priceOf(book, c.plan), days, book.days)
+        print(contractLine(c, days, fee))
+        supply = supply + fee
+    }
+    let tax = vat(supply)
+    let due = supply + tax
+    if due < 1000 {
+        print("  소액 ${due} 청구 안 함")
+        totals.unbilled = totals.unbilled + due
+    } else {
+        print("  공급가 ${supply} 세액 ${tax} 청구 ${due}")
+        totals.supply = totals.supply + supply
+        totals.tax = totals.tax + tax
+    }
+}
+
+// req R7: 청구서 다음에 요금제를 입력 순서대로 "요금제 이름 계약 n 인원일 d" 로 출력한다. 계약이 없는 요금제는 뺀다.
+// req R7: 마지막에 "합계 공급가 s 세액 t 미청구 m" 을 출력한다. 공급가와 세액은 청구한 고객들의 합이고 미청구는 R6 의 u 의 합이다
+fn printPlans(book: Book) {
+    for plan in book.plans {
+        var count = 0
+        var days = 0
+        for c in book.contracts {
+            if c.plan == plan.name {
+                count = count + 1
+                days = days + seatDays(book, c)
+            }
+        }
+        if count > 0 {
+            print("요금제 ${plan.name} 계약 ${count} 인원일 ${days}")
+        }
+    }
+}
+
+fn printAll(book: Book) {
+    var totals = Totals(0, 0, 0)
+    for customer in customers(book) {
+        printInvoice(book, customer, totals)
+    }
+    printPlans(book)
+    print("합계 공급가 ${totals.supply} 세액 ${totals.tax} 미청구 ${totals.unbilled}")
+}

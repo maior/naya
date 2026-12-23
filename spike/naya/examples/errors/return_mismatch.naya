@@ -1,0 +1,7 @@
+fn age() -> Int {
+    return "서른"
+}
+
+fn main() {
+    print(age())
+}

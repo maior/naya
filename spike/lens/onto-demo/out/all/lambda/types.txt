@@ -1,0 +1,72 @@
+struct User(name: String, age: Int)
+fn oldest(users: List<User>) -> User?
+fn namesOf(users: List<User>, minAge: Int) -> List<String>
+fn main() -> Unit
+
+-- fn oldest
+-- fn namesOf
+-- fn main
+  12:5  let users: List<User>
+  13:5  let o: User?
+  16:5  let adults: List<User>
+  19:5  let ages: List<Int>
+  21:5  let firstAge: Int?
+  23:5  let young: User?
+  24:5  narrow young: User
+
+-- expression types
+  5:41  users : List<User>
+  5:55  it.age : Int
+  5:55  it : User
+  8:12  users : List<User>
+  8:27  it.age : Int
+  8:27  it : User
+  8:37  minAge : Int
+  8:52  it.name : String
+  8:52  it : User
+  12:18  User("kim", 30) : User
+  12:23  "kim" : String
+  12:35  User("lee", 25) : User
+  12:40  "lee" : String
+  12:52  User("park", 41) : User
+  12:57  "park" : String
+  13:13  oldest(users) : User?
+  13:20  users : List<User>
+  14:5  print(o?.name ?: "nobody") : Unit
+  14:11  o : User?
+  14:22  "nobody" : String
+  15:5  print(namesOf(users, 26)) : Unit
+  15:11  namesOf(users, 26) : List<String>
+  15:19  users : List<User>
+  16:18  users : List<User>
+  16:33  it.age : Int
+  16:33  it : User
+  17:5  print(adults.count { it.name != "kim" }) : Unit
+  17:11  adults : List<User>
+  17:26  it.name : String
+  17:26  it : User
+  17:37  "kim" : String
+  18:5  print(users.any { it.age < 20 }) : Unit
+  18:11  users : List<User>
+  18:23  it.age : Int
+  18:23  it : User
+  19:16  users : List<User>
+  19:28  it.age : Int
+  19:28  it : User
+  20:5  print(ages) : Unit
+  20:11  ages : List<Int>
+  21:20  ages : List<Int>
+  21:33  it : Int
+  22:5  print(firstAge ?: 0) : Unit
+  22:11  firstAge : Int?
+  23:17  users : List<User>
+  23:31  it.age : Int
+  23:31  it : User
+  24:8  young : User?
+  25:9  print("young: ${young.name}") : Unit
+  25:15  "young: ${young.name}" : String
+  25:25  young.name : String
+  25:25  young : User
+  27:5  print(ages.filter { it % 2 == 0 }) : Unit
+  27:11  ages : List<Int>
+  27:25  it : Int

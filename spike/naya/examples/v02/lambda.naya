@@ -1,0 +1,28 @@
+// v0.2 step 3: trailing lambdas with `it` (first / filter / map / any / count)
+struct User(name: String, age: Int)
+
+// expression-bodied fn; returns a reference into `users` (lifetime inferred, elided)
+fn oldest(users: List<User>) -> User? = users.first { it.age > 40 }
+
+fn namesOf(users: List<User>, minAge: Int) -> List<String> {
+    return users.filter { it.age >= minAge }.map { it.name }
+}
+
+fn main() {
+    let users = [User("kim", 30), User("lee", 25), User("park", 41)]
+    let o = oldest(users)
+    print(o?.name ?: "nobody")
+    print(namesOf(users, 26))
+    let adults = users.filter { it.age >= 30 }
+    print(adults.count { it.name != "kim" })
+    print(users.any { it.age < 20 })
+    let ages = users.map { it.age + 1 }
+    print(ages)
+    let firstAge = ages.first { it > 30 }
+    print(firstAge ?: 0)
+    let young = users.first { it.age < 30 }
+    if young != none {
+        print("young: ${young.name}")
+    }
+    print(ages.filter { it % 2 == 0 })
+}

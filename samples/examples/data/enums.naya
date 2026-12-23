@@ -1,0 +1,15 @@
+// An enum value is one of a few things, and each may carry its own data.
+enum Shape { Circle(radius: Float), Box(width: Float, height: Float), Point }
+
+// match must name every case. Add one to Shape and this no longer compiles.
+fn area(shape: Shape) -> Float = match shape {
+    Circle(r) -> 3.14 * r * r
+    Box(w, h) -> w * h
+    Point -> 0.0
+}
+
+fn main() {
+    for shape in [Circle(2.0), Box(2.0, 3.5), Point] {
+        print("${shape} has ${area(shape)}")
+    }
+}

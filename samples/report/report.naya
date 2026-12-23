@@ -1,0 +1,26 @@
+struct Sale(region: String, amount: Int)
+
+fn parse(line: String) -> Sale throws {
+    let parts = line.split(",")
+    if parts.size != 2 {
+        throw "expected REGION,AMOUNT but got: ${line}"
+    }
+    return Sale(parts[0].trim(), toInt(parts[1])?)
+}
+
+fn main() throws {
+    var sales: List<Sale> = []
+    for line in readLines() {
+        sales.add(parse(line)?)
+    }
+    var totals: Map<String, Int> = mapOf()
+    for sale in sales {
+        totals.put(sale.region, (totals.get(sale.region) ?: 0) + sale.amount)
+    }
+    let all = sales.sumOf { it.amount }
+    for region in totals.keys {
+        let total = totals.get(region) ?: 0
+        print("${region}: ${total} (${total * 100 / all}%)")
+    }
+    print("average ${all.toFloat() / sales.size.toFloat()}")
+}

@@ -1,0 +1,12 @@
+// Which words come most often? Count in a map, then sort the words by their counts.
+fn main() {
+    let text = "the fig and the pear and the plum"
+    var counts: Map<String, Int> = mapOf()
+    for word in text.split(" ") {
+        counts.put(word, (counts.get(word) ?: 0) + 1)
+    }
+    let ranking = counts.keys.sortedBy { -(counts.get(it) ?: 0) }
+    for word in ranking.filter { (counts.get(it) ?: 0) > 1 } {
+        print("${word} ${counts.get(word) ?: 0}")
+    }
+}

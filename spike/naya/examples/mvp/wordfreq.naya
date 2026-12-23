@@ -1,0 +1,29 @@
+// wordfreq: count the words read from stdin; print those seen at least N times, in alphabetical order.
+// N is the first argument (default 2).
+// req R1: words are counted case-insensitively
+// req R2: a bad N is reported with exit code 1
+fn count(lines: List<String>) -> Map<String, Int> {
+    var m: Map<String, Int> = mapOf()
+    for line in lines {
+        for w in line.lowercase().split(" ") {
+            let t = w.trim()
+            if !t.isEmpty() {
+                m.put(t, (m.get(t) ?: 0) + 1)
+            }
+        }
+    }
+    return m
+}
+
+fn main() throws {
+    let a = args()
+    let n = toInt(a.getOrNull(0) ?: "2")?
+    let m = count(readLines())
+    for k in m.keys {
+        let c = m.get(k) ?: 0
+        if c >= n {
+            print("${k}: ${c}")
+        }
+    }
+    print("${m.size} distinct words")
+}

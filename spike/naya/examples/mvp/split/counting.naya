@@ -1,0 +1,24 @@
+// counting: word counts over lines of text
+// req R1: words are counted case-insensitively
+fn count(lines: List<String>) -> Map<String, Int> {
+    var m: Map<String, Int> = mapOf()
+    for line in lines {
+        for w in line.lowercase().split(" ") {
+            let t = w.trim()
+            if !t.isEmpty() {
+                m.put(t, (m.get(t) ?: 0) + 1)
+            }
+        }
+    }
+    return m
+}
+
+fn frequent(m: Map<String, Int>, n: Int) -> List<String> {
+    var out: List<String> = []
+    for k in m.keys {
+        if (m.get(k) ?: 0) >= n {
+            out.add(k)
+        }
+    }
+    return out
+}

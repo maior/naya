@@ -1,0 +1,25 @@
+// httpSend names the method, the address, the headers and the body.
+struct Order(item: String, count: Int)
+
+struct Receipt(number: Int)
+
+fn order(o: Order, key: String) -> Int throws {
+    var headers: Map<String, String> = mapOf()
+    headers.put("Authorization", "Bearer ${key}")
+    let answer = httpSend("POST", "https://shop.example/orders", headers, toJson(o))?
+    if answer.status != 201 {
+        throw "not ordered: ${answer.status} ${answer.body}"
+    }
+    let receipt: Receipt = fromJson(answer.body)?
+    return receipt.number
+}
+
+fn try(o: Order) throws {
+    print("order number ${order(o, "test-key")?}")
+}
+
+fn main() {
+    for o in [Order("fig", 2), Order("fig", 900)] {
+        try(o) catch e -> print(e)
+    }
+}

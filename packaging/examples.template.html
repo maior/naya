@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>예제로 배우는 Naya</title>
+<meta name="claude:search" content="Naya 언어를 짧은 프로그램으로 배우는 예제 모음입니다. 기초, 데이터, 오류, 파일과 시간, JSON, 서버, Rust 라이브러리까지 주제마다 코드와 실행 결과를 나란히 보여 줍니다. 낱말로 예제를 찾고 코드를 복사할 수 있습니다. Go by Example, Rust by Example과 같은 종류의 페이지입니다.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=IBM+Plex+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#151312);--ink:light-dark(#1b1817,#f1ece8);--soft:light-dark(#625a56,#b3a9a3);--code:light-dark(#f6f1ed,#211d1b);--line:light-dark(#e0d6cf,#3a332f);--top:light-dark(#d9431e,#8f2a12);--on:#fff;--acc:light-dark(#b93212,#ff8d6b);--run:light-dark(#1f2a30,#0c1114);--runink:#e6eef0;--str:light-dark(#22694a,#8fd0ac);--num:light-dark(#7a3d9c,#d3a6ee)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all}
+header,main,nav{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+header{background:var(--top);color:var(--on);padding-block:clamp(28px,4vw,56px)}
+.first{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;align-items:center}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.08;margin:0 0 14px}
+header p{margin:0 0 12px;max-width:34em}
+header pre{background:var(--run);color:var(--runink);padding:20px;border-radius:6px;margin:0;font-size:15px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);border-bottom:1px solid var(--line);padding-block:8px}
+nav>div{max-width:1240px;margin:auto;display:flex;gap:16px;align-items:center}
+.scroll{display:flex;gap:4px;overflow-x:auto;flex:1}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 10px;border-radius:4px}nav a:hover{background:var(--code)}
+input{font:16px/1.2 inherit;font-family:inherit;width:190px;height:44px;padding:0 12px;border:1px solid var(--soft);border-radius:4px;background:var(--bg);color:var(--ink)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+main{max-width:calc(1240px + 8vw);margin:auto;padding-bottom:64px}
+h2{font-size:clamp(28px,3.4vw,38px);line-height:1.15;margin:56px 0 0;padding-bottom:10px;border-bottom:3px solid var(--top)}
+article{padding:28px 0 8px}
+h3{font-size:21px;line-height:1.3;margin:0}
+article>p{margin:4px 0 14px;color:var(--soft);max-width:46em}
+.pair{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:16px;align-items:start}
+figure{margin:0 0 12px;background:var(--code);border-radius:6px}
+figcaption{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 0 16px;font-size:14px;color:var(--soft)}
+button{font:14px inherit;font-family:inherit;color:var(--acc);background:none;border:0;min-height:44px;padding:0 12px;cursor:pointer}
+pre{margin:0;overflow-x:auto;font:14px/1.6 "IBM Plex Mono",ui-monospace,Menlo,monospace}
+figure pre{padding:2px 16px 16px}code{font:inherit}
+.run pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.run{background:var(--run);color:var(--runink);border-radius:6px;padding:14px 16px}
+.cmd{margin:0 0 8px;font:14px/1.5 "IBM Plex Mono",ui-monospace,Menlo,monospace;color:#9fb6bd;overflow-wrap:anywhere}
+.end{margin:10px 0 0;font-size:14px;color:#ffb59e;overflow-wrap:anywhere}.note{margin:10px 0 0;font-size:14px;color:#9fb6bd}
+.c{color:var(--soft)}.k{color:var(--acc);font-weight:600}.s{color:var(--str)}.n{color:var(--num)}
+[hidden]{display:none!important}#none{padding:48px 0}
+@media(max-width:820px){.first,.pair{grid-template-columns:minmax(0,1fr)}nav>div{flex-wrap:wrap;gap:4px 12px}.scroll{flex:1 1 100%}input{width:100%}html{scroll-padding-top:124px}}
+</style>
+</head>
+<body>
+<header><div class="first"><div><h1>예제로 배우는 Naya</h1>
+<p>짧은 프로그램 @COUNT@개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
+<p>출력은 모두 실제로 실행한 결과입니다. 프로그램마다 서로 다른 두 구현으로 돌려 같은지 확인했습니다. naya run은 그 앞에 ok: wrote out/ 줄을 하나 더 찍습니다.</p></div>
+<pre>$ naya samples
+$ cd naya-samples/examples/json
+$ naya run reading.naya
+ok: wrote out/ …
+3 x fig
+6</pre></div></header>
+<nav aria-label="주제"><div><div class="scroll" id="topics"></div><input id="find" type="search" placeholder="예제 찾기" aria-label="예제 찾기"></div></nav>
+<main>
+@LIST@
+<p id="none" hidden>맞는 예제가 없습니다. 다른 낱말로 찾아 보세요.</p>
+</main>
+<script>{
+const all=s=>[...document.querySelectorAll(s)];
+const topics=document.getElementById('topics'),find=document.getElementById('find');
+for(const s of all('main section')){const a=document.createElement('a');a.href='#'+s.id;a.textContent=s.querySelector('h2').textContent;topics.append(a)}
+const words=/(\/\/.*)|("(?:\\.|[^"\\])*")|\b(fn|let|var|if|else|for|in|until|while|return|struct|enum|match|throw|throws|catch|import|extern|uses|reads(?= only\b)|(?<=\breads )only|checked|by|break|true|false|none|pub|as)\b|\b(\d+(?:\.\d+)?)\b/g;
+for(const c of all('code[data-of=naya],code[data-of=rs]')){
+  const t=c.textContent;let at=0;const out=[];
+  for(const m of t.matchAll(words)){out.push(t.slice(at,m.index));const e=document.createElement('span');e.className=m[1]?'c':m[2]?'s':m[3]?'k':'n';e.textContent=m[0];out.push(e);at=m.index+m[0].length}
+  out.push(t.slice(at));c.replaceChildren(...out)}
+for(const b of all('figcaption button'))b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText(b.closest('figure').querySelector('code').textContent+'\n');b.textContent='복사했습니다'}catch{b.textContent='복사하지 못했습니다'}
+  setTimeout(()=>b.textContent='복사',1600)});
+find.addEventListener('input',()=>{
+  const q=find.value.trim().toLowerCase();let any=false;
+  for(const s of all('main section')){let some=false;
+    for(const a of s.querySelectorAll('article')){const hit=(a.id+' '+a.textContent).toLowerCase().includes(q);a.hidden=!hit;some=some||hit}
+    s.hidden=!some;any=any||some}
+  document.getElementById('none').hidden=any});
+}</script>
+</body>
+</html>

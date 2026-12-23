@@ -1,0 +1,42 @@
+struct Account(owner: String, balance: Int)
+
+fn exists(accounts: List<Account>, name: String) -> Bool = accounts.any { it.owner == name }
+
+fn transfer(accounts: List<Account>, from: String, to: String, amount: Int) throws {
+    if amount <= 0 {
+        throw "잘못된 금액: ${amount}"
+    }
+    if !exists(accounts, from) {
+        throw "없는 계좌: ${from}"
+    }
+    if !exists(accounts, to) {
+        throw "없는 계좌: ${to}"
+    }
+    if accounts.any { it.owner == from && it.balance < amount } {
+        throw "잔액 부족: ${from}"
+    }
+    for a in accounts {
+        if a.owner == from {
+            a.balance = a.balance - amount
+        }
+    }
+    for a in accounts {
+        if a.owner == to {
+            a.balance = a.balance + amount
+        }
+    }
+}
+
+fn show(accounts: List<Account>) {
+    print(accounts.map { "${it.owner} ${it.balance}" }.joinToString(", "))
+}
+
+fn main() throws {
+    var accounts = [Account("김", 100), Account("이", 50), Account("박", 0)]
+    transfer(accounts, "김", "이", 30)?
+    show(accounts)
+    transfer(accounts, "이", "박", 70)?
+    show(accounts)
+    transfer(accounts, "박", "김", 100)?
+    show(accounts)
+}

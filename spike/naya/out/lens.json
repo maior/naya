@@ -1,0 +1,1599 @@
+{
+  "source": "examples/users.naya",
+  "generator": "naya-spike 0.4",
+  "symbols": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "age",
+          "type": "Int"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          1,
+          1
+        ],
+        "end": [
+          1,
+          35
+        ]
+      },
+      "rust_span": {
+        "start_line": 5,
+        "end_line": 9
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ],
+      "naya_file": "users.naya"
+    },
+    {
+      "kind": "fn",
+      "name": "greet",
+      "rust_name": "greet",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "String",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          3,
+          1
+        ],
+        "end": [
+          5,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 11,
+        "end_line": 13
+      },
+      "effects": [],
+      "effects_direct": [],
+      "type_params": [],
+      "error_type": null,
+      "naya_file": "users.naya"
+    },
+    {
+      "kind": "fn",
+      "name": "birthday",
+      "rust_name": "birthday",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "mut_borrow",
+          "rust_type": "&mut User",
+          "reason": "mutated: assignment to u.age at 8:5"
+        }
+      ],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          7,
+          1
+        ],
+        "end": [
+          9,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 15,
+        "end_line": 17
+      },
+      "effects": [
+        "mutates:u"
+      ],
+      "effects_direct": [],
+      "type_params": [],
+      "error_type": null,
+      "naya_file": "users.naya"
+    },
+    {
+      "kind": "fn",
+      "name": "rename",
+      "rust_name": "rename",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "move",
+          "rust_type": "String",
+          "reason": "escapes: stored into constructor User(...) at 12:12"
+        }
+      ],
+      "returns": "User",
+      "returns_rust": "User",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          11,
+          1
+        ],
+        "end": [
+          13,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 19,
+        "end_line": 21
+      },
+      "effects": [],
+      "effects_direct": [],
+      "type_params": [],
+      "error_type": null,
+      "naya_file": "users.naya"
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          15,
+          1
+        ],
+        "end": [
+          30,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 23,
+        "end_line": 53
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ],
+      "type_params": [],
+      "error_type": null,
+      "naya_file": "users.naya"
+    }
+  ],
+  "calls": [
+    {
+      "caller": "main",
+      "callee": "greet",
+      "naya_pos": [
+        20,
+        19
+      ],
+      "args": [
+        {
+          "expr": "u",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "birthday",
+      "naya_pos": [
+        24,
+        5
+      ],
+      "args": [
+        {
+          "expr": "kim",
+          "param": "u",
+          "mode": "mut_borrow",
+          "passed": "&mut"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "rename",
+      "naya_pos": [
+        27,
+        14
+      ],
+      "args": [
+        {
+          "expr": "kim",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "newName",
+          "param": "name",
+          "mode": "move",
+          "passed": "clone"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        20,
+        13
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        25,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        28,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        29,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [
+    {
+      "fn": "main",
+      "naya_pos": [
+        27,
+        26
+      ],
+      "expr": "newName",
+      "rust": ".clone()",
+      "reason": "'newName' used again at 29:11"
+    }
+  ],
+  "clone_count": 1,
+  "mutable_bindings": [
+    {
+      "fn": "main",
+      "name": "users",
+      "reason": ".add() at 17:11"
+    },
+    {
+      "fn": "main",
+      "name": "kim",
+      "reason": "passed as &mut to birthday at 24:14"
+    }
+  ],
+  "borrows": [],
+  "decisions": [
+    {
+      "id": "decision:param:greet.u",
+      "kind": "param_mode",
+      "fn": "greet",
+      "subject": "param:greet.u",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          3,
+          10
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        11
+      ],
+      "rust_cols": [
+        {
+          "line": 11,
+          "start": 10,
+          "end": 18
+        }
+      ],
+      "rust": "&User",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:param:birthday.u",
+      "kind": "param_mode",
+      "fn": "birthday",
+      "subject": "param:birthday.u",
+      "value": "mut_borrow",
+      "reason": "mutated: assignment to u.age at 8:5",
+      "naya_span": {
+        "start": [
+          7,
+          13
+        ]
+      },
+      "reason_span": {
+        "start": [
+          8,
+          5
+        ]
+      },
+      "rust_lines": [
+        15
+      ],
+      "rust_cols": [
+        {
+          "line": 15,
+          "start": 13,
+          "end": 25
+        }
+      ],
+      "rust": "&mut User",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:param:rename.u",
+      "kind": "param_mode",
+      "fn": "rename",
+      "subject": "param:rename.u",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          11,
+          11
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        19
+      ],
+      "rust_cols": [
+        {
+          "line": 19,
+          "start": 11,
+          "end": 19
+        }
+      ],
+      "rust": "&User",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:param:rename.name",
+      "kind": "param_mode",
+      "fn": "rename",
+      "subject": "param:rename.name",
+      "value": "move",
+      "reason": "escapes: stored into constructor User(...) at 12:12",
+      "naya_span": {
+        "start": [
+          11,
+          20
+        ]
+      },
+      "reason_span": {
+        "start": [
+          12,
+          12
+        ]
+      },
+      "rust_lines": [
+        19
+      ],
+      "rust_cols": [
+        {
+          "line": 19,
+          "start": 21,
+          "end": 33
+        }
+      ],
+      "rust": "String",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:clone:main:newName#1",
+      "kind": "clone",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": ".clone()",
+      "reason": "'newName' used again at 29:11",
+      "naya_span": {
+        "start": [
+          27,
+          26
+        ]
+      },
+      "reason_span": {
+        "start": [
+          29,
+          11
+        ]
+      },
+      "rust_lines": [
+        50
+      ],
+      "rust_cols": [
+        {
+          "line": 50,
+          "start": 27,
+          "end": 43
+        }
+      ],
+      "expr": "newName",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:clone:rename:name#1",
+      "kind": "clone",
+      "fn": "rename",
+      "subject": "fn:rename",
+      "value": "move",
+      "reason": "last use of 'name' (User(...) field): moved, no copy needed",
+      "naya_span": {
+        "start": [
+          12,
+          17
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        20
+      ],
+      "rust_cols": [
+        {
+          "line": 20,
+          "start": 12,
+          "end": 16
+        }
+      ],
+      "expr": "name",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:mut:main.users",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.users",
+      "value": "let mut",
+      "reason": ".add() at 17:11",
+      "naya_span": {
+        "start": [
+          16,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          17,
+          11
+        ]
+      },
+      "rust_lines": [
+        24
+      ],
+      "rust_cols": [
+        {
+          "line": 24,
+          "start": 5,
+          "end": 18
+        }
+      ],
+      "uses": [
+        {
+          "line": 34,
+          "start": 5,
+          "end": 10
+        },
+        {
+          "line": 38,
+          "start": 15,
+          "end": 20
+        }
+      ],
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:mut:main.kim",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.kim",
+      "value": "let mut",
+      "reason": "passed as &mut to birthday at 24:14",
+      "naya_span": {
+        "start": [
+          23,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          24,
+          14
+        ]
+      },
+      "rust_lines": [
+        43
+      ],
+      "rust_cols": [
+        {
+          "line": 43,
+          "start": 5,
+          "end": 16
+        }
+      ],
+      "uses": [
+        {
+          "line": 47,
+          "start": 19,
+          "end": 22
+        },
+        {
+          "line": 48,
+          "start": 20,
+          "end": 23
+        },
+        {
+          "line": 50,
+          "start": 22,
+          "end": 25
+        }
+      ],
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:mut:main.newName",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.newName",
+      "value": "let",
+      "reason": "never mutated",
+      "naya_span": {
+        "start": [
+          26,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        49
+      ],
+      "rust_cols": [
+        {
+          "line": 49,
+          "start": 5,
+          "end": 17
+        }
+      ],
+      "uses": [
+        {
+          "line": 50,
+          "start": 27,
+          "end": 35
+        },
+        {
+          "line": 52,
+          "start": 20,
+          "end": 28
+        }
+      ],
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:mut:main.k2",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.k2",
+      "value": "let",
+      "reason": "never mutated",
+      "naya_span": {
+        "start": [
+          27,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        50
+      ],
+      "rust_cols": [
+        {
+          "line": 50,
+          "start": 5,
+          "end": 11
+        }
+      ],
+      "uses": [
+        {
+          "line": 51,
+          "start": 20,
+          "end": 22
+        }
+      ],
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:pass:main:\"김\"#1",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          16,
+          23
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        26
+      ],
+      "rust_cols": [
+        {
+          "line": 26,
+          "start": 19,
+          "end": 34
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"김\".to_string()",
+      "expr": "\"김\"",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:pass:main:\"이\"#1",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          16,
+          38
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        30
+      ],
+      "rust_cols": [
+        {
+          "line": 30,
+          "start": 19,
+          "end": 34
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"이\".to_string()",
+      "expr": "\"이\"",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:pass:main:\"박\"#1",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          17,
+          20
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        35
+      ],
+      "rust_cols": [
+        {
+          "line": 35,
+          "start": 15,
+          "end": 30
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"박\".to_string()",
+      "expr": "\"박\"",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:loop:main.u",
+      "kind": "loop_iter",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "for x in &xs",
+      "reason": "the list is owned here: iterate by &, keep it",
+      "naya_span": {
+        "start": [
+          18,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        38
+      ],
+      "rust_cols": [
+        {
+          "line": 38,
+          "start": 9,
+          "end": 20
+        }
+      ],
+      "alts": [
+        "for x in &mut xs",
+        "for x in xs",
+        "for &x in &xs"
+      ],
+      "rust_text": "u in &users",
+      "uses": [
+        {
+          "line": 39,
+          "start": 12,
+          "end": 13
+        },
+        {
+          "line": 40,
+          "start": 34,
+          "end": 35
+        }
+      ],
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:pass:main:\"김\"#2",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          23,
+          20
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        44
+      ],
+      "rust_cols": [
+        {
+          "line": 44,
+          "start": 15,
+          "end": 30
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"김\".to_string()",
+      "expr": "\"김\"",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:pass:main:kim#1",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "mutref",
+      "reason": "the callee changes it: passed as &mut",
+      "naya_span": {
+        "start": [
+          24,
+          14
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        47
+      ],
+      "rust_cols": [
+        {
+          "line": 47,
+          "start": 14,
+          "end": 22
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "&mut kim",
+      "expr": "kim",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:pass:main:\"킴\"#1",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "to_string",
+      "reason": "an owned String is needed here: the literal becomes .to_string()",
+      "naya_span": {
+        "start": [
+          26,
+          19
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        49
+      ],
+      "rust_cols": [
+        {
+          "line": 49,
+          "start": 20,
+          "end": 35
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "\"킴\".to_string()",
+      "expr": "\"킴\"",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:pass:main:kim#2",
+      "kind": "pass",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": "ref",
+      "reason": "borrowed: the value stays with its owner (&)",
+      "naya_span": {
+        "start": [
+          27,
+          21
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        50
+      ],
+      "rust_cols": [
+        {
+          "line": 50,
+          "start": 21,
+          "end": 25
+        }
+      ],
+      "alts": [
+        "none"
+      ],
+      "rust_text": "&kim",
+      "expr": "kim",
+      "naya_file": "users.naya"
+    },
+    {
+      "id": "decision:list:main.users",
+      "kind": "list",
+      "fn": "main",
+      "subject": "local:main.users",
+      "value": "vec",
+      "reason": "needs a growable, owned list: users.add(...) at 17:11",
+      "naya_span": {
+        "start": [
+          16,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          17,
+          11
+        ]
+      },
+      "rust_lines": [
+        24
+      ],
+      "rust_cols": [
+        {
+          "line": 24,
+          "start": 5,
+          "end": 18
+        }
+      ],
+      "uses": [
+        {
+          "line": 34,
+          "start": 5,
+          "end": 10
+        },
+        {
+          "line": 38,
+          "start": 15,
+          "end": 20
+        }
+      ],
+      "naya_file": "users.naya"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule:struct.decl#1",
+      "rule": "struct.decl",
+      "fn": null,
+      "rust_lines": [
+        5
+      ],
+      "rust_cols": [
+        {
+          "line": 5,
+          "start": 1,
+          "end": 22
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.decl#2",
+      "rule": "struct.decl",
+      "fn": null,
+      "rust_lines": [
+        5
+      ],
+      "rust_cols": [
+        {
+          "line": 5,
+          "start": 22,
+          "end": 24
+        }
+      ]
+    },
+    {
+      "id": "rule:template.fmt#1",
+      "rule": "template.fmt",
+      "fn": "greet",
+      "rust_lines": [
+        12
+      ],
+      "rust_cols": [
+        {
+          "line": 12,
+          "start": 5,
+          "end": 13
+        }
+      ]
+    },
+    {
+      "id": "rule:template.fmt#2",
+      "rule": "template.fmt",
+      "fn": "greet",
+      "rust_lines": [
+        12
+      ],
+      "rust_cols": [
+        {
+          "line": 12,
+          "start": 33,
+          "end": 34
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#1",
+      "rule": "struct.new",
+      "fn": "rename",
+      "rust_lines": [
+        20
+      ],
+      "rust_cols": [
+        {
+          "line": 20,
+          "start": 5,
+          "end": 11
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#2",
+      "rule": "struct.new",
+      "fn": "rename",
+      "rust_lines": [
+        20
+      ],
+      "rust_cols": [
+        {
+          "line": 20,
+          "start": 29,
+          "end": 30
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#3",
+      "rule": "struct.new",
+      "fn": "main",
+      "rust_lines": [
+        25
+      ],
+      "rust_cols": [
+        {
+          "line": 25,
+          "start": 9,
+          "end": 15
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#4",
+      "rule": "struct.new",
+      "fn": "main",
+      "rust_lines": [
+        28
+      ],
+      "rust_cols": [
+        {
+          "line": 28,
+          "start": 9,
+          "end": 10
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#5",
+      "rule": "struct.new",
+      "fn": "main",
+      "rust_lines": [
+        29
+      ],
+      "rust_cols": [
+        {
+          "line": 29,
+          "start": 9,
+          "end": 15
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#6",
+      "rule": "struct.new",
+      "fn": "main",
+      "rust_lines": [
+        32
+      ],
+      "rust_cols": [
+        {
+          "line": 32,
+          "start": 9,
+          "end": 10
+        }
+      ]
+    },
+    {
+      "id": "rule:list.literal#1",
+      "rule": "list.literal",
+      "fn": "main",
+      "rust_lines": [
+        24
+      ],
+      "rust_cols": [
+        {
+          "line": 24,
+          "start": 21,
+          "end": 26
+        }
+      ]
+    },
+    {
+      "id": "rule:list.literal#2",
+      "rule": "list.literal",
+      "fn": "main",
+      "rust_lines": [
+        33
+      ],
+      "rust_cols": [
+        {
+          "line": 33,
+          "start": 5,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#7",
+      "rule": "struct.new",
+      "fn": "main",
+      "rust_lines": [
+        34
+      ],
+      "rust_cols": [
+        {
+          "line": 34,
+          "start": 16,
+          "end": 22
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#8",
+      "rule": "struct.new",
+      "fn": "main",
+      "rust_lines": [
+        37
+      ],
+      "rust_cols": [
+        {
+          "line": 37,
+          "start": 5,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "id": "rule:stdlib.List.add#1",
+      "rule": "stdlib.List.add",
+      "fn": "main",
+      "rust_lines": [
+        34
+      ],
+      "rust_cols": [
+        {
+          "line": 34,
+          "start": 10,
+          "end": 16
+        }
+      ]
+    },
+    {
+      "id": "rule:stdlib.List.add#2",
+      "rule": "stdlib.List.add",
+      "fn": "main",
+      "rust_lines": [
+        37
+      ],
+      "rust_cols": [
+        {
+          "line": 37,
+          "start": 6,
+          "end": 7
+        }
+      ]
+    },
+    {
+      "id": "rule:print.display#1",
+      "rule": "print.display",
+      "fn": "main",
+      "rust_lines": [
+        40
+      ],
+      "rust_cols": [
+        {
+          "line": 40,
+          "start": 13,
+          "end": 27
+        }
+      ]
+    },
+    {
+      "id": "rule:print.display#2",
+      "rule": "print.display",
+      "fn": "main",
+      "rust_lines": [
+        40
+      ],
+      "rust_cols": [
+        {
+          "line": 40,
+          "start": 36,
+          "end": 37
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#9",
+      "rule": "struct.new",
+      "fn": "main",
+      "rust_lines": [
+        43
+      ],
+      "rust_cols": [
+        {
+          "line": 43,
+          "start": 19,
+          "end": 25
+        }
+      ]
+    },
+    {
+      "id": "rule:struct.new#10",
+      "rule": "struct.new",
+      "fn": "main",
+      "rust_lines": [
+        46
+      ],
+      "rust_cols": [
+        {
+          "line": 46,
+          "start": 5,
+          "end": 6
+        }
+      ]
+    },
+    {
+      "id": "rule:print.display#3",
+      "rule": "print.display",
+      "fn": "main",
+      "rust_lines": [
+        48
+      ],
+      "rust_cols": [
+        {
+          "line": 48,
+          "start": 5,
+          "end": 19
+        }
+      ]
+    },
+    {
+      "id": "rule:print.display#4",
+      "rule": "print.display",
+      "fn": "main",
+      "rust_lines": [
+        48
+      ],
+      "rust_cols": [
+        {
+          "line": 48,
+          "start": 27,
+          "end": 28
+        }
+      ]
+    },
+    {
+      "id": "rule:print.display#5",
+      "rule": "print.display",
+      "fn": "main",
+      "rust_lines": [
+        51
+      ],
+      "rust_cols": [
+        {
+          "line": 51,
+          "start": 5,
+          "end": 19
+        }
+      ]
+    },
+    {
+      "id": "rule:print.display#6",
+      "rule": "print.display",
+      "fn": "main",
+      "rust_lines": [
+        51
+      ],
+      "rust_cols": [
+        {
+          "line": 51,
+          "start": 27,
+          "end": 28
+        }
+      ]
+    },
+    {
+      "id": "rule:print.display#7",
+      "rule": "print.display",
+      "fn": "main",
+      "rust_lines": [
+        52
+      ],
+      "rust_cols": [
+        {
+          "line": 52,
+          "start": 5,
+          "end": 19
+        }
+      ]
+    },
+    {
+      "id": "rule:print.display#8",
+      "rule": "print.display",
+      "fn": "main",
+      "rust_lines": [
+        52
+      ],
+      "rust_cols": [
+        {
+          "line": 52,
+          "start": 28,
+          "end": 29
+        }
+      ]
+    },
+    {
+      "id": "rule:panic.runtime#1",
+      "rule": "panic.runtime",
+      "fn": "main",
+      "rust_lines": [
+        3
+      ],
+      "rust_cols": [
+        {
+          "line": 3,
+          "start": 1,
+          "end": 52
+        }
+      ]
+    }
+  ],
+  "forms": {
+    "compares": 0,
+    "unknown": 0,
+    "unknown_samples": []
+  },
+  "ir": {
+    "accesses": [
+      {
+        "id": "access:greet.u@4:22",
+        "fn": "greet",
+        "symbol": "param:greet.u",
+        "path": [
+          "name"
+        ],
+        "kind": "read",
+        "naya_span": {
+          "line": 4,
+          "col": 22
+        },
+        "loops": []
+      },
+      {
+        "id": "access:birthday.u@8:5",
+        "fn": "birthday",
+        "symbol": "param:birthday.u",
+        "path": [
+          "age"
+        ],
+        "kind": "mut",
+        "naya_span": {
+          "line": 8,
+          "col": 5
+        },
+        "loops": []
+      },
+      {
+        "id": "access:birthday.u@8:13",
+        "fn": "birthday",
+        "symbol": "param:birthday.u",
+        "path": [
+          "age"
+        ],
+        "kind": "read",
+        "naya_span": {
+          "line": 8,
+          "col": 13
+        },
+        "loops": []
+      },
+      {
+        "id": "access:rename.name@12:17",
+        "fn": "rename",
+        "symbol": "param:rename.name",
+        "path": [],
+        "kind": "move",
+        "naya_span": {
+          "line": 12,
+          "col": 17
+        },
+        "loops": []
+      },
+      {
+        "id": "access:rename.u@12:23",
+        "fn": "rename",
+        "symbol": "param:rename.u",
+        "path": [
+          "age"
+        ],
+        "kind": "read",
+        "naya_span": {
+          "line": 12,
+          "col": 23
+        },
+        "loops": []
+      },
+      {
+        "id": "access:main.users@17:5",
+        "fn": "main",
+        "symbol": "local:main.users",
+        "path": [],
+        "kind": "mut",
+        "naya_span": {
+          "line": 17,
+          "col": 5
+        },
+        "loops": []
+      },
+      {
+        "id": "access:main.users@18:14",
+        "fn": "main",
+        "symbol": "local:main.users",
+        "path": [],
+        "kind": "read",
+        "naya_span": {
+          "line": 18,
+          "col": 14
+        },
+        "loops": []
+      },
+      {
+        "id": "access:main.u@19:12",
+        "fn": "main",
+        "symbol": "loop:main.u@18:5",
+        "path": [
+          "age"
+        ],
+        "kind": "read",
+        "naya_span": {
+          "line": 19,
+          "col": 12
+        },
+        "loops": [
+          [
+            18,
+            5
+          ]
+        ]
+      },
+      {
+        "id": "access:main.u@20:25",
+        "fn": "main",
+        "symbol": "loop:main.u@18:5",
+        "path": [],
+        "kind": "read",
+        "naya_span": {
+          "line": 20,
+          "col": 25
+        },
+        "loops": [
+          [
+            18,
+            5
+          ]
+        ]
+      },
+      {
+        "id": "access:main.kim@24:14",
+        "fn": "main",
+        "symbol": "local:main.kim",
+        "path": [],
+        "kind": "mut",
+        "naya_span": {
+          "line": 24,
+          "col": 14
+        },
+        "loops": []
+      },
+      {
+        "id": "access:main.kim@25:11",
+        "fn": "main",
+        "symbol": "local:main.kim",
+        "path": [
+          "age"
+        ],
+        "kind": "read",
+        "naya_span": {
+          "line": 25,
+          "col": 11
+        },
+        "loops": []
+      },
+      {
+        "id": "access:main.kim@27:21",
+        "fn": "main",
+        "symbol": "local:main.kim",
+        "path": [],
+        "kind": "borrow",
+        "naya_span": {
+          "line": 27,
+          "col": 21
+        },
+        "loops": []
+      },
+      {
+        "id": "access:main.newName@27:26",
+        "fn": "main",
+        "symbol": "local:main.newName",
+        "path": [],
+        "kind": "clone",
+        "naya_span": {
+          "line": 27,
+          "col": 26
+        },
+        "loops": []
+      },
+      {
+        "id": "access:main.k2@28:11",
+        "fn": "main",
+        "symbol": "local:main.k2",
+        "path": [
+          "name"
+        ],
+        "kind": "read",
+        "naya_span": {
+          "line": 28,
+          "col": 11
+        },
+        "loops": []
+      },
+      {
+        "id": "access:main.newName@29:11",
+        "fn": "main",
+        "symbol": "local:main.newName",
+        "path": [],
+        "kind": "read",
+        "naya_span": {
+          "line": 29,
+          "col": 11
+        },
+        "loops": []
+      }
+    ]
+  },
+  "coverage": {
+    "tokens": 269,
+    "decision": 66,
+    "rule": 73,
+    "structural": 130,
+    "unattributed": 0,
+    "unattributed_samples": []
+  },
+  "requirements": [],
+  "tests": [],
+  "modules": [
+    {
+      "file": "users.naya",
+      "imports": []
+    }
+  ],
+  "sha256": {
+    "users.naya": "256f2d2c250ded46492c161ddb2ec21c75ddd98b831075dddb069fa283fcb356",
+    "main.rs": "85006a9482156edcbb189eba5f95259857c507c8aab1c66652ab93ccec227645"
+  }
+}

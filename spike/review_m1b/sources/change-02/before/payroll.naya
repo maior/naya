@@ -1,0 +1,19 @@
+// payroll: 한 달 급여 계산
+import staff
+import deductions
+
+// req R2: "work 이름 정규시간 연장시간" 은 그 직원의 한 달 급여다. 지급액은 시급×정규시간 + 시급×연장시간×1.5 이고 원 미만은 버린다
+fn grossPay(wage: Int, regular: Int, overtime: Int) -> Int {
+    return (wage * regular * 2 + wage * overtime * 3) / 2
+}
+
+fn monthlySlip(gross: Int) -> Payslip {
+    let tax = incomeTax(gross)
+    return Payslip(gross, pensionOf(gross), tax, localTax(tax))
+}
+
+fn runMonth(worker: Worker, regular: Int, overtime: Int) -> Payslip {
+    let slip = monthlySlip(grossPay(worker.wage, regular, overtime))
+    book(worker, slip)
+    return slip
+}

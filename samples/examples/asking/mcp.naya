@@ -1,0 +1,78 @@
+// Calling an MCP server. It offers tools; each question is one POST, and the answer is JSON.
+struct Tool(name: String, description: String?)
+
+struct Part(type: String, text: String?)
+
+struct Outcome(tools: List<Tool>?, content: List<Part>?, isError: Bool?)
+
+struct Problem(message: String)
+
+struct Reply(result: Outcome?, error: Problem?)
+
+struct Order(item: String, count: Int)
+
+// A server may answer with one JSON text, or with a stream in which every message stands on a line after "data:".
+fn messages(body: String) -> List<String> {
+    if body.trim().startsWith("{") {
+        return [body]
+    }
+    return body.split("\n").filter { it.startsWith("data:") }.map { afterFirst(it, ":") }
+}
+
+fn afterFirst(line: String, mark: String) -> String {
+    let parts = line.split(mark)
+    var rest: List<String> = []
+    for k in 1 until parts.size {
+        rest.add(parts[k])
+    }
+    return rest.joinToString(mark)
+}
+
+fn ask(url: String, method: String, tool: String, params: String) -> Outcome throws {
+    var headers: Map<String, String> = mapOf()
+    headers.put("Accept", "application/json, text/event-stream")
+    headers.put("MCP-Protocol-Version", "2026-07-28")
+    headers.put("Mcp-Method", method)
+    if tool != "" {
+        headers.put("Mcp-Name", tool)
+    }
+    let about = "\"_meta\":{\"io.modelcontextprotocol/protocolVersion\":\"2026-07-28\",\"io.modelcontextprotocol/clientCapabilities\":{}}"
+    let body = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":${toJson(method)},\"params\":{${params}${about}}}"
+    let answer = httpSend("POST", url, headers, body)?
+    for message in messages(answer.body) {
+        let reply: Reply = pickJson(message)?
+        let problem = reply.error
+        if problem != none {
+            throw "refused: ${problem.message}"
+        }
+        let result = reply.result
+        if result != none {
+            return result
+        }
+    }
+    throw "no result came, only the status ${answer.status}"
+}
+
+fn tools(url: String) -> List<Tool> throws {
+    let found = ask(url, "tools/list", "", "")?
+    return found.tools ?: []
+}
+
+fn call(url: String, tool: String, arguments: String) -> String throws {
+    let done = ask(url, "tools/call", tool, "\"name\":${toJson(tool)},\"arguments\":${arguments},")?
+    let parts = done.content ?: []
+    let text = parts.map { it.text ?: "(${it.type})" }.joinToString("\n")
+    if done.isError ?: false {
+        throw "the tool failed: ${text}"
+    }
+    return text
+}
+
+fn main() throws {
+    let url = "http://127.0.0.1:8080/mcp"
+    for t in tools(url)? {
+        print("${t.name}: ${t.description ?: ""}")
+    }
+    print(call(url, "order", toJson(Order("fig", 2)))?)
+    print(call(url, "order", toJson(Order("fig", 9))) catch e -> e)
+}

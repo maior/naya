@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naya Lens 아키텍처</title>
+<meta name="claude:search" content="Naya Lens MVP가 6주 동안 어떻게 조립되는지 보여 주는 인터랙티브 아키텍처 페이지입니다. 주차를 고르면 다이어그램에서 만들어진 부품이 켜지고 그 주에 실행할 수 있는 명령과 출력이 나타납니다. PR 하나가 인덱싱, 스냅샷, diff를 거쳐 CLI·MCP·웹 화면이 되는 과정을 단계별 데이터로 따라가고, crate 구조와 SQLite 스키마, 걷는 골격 방식의 계획 비교를 담았습니다. Python 스파이크로 실제로 돌린 결과도 담았습니다: Naya 코드가 토큰, 구문 트리, 타입, 소유권 판단을 거쳐 Rust가 되는 단계별 출력과, 샘플 Rust 저장소의 실제 의미 diff, 그리고 생성된 Rust를 cargo로 컴파일·실행한 결과입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;600&family=Noto+Serif+KR:wght@600;700&family=Noto+Sans+KR:wght@400;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e9eef1);--mute:light-dark(#555,#9fb0b9);--red:light-dark(#e3120b,#ff5a4f);--slate:light-dark(#2e6f8e,#7cc0de);--panel:light-dark(#e3ecf0,#18262d);--rule:light-dark(#d5dde1,#2a3a42);--code:light-dark(#f4f7f8,#0b1215);--term:light-dark(#14191c,#05090b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.65 Inter,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Source Serif 4","Noto Serif KR",Georgia,serif;font-weight:600;line-height:1.12;margin:0 0 .5em}
+h1{font-size:clamp(32px,4.4vw,48px);line-height:1.05}
+h2{font-size:clamp(26px,3.2vw,36px)}
+h3{font-size:20px}
+p{margin:0 0 1em;max-width:72ch}
+a{color:var(--slate)}
+.tab{display:inline-block;background:var(--red);color:#fff;font-weight:600;font-size:14px;padding:4px 12px;margin-bottom:16px}
+.lede{font-size:clamp(17px,1.6vw,20px);max-width:66ch}
+.mute{color:var(--mute);font-size:14px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav .scroll{display:flex;gap:4px;max-width:1240px;margin:0 auto;padding:0 max(5vw,16px)}
+nav a{padding:12px 10px;color:var(--ink);text-decoration:none;font-size:15px;white-space:nowrap;min-height:44px}
+nav a:hover,nav a:focus-visible{color:var(--red)}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}
+code,pre{font:13.5px/1.6 "JetBrains Mono",ui-monospace,monospace}
+code{overflow-wrap:anywhere}
+pre{background:var(--code);padding:16px;margin:0;border-top:3px solid var(--slate)}
+pre.term{background:var(--term);color:#dfe8ec;border-top:3px solid var(--red);min-height:170px}
+figure{margin:0}
+figcaption{color:var(--mute);font-size:14px;margin-top:10px;max-width:82ch}
+svg{display:block;width:100%;height:auto}
+button{font:600 15px Inter,"Noto Sans KR",sans-serif;background:var(--bg);color:var(--ink);border:1px solid var(--rule);padding:0 16px;min-height:44px;cursor:pointer}
+button[aria-pressed=true],button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:18px 0 10px}
+.ctl .lab{font-weight:600;margin-right:6px}
+.ctl .sp{flex:1}
+.week{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;margin-top:16px}
+@media(max-width:820px){.week{grid-template-columns:minmax(0,1fr)}}
+.week h3{margin:0 0 6px}
+.week ul{margin:6px 0 0;padding-left:1.15em}
+.week li{margin-bottom:4px}
+.tl{display:flex;justify-content:space-between;font-weight:600;font-size:14px;color:var(--mute);margin-bottom:6px}
+.panel{background:var(--panel)}
+.dec{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:0 28px;margin-top:8px}
+.dec div{border-top:1px solid var(--rule);padding:14px 0}
+.dec b{display:block;margin-bottom:4px}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;margin-top:12px}
+@media(max-width:820px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.grid{display:grid;grid-template-columns:6.5em repeat(6,minmax(0,1fr));gap:3px;font-size:13px;margin-top:10px}
+.grid span{padding:6px 4px;text-align:center}
+.grid .rh{text-align:left;font-weight:600}
+.grid .hd{color:var(--mute);font-weight:600}
+.grid .c{background:var(--panel);height:30px}
+.grid .first{outline:2px solid var(--red);outline-offset:-2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+.chips button{font-size:14px;padding:0 12px}
+.stepbox{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:820px){.stepbox{grid-template-columns:minmax(0,1fr)}}
+.stepbox h3{margin-bottom:8px}
+.nav2{display:flex;gap:8px;margin-top:14px}
+.layers{display:grid;gap:8px;margin-top:12px}
+.lr{display:grid;grid-template-columns:6em minmax(0,1fr);gap:14px;align-items:stretch}
+.lr>b{align-self:center}
+.lr .cr{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.lr .cr div{background:var(--bg);padding:10px 12px;font-size:14px;line-height:1.45}
+.lr .cr code{font-size:13.5px;font-weight:600;color:var(--ink);display:block;margin-bottom:2px}
+.lr.q .cr div{background:var(--slate);color:#fff}.lr.q .cr code{color:#fff}
+@media(max-width:560px){.lr{grid-template-columns:minmax(0,1fr)}}
+.codehd{display:flex;justify-content:space-between;align-items:center;font-weight:600;margin:22px 0 6px}
+.final{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:0 24px}
+.final div{border-top:2px solid var(--ink);padding:12px 0}
+.final code{font-size:15px;color:var(--red);font-weight:600}
+@media(prefers-reduced-motion:no-preference){.cp{transition:opacity .25s,stroke .25s}}
+.og{position:relative;display:grid;grid-template-columns:1fr minmax(240px,1.05fr) 1fr;gap:56px;margin-top:10px}
+.og>svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.ogh{font-weight:600;font-size:14px;color:var(--mute);margin-bottom:6px}
+.ogc{margin:0;padding:8px 0;font-size:13px;line-height:22px;max-height:none;overflow-x:auto}
+.ogc span{display:block;padding:0 10px;white-space:pre;border-left:3px solid transparent}
+.ogc span b{display:inline-block;width:2.4em;color:var(--mute);font-weight:400}
+.ogc span.hl{background:color-mix(in srgb,var(--slate) 18%,transparent);border-left-color:var(--slate)}
+.ogc span.er{background:color-mix(in srgb,var(--red) 16%,transparent);border-left-color:var(--red)}
+#ogd button{display:block;width:100%;text-align:left;margin:0 0 8px;padding:8px 10px;height:auto;line-height:1.35;font-size:13px;background:var(--bg);color:var(--ink);border:1px solid var(--rule)}
+#ogd button .k{font-size:12px;color:var(--mute)}
+#ogd button.x{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+#ogd button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+#ogd button[aria-pressed=true] .k{color:inherit;opacity:.8}
+.ogx{margin-top:16px;border-top:3px solid var(--ink);padding-top:10px;font-size:15px;min-height:4.5em}
+.ogx .bad{color:var(--red);font-weight:600}
+#ogd button.sv{border-color:var(--slate);box-shadow:inset 4px 0 0 var(--slate)}
+#ogd button .t{display:inline-block;font-size:11px;padding:0 5px;margin-left:4px;border:1px solid currentColor;border-radius:3px}
+.ogq{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:6px 0 14px}
+.ogq button{display:block;height:auto;text-align:left;padding:8px 10px;line-height:1.4;font-size:13px;background:var(--bg);color:var(--ink);border:1px solid var(--rule)}
+.ogq button.f{border-color:var(--red);box-shadow:inset 4px 0 0 var(--red)}
+.ogq button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.ogq .ok{color:var(--slate);font-weight:600}.ogq .no{color:var(--red);font-weight:600}
+.ogq button[aria-pressed=true] .ok,.ogq button[aria-pressed=true] .no{color:inherit}
+@media (max-width:900px){.og{grid-template-columns:1fr;gap:16px}.og>svg{display:none}}
+.glegend{display:flex;flex-wrap:wrap;gap:16px;margin:18px 0 6px}.glegend i{display:inline-block;width:14px;height:10px;margin-right:6px;vertical-align:middle}
+.glist{display:grid;gap:6px}.grow{display:grid;grid-template-columns:minmax(0,1.3fr) 1fr 1fr minmax(0,1fr);gap:4px 14px;align-items:center;border-top:1px solid var(--rule);padding:6px 0}
+.gk{font-size:14px}.gk code{color:var(--red)}.gnew{font-size:12px;border:1px solid var(--slate);color:var(--slate);padding:0 6px;margin-left:4px}
+.gbar{position:relative;height:14px;background:var(--panel)}.gbar i{position:absolute;left:0;top:0;bottom:0}
+.gb0{background:var(--mute)}.gb1{background:var(--slate)}.gbp{background:var(--red);top:9px!important}
+.glegend .gb0,.glegend .gb1,.glegend .gbp{position:static}
+.gn{font-size:14px;font-variant-numeric:tabular-nums}
+.gnote{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0 24px;margin-top:20px}.gnote div{border-top:2px solid var(--ink);padding:12px 0;font-size:15px}
+@media (max-width:640px){.grow{grid-template-columns:1fr 1fr}.gk,.gn{grid-column:1/-1}}
+</style>
+</head>
+<body>
+
+<header class="band">
+<div class="in">
+<span class="tab">아키텍처 · 2026년 12월</span>
+<h1>Naya Lens MVP는 이렇게 조립됩니다: 1주차부터 끝까지 돌아가고, 매주 깊어집니다</h1>
+<p class="lede">주차를 골라 보세요. 다이어그램에서 그 주까지 만들어진 부품이 켜지고, 빨간 테두리는 그 주에 새로 생기거나 바뀐 부품입니다. 아래 터미널에는 그 주 금요일에 실제로 칠 수 있는 명령과 출력이 나옵니다.</p>
+
+<div class="ctl" id="wk" role="group" aria-label="주차 선택">
+<span class="lab">주차</span>
+</div>
+
+<figure>
+<div class="scroll"><svg id="arch" viewBox="0 0 1000 400" style="min-width:700px" role="img" aria-label="입력, 수집, 저장과 계산, 질의 계층, 세 얼굴(CLI, MCP, 웹)로 이어지는 Naya Lens 아키텍처. 선택한 주차까지 만들어진 부품만 켜진다"></svg></div>
+<figcaption>핵심 구조는 "질의 계층 하나, 얼굴 셋"입니다. CLI, MCP, 웹은 각자 계산하지 않고 <code>naya-lens-query</code>가 만든 같은 결과를 각자의 방식으로 보여 줍니다. 그래서 4주차 MCP와 5주차 웹은 새 기능이 아니라 이미 있는 결과에 얼굴을 하나씩 더 붙이는 일입니다.</figcaption>
+</figure>
+
+<div class="week">
+<div>
+<div class="tl"><span id="wtag">1주차</span><span id="wcnt"></span></div>
+<h3 id="wtitle"></h3>
+<p id="wgoal" style="margin:0"></p>
+<ul id="wnew"></ul>
+</div>
+<div>
+<div class="tl"><span>그 주 금요일에 실행할 수 있는 것</span><span class="mute">예시 출력</span></div>
+<pre class="term" id="wterm"></pre>
+</div>
+</div>
+</div>
+</header>
+
+<nav aria-label="섹션"><div class="scroll">
+<a href="#real">실제 결과</a><a href="#v02">v0.2·실험</a><a href="#onto">판단 그래프 v1.1</a><a href="#check">판단 검증</a><a href="#checkh">한계 극복</a><a href="#why">왜 순서를 바꾸나</a><a href="#trace">PR 하나 따라가기</a><a href="#crates">crate 구조</a><a href="#schema">스키마</a><a href="#done">6주 후 손에 쥐는 것</a>
+</div></nav>
+
+<section class="band" id="real" style="border-top:3px solid var(--ink)"><div class="in">
+<span class="tab">실제로 돌려 본 결과 · 2026-12-18</span>
+<h2>두 트랙을 실제로 돌렸습니다: 아래 출력은 모두 진짜입니다</h2>
+<p>Rust를 설치하기 전에, 두 방향의 핵심 알고리즘을 Python 스파이크(외부 패키지 없음)로 만들어 돌렸습니다. 아래 내용은 손으로 쓴 예시가 아니라 실행해서 나온 파일을 그대로 옮긴 것입니다. Track B가 생성한 Rust는 Rust 1.100.1로 <strong>실제 컴파일·실행했고</strong>, clippy(-D warnings)와 rustfmt 검사도 통과했습니다.</p>
+<div class="final" style="margin-top:14px">
+<div><code>Track B · Naya 언어</code><br><b style="font-size:24px">39개 통과</b><br><span class="mute">테스트 먼저 작성 → 실패 확인 → 구현 → 통과. cargo 빌드·실행 결선 시험 포함. <code>spike/naya/</code></span></div>
+<div><code>Track A · Naya Lens</code><br><b style="font-size:24px">13개 통과</b><br><span class="mute">실패 확인 후 구현, 돌연변이 검사 3종. <code>spike/lens/</code></span></div>
+</div>
+
+<h3 style="margin-top:36px">Track B · Naya 코드가 Rust가 되는 과정</h3>
+<p>컴파일러 <code>naya.py</code>는 함수 다섯 개를 차례로 부릅니다. 단계를 눌러 각 함수가 실제로 만든 결과를 보세요.</p>
+<div class="chips" id="bchips" role="group" aria-label="컴파일 단계"></div>
+<div class="stepbox">
+<pre id="bcode" style="max-height:520px"></pre>
+<div>
+<span class="mute" id="bwhere"></span>
+<h3 id="btitle"></h3>
+<p id="btext"></p>
+<div class="nav2"><button type="button" id="bprev">이전</button><button type="button" id="bnext">다음</button></div>
+</div>
+</div>
+
+<h3 style="margin-top:36px">사용자는 &amp;를 한 번도 쓰지 않았습니다</h3>
+<p>Naya 소스에는 빌림 표시가 없습니다. 컴파일러가 각 매개변수가 몸체에서 어떻게 쓰이는지 보고 네 가지 중 하나를 골랐습니다.</p>
+<div class="scroll"><table class="stack" style="font-size:15px;border-collapse:collapse;width:100%">
+<thead><tr><th style="text-align:left;border-bottom:2px solid var(--ink);padding:8px 12px 8px 0">Naya</th><th style="text-align:left;border-bottom:2px solid var(--ink);padding:8px 12px 8px 0">판단</th><th style="text-align:left;border-bottom:2px solid var(--ink);padding:8px 12px 8px 0">생성된 Rust</th><th style="text-align:left;border-bottom:2px solid var(--ink);padding:8px 12px 8px 0">이유 (ownership.txt)</th></tr></thead>
+<tbody id="own4"></tbody>
+</table></div>
+<p style="margin-top:16px">그리고 실제로 컴파일해 실행한 결과입니다. 손으로 예상했던 다섯 줄과 같습니다. 컴파일러가 고른 빌림·이동·복제를 rustc의 borrow checker가 그대로 받아들였다는 뜻입니다.</p>
+<pre class="term" style="min-height:0">$ cargo run
+안녕하세요, 김님
+안녕하세요, 박님
+31
+킴
+킴
+(exit 0)</pre>
+
+<h3 style="margin-top:36px">Track A · 기존 Rust 저장소의 실제 의미 diff</h3>
+<p>샘플 저장소(실제 git 저장소, 모듈 6개)의 <code>main</code>과 <code>pr-42</code>를 비교했습니다. 왼쪽은 사람이 보던 줄 단위 통계, 오른쪽은 <code>lens.py</code>가 만든 구조 변화입니다.</p>
+<div class="cmp" style="margin-top:8px">
+<div><div class="tl"><span>git diff --stat main..pr-42</span></div><pre id="astat"></pre>
+<div class="tl" style="margin-top:16px"><span>스냅샷 테이블 행 수 (index_summary.txt)</span></div><pre id="aidx"></pre></div>
+<div><div class="tl"><span>python3 lens.py diff sample-repo main..pr-42</span></div><pre class="term" id="adiff" style="white-space:pre"></pre>
+<div class="tl" style="margin-top:16px"><span>핵심 구현: 새 의존성 = head EXCEPT base (lens.py)</span></div><pre id="acode"></pre></div>
+</div>
+<div class="dec" style="margin-top:20px">
+<div><b>잘 된 것</b>주석 속 <code>config::</code>는 의존으로 잡지 않았고, 문자열 속 <code>http://</code>도 주석으로 오해하지 않았습니다. 의존성의 거짓 양성은 0건이었습니다.</div>
+<div><b>놓친 것</b>공유 상태를 정의한 곳(<code>notify::QUEUE</code>)만 잡고, 쓰는 곳(<code>billing::refund</code> 안의 <code>QUEUE.lock()</code>)은 연결하지 못했습니다. 새 함수가 추가된 사실을 알리는 변화 종류도 없습니다.</div>
+<div><b>중복과 미지원</b><code>arc_mutex</code>가 "공유상태"와 "사실"로 두 번 보고됩니다. 블록 주석, 여러 줄 SQL, <code>use crate::{a,b}</code>는 아직 처리하지 못합니다. Rust 판에서는 rust-analyzer의 이름 해석으로 풀 문제입니다.</div>
+</div>
+
+<h3 style="margin-top:36px">두 트랙이 만나는 곳</h3>
+<p>Track A는 Rust를 <em>바깥에서 추측</em>합니다(정규식, 나중에는 SCIP). Track B의 컴파일러는 코드를 <em>직접 만들었기 때문에</em> 매개변수 모드, 복제 위치, 호출 관계를 정확히 압니다. 그래서 <code>lens.json</code>을 부산물로 내보낼 수 있습니다. 같은 "의미 모델"을 한쪽은 분석으로, 다른 쪽은 생성으로 얻는 구조입니다.</p>
+</div></section>
+
+<section class="band" id="v02" style="border-top:3px solid var(--ink)"><div class="in">
+<span class="tab">v0.2 · 의미 diff · AI 작성 실험 · 2026-12-21</span>
+<h2>Naya가 자기 판단을 설명하기 시작했습니다</h2>
+<p>v0.2에서 언어를 넓혔고(<code>T?</code>, 참조 반환과 lifetime 추론, 람다, enum·match, throws), Lens가 Naya 컴파일러의 판단 기록을 직접 읽게 했습니다. 마지막으로 AI가 짧은 스펙만 보고 Naya를 쓸 수 있는지 재 보았습니다. 아래도 모두 실제 실행 결과입니다.</p>
+<div class="final" style="margin-top:14px">
+<div><code>Naya v0.2 컴파일러</code><br><b style="font-size:24px">157개 통과</b><br><span class="mute">예제 7개 모두 cargo run · clippy -D warnings · rustfmt 통과. v0.1 예제는 golden과 바이트 단위로 같음.</span></div>
+<div><code>Lens 의미 diff</code><br><b style="font-size:24px">27개 통과</b><br><span class="mute">기존 13 + 새 14. <code>lens.py diff-model</code></span></div>
+<div><code>AI 작성 실험</code><br><b style="font-size:24px">32/32</b><br><span class="mute">4조건 모두 만점 → 변별력 없음(아래)</span></div>
+</div>
+
+<h3 style="margin-top:36px">1 · 참조를 돌려주는 함수: lifetime을 사람이 쓰지 않음</h3>
+<div class="dec">
+<div><b>Naya</b><pre style="margin:8px 0 0">fn find(users: List&lt;User&gt;, name: String) -&gt; User? {
+    for u in users {
+        if u.name == name {
+            return u
+        }
+    }
+    return none
+}</pre></div>
+<div><b>생성된 Rust</b><pre style="margin:8px 0 0">fn find&lt;'a&gt;(users: &amp;'a [User], name: &amp;str)
+    -&gt; Option&lt;&amp;'a User&gt; {
+    users.iter().find(|u| u.name == name)
+}</pre><span class="mute">for 루프는 clippy <code>manual_find</code> 규칙 때문에 iterator 관용구로 바뀝니다.</span></div>
+<div><b>빌린 동안 수정하면 Naya가 먼저 막음</b><pre style="margin:8px 0 0">let f = find(users, "kim")
+users.add(User("lee", 25))
+print(f?.name ?: "none")</pre><pre class="term" style="min-height:0;margin-top:6px">borrow_conflict.naya:15:5: error: 'users' is mutated
+while borrowed by find() at 14:13 (used again at 16:11)</pre></div>
+</div>
+<p class="mute">한계: 결과가 매개변수 둘 중 하나에서 올 수 있으면 lifetime을 둘 쓰지 않고 복사본을 돌려줍니다(이유는 기록됨). 구조체 안의 참조, <code>Result&lt;&amp;T,_&gt;</code>, 반복문 안의 충돌은 아직 다루지 않으며, 그런 경우는 rustc가 대신 잡습니다.</p>
+
+<h3 style="margin-top:36px">2 · 같은 수정, 두 가지 diff</h3>
+<p>Naya 프로그램 v1→v2를 고쳤습니다. 생성된 Rust를 줄 단위로 비교하면 <b>67줄</b>이 나오고, 이유는 어디에도 없습니다. Lens가 컴파일러의 판단 기록(<code>lens.json</code>)끼리 비교하면 아래처럼 판단이 바뀐 곳과 그 이유가 나옵니다.</p>
+<pre class="term" style="min-height:0;white-space:pre;overflow-x:auto">$ python3 lens.py diff-model v1/lens.json v2/lens.json
+의미 변화 (v1.naya → v2.naya)  producer: naya-spike 0.2
+  ~ 소유권   rename.name : borrow → move                 v2.naya:6:12  <span style="color:#ff8a7a">[red]</span>
+      이유: escapes: stored into constructor User(...) at 6:12
+  - 매개변수  lookup.fallback : move                      v2.naya:10:1
+  ~ 반환     lookup : 소유 User → 참조 Option&lt;&amp;&#x27;a User&gt; ← users  v2.naya:10:1
+      이유: result points into parameter &#x27;users&#x27; (lifetime &#x27;a) (이전: also returns parameter &#x27;fallback&#x27; itself (moved))
+  ~ 소유권   birthday.u : borrow → mut_borrow            v2.naya:21:5  <span style="color:#ff8a7a">[red]</span>
+      이유: mutated: assignment to u.age at 21:5
+  + 효과     birthday  mutates:u                         v2.naya:20:1
+  + 복사     main: newName.clone()                       v2.naya:29:26  <span style="color:#ff8a7a">[red]</span>
+      이유: &#x27;newName&#x27; used again at 31:11
+  - 복사     lookup: u.clone()                           v1.naya:13:20
+      이유: &#x27;u&#x27; is only borrowed here (return)
+  + 가변     main.kim (let mut)                          v2.naya:36:14
+      이유: passed as &amp;mut to birthday at 36:14
+  + 빌림     main.found ← users (via lookup)             v2.naya:32:17</pre>
+<p class="mute">Rust 분석기 쪽(넓지만 근사)은 공통 스키마(<code>spike/lens/SCHEMA.md</code>)에 필드만 정의했고 아직 연결하지 않았습니다. 같은 식의 복사가 한 함수에 두 번 있으면 구분하지 못하고, 이름을 바꾼 함수는 삭제+추가로 보입니다.</p>
+
+<h3 style="margin-top:36px">3 · AI가 9KB 스펙만 보고 Naya를 쓸 수 있나</h3>
+<p>맥락 없는 새 에이전트에게 과제 8개를 주었습니다. 한쪽은 Naya 스펙과 함께 Naya로, 다른 쪽은 과제만 받고 Rust로 썼습니다. 컴파일러와 셸은 쓰지 못하게 했습니다. 판정 기준은 결과를 보기 전에 고정했습니다.</p>
+<table style="width:100%;border-collapse:collapse;margin-top:8px">
+<tr style="text-align:left;border-bottom:2px solid var(--ink)"><th>조건</th><th>첫 시도 통과</th><th>clippy -D warnings</th></tr>
+<tr><td>Naya · haiku</td><td>8/8</td><td>6/8</td></tr>
+<tr><td>Naya · sonnet</td><td>8/8</td><td>7/8</td></tr>
+<tr><td>Rust · haiku</td><td>8/8</td><td>6/8</td></tr>
+<tr><td>Rust · sonnet</td><td>8/8</td><td>6/8</td></tr>
+</table>
+<div class="dec" style="margin-top:20px">
+<div><b>말할 수 있는 것</b>학습 데이터가 0줄인 언어도, 스펙이 정확하면 haiku 수준 모델이 쉬운 과제를 틀리지 않고 씁니다. 스펙 위반이나 "Naya는 통과했는데 rustc가 거부한" 경우는 0건이었습니다.</div>
+<div><b>말할 수 없는 것</b>네 조건 모두 만점이라 Naya와 Rust의 차이는 재지 못했습니다(천장 효과). 과제가 30줄 이하로 너무 쉬웠습니다. "AI가 Rust보다 Naya를 더 잘 쓴다"는 이 결과로 주장할 수 없습니다.</div>
+<div><b>찾은 결함</b>스펙이 개수를 셀 때 쓰라고 한 <code>xs.count { true }</code>가 <code>unused variable: it</code> 경고를 내는 Rust를 만듭니다. Naya 쪽 clippy 실패 3건이 모두 이 때문이었습니다. 다음 실험은 borrow checker 오류가 실제로 나는 60–150줄 과제로 해야 합니다.</div>
+</div>
+
+<h3 style="margin-top:36px">3-2 · 어려운 과제로 다시: 병목은 AI가 아니라 컴파일러</h3>
+<p>여러 함수에 걸친 수정, 중첩 목록, 데이터를 가진 enum 상태 기계 같은 과제 5개를 sonnet과 opus로 다시 돌렸습니다. 실패하면 오류 메시지만 주고 최대 2번 다시 쓰게 했고, 출력이 틀린 경우에는 기대 출력을 주지 않았습니다.</p>
+<table style="width:100%;border-collapse:collapse;margin-top:8px">
+<tr style="text-align:left;border-bottom:2px solid var(--ink)"><th>조건</th><th>첫 시도</th><th>수리 후</th><th>첫 시도 실패 원인</th></tr>
+<tr><td>Naya · opus</td><td>3/5</td><td>5/5</td><td>컴파일러 버그 A, 스펙 불일치 B (수리 중 버그 C)</td></tr>
+<tr><td>Naya · sonnet</td><td>2/5</td><td>5/5</td><td>버그 A, 불일치 B, 과제 문장 모호</td></tr>
+<tr><td>Rust · opus</td><td>5/5</td><td>5/5</td><td>—</td></tr>
+<tr><td>Rust · sonnet</td><td>4/5</td><td>4/5</td><td>과제 문장 모호 (2번 수리 모두 실패)</td></tr>
+</table>
+<div class="dec" style="margin-top:20px">
+<div><b>Rust 쪽 borrow 오류 0건</b>Rust로 직접 쓴 10개 모두 첫 컴파일에 성공했습니다. "Naya가 AI의 소유권 실수를 없애 준다"는 가설은 이번 실험에서 지지되지 않았습니다.</div>
+<div><b>Naya 실패는 대부분 컴파일러 탓</b>첫 시도 실패 5건 중 4건이 컴파일러 결함이었습니다. A: match로 꺼낸 String을 비교하면 <code>String == &amp;String</code> 생성. B: 보간 안의 문자열 거부(스펙과 다름). C: 분기마다 소유·빌림이 섞인 <code>-&gt; String</code>을 <code>&amp;'a str</code>로 잘못 추론. AI는 오류 메시지만 보고 이 버그들을 우회했습니다.</div>
+<div><b>결론</b>AI는 스펙만으로 Naya를 배워 씁니다. 지금 Naya의 가치를 가르는 건 컴파일러의 정확성이고, Naya가 Rust보다 나은 점은 "쓰기 쉬움"보다 <a href="#v02">판단 기록과 이유를 주는 것</a>에 있습니다.</div>
+</div>
+</div></section>
+
+<section class="band" id="onto" style="border-top:3px solid var(--ink)"><div class="in">
+<span class="tab">판단 온톨로지 v1.1 · 2026-12-21</span>
+<h2>컴파일러의 판단을 그래프로 저장하고, 무엇이 틀렸는지 판단까지 거슬러 갑니다</h2>
+<p>Naya는 컴파일할 때마다 <b>판단</b>을 의미 경로 ID(<code>decision:return:chain</code>)와 이유와 함께 기록하고, Lens는 이를 SQLite 그래프로 저장합니다. v1.1에서 세 가지가 늘었습니다. 코드 생성 선택(문자열 비교의 <code>*</code> 개수, match 바인딩 방식, 배열/Vec)도 판단으로 기록하고, 소스 주석 <code>// req</code>·<code>// test</code>로 <b>요구사항·테스트 노드</b>를 만들며, 함수 단위의 약한 연결은 반박이 아닌 <b>의심</b>으로 따로 둡니다. 아래 다섯 상태는 모두 실제로 컴파일·검증한 결과에서 뽑았습니다. 판단을 누르면 근거가 된 Naya 줄과 그 판단이 만든 Rust 줄이 선으로 이어집니다.</p>
+<div class="final" style="margin-top:14px">
+<div><code>Naya 컴파일러 (0.4)</code><br><b style="font-size:24px">237개 통과</b><br><span class="mute">v1 207개 + 판단 종류·요구사항·한계 테스트. golden 그대로.</span></div>
+<div><code>Lens 온톨로지 v1.1</code><br><b style="font-size:24px">43개 통과</b><br><span class="mute"><code>onto ingest · contradicted · explain · changed · failing · export</code></span></div>
+<div><code>실험 원본 재채점</code><br><b style="font-size:24px">clippy 26/26</b><br><span class="mute">정답은 그대로(2차 N 9/10, 1차 16/16). 남아 있던 clippy 실패 3건(useless_vec·ptr_arg)이 사라짐.</span></div>
+</div>
+<div class="chips" id="ogst" role="group" aria-label="리비전"></div>
+<p class="mute" id="ogsum" aria-live="polite"></p>
+<div id="ogqw" hidden><div class="ogh">요구사항 · 테스트 (실패한 테스트를 누르면 살펴볼 판단이 표시됩니다)</div><div id="ogq" class="ogq"></div></div>
+<div id="og" class="og">
+<div><div class="ogh" id="ognh">Naya 소스</div><pre id="ogn" class="ogc"></pre></div>
+<div><div class="ogh">판단 (Decision → Reason)</div><div id="ogd" role="list"></div></div>
+<div><div class="ogh">생성된 Rust · main.rs</div><pre id="ogr" class="ogc"></pre></div>
+<svg id="ogsvg" aria-hidden="true"></svg>
+</div>
+<div id="ogx" class="ogx" aria-live="polite"></div>
+<h3 style="margin-top:30px">질의 결과 (실제 출력)</h3>
+<pre class="term" style="min-height:0;white-space:pre;overflow-x:auto" id="ogch"></pre>
+<div class="dec" style="margin-top:20px">
+<div><b>버그 A가 연결됐다</b>v1에서는 <code>String == &amp;String</code>(E0277)을 어떤 판단에도 잇지 못했습니다. 원인이던 비교식의 <code>*</code> 개수가 기록되지 않았기 때문입니다. 지금 컴파일러에 그 버그를 일부러 되살리면(돌연변이) 오류가 <code>decision:cmp:main:it.name == n#1</code>에 줄 단위로 연결되고, 그 판단의 기록은 "Rust has PartialEq for it as is"라고 스스로 틀린 주장을 하고 있습니다. 이 판단은 match가 바인딩을 참조로 만든 판단에 <code>depends_on</code>으로 이어집니다.</div>
+<div><b>요구사항까지 거슬러 간다</b>잘못된 출력에는 rustc 오류 위치가 없습니다. 대신 실패한 테스트 T2 → 그 테스트가 검증하는 R1 → R1을 구현한 <code>transfer</code> → 그 안의 판단 6개로 범위를 좁힙니다. 진단이 아니라 살펴볼 곳입니다. 판단마다 어느 요구사항 때문에 있는지도 <code>explain</code>에 나옵니다.</div>
+<div><b>극복한 한계와 남은 한계</b><code>useless_vec</code>(바뀌지 않는 목록 → 배열), <code>ptr_arg</code>(원소만 바뀌는 목록 → <code>&amp;mut [T]</code>), <code>comparison_to_empty</code>를 판단으로 고쳤습니다. 함수 단위 연결은 <code>suspected_by</code>로 분리했고, 이름 변경은 <code>renamed</code>로 이어집니다. 남은 것: 클로저의 <code>it</code> 바인딩처럼 아직 기록하지 않는 생성 선택이 일으킨 오류는 여전히 연결되지 않고, 테스트는 출력 줄 비교만 됩니다.</div>
+</div>
+</div></section>
+<section class="band" id="check"><div class="in">
+<span class="tab">Track G · 판단 기록 검증 · 2026-12-21</span>
+<h2>판단을 일부러 하나씩 뒤집어, rustc 오류가 그 판단으로 돌아오는지 셌습니다</h2>
+<p>판단 그래프는 <b>기록이 빠짐없을 때만</b> 믿을 수 있습니다. 그래서 컴파일러의 모든 선택을 한 곳(<code>Codegen.pick</code>)으로 모으고, 프로그램 16개의 선택 지점마다 다른 값으로 바꾼 <b>돌연변이</b>를 만들어 cargo로 빌드했습니다. rustc가 거부한 돌연변이에서 오류가 <b>뒤집은 바로 그 판단</b>에 줄 단위로 연결된 비율을 <b>판단 귀속률</b>이라 부릅니다. 처음에는 기록되지 않은 선택이 많아 10%였습니다. 빠진 선택을 판단으로 넣고, "하지 않은 것"(복사하지 않음, <code>mut</code> 안 붙임)도 판단으로 남기고, rustc의 note까지 읽게 하자 86%가 되었습니다.</p>
+<div class="final" style="margin-top:14px">
+<div><code>판단 귀속률</code><br><b style="font-size:24px">35/346 → 296/346</b><br><span class="mute">10% → 86%. rustc가 거부한 돌연변이 중 오류가 뒤집은 판단에 닿은 것.</span></div>
+<div><code>정밀 (가장 가까운 판단)</code><br><b style="font-size:24px">202/346</b><br><span class="mute">58%. 오류의 주 위치에서 그 판단이 열 기준으로 가장 가깝게 꼽힌 경우.</span></div>
+<div><code>rustc가 받아 준 돌연변이</code><br><b style="font-size:24px">114건 중 출력 변화 0</b><br><span class="mute">컴파일은 되지만 다른 뜻이 되는 "조용한" 판단 오류는 이 표본에서 없었습니다.</span></div>
+<div><code>테스트</code><br><b style="font-size:24px">258 · 44 통과</b><br><span class="mute">Naya · Lens. 예제 11개 clippy OK, 모순 0. 종료 코드 테스트 <code>// test T2 R1 exit: 1</code> 추가.</span></div>
+</div>
+<div class="glegend mute"><span><i class="gb0"></i>처음(선택이 판단으로 기록되기 전)</span><span><i class="gb1"></i>지금 귀속</span><span><i class="gbp"></i>그중 정밀</span></div>
+<div class="glist" role="list" aria-label="판단 종류별 귀속률"><div class="grow" role="listitem"><div class="gk"><code>pass</code> 인자 넘기기 & <span class="gnew">새 판단</span></div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:0%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:85%"></i><i class="gbp" style="width:85%"></i></div><div class="gn">0/124 → <b>106/124</b> <span class="mute">(정밀 105)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>param_mode</code> 매개변수 전달 </div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:4%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:100%"></i><i class="gbp" style="width:0%"></i></div><div class="gn">2/55 → <b>55/55</b> <span class="mute">(정밀 0)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>loop_iter</code> for 반복 방식 <span class="gnew">새 판단</span></div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:0%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:77%"></i><i class="gbp" style="width:57%"></i></div><div class="gn">0/44 → <b>34/44</b> <span class="mute">(정밀 25)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>closure_param</code> 클로저 매개변수 <span class="gnew">새 판단</span></div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:0%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:93%"></i><i class="gbp" style="width:93%"></i></div><div class="gn">0/29 → <b>27/29</b> <span class="mute">(정밀 27)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>compare</code> 문자열 비교 * </div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:100%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:100%"></i><i class="gbp" style="width:100%"></i></div><div class="gn">27/27 → <b>27/27</b> <span class="mute">(정밀 27)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>clone</code> 복사 / 이동 </div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:0%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:67%"></i><i class="gbp" style="width:62%"></i></div><div class="gn">0/24 → <b>16/24</b> <span class="mute">(정밀 15)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>mut_binding</code> let / let mut </div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:0%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:100%"></i><i class="gbp" style="width:9%"></i></div><div class="gn">0/22 → <b>22/22</b> <span class="mute">(정밀 2)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>return</code> 반환(수명) </div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:71%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:100%"></i><i class="gbp" style="width:0%"></i></div><div class="gn">5/7 → <b>7/7</b> <span class="mute">(정밀 0)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>match_bind</code> match 바인딩 </div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:0%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:0%"></i><i class="gbp" style="width:0%"></i></div><div class="gn">0/5 → <b>0/5</b> <span class="mute">(정밀 0)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>list</code> 배열 / Vec </div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:25%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:25%"></i><i class="gbp" style="width:0%"></i></div><div class="gn">1/4 → <b>1/4</b> <span class="mute">(정밀 0)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>narrow</code> if let 좁히기 <span class="gnew">새 판단</span></div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:0%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:0%"></i><i class="gbp" style="width:0%"></i></div><div class="gn">0/3 → <b>0/3</b> <span class="mute">(정밀 0)</span></div></div><div class="grow" role="listitem"><div class="gk"><code>collect</code> .copied() 등 <span class="gnew">새 판단</span></div><div class="gbar" aria-hidden="true"><i class="gb0" style="width:0%"></i></div><div class="gbar" aria-hidden="true"><i class="gb1" style="width:50%"></i><i class="gbp" style="width:50%"></i></div><div class="gn">0/2 → <b>1/2</b> <span class="mute">(정밀 1)</span></div></div></div>
+<div class="gnote">
+<div><b>남은 50건은 어디로 가나</b><br>36건은 rustc가 <b>충돌의 반대편</b>을 가리킵니다. 예를 들어 <code>&amp;</code>를 빼면 rustc는 "함수가 여기 정의됨"이라며 받는 쪽 매개변수 판단을 짚습니다. 두 판단이 부딪힌 것이므로 틀린 연결은 아니지만, 뒤집은 쪽은 아닙니다. 14건은 함수 단위 의심으로만 남았습니다.</div>
+<div><b>정밀이 낮은 종류가 있는 이유</b><br>매개변수·반환·<code>let mut</code>는 rustc의 주 위치가 <b>사용하는 곳</b>이고, 판단은 보조 위치(note)에 나옵니다. 그래서 귀속은 100%지만 "주 위치에서 가장 가까움"은 낮습니다. 온톨로지는 가장 가까운 판단만 <b>반박</b>, 나머지는 <b>의심</b>으로 저장합니다.</div>
+<div><b>아직 판단이 아닌 것</b><br><code>?:</code>의 <code>unwrap_or</code>/<code>unwrap_or_else</code>, <code>?.</code>의 <code>.as_ref()</code>, <code>Some(..)</code> 감싸기. Rust 줄은 소스 맵이 아니라 포맷된 파일에서 Naya 순서대로 텍스트를 찾아 정합니다.</div>
+</div>
+<p class="mute">재현: <code>python3 spike/naya/mutation.py --out DIR $(tail -1 spike/naya/out/mutation/corpus.txt)</code> → <code>mutants.json</code>, <code>summary.txt</code>. 표본: 예제 8, bank, bug_a·bug_c, 2차 실험 N-opus h1–h5.</p>
+</div></section>
+
+<section class="band panel" id="checkh"><div class="in">
+<span class="tab">Track H · 남은 한계 극복 · 2026-12-21</span>
+<h2>위의 "남은 50건"을 닫아, 37개 프로그램에서 99%가 뒤집은 판단으로 돌아옵니다</h2>
+<p>Track G가 남긴 한계 다섯 가지를 차례로 풀었습니다. <b>H4</b> 생성 코드의 판단마다 보이지 않는 표식 문자를 넣었다가 rustfmt 전에 지우고 포맷된 파일에 다시 맞춰, 판단의 Rust 줄·열을 정확히 얻습니다(출력은 바이트 단위로 같음). <b>H3</b> <code>?:</code>의 <code>unwrap_or</code>/<code>unwrap_or_else</code>, <code>?.</code>의 <code>as_ref</code>, <code>Some(..)</code> 감싸기도 판단이 되었습니다. <b>H2</b> 변수를 만든 판단(let, for, if let, 클로저 <code>it</code>, match 갈래)이 그 변수가 쓰인 Rust 위치를 모두 갖고, rustc가 쓰는 곳을 짚으면 그 판단으로 연결합니다. 순위는 주 위치의 줄 &gt; 본 진단의 라벨 &gt; 변수 사용 &gt; rustc의 note("함수가 여기 정의됨" 등)입니다. <b>H1</b> 같은 오류가 다른 함수의 판단(받는 쪽 매개변수)도 짚으면 둘을 <code>conflicts_with</code> 쌍으로 온톨로지에 저장합니다. <b>H5</b> 1·2차 실험 프로그램을 더해 표본을 16개에서 37개로 늘려 다시 쟀습니다.</p>
+<div class="final" style="margin-top:14px">
+<div><code>16개 프로그램</code><br><b style="font-size:24px">296/346 → 353/358</b><br><span class="mute">86% → 99%. 중간(H4+H3+H2 1차) 327/358 = 91%.</span></div>
+<div><code>37개 프로그램 · 908곳</code><br><b style="font-size:24px">641/648</b><br><span class="mute">99%. 정밀 437/648 = 67%. 빌드 못 한 원본 0개.</span></div>
+<div><code>rustc가 받아 준 돌연변이</code><br><b style="font-size:24px">252건 중 출력 변화 0</b><br><span class="mute">컴파일러 오류(돌연변이가 컴파일러를 죽인 경우) 0건.</span></div>
+<div><code>테스트</code><br><b style="font-size:24px">309 · 45 통과</b><br><span class="mute">Naya · Lens. Naya 언어 MVP 19개 포함.</span></div>
+</div>
+<div class="gnote">
+<div><b>남은 7건</b><br>rustc의 유일한 위치가 다른 판단의 글자 위에 있는 경우입니다(반복 2, 인자 4, collect 1).</div>
+<div><b>정밀이 여전히 낮은 종류</b><br>매개변수·반환·match 판단은 귀속 100%지만 rustc의 주 위치가 사용하는 곳이라 "주 위치에서 가장 가까움"은 0%입니다. 이제는 그 사용에서 판단으로 가는 길(H2)이 기록됩니다.</div>
+<div><b>Naya 언어 MVP</b><br>같은 날 언어 쪽도 MVP를 마쳤습니다: while·범위, String/List/Map 표준 라이브러리, 인자·표준 입력, 네이티브 실행 파일. <a href="https://claude.ai/artifact/UVMBqaEdGfn4XUkZvTP7mh">Naya 언어 MVP 페이지</a>에 분석·설계·구현·테스트와 실제 출력을 정리했습니다.</div>
+</div>
+<p class="mute">재현: <code>python3 spike/naya/mutation.py --out DIR $(tail -1 spike/naya/out/mutation/corpus_h.txt)</code> (37개) · 결과 <code>spike/naya/out/mutation/h_small.log</code>, <code>h.log</code>.</p>
+</div></section>
+
+<section class="band panel" id="why"><div class="in">
+<h2>왜 순서를 바꾸나: 층을 쌓으면 3주차까지 아무것도 돌아가지 않습니다</h2>
+<p>지난 계획은 한 주에 한 층씩 쌓는 방식이었습니다. 그러면 diff가 생기는 3주차 전에는 눈으로 확인할 결과가 없고, 설계가 틀렸다는 사실도 늦게 압니다. 새 계획은 1주차에 가장 얕은 버전으로 입력부터 출력까지 한 번 관통하고, 이후에는 같은 파이프라인을 깊게 만듭니다. 칸이 진할수록 그 주에 그 층이 깊어집니다.</p>
+<div class="cmp">
+<div><h3>이전: 층별로 쌓기</h3><div class="grid" id="gOld"></div><p class="mute" style="margin-top:8px">빨간 칸: 처음으로 돌려 볼 수 있는 결과 (3주차)</p></div>
+<div><h3>새 계획: 걷는 골격</h3><div class="grid" id="gNew"></div><p class="mute" style="margin-top:8px">빨간 칸: 처음으로 돌려 볼 수 있는 결과 (1주차)</p></div>
+</div>
+<div class="dec" style="margin-top:20px">
+<div><b>매주 데모가 된다</b>금요일마다 실제 저장소에 <code>naya-lens diff</code>를 돌려 결과를 봅니다. 쓸모없어 보이면 그 주에 방향을 바꿉니다.</div>
+<div><b>통합 위험을 먼저 치른다</b>gix, SQLite, CLI를 잇는 배관 문제는 1주차에 다 드러납니다. 6주차에 한꺼번에 터지지 않습니다.</div>
+<div><b>얼굴은 마지막에 얇게</b>MCP와 웹은 질의 계층을 감싸는 얇은 층입니다. 핵심 계산이 맞으면 각각 일주일이면 충분합니다.</div>
+</div>
+</div></section>
+
+<section class="band" id="trace"><div class="in">
+<h2>PR 하나 따라가기: 412줄 diff가 "구조 변화 1건"이 되기까지</h2>
+<p>예시 PR #42(환불 기능 추가)가 시스템을 지나가며 어떤 데이터로 바뀌는지 단계별로 봅니다. 모든 값은 예시 데이터입니다.</p>
+<div class="chips" id="chips" role="group" aria-label="단계 선택"></div>
+<div class="stepbox">
+<pre id="scode"></pre>
+<div>
+<span class="mute" id="swhere"></span>
+<h3 id="stitle"></h3>
+<p id="stext"></p>
+<div class="nav2"><button type="button" id="sprev">이전</button><button type="button" id="snext">다음</button></div>
+</div>
+</div>
+</div></section>
+
+<section class="band panel" id="crates"><div class="in">
+<h2>crate 구조: 위층만 아래층을 부르고, 얼굴끼리는 서로 모릅니다</h2>
+<div class="layers" id="layers"></div>
+<p class="mute" style="margin-top:12px">하나의 cargo workspace에서 단일 바이너리 <code>naya-lens</code>로 빌드합니다. 질의 계층(파란 줄)이 의존 방향의 허리입니다. 테스트도 대부분 여기서 golden JSON 비교로 합니다.</p>
+</div></section>
+
+<section class="band" id="schema"><div class="in">
+<h2>스키마: 모든 행에 리비전이 붙어 있어 diff는 SQL 집합 연산입니다</h2>
+<p>base와 head를 각각 인덱싱해 같은 테이블에 <code>rev</code>만 다르게 저장합니다. 새 의존성은 "head에는 있고 base에는 없는 edge 행"이므로 <code>EXCEPT</code> 한 줄로 나옵니다. 이름 변경은 <code>body_hash</code>로 짝을 지어 삭제+추가로 오판하지 않게 합니다(3주차).</p>
+<div class="codehd"><span>schema.sql</span><button type="button" id="cpy1" data-t="ddl">복사</button></div>
+<pre id="ddl">CREATE TABLE rev    (id INTEGER PRIMARY KEY, sha TEXT UNIQUE, label TEXT);
+CREATE TABLE module (rev INT, path TEXT, PRIMARY KEY (rev, path));
+CREATE TABLE edge   (rev INT, src TEXT, dst TEXT, kind TEXT,      -- depends | calls | impl
+                     file TEXT, line INT);
+-- 2주차
+CREATE TABLE symbol (rev INT, id TEXT, kind TEXT, file TEXT, line INT,
+                     body_hash TEXT, PRIMARY KEY (rev, id));
+CREATE TABLE effect (rev INT, symbol TEXT, kind TEXT, target TEXT, -- db_write | net | fs | env | spawn
+                     file TEXT, line INT);
+CREATE TABLE fact   (rev INT, symbol TEXT, kind TEXT,              -- unsafe | arc_mutex | refcell | clone | unwrap
+                     file TEXT, line INT);
+-- 5주차
+CREATE TABLE note   (id INTEGER PRIMARY KEY, scope TEXT, body TEXT, author TEXT, created TEXT);
+-- 6주차
+CREATE TABLE intent (id TEXT PRIMARY KEY, text TEXT, source TEXT);
+CREATE TABLE link   (rev INT, intent TEXT, symbol TEXT, kind TEXT); -- implements | verifies</pre>
+<div class="codehd"><span>새 의존성 찾기 (diff 엔진의 첫 줄)</span><button type="button" id="cpy2" data-t="sql2">복사</button></div>
+<pre id="sql2">SELECT src, dst FROM edge WHERE rev = :head AND kind = 'depends'
+EXCEPT
+SELECT src, dst FROM edge WHERE rev = :base AND kind = 'depends';</pre>
+</div></section>
+
+<section class="band panel" id="done"><div class="in">
+<h2>6주 후 손에 쥐는 것: 명령 네 개짜리 바이너리 하나와 실험 결과 하나</h2>
+<div class="final">
+<div><code>naya-lens index</code><br>리비전을 인덱싱해 <code>.naya-lens/lens.db</code>에 저장</div>
+<div><code>naya-lens diff main..pr</code><br>구조 변화를 텍스트나 JSON으로 출력</div>
+<div><code>naya-lens mcp</code><br>AI 에이전트용 stdio MCP 서버 (도구 6개)</div>
+<div><code>naya-lens serve</code><br>사람용 로컬 웹 화면 (지도, 의미 diff, 메모)</div>
+</div>
+<p style="margin-top:18px">그리고 리뷰 실험 결과가 남습니다. 심은 버그 5개를 Lens 없이 찾을 때와 Lens로 찾을 때를 비교한 기록입니다. 이 숫자로 v0.2(Java·Python, GitHub 봇)로 갈지를 정합니다.</p>
+<p class="mute">관련 문서: <a href="https://claude.ai/artifact/MemFMhPDxfG3KZhdN6agEd">Naya Lens 설계</a> · <a href="https://claude.ai/artifact/WwZSU3JvzqiLynMbtLkNXw">Naya 필요성 재검토</a></p>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* 부품: [id, x, y, w, h, 이름, 모드(acc 누적|rep 교체), [[주차, [줄...]], ...]] */
+const C=[
+['git',20,40,170,110,'Git 리비전','rep',[[1,['base · head','gix로 임시 체크아웃']]]],
+['spec',20,300,170,80,'스펙 문서','rep',[[6,['specs/*.md','R-12 같은 ID']]]],
+['idx',215,40,170,80,'구조 인덱서','rep',[[1,['모듈 의존만','cargo metadata · use']],[2,['심볼 · 호출','rust-analyzer SCIP']]]],
+['facts',215,160,170,80,'사실 추출기','rep',[[2,['부작용 · Arc · unsafe','clone · unwrap']]]],
+['intent',215,300,170,80,'의도 연결기','rep',[[6,['@intent 주석','테스트 이름 규칙']]]],
+['db',430,40,170,200,'SQLite 스냅샷','acc',[[1,['rev · module · edge']],[2,['symbol · effect · fact']],[5,['note']],[6,['intent · link']]]],
+['diff',430,300,170,80,'diff 엔진','rep',[[1,['edge 집합 차이']],[3,['+ 이름 변경 추적','+ 위험 플래그']]]],
+['query',630,40,160,340,'질의 계층','acc',[[1,['diff()']],[3,['impact()','overview()','JSON 직렬화']],[5,['notes()']],[6,['intent()','show()']]]],
+['cli',820,40,160,90,'CLI','rep',[[1,['naya-lens diff','텍스트 출력']],[3,['+ --json','+ index 명령']]]],
+['mcp',820,170,160,90,'MCP 서버','rep',[[4,['도구 6개 · stdio','rmcp']]]],
+['web',820,300,160,80,'웹 화면','rep',[[5,['지도 · 의미 diff','메모 · axum']]]]
+];
+const A=[['git','idx',190,80,213,80],['git','facts',190,120,213,195],['spec','intent',190,340,213,340],['idx','db',385,80,428,100],['facts','db',385,200,428,200],['intent','db',385,340,428,232],['db','diff',515,240,515,298],['db','query',600,120,628,120],['diff','query',600,340,628,340],['query','cli',790,85,818,85],['query','mcp',790,215,818,215],['query','web',790,340,818,340]];
+const H=[[20,'입력'],[215,'수집'],[430,'저장 · 계산'],[630,'질의'],[820,'얼굴']];
+const W=[
+['걷는 골격: 끝에서 끝까지 한 번 관통','가장 얕은 수준(모듈 의존)으로 입력부터 CLI 출력까지 전부 잇습니다. 결과는 초라해도 파이프라인 전체가 돕니다.',['cargo workspace와 crate 뼈대','gix로 base·head 두 리비전 체크아웃','cargo metadata와 use 구문으로 모듈 의존 추출','SQLite에 rev·module·edge 저장','EXCEPT로 엣지 집합 차이 계산','CLI 텍스트 출력'],
+`$ naya-lens diff main..pr-42
+인덱싱: main (6 모듈) · pr-42 (6 모듈)
+
+구조 변화 (모듈 수준)
+  + 의존성   billing → auth
+  모듈 6 → 6 · 의존성 6 → 7`],
+['사실이 붙는다','모듈 화살표에 "무엇을 하는지"가 붙습니다. 인덱서를 SCIP로 바꿔 심볼과 호출을 정확히 얻고, Rust 특화 사실을 추출합니다.',['rust-analyzer scip로 심볼·참조 인덱싱','부작용 규칙표: sqlx, reqwest, std::fs, std::env, tokio::spawn','Arc/Mutex/RefCell, unsafe, clone, unwrap 추출','symbol·effect·fact 테이블'],
+`$ naya-lens diff main..pr-42
+구조 변화
+  + 의존성   billing → auth            refund.rs:22
+  + 부작용   billing::refund → DB 쓰기 (payments)
+  + 공유상태 notify::QUEUE  Arc&lt;Mutex&lt;RefundQueue&gt;&gt;
+  + clone    billing::refund 안 3곳
+  + unwrap   notify::queue.rs:31`],
+['diff를 믿을 수 있게','가장 중요한 주입니다. 거짓 경보를 줄이고, 결과를 기계가 읽는 JSON으로 고정합니다. 이 JSON이 이후 MCP와 웹의 공통 입력이 됩니다.',['body_hash로 이름 변경·이동 매칭','위험 플래그 규칙(new_dependency, new_effect, shared_state)','질의 계층에 impact()·overview()','--json 출력과 golden 테스트(PR 3개)'],
+`$ naya-lens diff main..pr-42 --json | jq '.changes[0]'
+{
+  "kind": "new_dependency",
+  "from": "billing", "to": "auth",
+  "evidence": "src/billing/refund.rs:22",
+  "severity": "red"
+}`],
+['AI가 쓴다','질의 계층을 MCP 도구로 감쌉니다. 계산 로직은 새로 쓰지 않습니다.',['rmcp로 stdio MCP 서버','도구 6개: overview, impact, intent, diff, notes, show','Claude Code 연결 설정 예시','AI가 수정 전 lens.impact를 호출하는지 관찰'],
+`$ claude mcp add naya-lens -- naya-lens mcp
+
+● lens.impact("billing::refund")
+  └ callers: api::routes::post_refund
+    effects: db_write(payments)
+    shared_state: 없음 · intents: 0
+● 계획: auth 의존 없이 결제 검증은 api 계층에서 처리`],
+['사람이 본다','같은 JSON을 그림으로 그립니다. 사람이 남긴 메모는 note 테이블에 저장되어 AI가 읽습니다.',['axum 로컬 서버','elkjs로 모듈 지도 배치','의미 diff 화면, 심볼 페이지','메모 작성 → note 테이블 → lens.notes'],
+`$ naya-lens serve
+Naya Lens  http://localhost:7420
+  /map                 모듈 지도
+  /diff/main..pr-42    의미 diff (변화 5건, 빨강 1)
+  /s/billing::refund   심볼 페이지
+
+메모 저장: "billing → auth 의존은 의도 아님"`],
+['의도가 이어진다','스펙 항목과 코드, 테스트를 연결합니다. 그리고 실제 리뷰 실험으로 MVP를 평가합니다.',['specs/*.md 파서(R-ID)','// @intent R-12 주석, 테스트 이름 규칙','drift 경고: 의도는 있는데 테스트가 없음','lens.show 링크, 리뷰 실험 기록'],
+`$ naya-lens diff main..pr-42
+구조 변화
+  + 의존성   billing → auth            refund.rs:22
+  ! 스펙 R-12 "결제 후 7일 이내 환불"
+      구현: billing::refund · 테스트: 없음
+  + 부작용   billing::refund → DB 쓰기 (payments)
+  ...
+리뷰 화면: http://localhost:7420/diff/main..pr-42`]
+];
+
+let w=1,s=0;
+const ents=c=>c[7].filter(e=>e[0]<=w);
+const state=c=>{const e=ents(c);if(!e.length)return 'off';return c[7].some(x=>x[0]===w)?'new':'on'};
+const lines=c=>{const e=ents(c);if(!e.length)return c[7][0][1];return c[6]==='acc'?e.flatMap(x=>x[1]):e[e.length-1][1]};
+
+function draw(){
+  const st={};C.forEach(c=>st[c[0]]=state(c));
+  let o=`<defs><marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs><g font-family="Inter,'Noto Sans KR',sans-serif" fill="currentColor">`;
+  o+=H.map(h=>`<text x="${h[0]}" y="22" font-size="13" font-weight="600" fill="var(--mute)">${h[1]}</text>`).join('');
+  o+=A.map(a=>{const on=st[a[0]]!=='off'&&st[a[1]]!=='off';return `<line class="cp" x1="${a[2]}" y1="${a[3]}" x2="${a[4]}" y2="${a[5]}" stroke="currentColor" stroke-width="1.5" opacity="${on?1:.18}" marker-end="url(#k)"/>`}).join('');
+  o+=C.map(c=>{
+    const [id,x,y,bw,bh,name]=c,t=st[id],L=lines(c);
+    const q=id==='query'&&t!=='off';
+    const fill=t==='off'?'none':q?'var(--slate)':'var(--panel)';
+    const stroke=t==='new'?'var(--red)':t==='off'?'var(--mute)':'none';
+    const tc=q?'#fff':'currentColor',sc=q?'#fff':'var(--mute)';
+    let g=`<g class="cp" opacity="${t==='off'?.35:1}"><rect x="${x}" y="${y}" width="${bw}" height="${bh}" fill="${fill}" stroke="${stroke}" stroke-width="${t==='new'?2.6:1}" ${t==='off'?'stroke-dasharray="5 4"':''}/>`;
+    g+=`<text x="${x+14}" y="${y+26}" font-size="15" font-weight="600" fill="${tc}">${name}</text>`;
+    g+=L.map((l,i)=>`<text x="${x+14}" y="${y+48+i*17}" font-size="12" fill="${sc}">${esc(l)}</text>`).join('');
+    if(t==='new')g+=`<rect x="${x+bw-58}" y="${y-9}" width="58" height="18" fill="var(--red)"/><text x="${x+bw-29}" y="${y+4}" font-size="11" fill="#fff" text-anchor="middle" font-weight="600">이번 주</text>`;
+    if(t==='off')g+=`<text x="${x+bw-10}" y="${y+bh-10}" font-size="11" fill="var(--mute)" text-anchor="end">${c[7][0][0]}주차</text>`;
+    return g+'</g>';
+  }).join('');
+  $('arch').innerHTML=o+'</g>';
+  const d=W[w-1];
+  $('wtag').textContent=w+'주차';
+  $('wcnt').textContent=`부품 ${C.filter(c=>st[c[0]]!=='off').length}/${C.length}`;
+  $('wtitle').textContent=d[0];$('wgoal').textContent=d[1];
+  $('wnew').innerHTML=d[2].map(x=>`<li>${x}</li>`).join('');
+  $('wterm').innerHTML=d[3];
+  document.querySelectorAll('#wk button[data-w]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.w===w)));
+}
+$('wk').insertAdjacentHTML('beforeend',W.map((_,i)=>`<button type="button" id="w${i+1}" data-w="${i+1}">${i+1}주</button>`).join('')+'<span class="sp"></span><button type="button" id="wprev">◀ 이전</button><button type="button" id="wnext">다음 ▶</button>');
+const setW=n=>{w=Math.min(6,Math.max(1,n));draw();save()};
+$('wk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.w)setW(+b.dataset.w);else if(b.id==='wprev')setW(w-1);else if(b.id==='wnext')setW(w+1)});
+$('wk').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){setW(w+1);e.preventDefault()}if(e.key==='ArrowLeft'){setW(w-1);e.preventDefault()}});
+
+/* 계획 비교 격자 */
+const rows=['수집','저장','diff','CLI','MCP','웹','의도'];
+const OLD=[[3,0,0,0,0,0],[2,1,0,0,0,0],[0,0,3,0,0,0],[0,0,1,0,0,0],[0,0,0,3,0,0],[0,0,0,0,3,0],[0,0,0,0,0,3]];
+const NEW=[[1,3,1,0,0,1],[1,1,1,0,1,1],[1,1,3,1,0,0],[1,0,1,0,0,1],[0,0,0,3,1,0],[0,0,0,0,3,1],[0,0,0,0,0,3]];
+const grid=(id,M,first)=>{let h='<span></span>'+[1,2,3,4,5,6].map(n=>`<span class="hd">${n}주</span>`).join('');
+  M.forEach((r,i)=>{h+=`<span class="rh">${rows[i]}</span>`+r.map((v,j)=>`<span class="c${(j===first&&i===3)?' first':''}" style="background:${v?`color-mix(in srgb, var(--slate) ${25+v*25}%, var(--panel))`:'var(--panel)'}"></span>`).join('')});
+  $(id).innerHTML=h};
+grid('gOld',OLD,2);grid('gNew',NEW,0);
+
+/* PR 따라가기 */
+const S=[
+['입력','두 리비전을 꺼냅니다','gix로 main과 pr-42를 각각 임시 worktree에 체크아웃합니다. 사람이 보던 412줄짜리 줄 diff는 여기서 버립니다. 이후 단계는 각 리비전을 따로 분석합니다.',
+`$ git log --oneline main..pr-42
+a41c9e2 feat: 환불 기능 추가 (AI 에이전트)
+
+$ git diff --stat main..pr-42
+ src/billing/refund.rs | 188 ++++++++++
+ src/billing/mod.rs    |  21 +-
+ src/notify/queue.rs   |  64 +++
+ ...
+ 9 files changed, 412 insertions(+), 37 deletions(-)`],
+['수집 · 인덱서','심볼과 참조를 얻습니다','각 리비전에서 rust-analyzer scip를 돌려 정확한 정의와 참조를 얻고, 모듈 경계로 묶어 edge 행을 만듭니다. 빌드가 안 되는 리비전은 tree-sitter로 근사하고 "근사" 표시를 남깁니다.',
+`# pr-42 리비전의 SCIP 결과 중 일부
+symbol                            kind       위치
+billing::refund                   function   billing/refund.rs:14
+  → auth::verify                  reference  billing/refund.rs:22
+api::routes::post_refund
+  → billing::refund               reference  api/routes.rs:88
+
+# 모듈 경계로 묶으면
+edge(rev=pr-42, src=billing, dst=auth, kind=depends)`],
+['수집 · 사실 추출기','코드가 "무엇을 하는지"를 읽습니다','규칙표에 맞는 호출을 찾아 effect와 fact 행으로 남깁니다. 모든 행에는 근거가 되는 파일과 줄 번호가 붙어, 화면에서 클릭하면 그 줄로 갑니다.',
+`pub async fn refund(db: &PgPool, id: PaymentId) -> Result<()> {
+    let user = auth::verify(&id).await?;     // edge   billing → auth
+    sqlx::query("UPDATE payments SET ...")   // effect db_write(payments)
+        .execute(db).await?;
+    QUEUE.lock().unwrap().push(id.clone());  // fact   arc_mutex, unwrap, clone
+    Ok(())
+}`],
+['저장 · 스냅샷','같은 테이블, 다른 rev','두 리비전의 결과를 같은 테이블에 rev만 달리해 저장합니다. 이렇게 하면 비교가 SQL 집합 연산이 됩니다.',
+`edge (rev = main)            edge (rev = pr-42)
+api     → auth               api     → auth
+api     → billing            api     → billing
+billing → db                 billing → db
+billing → notify             billing → notify
+auth    → db                 auth    → db
+notify  → config             notify  → config
+                             billing → auth      ← 새 행`],
+['계산 · diff 엔진','집합 차이로 변화를 계산합니다','head에만 있는 행은 추가, base에만 있는 행은 삭제입니다. body_hash가 같은 심볼은 이름이 바뀐 것으로 짝을 짓습니다. 마지막으로 규칙에 따라 위험 플래그를 붙입니다.',
+`added   = edge(pr-42) − edge(main)  → { billing → auth }
+removed = edge(main)  − edge(pr-42) → { }
+
+effect  + db_write(payments)   @ billing::refund
+fact    + arc_mutex            @ notify::QUEUE
+        + clone ×3, unwrap ×1
+
+flags   new_dependency (red)
+        intent_without_test (red, 6주차부터)`],
+['질의 → 세 얼굴','한 번 계산해서 세 곳에 보여 줍니다','질의 계층이 변화 목록을 JSON 하나로 만듭니다. CLI는 텍스트로, MCP는 그대로, 웹은 빨간 점선 화살표로 그립니다. 셋이 같은 JSON을 쓰므로 사람과 AI가 보는 사실이 어긋나지 않습니다.',
+`{ "kind": "new_dependency", "from": "billing", "to": "auth",
+  "evidence": "src/billing/refund.rs:22", "severity": "red" }
+
+CLI  │ + 의존성 billing → auth   refund.rs:22
+MCP  │ lens.diff → 위 JSON 그대로
+웹   │ billing ──┄┄▶ auth  (빨간 점선, 클릭하면 22번 줄)`]
+];
+$('chips').innerHTML=S.map((x,i)=>`<button type="button" id="s${i}" data-s="${i}">${i+1}. ${x[0]}</button>`).join('');
+function step(){
+  const x=S[s];
+  $('swhere').textContent=`${s+1}/${S.length} 단계 · ${x[0]}`;
+  $('stitle').textContent=x[1];$('stext').textContent=x[2];$('scode').textContent=x[3];
+  document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===s)));
+  $('sprev').disabled=s===0;$('snext').disabled=s===S.length-1;
+}
+const setS=n=>{s=Math.min(S.length-1,Math.max(0,n));step();save()};
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setS(+b.dataset.s)});
+$('sprev').addEventListener('click',()=>setS(s-1));
+$('snext').addEventListener('click',()=>setS(s+1));
+$('chips').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){setS(s+1);e.preventDefault()}if(e.key==='ArrowLeft'){setS(s-1);e.preventDefault()}});
+
+/* crate 층 */
+const LY=[
+['얼굴','',[['naya-lens-cli','index · diff · mcp · serve 명령 분기'],['naya-lens-mcp','rmcp stdio, 도구 6개 (4주차)'],['naya-lens-web','axum + elkjs 화면 (5주차)']]],
+['질의','q',[['naya-lens-query','diff() · impact() · overview() · notes() · intent() · show() → JSON']]],
+['핵심','',[['naya-lens-diff','집합 차이, 이름 변경 매칭, 위험 플래그'],['naya-lens-store','SQLite 스키마, 마이그레이션, 리비전 스냅샷']]],
+['수집','',[['naya-lens-index','gix · cargo metadata · tree-sitter · SCIP'],['naya-lens-facts','부작용·동시성·unsafe 규칙표 (2주차)'],['naya-lens-intent','specs/*.md 파서, @intent (6주차)']]]
+];
+$('layers').innerHTML=LY.map(l=>`<div class="lr ${l[1]}"><b>${l[0]}</b><div class="cr">${l[2].map(c=>`<div><code>${c[0]}</code>${c[1]}</div>`).join('')}</div></div>`).join('<div class="mute" style="padding-left:7.2em;font-size:13px">↓ 의존</div>');
+
+document.querySelectorAll('[data-t]').forEach(b=>b.addEventListener('click',async()=>{
+  try{await navigator.clipboard.writeText($(b.dataset.t).textContent);b.textContent='복사됨'}catch(e){b.textContent='복사 실패'}
+  setTimeout(()=>b.textContent='복사',1500);
+}));
+
+const save=()=>window.claude?.hot?.snapshot?.(()=>({w,s}));
+const start=d=>{w=d?.w||1;s=d?.s||0;draw();step();save()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+<script type="application/json" id="realdata">{"stages": [["전체 흐름", "compile_source()", "naya.py 1208행", "컴파일러 전체는 이 함수 하나에 보입니다. 토큰화 → 구문 분석 → 타입 검사 → 소유권 분석 → Rust 생성 → rustfmt 정렬 순서로 부르고, 정렬로 바뀐 줄 번호를 다시 계산한 뒤 Lens 의미 모델을 만듭니다.", "def compile_source(src: str, filename=\"<src>\") -> Result:\n    toks = tokenize(src, filename)\n    prog = parse(toks, filename)\n    checker = Checker(prog, filename).run()\n    if \"main\" not in {f.name for f in prog.fns}:\n        raise NayaError(\"no 'fn main()' found\", 1, 1, filename)\n    own = Ownership(prog, checker).run()\n    gen = Codegen(prog, checker, own)\n    rust = \"// Generated by naya-spike from \" + Path(filename).name + \". Do not edit.\\n\\n\" + gen.run()\n    rust, formatted = rustfmt(rust)\n    items = [(st.name, f\"struct {st.name} \") for st in prog.structs] + [(f.name, f\"fn {snake(f.name)}(\") for f in prog.fns]\n    gen.spans = remap_spans(rust, items)\n    crate = re.sub(r\"[^a-z0-9_]\", \"_\", Path(filename).stem.lower()) or \"naya_app\"\n    cargo = f'[package]\\nname = \"{crate}\"\\nversion = \"0.1.0\"\\nedition = \"2021\"\\n\\n[dependencies]\\n'\n    types = \"\\n\".join(checker.types_log) + \"\\n\\n-- expression types\\n\" + \"\".join(\n        f\"  {fmt_pos(e.pos)}  {src_of(e)} : {e.ty}\\n\" for f in prog.fns for e in walk_exprs(f.body)\n        if isinstance(e, (Var, FieldGet, Call, StrLit)))\n    return Result(toks, prog, dump_ast(prog), types, dict(own.modes), own.report(), rust, cargo,\n                  lens_model(prog, checker, own, gen, filename), formatted)"], ["1. 소스", "examples/users.naya", "사용자가 쓰는 코드", "Naya 사용자가 쓰는 전부입니다. &, &mut, lifetime, clone이 한 번도 나오지 않습니다. struct, 함수 네 개, var/let, for, if, 문자열 보간만 있습니다.", "struct User(name: String, age: Int)\n\nfn greet(u: User) -> String {\n    return \"안녕하세요, ${u.name}님\"\n}\n\nfn birthday(u: User) {\n    u.age = u.age + 1\n}\n\nfn rename(u: User, name: String) -> User {\n    return User(name, u.age)\n}\n\nfn main() {\n    var users = [User(\"김\", 30), User(\"이\", 25)]\n    users.add(User(\"박\", 41))\n    for u in users {\n        if u.age > 28 {\n            print(greet(u))\n        }\n    }\n    var kim = User(\"김\", 30)\n    birthday(kim)\n    print(kim.age)\n    let newName = \"킴\"\n    let k2 = rename(kim, newName)\n    print(k2.name)\n    print(newName)\n}\n"], ["2. 토큰", "tokenize()", "naya.py 43행", "글자를 의미 단위로 자릅니다. 각 토큰은 줄:열 위치를 가지고 있어 나중에 오류 메시지와 Lens의 소스 위치가 됩니다. 문자열 보간 \"${...}\"은 STR_PART / INTERP_OPEN으로 쪼개집니다. 총 173개 중 앞부분입니다.", "1:1\tKW\t'struct'\n1:8\tIDENT\t'User'\n1:12\tLPAREN\t'('\n1:13\tIDENT\t'name'\n1:17\tCOLON\t':'\n1:19\tIDENT\t'String'\n1:25\tCOMMA\t','\n1:27\tIDENT\t'age'\n1:30\tCOLON\t':'\n1:32\tIDENT\t'Int'\n1:35\tRPAREN\t')'\n3:1\tKW\t'fn'\n3:4\tIDENT\t'greet'\n3:9\tLPAREN\t'('\n3:10\tIDENT\t'u'\n3:11\tCOLON\t':'\n3:13\tIDENT\t'User'\n3:17\tRPAREN\t')'\n3:19\tARROW\t'->'\n3:22\tIDENT\t'String'\n3:29\tLBRACE\t'{'\n4:5\tKW\t'return'\n4:12\tSTR_START\t'\"'\n4:13\tSTR_PART\t'안녕하세요, '\n4:20\tINTERP_OPEN\t'${'\n4:22\tIDENT\t'u'\n4:23\tDOT\t'.'\n4:24\tIDENT\t'name'\n4:28\tINTERP_CLOSE\t'}'\n4:29\tSTR_PART\t'님'\n4:30\tSTR_END\t'\"'\n5:1\tRBRACE\t'}'\n7:1\tKW\t'fn'\n7:4\tIDENT\t'birthday'\n7:12\tLPAREN\t'('\n7:13\tIDENT\t'u'\n7:14\tCOLON\t':'\n7:16\tIDENT\t'User'\n7:20\tRPAREN\t')'\n7:22\tLBRACE\t'{'\n8:5\tIDENT\t'u'\n8:6\tDOT\t'.'\n8:7\tIDENT\t'age'\n8:11\tASSIGN\t'='\n8:13\tIDENT\t'u'\n… (총 173개, out/tokens.txt)"], ["3. 구문 트리", "Parser", "naya.py 195행", "토큰을 트리로 묶습니다. 이 출력에는 이미 타입 검사 결과(: String, : Int)가 붙어 있습니다. @줄:열은 원래 소스 위치입니다.", "Program  @1:1\n  structs:\n    StructDecl User  @1:1\n      Field name: String\n      Field age: Int\n  fns:\n    FnDecl greet -> String  @3:1\n      params:\n        Param u: User  @3:10\n      body:\n        Return  @4:5\n          StrLit  : String  @4:12\n            Text '안녕하세요, '\n            FieldGet .name  : String  @4:22\n              Var u  : User  @4:22\n            Text '님'\n    FnDecl birthday -> Unit  @7:1\n      params:\n        Param u: User  @7:13\n      body:\n        Assign  @8:5\n          FieldGet .age  : Int  @8:5\n            Var u  : User  @8:5\n          Binary +  : Int  @8:19\n            FieldGet .age  : Int  @8:13\n              Var u  : User  @8:13\n            IntLit 1  : Int  @8:21\n    FnDecl rename -> User  @11:1\n      params:\n        Param u: User  @11:11\n        Param name: String  @11:20\n      body:\n        Return  @12:5\n          Call User  : User  @12:12\n            args:\n              Var name  : String  @12:17\n              FieldGet .age  : Int  @12:23\n                Var u  : User  @12:23\n    FnDecl main -> Unit  @15:1\n      body:\n        Var users  @16:5\n          ListLit  : List<User>  @16:17\n            items:\n              Call User  : User  @16:18\n                args:\n                  StrLit  : String  @16:23\n                    Text '김'\n                  IntLit 30  : Int  @16:28\n              Call User  : User  @16:33\n                args:\n                  StrLit  : String  @16:38\n                    Text '이'\n                  IntLit 25  : Int  @16:43\n        ExprStmt  @17:5\n          MethodCall .add  : Unit  @17:11\n            Var users  : List<User>  @17:5\n            args:\n              Call User  : User  @17:15\n                args:\n                  StrLit  : String  @17:20\n                    Text '박'\n                  IntLit 41  : Int  @17:25\n        For u  @18:5\n          Var users  : List<User>  @18:14\n          body:\n            If  @19:9\n              Binary >  : Bool  @19:18\n                FieldGet .age  : Int  @19:12\n                  Var u  : User  @19:12\n                IntLit 28  : Int  @19:20\n…"], ["4. 타입", "Checker", "naya.py 465행", "모든 변수와 식의 타입을 정합니다. var users는 List<User>, 반복 변수 u는 User로 추론됐습니다. 정의되지 않은 변수나 return 타입 불일치는 여기서 줄:열과 함께 오류가 됩니다.", "struct User(name: String, age: Int)\nfn greet(u: User) -> String\nfn birthday(u: User) -> Unit\nfn rename(u: User, name: String) -> User\nfn main() -> Unit\n\n-- fn greet\n-- fn birthday\n-- fn rename\n-- fn main\n  16:5  var users: List<User>\n  18:5  loop u: User\n  23:5  var kim: User\n  26:5  let newName: String\n  27:5  let k2: User\n\n-- expression types\n  4:12  \"안녕하세요, ${u.name}님\" : String\n  4:22  u.name : String\n  4:22  u : User\n  8:5  u.age : Int\n  8:5  u : User\n  8:13  u.age : Int\n  8:13  u : User\n  12:12  User(name, u.age) : User\n  12:17  name : String\n  12:23  u.age : Int\n  12:23  u : User\n  16:18  User(\"김\", 30) : User\n  16:23  \"김\" : String\n  16:33  User(\"이\", 25) : User\n  16:38  \"이\" : String\n  17:5  users : List<User>\n  17:15  User(\"박\", 41) : User\n  17:20  \"박\" : String\n  18:14  users : List<User>\n  19:12  u.age : Int\n  19:12  u : User\n  20:13  print(greet(u)) : Unit\n  20:19  greet(u) : String\n  20:25  u : User\n  23:15  User(\"김\", 30) : User\n  23:20  \"김\" : String\n  24:5  birthday(kim) : Unit\n  24:14  kim : User\n  25:5  print(kim.age) : Unit\n  25:11  kim.age : Int\n  25:11  kim : User\n  26:19  \"킴\" : String\n  27:14  rename(kim, newName) : User\n  27:21  kim : User\n  27:26  newName : String\n  28:5  print(k2.name) : Unit\n  28:11  k2.name : String\n  28:11  k2 : User\n  29:5  print(newName) : Unit\n  29:11  newName : String\n"], ["5. 소유권", "Ownership", "naya.py 677행 · infer_param() 716행", "Naya 컴파일러의 심장입니다. 매개변수가 몸체에서 읽기만 되는지, 수정되는지, 밖으로 빠져나가는지(escape)를 보고 빌림·수정용 빌림·이동을 고릅니다. 이동한 값을 나중에 다시 쓰면 호출 지점에 .clone()을 넣고 그 이유를 기록합니다.", "== parameter modes (inferred; Naya source never writes & or &mut) ==\ngreet.u : User -> borrow (&User)   reason: only read in the body\nbirthday.u : User -> mut_borrow (&mut User)   reason: mutated: assignment to u.age at 8:5\nrename.u : User -> borrow (&User)   reason: only read in the body\nrename.name : String -> move (String)   reason: escapes: stored into constructor User(...) at 12:12\n\n== call sites (how each argument is passed) ==\nmain 20:19 greet(...): u -> u [borrow] passed as-is (already a reference)\nmain 24:5 birthday(...): kim -> u [mut_borrow] passed &mut\nmain 27:14 rename(...): kim -> u [borrow] passed &; newName -> name [move] passed clone\n\n== clones inserted (1) ==\nmain 27:26 newName.clone()   because 'newName' used again at 29:11\n\n== mutable bindings ==\nmain.users -> let mut   reason: .add() at 17:11\nmain.kim -> let mut   reason: passed as &mut to birthday at 24:14\n"], ["6. 생성된 Rust", "Codegen", "naya.py Codegen 967행 · rustfmt() 1186행", "소유권 판단을 반영해 Rust를 쓰고, rustfmt로 정렬합니다. x = x + 1 같은 대입은 x += 1로 생성해 clippy 경고가 나지 않게 했습니다. golden 테스트로 고정되어 있고, 다음 단계에서 실제로 컴파일·실행합니다.", "// Generated by naya-spike from users.naya. Do not edit.\n\n#[derive(Debug, Clone)]\nstruct User {\n    name: String,\n    age: i64,\n}\n\nfn greet(u: &User) -> String {\n    format!(\"안녕하세요, {}님\", u.name)\n}\n\nfn birthday(u: &mut User) {\n    u.age += 1;\n}\n\nfn rename(u: &User, name: String) -> User {\n    User { name, age: u.age }\n}\n\nfn main() {\n    let mut users = vec![\n        User {\n            name: \"김\".to_string(),\n            age: 30,\n        },\n        User {\n            name: \"이\".to_string(),\n            age: 25,\n        },\n    ];\n    users.push(User {\n        name: \"박\".to_string(),\n        age: 41,\n    });\n    for u in &users {\n        if u.age > 28 {\n            println!(\"{}\", greet(u));\n        }\n    }\n    let mut kim = User {\n        name: \"김\".to_string(),\n        age: 30,\n    };\n    birthday(&mut kim);\n    println!(\"{}\", kim.age);\n    let new_name = \"킴\".to_string();\n    let k2 = rename(&kim, new_name.clone());\n    println!(\"{}\", k2.name);\n    println!(\"{}\", new_name);\n}\n\n# out/build/Cargo.toml\n[package]\nname = \"users\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[dependencies]\n"], ["컴파일·실행", "cargo run", "Rust 1.100.1 · 2026-12-21", "생성된 프로젝트를 실제로 빌드하고 실행했습니다. 출력 다섯 줄은 테스트(test_cargo_build_and_run_end_to_end)가 기대값과 비교합니다. clippy는 경고도 오류로 취급하는 -D warnings로 돌렸고, rustfmt 검사까지 통과했습니다(exit 0은 성공).", "rustc 1.100.1 (20ddd0171 2026-11-25)\n$ cargo run\n안녕하세요, 김님\n안녕하세요, 박님\n31\n킴\n킴\n(exit 0)\n\n$ cargo clippy -- -D warnings\n(exit 0)\n\n$ rustfmt --check src/main.rs\n(exit 0)\n"], ["7. Lens 모델", "lens_model()", "naya.py 1122행", "컴파일러가 이미 알고 있는 사실을 JSON으로 내보냅니다. 매개변수 모드와 이유, Naya 위치와 Rust 위치의 대응, 호출과 복제 위치가 들어 있습니다. Track A처럼 추측할 필요가 없습니다. 전체 중 greet·rename과 rename 호출 부분만 발췌했습니다. rust_span은 rustfmt로 정렬한 뒤의 줄 번호입니다.", "{\n  \"symbols\": [\n    {\n      \"kind\": \"fn\",\n      \"name\": \"greet\",\n      \"rust_name\": \"greet\",\n      \"params\": [\n        {\n          \"name\": \"u\",\n          \"type\": \"User\",\n          \"mode\": \"borrow\",\n          \"rust_type\": \"&User\",\n          \"reason\": \"only read in the body\"\n        }\n      ],\n      \"returns\": \"String\",\n      \"naya_span\": {\n        \"start\": [\n          3,\n          1\n        ],\n        \"end\": [\n          5,\n          1\n        ]\n      },\n      \"rust_span\": {\n        \"start_line\": 9,\n        \"end_line\": 11\n      },\n      \"effects\": []\n    },\n    {\n      \"kind\": \"fn\",\n      \"name\": \"rename\",\n      \"rust_name\": \"rename\",\n      \"params\": [\n        {\n          \"name\": \"u\",\n          \"type\": \"User\",\n          \"mode\": \"borrow\",\n          \"rust_type\": \"&User\",\n          \"reason\": \"only read in the body\"\n        },\n        {\n          \"name\": \"name\",\n          \"type\": \"String\",\n          \"mode\": \"move\",\n          \"rust_type\": \"String\",\n          \"reason\": \"escapes: stored into constructor User(...) at 12:12\"\n        }\n      ],\n      \"returns\": \"User\",\n      \"naya_span\": {\n        \"start\": [\n          11,\n          1\n        ],\n        \"end\": [\n          13,\n          1\n        ]\n      },\n      \"rust_span\": {\n        \"start_line\": 17,\n        \"end_line\": 19\n      },\n      \"effects\": []\n    }\n  ],\n  \"calls\": [\n    {\n      \"caller\": \"main\",\n      \"callee\": \"rename\",\n      \"naya_pos\": [\n        27,\n        14\n      ],\n      \"args\": [\n        {\n          \"expr\": \"kim\",\n          \"param\": \"u\",\n          \"mode\": \"borrow\",\n          \"passed\": \"&\"\n        },\n        {\n          \"expr\": \"newName\",\n          \"param\": \"name\",\n          \"mode\": \"move\",\n          \"passed\": \"clone\"\n        }\n      ]\n    }\n  ],\n  \"clones\": [\n    {\n      \"fn\": \"main\",\n      \"naya_pos\": [\n        27,\n        26\n      ],\n      \"expr\": \"newName\",\n      \"reason\": \"'newName' used again at 29:11\"\n    }\n  ],\n  \"clone_count\": 1\n}"], ["8. 오류", "NayaError", "naya.py 19행", "잘못된 코드는 Rust까지 가기 전에 Naya 위치로 멈춥니다. 아래는 오류 예제 세 개를 실제로 빌드한 결과입니다.", "# assign_let.naya\nfn main() {\n    let a = 1\n    a = 2\n    print(a)\n}\n\n$ python3 naya.py build examples/errors/assign_let.naya\nexamples/errors/assign_let.naya:3:5: error: cannot assign to 'let' binding 'a' (declare it with 'var')\n(exit 1)\n\n# return_mismatch.naya\nfn age() -> Int {\n    return \"서른\"\n}\n\nfn main() {\n    print(age())\n}\n\n$ python3 naya.py build examples/errors/return_mismatch.naya\nexamples/errors/return_mismatch.naya:2:12: error: type mismatch in return: fn 'age' returns Int, found String\n(exit 1)\n\n# undefined_var.naya\nfn main() {\n    let a = 1\n    print(b)\n}\n\n$ python3 naya.py build examples/errors/undefined_var.naya\nexamples/errors/undefined_var.naya:3:11: error: undefined variable 'b'\n(exit 1)"]], "own4": [["fn greet(u: User)", "빌림", "fn greet(u: &amp;User)", "only read in the body"], ["fn birthday(u: User)", "수정용 빌림", "fn birthday(u: &amp;mut User)", "mutated: assignment to u.age at 8:5"], ["fn rename(u: User, …)", "빌림", "fn rename(u: &amp;User, …)", "only read in the body"], ["fn rename(…, name: String)", "이동 + 호출부 복제", "name: String · rename(&amp;kim, new_name.clone())", "escapes: stored into constructor User(...) at 12:12 / newName을 29행에서 다시 사용"]], "astat": " specs/payments.md     |  4 ++++\n src/billing/mod.rs    |  2 ++\n src/billing/refund.rs | 20 ++++++++++++++++++++\n src/notify/mod.rs     | 16 ++++++++++++++++\n 4 files changed, 42 insertions(+)\n", "aidx": "rev table:\n  1  main   bc8db56c7b8eaf064f0aa68fa426a5a59c98ce08\n  2  pr-42  70ac148f92d1c2744cf3b662dfec418832391458\n\ntable       main   pr-42\nmodule         6       6\nedge          13      16\nsymbol        11      14\neffect         5       6\nfact           2       6\nintent         0       2\nlink           0       1\n\ndistinct module edges (src->dst):  main=8  pr-42=9\nfact counts by kind:\n  main   {'unwrap': 2}\n  pr-42  {'arc_mutex': 1, 'clone': 2, 'unwrap': 3}\n", "adiff": "구조 변화 (main..pr-42)\n  + 의존성   billing → auth                              src/billing/refund.rs:2 외 1곳  [red]\n  + 효과     billing::refund  db_write(payments)         src/billing/refund.rs:13\n  + 공유상태  notify::QUEUE  (arc_mutex)                  src/notify/mod.rs:16\n  ~ 사실     arc_mutex  0 → 1 (+1)                       src/notify/mod.rs:16\n  ~ 사실     clone  0 → 2 (+2)                           src/billing/refund.rs:12 외 1곳\n  ~ 사실     unwrap  2 → 3 (+1)                          src/billing/refund.rs:18\n  ! 의도     R-12 \"결제 후 7일 이내 환불\" ← billing::refund, 검증 테스트 없음  src/billing/refund.rs:8  [red]\n", "acode": "def diff(conn, repo, base, head):\n    b, h = _rev_id(conn, repo, base), _rev_id(conn, repo, head)\n    q = conn.execute\n    changes = []\n\n    for (src, dst) in q(\"SELECT src, dst FROM edge WHERE rev=? EXCEPT \"\n                        \"SELECT src, dst FROM edge WHERE rev=? ORDER BY 1, 2\", (h, b)).fetchall():\n        ev = q(\"SELECT file, line FROM edge WHERE rev=? AND src=? AND dst=? ORDER BY file, line\",\n               (h, src, dst)).fetchall()\n        changes.append({\"kind\": \"new_dependency\", \"severity\": \"red\", \"src\": src, \"dst\": dst,"}</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const D=JSON.parse($('realdata').textContent);
+let b=0;
+$('bchips').innerHTML=D.stages.map((x,i)=>`<button type="button" id="b${i}" data-b="${i}">${x[0]}</button>`).join('');
+const show=()=>{const x=D.stages[b];$('bwhere').textContent=`${x[1]} · ${x[2]}`;$('btitle').textContent=x[0];$('btext').textContent=x[3];$('bcode').textContent=x[4];
+ document.querySelectorAll('#bchips button').forEach(e=>e.setAttribute('aria-pressed',String(+e.dataset.b===b)));$('bprev').disabled=b===0;$('bnext').disabled=b===D.stages.length-1};
+const setB=n=>{b=Math.min(D.stages.length-1,Math.max(0,n));show()};
+$('bchips').addEventListener('click',e=>{const t=e.target.closest('button');if(t)setB(+t.dataset.b)});
+$('bchips').addEventListener('keydown',e=>{if(e.key==='ArrowRight'){setB(b+1);e.preventDefault()}if(e.key==='ArrowLeft'){setB(b-1);e.preventDefault()}});
+$('bprev').addEventListener('click',()=>setB(b-1));$('bnext').addEventListener('click',()=>setB(b+1));
+const td='style="padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:top"';
+const esc=s=>s.replace(/&(?!amp;)/g,'&amp;').replace(/</g,'&lt;');
+$('own4').innerHTML=D.own4.map(r=>`<tr><td ${td}><code>${esc(r[0])}</code></td><td ${td}><b>${r[1]}</b></td><td ${td}><code style="color:var(--red)">${r[2]}</code></td><td ${td} class="mute">${esc(r[3])}</td></tr>`).join('');
+['astat','aidx','adiff','acode'].forEach(k=>$(k).textContent=D[k]);
+show();
+}
+</script>
+<script type="application/json" id="ogdata">{"states": {"c0": {"label": "버그 C · 고치기 전", "src": "bug_c.naya", "rev": "bug_c@before", "gen": "naya-spike 0.3", "naya": ["struct Employee(name: String, boss: String?)", "", "fn chain(emps: List<Employee>, name: String) -> String {", "    let e = emps.first { it.name == name }", "    if e != none {", "        let b = e.boss", "        if b != none {", "            return \"${e.name} > ${chain(emps, b)}\"", "        }", "        return e.name", "    }", "    return \"없음\"", "}", "", "fn main() {", "    let emps = [Employee(\"최\", none), Employee(\"김\", \"최\")]", "    print(chain(emps, \"김\"))", "    print(chain(emps, \"한\"))", "}"], "rust": ["// Generated by naya-spike from bug_c.naya. Do not edit.", "", "#[derive(Debug, Clone)]", "struct Employee {", "    name: String,", "    boss: Option<String>,", "}", "", "fn chain<'a>(emps: &'a [Employee], name: &str) -> &'a str {", "    let e = emps.iter().find(|it| it.name == name);", "    if let Some(e) = e {", "        let b = e.boss.clone();", "        if let Some(b) = &b {", "            return format!(\"{} > {}\", e.name, chain(emps, b));", "        }", "        return &e.name;", "    }", "    \"없음\"", "}", "", "fn main() {", "    let emps = vec![", "        Employee {", "            name: \"최\".to_string(),", "            boss: None,", "        },", "        Employee {", "            name: \"김\".to_string(),", "            boss: Some(\"최\".to_string()),", "        },", "    ];", "    println!(\"{}\", chain(&emps, \"김\"));", "    println!(\"{}\", chain(&emps, \"한\"));", "}"], "decisions": [{"id": "decision:param:chain.emps", "kind": "param_mode", "value": "borrow", "reason": "only read in the body", "naya": [3], "rust": [9], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:param:chain.name", "kind": "param_mode", "value": "borrow", "reason": "only read in the body", "naya": [3], "rust": [9], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:return:chain", "kind": "return", "value": "ref 'a <- emps", "reason": "borrows from 'emps' (lifetime 'a on that param only)", "naya": [3], "rust": [9], "contra": [{"code": "E0308", "message": "mismatched types", "line": 14, "match": "secondary"}], "sus": [], "dep": [], "serves": []}, {"id": "decision:clone:chain:e.boss#1", "kind": "clone", "value": ".clone()", "reason": "field of a value that is still in use (let b)", "naya": [6], "rust": [12], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:borrow:chain.e", "kind": "borrow", "value": "ref <- emps via first", "reason": "first() returns a reference into 'emps'; 'emps' is not changed before the last use (10:16)", "naya": [4], "rust": [10], "contra": [], "sus": [], "dep": [], "serves": []}], "nerr": 1, "counts": {"Revision": 1, "Producer": 1, "Symbol": 6, "Decision": 5, "Reason": 5, "Evidence": 9, "RustcError": 1}, "edges": 33, "reqs": [], "tests": []}, "c1": {"label": "버그 C · 고친 뒤", "src": "bug_c.naya", "rev": "bug_c@after", "gen": "naya-spike 0.3", "naya": ["struct Employee(name: String, boss: String?)", "", "fn chain(emps: List<Employee>, name: String) -> String {", "    let e = emps.first { it.name == name }", "    if e != none {", "        let b = e.boss", "        if b != none {", "            return \"${e.name} > ${chain(emps, b)}\"", "        }", "        return e.name", "    }", "    return \"없음\"", "}", "", "fn main() {", "    let emps = [Employee(\"최\", none), Employee(\"김\", \"최\")]", "    print(chain(emps, \"김\"))", "    print(chain(emps, \"한\"))", "}"], "rust": ["// Generated by naya-spike from bug_c.naya. Do not edit.", "", "#[derive(Debug, Clone)]", "struct Employee {", "    name: String,", "    boss: Option<String>,", "}", "", "fn chain(emps: &[Employee], name: &str) -> String {", "    let e = emps.iter().find(|it| it.name == name);", "    if let Some(e) = e {", "        let b = e.boss.clone();", "        if let Some(b) = &b {", "            return format!(\"{} > {}\", e.name, chain(emps, b));", "        }", "        return e.name.clone();", "    }", "    \"없음\".to_string()", "}", "", "fn main() {", "    let emps = vec![", "        Employee {", "            name: \"최\".to_string(),", "            boss: None,", "        },", "        Employee {", "            name: \"김\".to_string(),", "            boss: Some(\"최\".to_string()),", "        },", "    ];", "    println!(\"{}\", chain(&emps, \"김\"));", "    println!(\"{}\", chain(&emps, \"한\"));", "}"], "decisions": [{"id": "decision:param:chain.emps", "kind": "param_mode", "value": "borrow", "reason": "only read in the body", "naya": [3], "rust": [9], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:param:chain.name", "kind": "param_mode", "value": "borrow", "reason": "only read in the body", "naya": [3], "rust": [9], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:return:chain", "kind": "return", "value": "owned", "reason": "also returns a newly built value (string interpolation) at 8:20", "naya": [3, 8], "rust": [9], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:clone:chain:e.boss#1", "kind": "clone", "value": ".clone()", "reason": "field of a value that is still in use (let b)", "naya": [6], "rust": [12], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:clone:chain:e.name#1", "kind": "clone", "value": ".clone()", "reason": "field of a value that is still in use (return)", "naya": [10], "rust": [16], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:borrow:chain.e", "kind": "borrow", "value": "ref <- emps via first", "reason": "first() returns a reference into 'emps'; 'emps' is not changed before the last use (10:16)", "naya": [4], "rust": [10], "contra": [], "sus": [], "dep": [], "serves": []}], "nerr": 0, "counts": {"Revision": 1, "Producer": 1, "Symbol": 6, "Decision": 6, "Reason": 6, "Evidence": 11}, "edges": 37, "reqs": [], "tests": []}, "a0": {"label": "버그 A · 돌연변이", "src": "bug_a.naya", "rev": "bug_a@mutant", "gen": "naya-spike 0.4", "naya": ["struct P(name: String)", "enum E {", "    Find(name: String)", "}", "fn main() {", "    let ps = [P(\"a\")]", "    let es = [Find(\"a\")]", "    for e in es {", "        match e {", "            Find(n) -> print(ps.any { it.name == n })", "        }", "    }", "}"], "rust": ["// Generated by naya-spike from bug_a.naya. Do not edit.", "", "#[derive(Debug, Clone)]", "enum E {", "    Find { name: String },", "}", "", "#[derive(Debug, Clone)]", "struct P {", "    name: String,", "}", "", "fn main() {", "    let ps = [P {", "        name: \"a\".to_string(),", "    }];", "    let es = [E::Find {", "        name: \"a\".to_string(),", "    }];", "    for e in &es {", "        match e {", "            E::Find { name: n } => println!(\"{}\", ps.iter().any(|it| it.name == n)),", "        }", "    }", "}"], "decisions": [{"id": "decision:match:main:e#1", "kind": "match_bind", "value": "ref", "reason": "'e' is a reference; bindings become references into it (String fields are &String)", "naya": [9], "rust": [21], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:cmp:main:it.name == n#1", "kind": "compare", "value": "no deref", "reason": "left 'it.name' is String, right 'n' is &String; compared as String == &String (Rust has PartialEq for it as is)", "naya": [10], "rust": [22], "contra": [{"code": "E0277", "message": "can't compare `String` with `&String`", "line": 22, "match": "line"}], "sus": [], "dep": ["decision:match:main:e#1"], "serves": []}, {"id": "decision:list:main.ps", "kind": "list", "value": "array", "reason": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)", "naya": [6], "rust": [14], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:list:main.es", "kind": "list", "value": "array", "reason": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)", "naya": [7], "rust": [17], "contra": [], "sus": [], "dep": [], "serves": []}], "nerr": 1, "counts": {"Revision": 1, "Producer": 1, "Symbol": 5, "Decision": 4, "Reason": 4, "Evidence": 8, "RustcError": 1}, "edges": 28, "reqs": [], "tests": []}, "a1": {"label": "버그 A · 지금", "src": "bug_a.naya", "rev": "bug_a@v11", "gen": "naya-spike 0.4", "naya": ["struct P(name: String)", "enum E {", "    Find(name: String)", "}", "fn main() {", "    let ps = [P(\"a\")]", "    let es = [Find(\"a\")]", "    for e in es {", "        match e {", "            Find(n) -> print(ps.any { it.name == n })", "        }", "    }", "}"], "rust": ["// Generated by naya-spike from bug_a.naya. Do not edit.", "", "#[derive(Debug, Clone)]", "enum E {", "    Find { name: String },", "}", "", "#[derive(Debug, Clone)]", "struct P {", "    name: String,", "}", "", "fn main() {", "    let ps = [P {", "        name: \"a\".to_string(),", "    }];", "    let es = [E::Find {", "        name: \"a\".to_string(),", "    }];", "    for e in &es {", "        match e {", "            E::Find { name: n } => println!(\"{}\", ps.iter().any(|it| it.name == *n)),", "        }", "    }", "}"], "decisions": [{"id": "decision:match:main:e#1", "kind": "match_bind", "value": "ref", "reason": "'e' is a reference; bindings become references into it (String fields are &String)", "naya": [9], "rust": [21], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:cmp:main:it.name == n#1", "kind": "compare", "value": "deref right", "reason": "left 'it.name' is String, right 'n' is &String; compared as String == String", "naya": [10], "rust": [22], "contra": [], "sus": [], "dep": ["decision:match:main:e#1"], "serves": []}, {"id": "decision:list:main.ps", "kind": "list", "value": "array", "reason": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)", "naya": [6], "rust": [14], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:list:main.es", "kind": "list", "value": "array", "reason": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)", "naya": [7], "rust": [17], "contra": [], "sus": [], "dep": [], "serves": []}], "nerr": 0, "counts": {"Revision": 1, "Producer": 1, "Symbol": 5, "Decision": 4, "Reason": 4, "Evidence": 8}, "edges": 27, "reqs": [], "tests": []}, "b": {"label": "송금 · 요구사항·테스트", "src": "bank_wrongtest.naya", "rev": "bank_wrongtest@v11", "gen": "naya-spike 0.4", "naya": ["// Requirements and tests live next to the code they constrain (Track F stage 2).", "struct Account(owner: String, balance: Int)", "", "// req R1: 송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다", "fn transfer(accounts: List<Account>, from: String, to: String, amount: Int) {", "    for a in accounts {", "        if a.owner == from {", "            a.balance = a.balance - amount", "        }", "        if a.owner == to {", "            a.balance = a.balance + amount", "        }", "    }", "}", "", "// req R2: 잔액 목록은 \"이름 잔액\" 형식으로 쉼표로 이어 출력한다", "fn summary(accounts: List<Account>) -> String {", "    var s = \"\"", "    for a in accounts {", "        if s == \"\" {", "            s = \"${a.owner} ${a.balance}\"", "        } else {", "            s = \"${s}, ${a.owner} ${a.balance}\"", "        }", "    }", "    return s", "}", "", "// test T1 R2: 김 100, 이 50", "// test T2 R1: 김 60, 이 90", "fn main() {", "    var accounts = [Account(\"김\", 100), Account(\"이\", 50)]", "    print(summary(accounts))", "    transfer(accounts, \"김\", \"이\", 30)", "    print(summary(accounts))", "}"], "rust": ["// Generated by naya-spike from bank_wrongtest.naya. Do not edit.", "", "#[derive(Debug, Clone)]", "struct Account {", "    owner: String,", "    balance: i64,", "}", "", "fn transfer(accounts: &mut [Account], from: &str, to: &str, amount: i64) {", "    for a in accounts.iter_mut() {", "        if a.owner == from {", "            a.balance -= amount;", "        }", "        if a.owner == to {", "            a.balance += amount;", "        }", "    }", "}", "", "fn summary(accounts: &[Account]) -> String {", "    let mut s = \"\".to_string();", "    for a in accounts {", "        if s.is_empty() {", "            s = format!(\"{} {}\", a.owner, a.balance);", "        } else {", "            s = format!(\"{}, {} {}\", s, a.owner, a.balance);", "        }", "    }", "    s", "}", "", "fn main() {", "    let mut accounts = vec![", "        Account {", "            owner: \"김\".to_string(),", "            balance: 100,", "        },", "        Account {", "            owner: \"이\".to_string(),", "            balance: 50,", "        },", "    ];", "    println!(\"{}\", summary(&accounts));", "    transfer(&mut accounts, \"김\", \"이\", 30);", "    println!(\"{}\", summary(&accounts));", "}"], "decisions": [{"id": "decision:param:transfer.accounts", "kind": "param_mode", "value": "mut_borrow", "reason": "mutated: assignment to a.balance at 8:13; only its elements change (no .add), so &mut [T] is enough (clippy::ptr_arg)", "naya": [5, 8], "rust": [9], "contra": [], "sus": [], "dep": [], "serves": ["req:R1"]}, {"id": "decision:param:transfer.from", "kind": "param_mode", "value": "borrow", "reason": "only read in the body", "naya": [5], "rust": [9], "contra": [], "sus": [], "dep": [], "serves": ["req:R1"]}, {"id": "decision:param:transfer.to", "kind": "param_mode", "value": "borrow", "reason": "only read in the body", "naya": [5], "rust": [9], "contra": [], "sus": [], "dep": [], "serves": ["req:R1"]}, {"id": "decision:param:transfer.amount", "kind": "param_mode", "value": "copy", "reason": "Copy type, passed by value", "naya": [5], "rust": [9], "contra": [], "sus": [], "dep": [], "serves": ["req:R1"]}, {"id": "decision:param:summary.accounts", "kind": "param_mode", "value": "borrow", "reason": "only read in the body", "naya": [17], "rust": [20], "contra": [], "sus": [], "dep": [], "serves": ["req:R2"]}, {"id": "decision:mut:summary.s", "kind": "mut_binding", "value": "let mut", "reason": "assigned at 21:13", "naya": [18, 21], "rust": [21], "contra": [], "sus": [], "dep": [], "serves": ["req:R2"]}, {"id": "decision:mut:main.accounts", "kind": "mut_binding", "value": "let mut", "reason": "passed as &mut to transfer at 34:14", "naya": [32, 34], "rust": [33], "contra": [], "sus": [], "dep": [], "serves": []}, {"id": "decision:cmp:transfer:a.owner == from#1", "kind": "compare", "value": "no deref", "reason": "left 'a.owner' is String, right 'from' is &str; compared as String == &str (Rust has PartialEq for it as is)", "naya": [7], "rust": [11], "contra": [], "sus": [], "dep": [], "serves": ["req:R1"]}, {"id": "decision:cmp:transfer:a.owner == to#1", "kind": "compare", "value": "no deref", "reason": "left 'a.owner' is String, right 'to' is &str; compared as String == &str (Rust has PartialEq for it as is)", "naya": [10], "rust": [14], "contra": [], "sus": [], "dep": [], "serves": ["req:R1"]}, {"id": "decision:cmp:summary:s == \"\"#1", "kind": "compare", "value": "is_empty", "reason": "compared with \"\": written as s.is_empty() (clippy::comparison_to_empty)", "naya": [20], "rust": [23], "contra": [], "sus": [], "dep": [], "serves": ["req:R2"]}, {"id": "decision:list:main.accounts", "kind": "list", "value": "vec", "reason": "needs a growable, owned list: passed as &mut to transfer(accounts)", "naya": [32], "rust": [33], "contra": [], "sus": [], "dep": [], "serves": []}], "nerr": 0, "counts": {"Revision": 1, "Producer": 1, "Symbol": 11, "Decision": 11, "Reason": 11, "Evidence": 24, "Requirement": 2, "Test": 2}, "edges": 78, "reqs": [{"id": "req:R1", "text": "송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다", "fns": ["transfer"], "line": 4}, {"id": "req:R2", "text": "잔액 목록은 \"이름 잔액\" 형식으로 쉼표로 이어 출력한다", "fns": ["summary"], "line": 16}], "tests": [{"id": "test:T1", "req": "req:R2", "expect": "김 100, 이 50", "line": 29, "actual": "김 100, 이 50", "pass": true}, {"id": "test:T2", "req": "req:R1", "expect": "김 60, 이 90", "line": 30, "actual": "김 70, 이 80", "pass": false}]}}, "changed": {"c": "$ python3 lens.py onto changed bug_c@before bug_c@after\ndecision changes bug_c@before → bug_c@after: 1 changed, 1 added, 0 removed\n  ~ decision:return:chain  ref 'a <- emps → owned   (supersedes decision:return:chain@bug_c@before)\n      reason: also returns a newly built value (string interpolation) at 8:20\n      was:    borrows from 'emps' (lifetime 'a on that param only)\n  + decision:clone:chain:e.name#1  .clone()\n      reason: field of a value that is still in use (return)", "a": "$ python3 lens.py onto changed bug_a@mutant bug_a@v11\ndecision changes bug_a@mutant → bug_a@v11: 1 changed, 0 added, 0 removed\n  ~ decision:cmp:main:it.name == n#1  no deref → deref right   (supersedes decision:cmp:main:it.name == n#1@bug_a@mutant)\n      reason: left 'it.name' is String, right 'n' is &String; compared as String == String\n      was:    left 'it.name' is String, right 'n' is &String; compared as String == &String (Rust has PartialEq for it as is)", "b": "$ python3 lens.py onto failing --rev bank_wrongtest@v11\nfailing tests in bank_wrongtest@v11: 1\n  test:T2  verifies req:R1  송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다\n      expected: '김 60, 이 90'\n      actual:   '김 70, 이 80'\n      implemented by: transfer\n      decisions to check (6): decision:param:transfer.accounts, decision:param:transfer.from, decision:param:transfer.to, decision:param:transfer.amount, decision:cmp:transfer:a.owner == from#1, decision:cmp:transfer:a.owner == to#1\n\n$ python3 lens.py onto changed bank@v11 bank_renamed@v11\ndecision changes bank@v11 → bank_renamed@v11: 0 changed, 0 added, 0 removed, 1 renamed\n  = decision:param:transfer.accounts → decision:param:transfer.accts  (accounts renamed to accts; same decision 'mut_borrow')"}}</script>
+<script>
+(()=>{const D=JSON.parse(document.getElementById('ogdata').textContent);let S='c0',sel=null,tsel=null;
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const lines=(el,arr)=>{el.innerHTML=arr.map((t,i)=>`<span data-l="${i+1}"><b>${i+1}</b>${esc(t)}</span>`).join('')};
+$('ogst').innerHTML=Object.entries(D.states).map(([k,v])=>`<button data-s="${k}" aria-pressed="${k===S}">${esc(v.label)} <span class="mute">(${esc(v.rev)})</span></button>`).join('');
+function render(){const R=D.states[S];tsel=null;lines($('ogn'),R.naya);lines($('ogr'),R.rust);$('ognh').textContent='Naya 소스 · '+R.src;
+ const c=R.counts,nc=R.decisions.filter(d=>d.contra.length).length,ft=R.tests.filter(t=>t.pass===false).length;
+ $('ogsum').textContent=`${R.gen} · 노드: 판단 ${c.Decision||0} · 이유 ${c.Reason||0} · 근거 위치 ${c.Evidence||0}`+(c.Requirement?` · 요구사항 ${c.Requirement} · 테스트 ${c.Test}`:'')+` · rustc 오류 ${c.RustcError||0} / 엣지 ${R.edges}개. 반박된 판단 ${nc}건`+(R.tests.length?`, 실패한 테스트 ${ft}건.`:'.');
+ $('ogqw').hidden=!R.tests.length;
+ $('ogq').innerHTML=R.tests.map((t,i)=>{const r=R.reqs.find(q=>q.id===t.req);return `<button data-t="${i}" class="${t.pass===false?'f':''}" aria-pressed="false"><span class="${t.pass?'ok':'no'}">${t.pass?'통과':'실패'}</span> <code>${esc(t.id)}</code> → <code>${esc(t.req)}</code> ${esc(r?r.text:'')}<br>기대 ${esc(JSON.stringify(t.expect))} · 실제 ${esc(JSON.stringify(t.actual))}<br><span class="mute">구현: ${esc((r?r.fns:[]).join(', '))}</span></button>`}).join('');
+ $('ogq').querySelectorAll('button').forEach(b=>b.onclick=()=>pickTest(+b.dataset.t));
+ $('ogd').innerHTML=R.decisions.map((d,i)=>`<button role="listitem" data-i="${i}" class="${d.contra.length?'x':''}" aria-pressed="false"><span class="k">${d.kind}${d.contra.length?' · rustc가 반박':''}${d.sus.length?' · 의심(fn 단위)':''}${d.serves.map(r=>`<span class="t">${esc(r.replace('req:',''))}</span>`).join('')}</span><br><code>${esc(d.id.replace('decision:',''))}</code> = ${esc(d.value)}</button>`).join('');
+ $('ogd').querySelectorAll('button').forEach(b=>b.onclick=()=>pick(+b.dataset.i));
+ R.decisions.forEach(d=>d.contra.forEach(x=>{const e=$('ogr').querySelector(`[data-l="${x.line}"]`);if(e)e.classList.add('er')}));
+ $('ogch').textContent=D.changed[S[0]];
+ const first=R.decisions.findIndex(d=>d.contra.length);const ret=R.decisions.findIndex(d=>d.kind==='return'||d.kind==='compare');
+ if(R.tests.some(t=>t.pass===false))pickTest(R.tests.findIndex(t=>t.pass===false));else pick(first>=0?first:Math.max(ret,0));}
+function pickTest(i){const R=D.states[S],t=R.tests[i];tsel=i;
+ $('ogq').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.t===i)));
+ $('ogd').querySelectorAll('button').forEach(b=>b.classList.toggle('sv',R.decisions[+b.dataset.i].serves.includes(t.req)));
+ const k=R.decisions.findIndex(d=>d.serves.includes(t.req));pick(k>=0?k:0,true);
+ const r=R.reqs.find(q=>q.id===t.req);[t.line,r&&r.line].forEach(l=>l&&$('ogn').querySelector(`[data-l="${l}"]`)?.classList.add('hl'));}
+function pick(i,keep){sel=i;const R=D.states[S],d=R.decisions[i];
+ if(!keep){tsel=null;$('ogq').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));$('ogd').querySelectorAll('button.sv').forEach(b=>b.classList.remove('sv'))}
+ $('ogd').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===i)));
+ document.querySelectorAll('#og .ogc span.hl').forEach(e=>e.classList.remove('hl'));
+ d.naya.forEach(l=>$('ogn').querySelector(`[data-l="${l}"]`)?.classList.add('hl'));
+ d.rust.forEach(l=>$('ogr').querySelector(`[data-l="${l}"]`)?.classList.add('hl'));
+ let h=`<code>${esc(d.id)}</code> → <b>${esc(d.value)}</b><br>이유: ${esc(d.reason)}<br>근거: Naya ${d.naya.map(l=>l+'줄').join(', ')||'-'} · 만든 Rust ${d.rust.map(l=>l+'줄').join(', ')||'-'}`;
+ if(d.dep.length)h+=`<br>depends_on: ${d.dep.map(x=>`<code>${esc(x)}</code>`).join(', ')}`;
+ if(d.serves.length)h+=`<br>serves: ${d.serves.map(x=>{const r=R.reqs.find(q=>q.id===x);return `<code>${esc(x)}</code> ${esc(r?r.text:'')}`}).join('; ')}`;
+ h+=d.contra.length?d.contra.map(x=>`<br><span class="bad">contradicted_by rustc ${x.code} (main.rs:${x.line}, match: ${x.match}): ${esc(x.message)}</span>`).join(''):'<br><span class="mute">rustc 반박 없음</span>';
+ if(d.sus.length)h+=d.sus.map(x=>`<br><span class="mute">suspected_by rustc ${x.code} (main.rs:${x.line}) — 같은 fn이라는 단서일 뿐</span>`).join('');
+ if(tsel!==null){const t=R.tests[tsel];h+=`<br><span class="mute">테스트 ${esc(t.id)} 실패 → ${esc(t.req)} → 이 판단은 살펴볼 후보 (진단 아님)</span>`}
+ $('ogx').innerHTML=h;draw();}
+function draw(){const svg=$('ogsvg'),box=$('og').getBoundingClientRect();if(getComputedStyle(svg).display==='none')return;
+ const R=D.states[S],d=R.decisions[sel],b=$('ogd').querySelector(`[data-i="${sel}"]`).getBoundingClientRect();let p='';
+ const cs=getComputedStyle(document.documentElement),col=d.contra.length?cs.getPropertyValue('--red'):cs.getPropertyValue('--slate');
+ const y=b.top+b.height/2-box.top,xl=b.left-box.left,xr=b.right-box.left;
+ const link=(x1,el,left)=>{const r=el.getBoundingClientRect(),x2=(left?r.left:r.right)-box.left,y2=r.top+r.height/2-box.top,m=(x1+x2)/2;p+=`<path d="M${x1},${y} C${m},${y} ${m},${y2} ${x2},${y2}" fill="none" stroke="${col}" stroke-width="2"/>`;};
+ d.naya.forEach(l=>{const e=$('ogn').querySelector(`[data-l="${l}"]`);if(e)link(xl,e,false)});
+ d.rust.forEach(l=>{const e=$('ogr').querySelector(`[data-l="${l}"]`);if(e)link(xr,e,true)});
+ d.contra.forEach(x=>{const e=$('ogr').querySelector(`[data-l="${x.line}"]`);if(e){const r=e.getBoundingClientRect(),x2=r.left-box.left,y2=r.top+r.height/2-box.top,m=(xr+x2)/2;p+=`<path d="M${xr},${y} C${m},${y} ${m},${y2} ${x2},${y2}" fill="none" stroke="${cs.getPropertyValue('--red')}" stroke-width="2" stroke-dasharray="5 4"/>`}});
+ svg.innerHTML=p;}
+document.querySelectorAll('#ogst button').forEach(b=>b.onclick=()=>{S=b.dataset.s;document.querySelectorAll('#ogst button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
+addEventListener('resize',()=>sel!==null&&draw());render();})();
+</script>
+</body>
+</html>

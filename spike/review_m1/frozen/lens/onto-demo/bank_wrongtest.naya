@@ -1,0 +1,36 @@
+// Requirements and tests live next to the code they constrain (Track F stage 2).
+struct Account(owner: String, balance: Int)
+
+// req R1: 송금하면 보낸 사람의 잔액이 그 금액만큼 줄고 받는 사람의 잔액이 늘어난다
+fn transfer(accounts: List<Account>, from: String, to: String, amount: Int) {
+    for a in accounts {
+        if a.owner == from {
+            a.balance = a.balance - amount
+        }
+        if a.owner == to {
+            a.balance = a.balance + amount
+        }
+    }
+}
+
+// req R2: 잔액 목록은 "이름 잔액" 형식으로 쉼표로 이어 출력한다
+fn summary(accounts: List<Account>) -> String {
+    var s = ""
+    for a in accounts {
+        if s == "" {
+            s = "${a.owner} ${a.balance}"
+        } else {
+            s = "${s}, ${a.owner} ${a.balance}"
+        }
+    }
+    return s
+}
+
+// test T1 R2: 김 100, 이 50
+// test T2 R1: 김 60, 이 90
+fn main() {
+    var accounts = [Account("김", 100), Account("이", 50)]
+    print(summary(accounts))
+    transfer(accounts, "김", "이", 30)
+    print(summary(accounts))
+}

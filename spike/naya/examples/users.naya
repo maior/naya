@@ -1,0 +1,30 @@
+struct User(name: String, age: Int)
+
+fn greet(u: User) -> String {
+    return "안녕하세요, ${u.name}님"
+}
+
+fn birthday(u: User) {
+    u.age = u.age + 1
+}
+
+fn rename(u: User, name: String) -> User {
+    return User(name, u.age)
+}
+
+fn main() {
+    var users = [User("김", 30), User("이", 25)]
+    users.add(User("박", 41))
+    for u in users {
+        if u.age > 28 {
+            print(greet(u))
+        }
+    }
+    var kim = User("김", 30)
+    birthday(kim)
+    print(kim.age)
+    let newName = "킴"
+    let k2 = rename(kim, newName)
+    print(k2.name)
+    print(newName)
+}

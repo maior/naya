@@ -1,0 +1,1069 @@
+{
+  "rev": "bug_a@g",
+  "nodes": [
+    {
+      "id": "rev:bug_a@g",
+      "kind": "Revision",
+      "label": "bug_a@g",
+      "props": {
+        "source": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+        "lens": "out/g/bug_a_mutant/lens.json"
+      }
+    },
+    {
+      "id": "producer:naya-spike 0.4",
+      "kind": "Producer",
+      "label": "naya-spike 0.4",
+      "props": {
+        "exact": true
+      }
+    },
+    {
+      "id": "enum:E",
+      "kind": "Symbol",
+      "label": "enum:E",
+      "props": {
+        "symbol_kind": "enum",
+        "naya_span": {
+          "start": [
+            2,
+            1
+          ],
+          "end": [
+            4,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 3,
+          "end_line": 6
+        }
+      }
+    },
+    {
+      "id": "struct:P",
+      "kind": "Symbol",
+      "label": "struct:P",
+      "props": {
+        "symbol_kind": "struct",
+        "naya_span": {
+          "start": [
+            1,
+            1
+          ],
+          "end": [
+            1,
+            22
+          ]
+        },
+        "rust_span": {
+          "start_line": 8,
+          "end_line": 11
+        }
+      }
+    },
+    {
+      "id": "fn:main",
+      "kind": "Symbol",
+      "label": "fn:main",
+      "props": {
+        "symbol_kind": "fn",
+        "naya_span": {
+          "start": [
+            5,
+            1
+          ],
+          "end": [
+            13,
+            1
+          ]
+        },
+        "rust_span": {
+          "start_line": 13,
+          "end_line": 25
+        }
+      }
+    },
+    {
+      "id": "decision:mut:main.ps",
+      "kind": "Decision",
+      "label": "mut_binding local:main.ps = let",
+      "props": {
+        "id": "decision:mut:main.ps",
+        "kind": "mut_binding",
+        "fn": "main",
+        "subject": "local:main.ps",
+        "value": "let",
+        "reason": "never mutated",
+        "naya_span": {
+          "start": [
+            6,
+            5
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          14
+        ],
+        "rust_cols": [
+          {
+            "line": 14,
+            "start": 5,
+            "end": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "local:main.ps",
+      "kind": "Symbol",
+      "label": "local:main.ps",
+      "props": {
+        "symbol_kind": "local"
+      }
+    },
+    {
+      "id": "reason:decision:mut:main.ps",
+      "kind": "Reason",
+      "label": "never mutated",
+      "props": {
+        "text": "never mutated"
+      }
+    },
+    {
+      "id": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:6:5",
+      "kind": "Evidence",
+      "label": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:6:5",
+      "props": {
+        "side": "naya",
+        "file": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+        "line": 6,
+        "col": 5
+      }
+    },
+    {
+      "id": "rust:main.rs:14",
+      "kind": "Evidence",
+      "label": "main.rs:14",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 14
+      }
+    },
+    {
+      "id": "decision:mut:main.es",
+      "kind": "Decision",
+      "label": "mut_binding local:main.es = let",
+      "props": {
+        "id": "decision:mut:main.es",
+        "kind": "mut_binding",
+        "fn": "main",
+        "subject": "local:main.es",
+        "value": "let",
+        "reason": "never mutated",
+        "naya_span": {
+          "start": [
+            7,
+            5
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          17
+        ],
+        "rust_cols": [
+          {
+            "line": 17,
+            "start": 5,
+            "end": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "local:main.es",
+      "kind": "Symbol",
+      "label": "local:main.es",
+      "props": {
+        "symbol_kind": "local"
+      }
+    },
+    {
+      "id": "reason:decision:mut:main.es",
+      "kind": "Reason",
+      "label": "never mutated",
+      "props": {
+        "text": "never mutated"
+      }
+    },
+    {
+      "id": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:7:5",
+      "kind": "Evidence",
+      "label": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:7:5",
+      "props": {
+        "side": "naya",
+        "file": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+        "line": 7,
+        "col": 5
+      }
+    },
+    {
+      "id": "rust:main.rs:17",
+      "kind": "Evidence",
+      "label": "main.rs:17",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 17
+      }
+    },
+    {
+      "id": "decision:match:main:e#1",
+      "kind": "Decision",
+      "label": "match_bind fn:main = ref",
+      "props": {
+        "id": "decision:match:main:e#1",
+        "kind": "match_bind",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "ref",
+        "reason": "'e' is a reference; bindings become references into it (String fields are &String)",
+        "naya_span": {
+          "start": [
+            9,
+            9
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          21
+        ],
+        "rust_cols": [
+          {
+            "line": 21,
+            "start": 9,
+            "end": 18
+          }
+        ],
+        "subject_expr": "e"
+      }
+    },
+    {
+      "id": "reason:decision:match:main:e#1",
+      "kind": "Reason",
+      "label": "'e' is a reference; bindings become references into it (String fields are &String)",
+      "props": {
+        "text": "'e' is a reference; bindings become references into it (String fields are &String)"
+      }
+    },
+    {
+      "id": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:9:9",
+      "kind": "Evidence",
+      "label": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:9:9",
+      "props": {
+        "side": "naya",
+        "file": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+        "line": 9,
+        "col": 9
+      }
+    },
+    {
+      "id": "rust:main.rs:21",
+      "kind": "Evidence",
+      "label": "main.rs:21",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 21
+      }
+    },
+    {
+      "id": "decision:cmp:main:it.name == n#1",
+      "kind": "Decision",
+      "label": "compare fn:main = no deref",
+      "props": {
+        "id": "decision:cmp:main:it.name == n#1",
+        "kind": "compare",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "no deref",
+        "reason": "left 'it.name' is String, right 'n' is &String; compared as String == &String (Rust has PartialEq for it as is)",
+        "naya_span": {
+          "start": [
+            10,
+            47
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          22
+        ],
+        "rust_cols": [
+          {
+            "line": 22,
+            "start": 70,
+            "end": 82
+          }
+        ],
+        "expr": "it.name == n",
+        "depends_on": [
+          "decision:match:main:e#1"
+        ]
+      }
+    },
+    {
+      "id": "reason:decision:cmp:main:it.name == n#1",
+      "kind": "Reason",
+      "label": "left 'it.name' is String, right 'n' is &String; compared as String == &String (Rust has PartialEq for it as is)",
+      "props": {
+        "text": "left 'it.name' is String, right 'n' is &String; compared as String == &String (Rust has PartialEq for it as is)"
+      }
+    },
+    {
+      "id": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:10:47",
+      "kind": "Evidence",
+      "label": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:10:47",
+      "props": {
+        "side": "naya",
+        "file": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+        "line": 10,
+        "col": 47
+      }
+    },
+    {
+      "id": "rust:main.rs:22",
+      "kind": "Evidence",
+      "label": "main.rs:22",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 22
+      }
+    },
+    {
+      "id": "decision:pass:main:\"a\"#1",
+      "kind": "Decision",
+      "label": "pass fn:main = to_string",
+      "props": {
+        "id": "decision:pass:main:\"a\"#1",
+        "kind": "pass",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "to_string",
+        "reason": "an owned String is needed here: the literal becomes .to_string()",
+        "naya_span": {
+          "start": [
+            6,
+            17
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          15
+        ],
+        "rust_cols": [
+          {
+            "line": 15,
+            "start": 15,
+            "end": 30
+          }
+        ],
+        "alts": [
+          "none"
+        ],
+        "rust_text": "\"a\".to_string()"
+      }
+    },
+    {
+      "id": "reason:decision:pass:main:\"a\"#1",
+      "kind": "Reason",
+      "label": "an owned String is needed here: the literal becomes .to_string()",
+      "props": {
+        "text": "an owned String is needed here: the literal becomes .to_string()"
+      }
+    },
+    {
+      "id": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:6:17",
+      "kind": "Evidence",
+      "label": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:6:17",
+      "props": {
+        "side": "naya",
+        "file": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+        "line": 6,
+        "col": 17
+      }
+    },
+    {
+      "id": "rust:main.rs:15",
+      "kind": "Evidence",
+      "label": "main.rs:15",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 15
+      }
+    },
+    {
+      "id": "decision:pass:main:\"a\"#2",
+      "kind": "Decision",
+      "label": "pass fn:main = to_string",
+      "props": {
+        "id": "decision:pass:main:\"a\"#2",
+        "kind": "pass",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "to_string",
+        "reason": "an owned String is needed here: the literal becomes .to_string()",
+        "naya_span": {
+          "start": [
+            7,
+            20
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          18
+        ],
+        "rust_cols": [
+          {
+            "line": 18,
+            "start": 15,
+            "end": 30
+          }
+        ],
+        "alts": [
+          "none"
+        ],
+        "rust_text": "\"a\".to_string()"
+      }
+    },
+    {
+      "id": "reason:decision:pass:main:\"a\"#2",
+      "kind": "Reason",
+      "label": "an owned String is needed here: the literal becomes .to_string()",
+      "props": {
+        "text": "an owned String is needed here: the literal becomes .to_string()"
+      }
+    },
+    {
+      "id": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:7:20",
+      "kind": "Evidence",
+      "label": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:7:20",
+      "props": {
+        "side": "naya",
+        "file": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+        "line": 7,
+        "col": 20
+      }
+    },
+    {
+      "id": "rust:main.rs:18",
+      "kind": "Evidence",
+      "label": "main.rs:18",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 18
+      }
+    },
+    {
+      "id": "decision:loop:main.e",
+      "kind": "Decision",
+      "label": "loop_iter fn:main = for x in &xs",
+      "props": {
+        "id": "decision:loop:main.e",
+        "kind": "loop_iter",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "for x in &xs",
+        "reason": "the list is owned here: iterate by &, keep it",
+        "naya_span": {
+          "start": [
+            8,
+            5
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          20
+        ],
+        "rust_cols": [
+          {
+            "line": 20,
+            "start": 5,
+            "end": 17
+          }
+        ],
+        "alts": [
+          "for x in &mut xs",
+          "for x in xs",
+          "for &x in &xs"
+        ],
+        "rust_text": "for e in &es"
+      }
+    },
+    {
+      "id": "reason:decision:loop:main.e",
+      "kind": "Reason",
+      "label": "the list is owned here: iterate by &, keep it",
+      "props": {
+        "text": "the list is owned here: iterate by &, keep it"
+      }
+    },
+    {
+      "id": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:8:5",
+      "kind": "Evidence",
+      "label": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:8:5",
+      "props": {
+        "side": "naya",
+        "file": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+        "line": 8,
+        "col": 5
+      }
+    },
+    {
+      "id": "rust:main.rs:20",
+      "kind": "Evidence",
+      "label": "main.rs:20",
+      "props": {
+        "side": "rust",
+        "file": "src/main.rs",
+        "line": 20
+      }
+    },
+    {
+      "id": "decision:closure:main:ps.any { it.name == n }#1",
+      "kind": "Decision",
+      "label": "closure_param fn:main = it",
+      "props": {
+        "id": "decision:closure:main:ps.any { it.name == n }#1",
+        "kind": "closure_param",
+        "fn": "main",
+        "subject": "fn:main",
+        "value": "it",
+        "reason": "items are references to P: field access auto-derefs, keep the reference",
+        "naya_span": {
+          "start": [
+            10,
+            33
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          22
+        ],
+        "rust_cols": [
+          {
+            "line": 22,
+            "start": 65,
+            "end": 69
+          }
+        ],
+        "alts": [
+          "&it"
+        ],
+        "rust_text": "|it|"
+      }
+    },
+    {
+      "id": "reason:decision:closure:main:ps.any { it.name == n }#1",
+      "kind": "Reason",
+      "label": "items are references to P: field access auto-derefs, keep the reference",
+      "props": {
+        "text": "items are references to P: field access auto-derefs, keep the reference"
+      }
+    },
+    {
+      "id": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:10:33",
+      "kind": "Evidence",
+      "label": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:10:33",
+      "props": {
+        "side": "naya",
+        "file": "/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya",
+        "line": 10,
+        "col": 33
+      }
+    },
+    {
+      "id": "decision:list:main.ps",
+      "kind": "Decision",
+      "label": "list local:main.ps = array",
+      "props": {
+        "id": "decision:list:main.ps",
+        "kind": "list",
+        "fn": "main",
+        "subject": "local:main.ps",
+        "value": "array",
+        "reason": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)",
+        "naya_span": {
+          "start": [
+            6,
+            5
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          14
+        ],
+        "rust_cols": [
+          {
+            "line": 14,
+            "start": 5,
+            "end": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "reason:decision:list:main.ps",
+      "kind": "Reason",
+      "label": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)",
+      "props": {
+        "text": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)"
+      }
+    },
+    {
+      "id": "decision:list:main.es",
+      "kind": "Decision",
+      "label": "list local:main.es = array",
+      "props": {
+        "id": "decision:list:main.es",
+        "kind": "list",
+        "fn": "main",
+        "subject": "local:main.es",
+        "value": "array",
+        "reason": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)",
+        "naya_span": {
+          "start": [
+            7,
+            5
+          ]
+        },
+        "reason_span": null,
+        "rust_lines": [
+          17
+        ],
+        "rust_cols": [
+          {
+            "line": 17,
+            "start": 5,
+            "end": 11
+          }
+        ]
+      }
+    },
+    {
+      "id": "reason:decision:list:main.es",
+      "kind": "Reason",
+      "label": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)",
+      "props": {
+        "text": "never changed or moved: a fixed-size array is enough (clippy::useless_vec)"
+      }
+    },
+    {
+      "id": "rustc:1:E0277",
+      "kind": "RustcError",
+      "label": "E0277 can't compare `String` with `&String`",
+      "props": {
+        "code": "E0277",
+        "message": "can't compare `String` with `&String`",
+        "line": 22,
+        "secondary_lines": [],
+        "primary_span": {
+          "line": 22,
+          "start": 78,
+          "end": 80
+        },
+        "secondary_spans": [
+          {
+            "line": 22,
+            "start": 81,
+            "end": 81
+          }
+        ],
+        "decisions": [
+          "decision:cmp:main:it.name == n#1",
+          "decision:closure:main:ps.any { it.name == n }#1"
+        ],
+        "best": [
+          "decision:cmp:main:it.name == n#1"
+        ],
+        "match": "line",
+        "fn": "main"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "src": "enum:E",
+      "rel": "in_revision",
+      "dst": "rev:bug_a@g",
+      "props": {}
+    },
+    {
+      "src": "struct:P",
+      "rel": "in_revision",
+      "dst": "rev:bug_a@g",
+      "props": {}
+    },
+    {
+      "src": "fn:main",
+      "rel": "in_revision",
+      "dst": "rev:bug_a@g",
+      "props": {}
+    },
+    {
+      "src": "local:main.ps",
+      "rel": "part_of",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.ps",
+      "rel": "decides",
+      "dst": "local:main.ps",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.ps",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.ps",
+      "rel": "because",
+      "dst": "reason:decision:mut:main.ps",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.ps",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:6:5",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.ps",
+      "rel": "at",
+      "dst": "rust:main.rs:14",
+      "props": {}
+    },
+    {
+      "src": "local:main.es",
+      "rel": "part_of",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.es",
+      "rel": "decides",
+      "dst": "local:main.es",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.es",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.es",
+      "rel": "because",
+      "dst": "reason:decision:mut:main.es",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.es",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:7:5",
+      "props": {}
+    },
+    {
+      "src": "decision:mut:main.es",
+      "rel": "at",
+      "dst": "rust:main.rs:17",
+      "props": {}
+    },
+    {
+      "src": "decision:match:main:e#1",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:match:main:e#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:match:main:e#1",
+      "rel": "because",
+      "dst": "reason:decision:match:main:e#1",
+      "props": {}
+    },
+    {
+      "src": "decision:match:main:e#1",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:9:9",
+      "props": {}
+    },
+    {
+      "src": "decision:match:main:e#1",
+      "rel": "at",
+      "dst": "rust:main.rs:21",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:main:it.name == n#1",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:main:it.name == n#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:main:it.name == n#1",
+      "rel": "because",
+      "dst": "reason:decision:cmp:main:it.name == n#1",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:main:it.name == n#1",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:10:47",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:main:it.name == n#1",
+      "rel": "at",
+      "dst": "rust:main.rs:22",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#1",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#1",
+      "rel": "because",
+      "dst": "reason:decision:pass:main:\"a\"#1",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#1",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:6:17",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#1",
+      "rel": "at",
+      "dst": "rust:main.rs:15",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#2",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#2",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#2",
+      "rel": "because",
+      "dst": "reason:decision:pass:main:\"a\"#2",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#2",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:7:20",
+      "props": {}
+    },
+    {
+      "src": "decision:pass:main:\"a\"#2",
+      "rel": "at",
+      "dst": "rust:main.rs:18",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:main.e",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:main.e",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:main.e",
+      "rel": "because",
+      "dst": "reason:decision:loop:main.e",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:main.e",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:8:5",
+      "props": {}
+    },
+    {
+      "src": "decision:loop:main.e",
+      "rel": "at",
+      "dst": "rust:main.rs:20",
+      "props": {}
+    },
+    {
+      "src": "decision:closure:main:ps.any { it.name == n }#1",
+      "rel": "decides",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:closure:main:ps.any { it.name == n }#1",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:closure:main:ps.any { it.name == n }#1",
+      "rel": "because",
+      "dst": "reason:decision:closure:main:ps.any { it.name == n }#1",
+      "props": {}
+    },
+    {
+      "src": "decision:closure:main:ps.any { it.name == n }#1",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:10:33",
+      "props": {}
+    },
+    {
+      "src": "decision:closure:main:ps.any { it.name == n }#1",
+      "rel": "at",
+      "dst": "rust:main.rs:22",
+      "props": {}
+    },
+    {
+      "src": "local:main.ps",
+      "rel": "part_of",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.ps",
+      "rel": "decides",
+      "dst": "local:main.ps",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.ps",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.ps",
+      "rel": "because",
+      "dst": "reason:decision:list:main.ps",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.ps",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:6:5",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.ps",
+      "rel": "at",
+      "dst": "rust:main.rs:14",
+      "props": {}
+    },
+    {
+      "src": "local:main.es",
+      "rel": "part_of",
+      "dst": "fn:main",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.es",
+      "rel": "decides",
+      "dst": "local:main.es",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.es",
+      "rel": "produced_by",
+      "dst": "producer:naya-spike 0.4",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.es",
+      "rel": "because",
+      "dst": "reason:decision:list:main.es",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.es",
+      "rel": "at",
+      "dst": "span:/Users/maior/Development/naya/spike/lens/onto-demo/bug_a.naya:7:5",
+      "props": {}
+    },
+    {
+      "src": "decision:list:main.es",
+      "rel": "at",
+      "dst": "rust:main.rs:17",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:main:it.name == n#1",
+      "rel": "depends_on",
+      "dst": "decision:match:main:e#1",
+      "props": {}
+    },
+    {
+      "src": "rustc:1:E0277",
+      "rel": "at",
+      "dst": "rust:main.rs:22",
+      "props": {}
+    },
+    {
+      "src": "decision:cmp:main:it.name == n#1",
+      "rel": "contradicted_by",
+      "dst": "rustc:1:E0277",
+      "props": {
+        "match": "line"
+      }
+    },
+    {
+      "src": "decision:closure:main:ps.any { it.name == n }#1",
+      "rel": "suspected_by",
+      "dst": "rustc:1:E0277",
+      "props": {
+        "match": "line"
+      }
+    }
+  ]
+}

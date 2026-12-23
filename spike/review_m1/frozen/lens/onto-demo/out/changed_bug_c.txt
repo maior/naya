@@ -1,0 +1,6 @@
+decision changes bug_c@before → bug_c@after: 1 changed, 1 added, 0 removed
+  ~ decision:return:chain  ref 'a <- emps → owned   (supersedes decision:return:chain@bug_c@before)
+      reason: also returns a newly built value (string interpolation) at 8:20
+      was:    borrows from 'emps' (lifetime 'a on that param only)
+  + decision:clone:chain:e.name#1  .clone()
+      reason: field of a value that is still in use (return)

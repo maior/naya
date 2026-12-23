@@ -1,0 +1,19 @@
+struct User(name: String, age: Int)
+
+fn find(users: List<User>, name: String) -> User? = users.first { it.name == name }
+
+fn main() {
+    let users = [User("김", 34), User("이", 19), User("박", 41), User("최", 27)]
+    let a = find(users, "박")
+    if a != none {
+        print(a.age)
+    } else {
+        print("없음")
+    }
+    let b = find(users, "정")
+    if b != none {
+        print(b.age)
+    } else {
+        print("없음")
+    }
+}

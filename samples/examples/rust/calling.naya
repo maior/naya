@@ -1,0 +1,10 @@
+// A function written in Rust, in the file next to this one. Naya sees only its name and types.
+extern "words.rs" {
+    fn reversed(text: String) -> String
+    fn vowels(text: String) -> Int
+}
+
+fn main() {
+    print(reversed("naya"))
+    print(vowels("naya and rust"))
+}

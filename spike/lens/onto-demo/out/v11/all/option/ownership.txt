@@ -1,0 +1,19 @@
+== parameter modes (inferred; Naya source never writes & or &mut) ==
+displayName.u : User -> borrow (&User)   reason: only read in the body
+findAge.users : List<User> -> borrow (&[User])   reason: only read in the body
+findAge.name : String -> borrow (&str)   reason: only read in the body
+
+== call sites (how each argument is passed) ==
+main 20:15 displayName(...): u -> u [borrow] passed as-is (already a reference)
+main 22:15 findAge(...): users -> users [borrow] passed &; "이영희" -> name [borrow] passed as-is (&str literal)
+main 26:19 findAge(...): users -> users [borrow] passed &; "박" -> name [borrow] passed as-is (&str literal)
+
+== clones inserted (4) ==
+displayName 5:12 u.nick.clone()   because field of a value that is still in use (left side of ?:)
+displayName 5:22 u.name.clone()   because field of a value that is still in use (?: default)
+main 33:20 u.name.clone()   because field of a value that is still in use (assignment)
+main 35:21 u.clone()   because 'u' is only borrowed here (assignment)
+
+== mutable bindings ==
+main.best -> let mut   reason: assigned at 33:13
+main.young -> let mut   reason: assigned at 35:13

@@ -1,0 +1,1184 @@
+{
+  "source": "../../naya/examples/v02/find.naya",
+  "generator": "naya-spike 0.3",
+  "symbols": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "age",
+          "type": "Int"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          3,
+          1
+        ],
+        "end": [
+          3,
+          35
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 7
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "find",
+      "rust_name": "find",
+      "params": [
+        {
+          "name": "users",
+          "type": "List<User>",
+          "mode": "borrow",
+          "rust_type": "&'a [User]",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "User?",
+      "returns_rust": "Option<&'a User>",
+      "throws": false,
+      "return_borrow": {
+        "kind": "ref",
+        "source_param": "users",
+        "lifetime": "'a"
+      },
+      "naya_span": {
+        "start": [
+          5,
+          1
+        ],
+        "end": [
+          12,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 9,
+        "end_line": 11
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "findKim",
+      "rust_name": "find_kim",
+      "params": [
+        {
+          "name": "users",
+          "type": "List<User>",
+          "mode": "borrow",
+          "rust_type": "&[User]",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "User?",
+      "returns_rust": "Option<&User>",
+      "throws": false,
+      "return_borrow": {
+        "kind": "ref",
+        "source_param": "users",
+        "lifetime": "elided"
+      },
+      "naya_span": {
+        "start": [
+          14,
+          1
+        ],
+        "end": [
+          16,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 13,
+        "end_line": 15
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "nameOf",
+      "rust_name": "name_of",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "&str",
+      "throws": false,
+      "return_borrow": {
+        "kind": "ref",
+        "source_param": "u",
+        "lifetime": "elided"
+      },
+      "naya_span": {
+        "start": [
+          18,
+          1
+        ],
+        "end": [
+          20,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 17,
+        "end_line": 19
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "older",
+      "rust_name": "older",
+      "params": [
+        {
+          "name": "a",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "b",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "String",
+      "throws": false,
+      "return_borrow": {
+        "kind": "owned",
+        "reason": "may come from 'a' or 'b'"
+      },
+      "naya_span": {
+        "start": [
+          23,
+          1
+        ],
+        "end": [
+          28,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 21,
+        "end_line": 26
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "findOr",
+      "rust_name": "find_or",
+      "params": [
+        {
+          "name": "users",
+          "type": "List<User>",
+          "mode": "borrow",
+          "rust_type": "&[User]",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "borrow",
+          "rust_type": "&str",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "fallback",
+          "type": "User",
+          "mode": "move",
+          "rust_type": "User",
+          "reason": "escapes: returned at 37:12"
+        }
+      ],
+      "returns": "User",
+      "returns_rust": "User",
+      "throws": false,
+      "return_borrow": {
+        "kind": "owned",
+        "reason": "also returns parameter 'fallback' itself (moved)"
+      },
+      "naya_span": {
+        "start": [
+          31,
+          1
+        ],
+        "end": [
+          38,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 28,
+        "end_line": 35
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          40,
+          1
+        ],
+        "end": [
+          59,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 37,
+        "end_line": 86
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "findKim",
+      "callee": "find",
+      "naya_pos": [
+        15,
+        12
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        },
+        {
+          "expr": "\"kim\"",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "find",
+      "naya_pos": [
+        42,
+        13
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "\"lee\"",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "findKim",
+      "naya_pos": [
+        46,
+        13
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "nameOf",
+      "naya_pos": [
+        49,
+        15
+      ],
+      "args": [
+        {
+          "expr": "u",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "older",
+      "naya_pos": [
+        52,
+        11
+      ],
+      "args": [
+        {
+          "expr": "a",
+          "param": "a",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "User(\"han\", 20)",
+          "param": "b",
+          "mode": "borrow",
+          "passed": "&"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "find",
+      "naya_pos": [
+        53,
+        19
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "\"nobody\"",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "findOr",
+      "naya_pos": [
+        54,
+        20
+      ],
+      "args": [
+        {
+          "expr": "users",
+          "param": "users",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "\"nobody\"",
+          "param": "name",
+          "mode": "borrow",
+          "passed": "as-is (&str literal)"
+        },
+        {
+          "expr": "a",
+          "param": "fallback",
+          "mode": "move",
+          "passed": "move"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        44,
+        9
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        47,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        49,
+        9
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        52,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        55,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        56,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        58,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [
+    {
+      "fn": "older",
+      "naya_pos": [
+        25,
+        16
+      ],
+      "expr": "a.name",
+      "rust": ".clone()",
+      "reason": "field of a value that is still in use (return)"
+    },
+    {
+      "fn": "older",
+      "naya_pos": [
+        27,
+        12
+      ],
+      "expr": "b.name",
+      "rust": ".clone()",
+      "reason": "field of a value that is still in use (return)"
+    },
+    {
+      "fn": "findOr",
+      "naya_pos": [
+        34,
+        20
+      ],
+      "expr": "u",
+      "rust": ".clone()",
+      "reason": "'u' is only borrowed here (return)"
+    },
+    {
+      "fn": "main",
+      "naya_pos": [
+        56,
+        11
+      ],
+      "expr": "missing",
+      "rust": ".cloned()",
+      "reason": "'missing' is only borrowed here (left side of ?:)"
+    }
+  ],
+  "clone_count": 4,
+  "mutable_bindings": [
+    {
+      "fn": "main",
+      "name": "users",
+      "reason": ".add() at 57:11"
+    }
+  ],
+  "borrows": [
+    {
+      "fn": "main",
+      "binding": "f",
+      "source": "users",
+      "via": "find",
+      "naya_pos": [
+        42,
+        13
+      ],
+      "last_use": [
+        44,
+        35
+      ]
+    },
+    {
+      "fn": "main",
+      "binding": "k",
+      "source": "users",
+      "via": "findKim",
+      "naya_pos": [
+        46,
+        13
+      ],
+      "last_use": [
+        47,
+        11
+      ]
+    },
+    {
+      "fn": "main",
+      "binding": "missing",
+      "source": "users",
+      "via": "find",
+      "naya_pos": [
+        53,
+        19
+      ],
+      "last_use": [
+        56,
+        11
+      ]
+    }
+  ],
+  "decisions": [
+    {
+      "id": "decision:param:find.users",
+      "kind": "param_mode",
+      "fn": "find",
+      "subject": "param:find.users",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          5,
+          9
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 13,
+          "end": 30
+        }
+      ],
+      "rust": "&'a [User]"
+    },
+    {
+      "id": "decision:param:find.name",
+      "kind": "param_mode",
+      "fn": "find",
+      "subject": "param:find.name",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          5,
+          28
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 32,
+          "end": 42
+        }
+      ],
+      "rust": "&str"
+    },
+    {
+      "id": "decision:return:find",
+      "kind": "return",
+      "fn": "find",
+      "subject": "fn:find",
+      "value": "ref 'a <- users",
+      "reason": "borrows from 'users' (lifetime 'a on that param only)",
+      "naya_span": {
+        "start": [
+          5,
+          1
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 44,
+          "end": 63
+        }
+      ],
+      "rust": "Option<&'a User>"
+    },
+    {
+      "id": "decision:param:findKim.users",
+      "kind": "param_mode",
+      "fn": "findKim",
+      "subject": "param:findKim.users",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          14,
+          12
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        13
+      ],
+      "rust_cols": [
+        {
+          "line": 13,
+          "start": 13,
+          "end": 27
+        }
+      ],
+      "rust": "&[User]"
+    },
+    {
+      "id": "decision:return:findKim",
+      "kind": "return",
+      "fn": "findKim",
+      "subject": "fn:findKim",
+      "value": "ref elided <- users",
+      "reason": "borrows from 'users' (lifetime elided: it is the only reference param)",
+      "naya_span": {
+        "start": [
+          14,
+          1
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        13
+      ],
+      "rust_cols": [
+        {
+          "line": 13,
+          "start": 29,
+          "end": 45
+        }
+      ],
+      "rust": "Option<&User>"
+    },
+    {
+      "id": "decision:param:nameOf.u",
+      "kind": "param_mode",
+      "fn": "nameOf",
+      "subject": "param:nameOf.u",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          18,
+          11
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        17
+      ],
+      "rust_cols": [
+        {
+          "line": 17,
+          "start": 12,
+          "end": 20
+        }
+      ],
+      "rust": "&User"
+    },
+    {
+      "id": "decision:return:nameOf",
+      "kind": "return",
+      "fn": "nameOf",
+      "subject": "fn:nameOf",
+      "value": "ref elided <- u",
+      "reason": "borrows from 'u' (lifetime elided: it is the only reference param)",
+      "naya_span": {
+        "start": [
+          18,
+          1
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        17
+      ],
+      "rust_cols": [
+        {
+          "line": 17,
+          "start": 22,
+          "end": 29
+        }
+      ],
+      "rust": "&str"
+    },
+    {
+      "id": "decision:param:older.a",
+      "kind": "param_mode",
+      "fn": "older",
+      "subject": "param:older.a",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          23,
+          10
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        21
+      ],
+      "rust_cols": [
+        {
+          "line": 21,
+          "start": 10,
+          "end": 18
+        }
+      ],
+      "rust": "&User"
+    },
+    {
+      "id": "decision:param:older.b",
+      "kind": "param_mode",
+      "fn": "older",
+      "subject": "param:older.b",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          23,
+          19
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        21
+      ],
+      "rust_cols": [
+        {
+          "line": 21,
+          "start": 20,
+          "end": 28
+        }
+      ],
+      "rust": "&User"
+    },
+    {
+      "id": "decision:return:older",
+      "kind": "return",
+      "fn": "older",
+      "subject": "fn:older",
+      "value": "owned",
+      "reason": "may come from 'a' or 'b'",
+      "naya_span": {
+        "start": [
+          23,
+          1
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        21
+      ],
+      "rust_cols": [
+        {
+          "line": 21,
+          "start": 30,
+          "end": 39
+        }
+      ],
+      "rust": "String"
+    },
+    {
+      "id": "decision:param:findOr.users",
+      "kind": "param_mode",
+      "fn": "findOr",
+      "subject": "param:findOr.users",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          31,
+          11
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        28
+      ],
+      "rust_cols": [
+        {
+          "line": 28,
+          "start": 12,
+          "end": 26
+        }
+      ],
+      "rust": "&[User]"
+    },
+    {
+      "id": "decision:param:findOr.name",
+      "kind": "param_mode",
+      "fn": "findOr",
+      "subject": "param:findOr.name",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          31,
+          30
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        28
+      ],
+      "rust_cols": [
+        {
+          "line": 28,
+          "start": 28,
+          "end": 38
+        }
+      ],
+      "rust": "&str"
+    },
+    {
+      "id": "decision:param:findOr.fallback",
+      "kind": "param_mode",
+      "fn": "findOr",
+      "subject": "param:findOr.fallback",
+      "value": "move",
+      "reason": "escapes: returned at 37:12",
+      "naya_span": {
+        "start": [
+          31,
+          44
+        ]
+      },
+      "reason_span": {
+        "start": [
+          37,
+          12
+        ]
+      },
+      "rust_lines": [
+        28
+      ],
+      "rust_cols": [
+        {
+          "line": 28,
+          "start": 40,
+          "end": 54
+        }
+      ],
+      "rust": "User"
+    },
+    {
+      "id": "decision:return:findOr",
+      "kind": "return",
+      "fn": "findOr",
+      "subject": "fn:findOr",
+      "value": "owned",
+      "reason": "also returns parameter 'fallback' itself (moved)",
+      "naya_span": {
+        "start": [
+          31,
+          1
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        28
+      ],
+      "rust_cols": [
+        {
+          "line": 28,
+          "start": 56,
+          "end": 63
+        }
+      ],
+      "rust": "User"
+    },
+    {
+      "id": "decision:clone:older:a.name#1",
+      "kind": "clone",
+      "fn": "older",
+      "subject": "fn:older",
+      "value": ".clone()",
+      "reason": "field of a value that is still in use (return)",
+      "naya_span": {
+        "start": [
+          25,
+          16
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        23
+      ],
+      "rust_cols": [
+        {
+          "line": 23,
+          "start": 16,
+          "end": 30
+        }
+      ],
+      "expr": "a.name"
+    },
+    {
+      "id": "decision:clone:older:b.name#1",
+      "kind": "clone",
+      "fn": "older",
+      "subject": "fn:older",
+      "value": ".clone()",
+      "reason": "field of a value that is still in use (return)",
+      "naya_span": {
+        "start": [
+          27,
+          12
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        25
+      ],
+      "rust_cols": [
+        {
+          "line": 25,
+          "start": 5,
+          "end": 19
+        }
+      ],
+      "expr": "b.name"
+    },
+    {
+      "id": "decision:clone:findOr:u#1",
+      "kind": "clone",
+      "fn": "findOr",
+      "subject": "fn:findOr",
+      "value": ".clone()",
+      "reason": "'u' is only borrowed here (return)",
+      "naya_span": {
+        "start": [
+          34,
+          20
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        31
+      ],
+      "rust_cols": [
+        {
+          "line": 31,
+          "start": 20,
+          "end": 29
+        }
+      ],
+      "expr": "u"
+    },
+    {
+      "id": "decision:clone:main:missing#1",
+      "kind": "clone",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": ".cloned()",
+      "reason": "'missing' is only borrowed here (left side of ?:)",
+      "naya_span": {
+        "start": [
+          56,
+          11
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        76
+      ],
+      "rust_cols": [
+        {
+          "line": 76,
+          "start": 9,
+          "end": 25
+        }
+      ],
+      "expr": "missing"
+    },
+    {
+      "id": "decision:mut:main.users",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.users",
+      "value": "let mut",
+      "reason": ".add() at 57:11",
+      "naya_span": {
+        "start": [
+          41,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          57,
+          11
+        ]
+      },
+      "rust_lines": [
+        38
+      ],
+      "rust_cols": [
+        {
+          "line": 38,
+          "start": 5,
+          "end": 18
+        }
+      ]
+    },
+    {
+      "id": "decision:borrow:main.f",
+      "kind": "borrow",
+      "fn": "main",
+      "subject": "local:main.f",
+      "value": "ref <- users via find",
+      "reason": "find() returns a reference into 'users'; 'users' is not changed before the last use (44:35)",
+      "naya_span": {
+        "start": [
+          42,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        48
+      ],
+      "rust_cols": [
+        {
+          "line": 48,
+          "start": 5,
+          "end": 10
+        }
+      ],
+      "source": "users",
+      "via": "find"
+    },
+    {
+      "id": "decision:borrow:main.k",
+      "kind": "borrow",
+      "fn": "main",
+      "subject": "local:main.k",
+      "value": "ref <- users via findKim",
+      "reason": "findKim() returns a reference into 'users'; 'users' is not changed before the last use (47:11)",
+      "naya_span": {
+        "start": [
+          46,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        52
+      ],
+      "rust_cols": [
+        {
+          "line": 52,
+          "start": 5,
+          "end": 10
+        }
+      ],
+      "source": "users",
+      "via": "findKim"
+    },
+    {
+      "id": "decision:borrow:main.missing",
+      "kind": "borrow",
+      "fn": "main",
+      "subject": "local:main.missing",
+      "value": "ref <- users via find",
+      "reason": "find() returns a reference into 'users'; 'users' is not changed before the last use (56:11)",
+      "naya_span": {
+        "start": [
+          53,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        71
+      ],
+      "rust_cols": [
+        {
+          "line": 71,
+          "start": 5,
+          "end": 16
+        }
+      ],
+      "source": "users",
+      "via": "find"
+    }
+  ]
+}

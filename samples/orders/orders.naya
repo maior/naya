@@ -1,0 +1,50 @@
+enum State { Waiting, Paid(amount: Int), Sent(amount: Int, parcel: String) }
+
+enum OrderError { NotPaid(id: Int), AlreadyPaid(id: Int) }
+
+struct Order(id: Int, state: State)
+
+fn pay(order: Order, amount: Int) throws OrderError {
+    match order.state {
+        Waiting -> {
+            order.state = Paid(amount)
+        }
+        _ -> {
+            throw AlreadyPaid(order.id)
+        }
+    }
+}
+
+fn send(order: Order, parcel: String) throws OrderError {
+    match order.state {
+        Paid(amount) -> {
+            order.state = Sent(amount, parcel)
+        }
+        _ -> {
+            throw NotPaid(order.id)
+        }
+    }
+}
+
+fn describe(state: State) -> String = match state {
+    Waiting -> "waiting"
+    Paid(amount) -> "paid ${amount}"
+    Sent(amount, parcel) -> "sent as ${parcel}, paid ${amount}"
+}
+
+fn explain(e: OrderError) -> String = match e {
+    NotPaid(id) -> "order ${id} is not paid yet"
+    AlreadyPaid(id) -> "order ${id} is already paid"
+}
+
+fn main() {
+    var first = Order(1, Waiting)
+    var second = Order(2, Waiting)
+    pay(first, 30) catch e -> print(explain(e))
+    pay(first, 30) catch e -> print(explain(e))
+    send(first, "P-7") catch e -> print(explain(e))
+    send(second, "P-8") catch e -> print(explain(e))
+    for order in [first, second] {
+        print("order ${order.id}: ${describe(order.state)}")
+    }
+}

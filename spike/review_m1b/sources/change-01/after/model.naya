@@ -1,0 +1,49 @@
+// model: 공연과 예매
+struct Party(name: String, size: Int)
+
+struct Show(title: String, seats: Int, price: Int, confirmed: List<Party>, waiting: List<Party>, fees: Int)
+
+fn seatsOf(parties: List<Party>) -> Int = parties.sumOf { it.size }
+
+fn freeSeats(show: Show) -> Int = show.seats - seatsOf(show.confirmed)
+
+fn sizeFor(parties: List<Party>, name: String) -> Int {
+    return seatsOf(parties.filter { it.name == name })
+}
+
+fn without(parties: List<Party>, name: String) -> List<Party> {
+    return parties.filter { it.name != name }
+}
+
+fn showIndex(shows: List<Show>, title: String) -> Int {
+    for i in 0 until shows.size {
+        if shows[i].title == title {
+            return i
+        }
+    }
+    return -1
+}
+
+fn resized(parties: List<Party>, name: String, size: Int) -> List<Party> {
+    var out = parties
+    for party in out {
+        if party.name == name {
+            party.size = size
+        }
+    }
+    return out
+}
+
+// req R1: "show 공연 좌석수 단가" 는 새 공연을 연다. 확정과 대기는 비어 있고 수수료 누계는 0원이다
+fn openShow(shows: List<Show>, title: String, seats: Int, price: Int) {
+    shows.add(Show(title, seats, price, [], [], 0))
+}
+
+fn word(line: String, i: Int) -> String {
+    return line.split(" ").getOrNull(i) ?: ""
+}
+
+fn number(line: String, i: Int) -> Int {
+    let n = toInt(word(line, i)) catch e -> 0
+    return n
+}

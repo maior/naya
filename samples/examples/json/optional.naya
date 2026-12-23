@@ -1,0 +1,13 @@
+// Only a field with ? may be left out.
+struct Profile(name: String, city: String?)
+
+fn city(text: String) -> String throws {
+    let p: Profile = fromJson(text)?
+    return p.city ?: "somewhere"
+}
+
+fn main() {
+    print(city("{\"name\": \"Mina\", \"city\": \"Seoul\"}") catch e -> e)
+    print(city("{\"name\": \"Joon\"}") catch e -> e)
+    print(city("{\"city\": \"Busan\"}") catch e -> e)
+}

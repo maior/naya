@@ -1,0 +1,43 @@
+== edges @ main  (src -> dst  kind  file:line)
+       api -> auth     use   src/api/mod.rs:1
+       api -> auth     path  src/api/mod.rs:11
+       api -> billing  use   src/api/mod.rs:2
+       api -> billing  path  src/api/mod.rs:14
+      auth -> db       use   src/auth/mod.rs:1
+      auth -> db       path  src/auth/mod.rs:8
+   billing -> db       use   src/billing/mod.rs:1
+   billing -> db       path  src/billing/mod.rs:5
+   billing -> notify   path  src/billing/mod.rs:6
+      main -> api      path  src/main.rs:11
+      main -> db       path  src/main.rs:10
+    notify -> config   use   src/notify/mod.rs:1
+    notify -> config   path  src/notify/mod.rs:4
+
+== edges @ pr-42  (src -> dst  kind  file:line)
+       api -> auth     use   src/api/mod.rs:1
+       api -> auth     path  src/api/mod.rs:11
+       api -> billing  use   src/api/mod.rs:2
+       api -> billing  path  src/api/mod.rs:14
+      auth -> db       use   src/auth/mod.rs:1
+      auth -> db       path  src/auth/mod.rs:8
+   billing -> auth     use   src/billing/refund.rs:2
+   billing -> auth     path  src/billing/refund.rs:9
+   billing -> db       use   src/billing/mod.rs:1
+   billing -> db       path  src/billing/mod.rs:7
+   billing -> notify   path  src/billing/mod.rs:8
+   billing -> notify   use   src/billing/refund.rs:1
+      main -> api      path  src/main.rs:11
+      main -> db       path  src/main.rs:10
+    notify -> config   use   src/notify/mod.rs:1
+    notify -> config   path  src/notify/mod.rs:20
+
+== distinct pairs: main vs pr-42
+       api -> auth     both
+       api -> billing  both
+      auth -> db       both
+   billing -> auth     only pr-42
+   billing -> db       both
+   billing -> notify   both
+      main -> api      both
+      main -> db       both
+    notify -> config   both

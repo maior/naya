@@ -1,0 +1,42 @@
+Program  @1:1
+  structs:
+    StructDecl P  @1:1
+      Field name: String
+  fns:
+    FnDecl main -> Unit  @5:1
+      body:
+        Let ps  @6:5
+          ListLit  : List<P>  @6:14
+            items:
+              Call P  : P  @6:15
+                args:
+                  StrLit  : String  @6:17
+                    Text 'a'
+        Let es  @7:5
+          ListLit  : List<E>  @7:14
+            items:
+              Call Find  : E  @7:15
+                args:
+                  StrLit  : String  @7:20
+                    Text 'a'
+        For e  @8:5
+          Var es  : List<E>  @8:14
+          body:
+            ExprStmt  @9:9
+              Match  : Unit  @9:9
+                Var e  : E  @9:15
+                arms:
+                  Arm Find(n)  @10:13
+                    body:
+                      ExprStmt  @10:24
+                        Call print  : Unit  @10:24
+                          args:
+                            LambdaCall .any { it -> ... }  : Bool  @10:33
+                              Var ps  : List<P>  @10:30
+                              Binary ==  : Bool  @10:47
+                                FieldGet .name  : String  @10:39
+                                  Var it  : P  @10:39
+                                Var n  : String  @10:50
+  enums:
+    EnumDecl E  @2:1
+      Variant Find(name: String)

@@ -1,0 +1,7 @@
+// fees: 금액 계산
+
+// req R3: 계약의 요금은 월요금 × 인원일 ÷ 그 달의 일수이다. 나누기는 마지막에 한 번만 하고 원 미만은 버린다
+fn prorated(price: Int, seatDays: Int, monthDays: Int) -> Int = price * seatDays / monthDays
+
+// req R4: 고객의 공급가는 그 고객의 계약 요금을 모두 더한 값이고, 세액은 공급가의 10%이며 원 미만은 버린다
+fn vat(supply: Int) -> Int = supply / 10

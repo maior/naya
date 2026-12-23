@@ -1,0 +1,104 @@
+[
+  {
+    "task": "t1",
+    "file": "runs/R-haiku/t1.rs",
+    "stdout": [
+      "30",
+      "김",
+      "박"
+    ],
+    "exit": 0,
+    "clippy_ok": false,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t2",
+    "file": "runs/R-haiku/t2.rs",
+    "stdout": [
+      "41",
+      "없음"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t3",
+    "file": "runs/R-haiku/t3.rs",
+    "stdout": [
+      "사과 1",
+      "배 1"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t4",
+    "file": "runs/R-haiku/t4.rs",
+    "stdout": [
+      "12",
+      "12",
+      "0",
+      "3",
+      "27"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t5",
+    "file": "runs/R-haiku/t5.rs",
+    "stdout": [
+      "49"
+    ],
+    "exit": 1,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t6",
+    "file": "runs/R-haiku/t6.rs",
+    "stdout": [
+      "3",
+      "김",
+      "박",
+      "최"
+    ],
+    "exit": 0,
+    "clippy_ok": false,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t7",
+    "file": "runs/R-haiku/t7.rs",
+    "stdout": [
+      "박 41"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "t8",
+    "file": "runs/R-haiku/t8.rs",
+    "stdout": [
+      "김 35",
+      "이 20",
+      "박 42",
+      "최 28"
+    ],
+    "exit": 0,
+    "clippy_ok": true,
+    "pass": true,
+    "stage": "pass"
+  }
+]

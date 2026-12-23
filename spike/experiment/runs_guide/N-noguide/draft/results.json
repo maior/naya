@@ -1,0 +1,37 @@
+[
+  {
+    "task": "h1",
+    "file": "runs_guide/N-noguide/draft/h1.naya",
+    "pass": false,
+    "stage": "naya_error",
+    "error": "h1.naya:45:18: error: unexpected character '&'\n 45 |     try transfer(&accounts, \"김\", \"이\", 30)\n    |                  ^\n    = help: `f(x) catch e -> fallback`, or `f(x)?` to pass the error on"
+  },
+  {
+    "task": "h2",
+    "file": "runs_guide/N-noguide/draft/h2.naya",
+    "pass": false,
+    "stage": "naya_error",
+    "error": "h2.naya:1:16: error: expected IDENT, found 'var'\n  1 | struct Product(var name: String, var qty: Int)\n    |                ^^^\nh2.naya:4:14: error: expected COLON, found ','\n  4 |     In(String, Int),\n    |              ^\nh2.naya:9:44: error: expected LBRACE, found ':'\n  9 | fn find(stock: List<Product>, name: String): Int {\n    |                                            ^\nh2.naya:32:16: error: unexpected token '{'\n 32 |         when e {\n    |                ^\n    = help: `match` for an enum value, `if .. else if ..` for anything else"
+  },
+  {
+    "task": "h3",
+    "file": "runs_guide/N-noguide/draft/h3.naya",
+    "pass": false,
+    "stage": "naya_error",
+    "error": "h3.naya:1:17: error: expected IDENT, found 'let'\n  1 | struct Employee(let name: String, let boss: String?)\n    |                 ^^^\nh3.naya:3:44: error: expected LBRACE, found ':'\n  3 | fn find(list: List<Employee>, name: String): Employee? {\n    |                                            ^\nh3.naya:12:45: error: expected LBRACE, found ':'\n 12 | fn chain(list: List<Employee>, name: String): String {\n    |                                             ^\nh3.naya:18:45: error: expected LBRACE, found ':'\n 18 | fn depth(list: List<Employee>, name: String): Int {\n    |                                             ^\nh3.naya:39:22: error: unexpected token '='\n 39 |             reports += 1\n    |                      ^\n    = help: write it out: `a = a + 2`"
+  },
+  {
+    "task": "h4",
+    "file": "runs_guide/N-noguide/draft/h4.naya",
+    "pass": false,
+    "stage": "naya_error",
+    "error": "h4.naya:1:13: error: expected IDENT, found 'let'\n  1 | struct User(let name: String, let age: Int)\n    |             ^^^\nh4.naya:2:13: error: expected IDENT, found 'let'\n  2 | struct Team(let name: String, var members: List<User>)\n    |             ^^^\nh4.naya:4:23: error: expected LBRACE, found ':'\n  4 | fn average(team: Team): Int {\n    |                       ^\nh4.naya:12:31: error: expected LBRACE, found ':'\n 12 | fn bestTeam(teams: List<Team>): Team {\n    |                               ^\nh4.naya:24:22: error: expected LBRACE, found ':'\n 24 | fn oldest(team: Team): User {\n    |                      ^"
+  },
+  {
+    "task": "h5",
+    "file": "runs_guide/N-noguide/draft/h5.naya",
+    "pass": false,
+    "stage": "naya_error",
+    "error": "h5.naya:69:15: error: unexpected character '&'\n 69 |         apply(&orders[target(a) - 1], a)\n    |               ^\n    = help: no `&`: the compiler decides how a value is passed"
+  }
+]

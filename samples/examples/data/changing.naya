@@ -1,0 +1,16 @@
+// A function may change what it is given: the caller sees it. A copy is separate.
+struct Cart(items: List<String>, total: Int)
+
+fn put(cart: Cart, item: String, price: Int) {
+    cart.items.add(item)
+    cart.total = cart.total + price
+}
+
+fn main() {
+    var cart = Cart([], 0)
+    put(cart, "fig", 300)
+    var other = cart
+    put(other, "pear", 500)
+    print(cart)
+    print(other)
+}

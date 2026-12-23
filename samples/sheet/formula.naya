@@ -1,0 +1,112 @@
+// A formula as text becomes a list of nodes; a node names its parts by their place in the list.
+enum Node { Number(value: Float), Name(name: String), Minus(of: Int), Pair(op: String, left: Int, right: Int) }
+
+struct Formula(nodes: List<Node>, root: Int)
+
+struct Reader(tokens: List<String>, at: Int, nodes: List<Node>)
+
+fn isDigit(c: String) -> Bool = "0123456789.".contains(c)
+
+fn isSign(c: String) -> Bool = "+-*/()".contains(c)
+
+fn tokens(text: String) -> List<String> {
+    var found: List<String> = []
+    var word = ""
+    for c in text.split("").filter { !it.isEmpty() } {
+        if isSign(c) || c == " " {
+            if word != "" {
+                found.add(word)
+                word = ""
+            }
+            if c != " " {
+                found.add(c)
+            }
+        } else {
+            word = "${word}${c}"
+        }
+    }
+    if word != "" {
+        found.add(word)
+    }
+    return found
+}
+
+fn peek(r: Reader) -> String = r.tokens.getOrNull(r.at) ?: ""
+
+fn next(r: Reader) -> String {
+    let token = peek(r)
+    r.at = r.at + 1
+    return token
+}
+
+fn keep(r: Reader, node: Node) -> Int {
+    r.nodes.add(node)
+    return r.nodes.size - 1
+}
+
+fn toFloat(word: String) -> Float throws {
+    let part = word.split(".")
+    if part.size > 2 {
+        throw "not a number: ${word}"
+    }
+    let decimals = part.getOrNull(1) ?: "0"
+    let whole = toInt(part[0]) catch e -> throw "not a number: ${word}"
+    let rest = toInt(decimals) catch e -> throw "not a number: ${word}"
+    var size = 1.0
+    for c in 0 until decimals.length {
+        size = size * 10.0
+    }
+    return whole.toFloat() + rest.toFloat() / size
+}
+
+fn single(r: Reader) -> Int throws {
+    let token = next(r)
+    if token == "" {
+        throw "the formula ends too early"
+    } else if token == "-" {
+        let of = single(r)?
+        return keep(r, Minus(of))
+    } else if token == "(" {
+        let inside = sum(r)?
+        if next(r) != ")" {
+            throw "a bracket is not closed"
+        }
+        return inside
+    } else if isSign(token) {
+        throw "unexpected ${token}"
+    }
+    if "0123456789".split("").any { !it.isEmpty() && token.startsWith(it) } {
+        return keep(r, Number(toFloat(token)?))
+    }
+    return keep(r, Name(token))
+}
+
+fn product(r: Reader) -> Int throws {
+    var left = single(r)?
+    while peek(r) == "*" || peek(r) == "/" {
+        let op = next(r)
+        let right = single(r)?
+        left = keep(r, Pair(op, left, right))
+    }
+    return left
+}
+
+fn sum(r: Reader) -> Int throws {
+    var left = product(r)?
+    while peek(r) == "+" || peek(r) == "-" {
+        let op = next(r)
+        let right = product(r)?
+        left = keep(r, Pair(op, left, right))
+    }
+    return left
+}
+
+// req R1: * and / go before + and -, brackets before both, and equals go from left to right
+fn parseFormula(text: String) -> Formula throws {
+    var r = Reader(tokens(text), 0, [])
+    let root = sum(r)?
+    if peek(r) != "" {
+        throw "unexpected ${peek(r)}"
+    }
+    return Formula(r.nodes, root)
+}

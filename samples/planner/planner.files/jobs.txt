@@ -1,0 +1,10 @@
+# name, hours, what must be done before it
+foundation 5
+walls 8 foundation
+roof 4 walls
+plumbing 6 foundation
+wiring 5 walls
+windows 3 walls
+paint 4 plumbing wiring windows
+garden 7
+inspection 1 roof paint garden

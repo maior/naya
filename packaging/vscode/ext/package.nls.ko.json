@@ -1,0 +1,7 @@
+{
+  "description": "Naya 언어 지원: 코드 색, 저장할 때 오류 밑줄, 실행, Naya Lens 결과 화면 열기",
+  "untrusted": "파일을 검사하려면 Naya 컴파일러를 실행해야 합니다.",
+  "run": "Naya: 이 파일 실행",
+  "openResult": "Naya: 검증 결과 화면 열기",
+  "path": "사용할 naya 명령. 가상 환경에 설치했다면 그 안의 bin/naya 전체 경로를 적습니다."
+}

@@ -1,0 +1,144 @@
+Program  @1:1
+  structs:
+    StructDecl User  @2:1
+      Field name: String
+      Field nick: String?
+      Field age: Int
+  fns:
+    FnDecl displayName -> String  @4:1
+      params:
+        Param u: User  @4:16
+      body:
+        Return  @5:5
+          Elvis  : String  @5:19
+            FieldGet .nick  : String?  @5:12
+              Var u  : User  @5:12
+            FieldGet .name  : String  @5:22
+              Var u  : User  @5:22
+    FnDecl findAge -> Int?  @8:1
+      params:
+        Param users: List<User>  @8:12
+        Param name: String  @8:31
+      body:
+        For u  @9:5
+          Var users  : List<User>  @9:14
+          body:
+            If  @10:9
+              Binary ==  : Bool  @10:19
+                FieldGet .name  : String  @10:12
+                  Var u  : User  @10:12
+                Var name  : String  @10:22
+              then:
+                Return  @11:13
+                  FieldGet .age  : Int  @11:20
+                    Var u  : User  @11:20
+        Return  @14:5
+          NoneLit  : None  @14:12
+    FnDecl main -> Unit  @17:1
+      body:
+        Let users  @18:5
+          ListLit  : List<User>  @18:17
+            items:
+              Call User  : User  @18:18
+                args:
+                  StrLit  : String  @18:23
+                    Text '김철수'
+                  StrLit  : String  @18:30
+                    Text '철'
+                  IntLit 30  : Int  @18:35
+              Call User  : User  @18:40
+                args:
+                  StrLit  : String  @18:45
+                    Text '이영희'
+                  NoneLit  : None  @18:52
+                  IntLit 25  : Int  @18:58
+        For u  @19:5
+          Var users  : List<User>  @19:14
+          body:
+            ExprStmt  @20:9
+              Call print  : Unit  @20:9
+                args:
+                  Call displayName  : String  @20:15
+                    args:
+                      Var u  : User  @20:27
+        Let age  @22:5
+          Call findAge  : Int?  @22:15
+            args:
+              Var users  : List<User>  @22:23
+              StrLit  : String  @22:30
+                Text '이영희'
+        If  @23:5
+          Binary !=  : Bool  @23:12
+            Var age  : Int?  @23:8
+            NoneLit  : None  @23:15
+          then:
+            ExprStmt  @24:9
+              Call print  : Unit  @24:9
+                args:
+                  StrLit  : String  @24:15
+                    Text 'next year: '
+                    Binary +  : Int  @24:33
+                      Var age  : Int  @24:29
+                      IntLit 1  : Int  @24:35
+        Let missing  @26:5
+          Call findAge  : Int?  @26:19
+            args:
+              Var users  : List<User>  @26:27
+              StrLit  : String  @26:34
+                Text '박'
+        ExprStmt  @27:5
+          Call print  : Unit  @27:5
+            args:
+              Elvis  : Int  @27:19
+                Var missing  : Int?  @27:11
+                Unary  : Int  @27:22
+                  IntLit 1  : Int  @27:23
+        ExprStmt  @28:5
+          Call print  : Unit  @28:5
+            args:
+              Binary ==  : Bool  @28:19
+                Var missing  : Int?  @28:11
+                NoneLit  : None  @28:22
+        Var best: String?  @29:5
+          NoneLit  : None  @29:25
+        Var young: User?  @30:5
+          NoneLit  : None  @30:24
+        For u  @31:5
+          Var users  : List<User>  @31:14
+          body:
+            If  @32:9
+              Binary >  : Bool  @32:18
+                FieldGet .age  : Int  @32:12
+                  Var u  : User  @32:12
+                IntLit 26  : Int  @32:20
+              then:
+                Assign  @33:13
+                  Var best  : String?  @33:13
+                  FieldGet .name  : String  @33:20
+                    Var u  : User  @33:20
+              else_:
+                Assign  @35:13
+                  Var young  : User?  @35:13
+                  Var u  : User  @35:21
+        ExprStmt  @38:5
+          Call print  : Unit  @38:5
+            args:
+              Elvis  : String  @38:16
+                Var best  : String?  @38:11
+                StrLit  : String  @38:19
+                  Text 'nobody'
+        ExprStmt  @39:5
+          Call print  : Unit  @39:5
+            args:
+              Elvis  : String  @39:23
+                SafeNav ?.name  : String?  @39:11
+                  Var young  : User?  @39:11
+                StrLit  : String  @39:26
+                  Text 'none'
+        ExprStmt  @40:5
+          Call print  : Unit  @40:5
+            args:
+              Elvis  : Int  @40:22
+                SafeNav ?.age  : Int?  @40:11
+                  Var young  : User?  @40:11
+                IntLit 0  : Int  @40:25

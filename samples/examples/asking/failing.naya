@@ -1,0 +1,11 @@
+// A status such as 404 is an answer. No answer at all is an error, and each kind can be prepared and tried.
+fn look(page: String) -> String throws {
+    let answer = httpGet("https://pages.example/${page}")?
+    return "${page} says ${answer.status}"
+}
+
+fn main() {
+    for page in ["here", "nowhere", "slow", "broken", "off"] {
+        print(look(page) catch e -> e)
+    }
+}

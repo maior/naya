@@ -1,0 +1,53 @@
+// travel: 건물 사이 이동 시간
+import lessons
+
+struct Leg(from: String, to: String, minutes: Int)
+
+struct Campus(building: Map<String, String>, legs: List<Leg>)
+
+// req R8: "room 교실 건물" 은 교실이 있는 건물, "travel 건물 건물 분" 은 두 건물 사이의 이동 시간이고 양쪽 방향이 같다.
+// req R8: 같은 건물이거나, 어느 교실의 건물을 모르거나, 이동 시간이 적히지 않은 두 건물이면 0분이다
+fn addCampusLine(campus: Campus, line: String) {
+    if word(line, 0) == "room" {
+        campus.building.put(word(line, 1), word(line, 2))
+    } else if word(line, 0) == "travel" {
+        campus.legs.add(Leg(word(line, 1), word(line, 2), asNumber(word(line, 3))))
+    }
+}
+
+fn walk(campus: Campus, a: Lesson, b: Lesson) -> Int {
+    let from = campus.building.get(a.room) ?: ""
+    let to = campus.building.get(b.room) ?: ""
+    var time = 0
+    for leg in campus.legs {
+        if leg.from == from && leg.to == to || leg.from == to && leg.to == from {
+            time = leg.minutes
+        }
+    }
+    return time
+}
+
+fn longestWalk(campus: Campus) -> Int {
+    var longest = 0
+    for leg in campus.legs {
+        if leg.minutes > longest {
+            longest = leg.minutes
+        }
+    }
+    return longest
+}
+
+// req R9: 같은 교사의 두 수업이 같은 요일이고 겹치지 않는데 앞 수업이 끝난 뒤 이동 시간만큼 지난 시각이 뒤 수업의 시작보다
+// req R9: 늦으면 "이동부족 교사 앞번호 뒤번호 k분" 을 출력한다. k 는 늦는 분이다. 사이에 다른 수업이 있어도 두 수업마다 따진다
+// req R9: 이동부족은 교실충돌 다음에 R4 와 같은 순서로 출력하고 충돌 건수에 넣는다
+fn printLateWalks(campus: Campus, pairs: List<Pair>) -> Int {
+    var count = 0
+    for p in pairs {
+        let late = p.first.end + walk(campus, p.first, p.second) - p.second.start
+        if p.first.teacher == p.second.teacher && p.second.start >= p.first.end && late > 0 {
+            print("이동부족 ${p.first.teacher} ${p.first.id} ${p.second.id} ${late}분")
+            count = count + 1
+        }
+    }
+    return count
+}

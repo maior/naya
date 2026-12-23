@@ -1,0 +1,49 @@
+struct Product(name: String, qty: Int)
+
+enum Event { Receive(name: String, qty: Int), Sell(name: String, qty: Int), Remove(name: String) }
+
+fn receive(stock: List<Product>, name: String, qty: Int) {
+    for p in stock {
+        if p.name == name {
+            p.qty = p.qty + qty
+            return
+        }
+    }
+    stock.add(Product(name, qty))
+}
+
+fn sell(stock: List<Product>, name: String, qty: Int) {
+    for p in stock {
+        if p.name == name {
+            if p.qty < qty {
+                print("재고 부족: ${name} (${p.qty} < ${qty})")
+            } else {
+                p.qty = p.qty - qty
+            }
+            return
+        }
+    }
+    print("없는 상품: ${name}")
+}
+
+fn main() {
+    var stock = [Product("사과", 5), Product("배", 0)]
+    let events = [Receive("배", 3), Sell("사과", 2), Sell("배", 5), Receive("귤", 4), Sell("감", 1), Remove("사과"), Sell("귤", 1)]
+    for e in events {
+        match e {
+            Receive(name, qty) -> {
+                receive(stock, name, qty)
+            }
+            Sell(name, qty) -> {
+                sell(stock, name, qty)
+            }
+            Remove(name) -> {
+                stock = stock.filter { it.name != name }
+            }
+        }
+    }
+    for p in stock {
+        print("${p.name} ${p.qty}")
+    }
+    print("총 ${stock.sumOf { it.qty }}개")
+}

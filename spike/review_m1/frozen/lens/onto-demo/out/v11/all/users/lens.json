@@ -1,0 +1,535 @@
+{
+  "source": "../../naya/examples/users.naya",
+  "generator": "naya-spike 0.4",
+  "symbols": [
+    {
+      "kind": "struct",
+      "name": "User",
+      "fields": [
+        {
+          "name": "name",
+          "type": "String"
+        },
+        {
+          "name": "age",
+          "type": "Int"
+        }
+      ],
+      "naya_span": {
+        "start": [
+          1,
+          1
+        ],
+        "end": [
+          1,
+          35
+        ]
+      },
+      "rust_span": {
+        "start_line": 3,
+        "end_line": 7
+      },
+      "derives": [
+        "Debug",
+        "Clone"
+      ]
+    },
+    {
+      "kind": "fn",
+      "name": "greet",
+      "rust_name": "greet",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        }
+      ],
+      "returns": "String",
+      "returns_rust": "String",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          3,
+          1
+        ],
+        "end": [
+          5,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 9,
+        "end_line": 11
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "birthday",
+      "rust_name": "birthday",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "mut_borrow",
+          "rust_type": "&mut User",
+          "reason": "mutated: assignment to u.age at 8:5"
+        }
+      ],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          7,
+          1
+        ],
+        "end": [
+          9,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 13,
+        "end_line": 15
+      },
+      "effects": [
+        "mutates:u"
+      ],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "rename",
+      "rust_name": "rename",
+      "params": [
+        {
+          "name": "u",
+          "type": "User",
+          "mode": "borrow",
+          "rust_type": "&User",
+          "reason": "only read in the body"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "mode": "move",
+          "rust_type": "String",
+          "reason": "escapes: stored into constructor User(...) at 12:12"
+        }
+      ],
+      "returns": "User",
+      "returns_rust": "User",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          11,
+          1
+        ],
+        "end": [
+          13,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 17,
+        "end_line": 19
+      },
+      "effects": [],
+      "effects_direct": []
+    },
+    {
+      "kind": "fn",
+      "name": "main",
+      "rust_name": "main",
+      "params": [],
+      "returns": "Unit",
+      "returns_rust": "()",
+      "throws": false,
+      "return_borrow": null,
+      "naya_span": {
+        "start": [
+          15,
+          1
+        ],
+        "end": [
+          30,
+          1
+        ]
+      },
+      "rust_span": {
+        "start_line": 21,
+        "end_line": 51
+      },
+      "effects": [
+        "stdout"
+      ],
+      "effects_direct": [
+        "stdout"
+      ]
+    }
+  ],
+  "calls": [
+    {
+      "caller": "main",
+      "callee": "greet",
+      "naya_pos": [
+        20,
+        19
+      ],
+      "args": [
+        {
+          "expr": "u",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "as-is (already a reference)"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "birthday",
+      "naya_pos": [
+        24,
+        5
+      ],
+      "args": [
+        {
+          "expr": "kim",
+          "param": "u",
+          "mode": "mut_borrow",
+          "passed": "&mut"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "rename",
+      "naya_pos": [
+        27,
+        14
+      ],
+      "args": [
+        {
+          "expr": "kim",
+          "param": "u",
+          "mode": "borrow",
+          "passed": "&"
+        },
+        {
+          "expr": "newName",
+          "param": "name",
+          "mode": "move",
+          "passed": "clone"
+        }
+      ]
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        20,
+        13
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        25,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        28,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    },
+    {
+      "caller": "main",
+      "callee": "print",
+      "naya_pos": [
+        29,
+        5
+      ],
+      "builtin": true,
+      "effect": "stdout"
+    }
+  ],
+  "clones": [
+    {
+      "fn": "main",
+      "naya_pos": [
+        27,
+        26
+      ],
+      "expr": "newName",
+      "rust": ".clone()",
+      "reason": "'newName' used again at 29:11"
+    }
+  ],
+  "clone_count": 1,
+  "mutable_bindings": [
+    {
+      "fn": "main",
+      "name": "users",
+      "reason": ".add() at 17:11"
+    },
+    {
+      "fn": "main",
+      "name": "kim",
+      "reason": "passed as &mut to birthday at 24:14"
+    }
+  ],
+  "borrows": [],
+  "decisions": [
+    {
+      "id": "decision:param:greet.u",
+      "kind": "param_mode",
+      "fn": "greet",
+      "subject": "param:greet.u",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          3,
+          10
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        9
+      ],
+      "rust_cols": [
+        {
+          "line": 9,
+          "start": 10,
+          "end": 18
+        }
+      ],
+      "rust": "&User"
+    },
+    {
+      "id": "decision:param:birthday.u",
+      "kind": "param_mode",
+      "fn": "birthday",
+      "subject": "param:birthday.u",
+      "value": "mut_borrow",
+      "reason": "mutated: assignment to u.age at 8:5",
+      "naya_span": {
+        "start": [
+          7,
+          13
+        ]
+      },
+      "reason_span": {
+        "start": [
+          8,
+          5
+        ]
+      },
+      "rust_lines": [
+        13
+      ],
+      "rust_cols": [
+        {
+          "line": 13,
+          "start": 13,
+          "end": 25
+        }
+      ],
+      "rust": "&mut User"
+    },
+    {
+      "id": "decision:param:rename.u",
+      "kind": "param_mode",
+      "fn": "rename",
+      "subject": "param:rename.u",
+      "value": "borrow",
+      "reason": "only read in the body",
+      "naya_span": {
+        "start": [
+          11,
+          11
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        17
+      ],
+      "rust_cols": [
+        {
+          "line": 17,
+          "start": 11,
+          "end": 19
+        }
+      ],
+      "rust": "&User"
+    },
+    {
+      "id": "decision:param:rename.name",
+      "kind": "param_mode",
+      "fn": "rename",
+      "subject": "param:rename.name",
+      "value": "move",
+      "reason": "escapes: stored into constructor User(...) at 12:12",
+      "naya_span": {
+        "start": [
+          11,
+          20
+        ]
+      },
+      "reason_span": {
+        "start": [
+          12,
+          12
+        ]
+      },
+      "rust_lines": [
+        17
+      ],
+      "rust_cols": [
+        {
+          "line": 17,
+          "start": 21,
+          "end": 33
+        }
+      ],
+      "rust": "String"
+    },
+    {
+      "id": "decision:clone:main:newName#1",
+      "kind": "clone",
+      "fn": "main",
+      "subject": "fn:main",
+      "value": ".clone()",
+      "reason": "'newName' used again at 29:11",
+      "naya_span": {
+        "start": [
+          27,
+          26
+        ]
+      },
+      "reason_span": {
+        "start": [
+          29,
+          11
+        ]
+      },
+      "rust_lines": [
+        48
+      ],
+      "rust_cols": [
+        {
+          "line": 48,
+          "start": 27,
+          "end": 43
+        }
+      ],
+      "expr": "newName"
+    },
+    {
+      "id": "decision:mut:main.users",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.users",
+      "value": "let mut",
+      "reason": ".add() at 17:11",
+      "naya_span": {
+        "start": [
+          16,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          17,
+          11
+        ]
+      },
+      "rust_lines": [
+        22
+      ],
+      "rust_cols": [
+        {
+          "line": 22,
+          "start": 5,
+          "end": 18
+        }
+      ]
+    },
+    {
+      "id": "decision:mut:main.kim",
+      "kind": "mut_binding",
+      "fn": "main",
+      "subject": "local:main.kim",
+      "value": "let mut",
+      "reason": "passed as &mut to birthday at 24:14",
+      "naya_span": {
+        "start": [
+          23,
+          5
+        ]
+      },
+      "reason_span": {
+        "start": [
+          24,
+          14
+        ]
+      },
+      "rust_lines": [
+        41
+      ],
+      "rust_cols": [
+        {
+          "line": 41,
+          "start": 5,
+          "end": 16
+        }
+      ]
+    },
+    {
+      "id": "decision:list:main.users",
+      "kind": "list",
+      "fn": "main",
+      "subject": "local:main.users",
+      "value": "vec",
+      "reason": "needs a growable, owned list: users.add(...)",
+      "naya_span": {
+        "start": [
+          16,
+          5
+        ]
+      },
+      "reason_span": null,
+      "rust_lines": [
+        22
+      ],
+      "rust_cols": [
+        {
+          "line": 22,
+          "start": 5,
+          "end": 18
+        }
+      ]
+    }
+  ],
+  "requirements": [],
+  "tests": []
+}

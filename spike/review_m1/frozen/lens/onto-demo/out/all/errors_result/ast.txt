@@ -1,0 +1,74 @@
+Program  @1:1
+  structs:
+    StructDecl User  @2:1
+      Field name: String
+      Field age: Int
+  fns:
+    FnDecl parseAge -> Int throws  @4:1
+      params:
+        Param s: String  @4:13
+      body:
+        Let n  @5:5
+          Try  : Int  @5:21
+            Call toInt  : Int  @5:13
+              args:
+                Var s  : String  @5:19
+        If  @6:5
+          Binary <  : Bool  @6:10
+            Var n  : Int  @6:8
+            IntLit 0  : Int  @6:12
+          then:
+            Throw  @7:9
+              StrLit  : String  @7:15
+                Text 'age must not be negative: '
+                Var n  : Int  @7:44
+        Return  @9:5
+          Var n  : Int  @9:12
+    FnDecl makeUser -> User throws  @12:1
+      params:
+        Param name: String  @12:13
+        Param age: String  @12:27
+      body:
+        Return  @13:5
+          Call User  : User  @13:12
+            args:
+              Var name  : String  @13:17
+              Try  : Int  @13:36
+                Call parseAge  : Int  @13:23
+                  args:
+                    Var age  : String  @13:32
+    FnDecl main -> Unit throws  @16:1
+      body:
+        Let u  @17:5
+          Try  : User  @17:34
+            Call makeUser  : User  @17:13
+              args:
+                StrLit  : String  @17:22
+                  Text 'kim'
+                StrLit  : String  @17:29
+                  Text '42'
+        ExprStmt  @18:5
+          Call print  : Unit  @18:5
+            args:
+              StrLit  : String  @18:11
+                FieldGet .name  : String  @18:14
+                  Var u  : User  @18:14
+                Text ' is '
+                FieldGet .age  : Int  @18:27
+                  Var u  : User  @18:27
+        Let total  @19:5
+          Binary +  : Int  @19:32
+            Try  : Int  @19:30
+              Call parseAge  : Int  @19:17
+                args:
+                  StrLit  : String  @19:26
+                    Text '7'
+            Try  : Int  @19:49
+              Call parseAge  : Int  @19:34
+                args:
+                  StrLit  : String  @19:43
+                    Text ' 8 '
+        ExprStmt  @20:5
+          Call print  : Unit  @20:5
+            args:
+              Var total  : Int  @20:11

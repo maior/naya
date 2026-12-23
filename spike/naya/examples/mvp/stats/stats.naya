@@ -1,0 +1,34 @@
+// stats: numbers from stdin (one per line) -> count, mean, median, min/max; bad lines are skipped
+fn median(sorted: List<Float>) -> Float {
+    let n = sorted.size
+    if n % 2 == 1 {
+        return sorted[n / 2]
+    }
+    return (sorted[n / 2 - 1] + sorted[n / 2]) / 2.0
+}
+
+fn main() {
+    var xs: List<Float> = []
+    var bad = 0
+    for line in readLines() {
+        let n = toInt(line) catch e -> -1
+        if n < 0 {
+            bad = bad + 1
+        } else {
+            xs.add(n.toFloat())
+        }
+    }
+    if xs.isEmpty() {
+        print("no numbers (${bad} bad lines)")
+        return
+    }
+    let s = xs.sorted()
+    var total = 0.0
+    for x in s {
+        total = total + x
+    }
+    print("count ${s.size}, skipped ${bad}")
+    print("mean ${total / s.size.toFloat()}")
+    print("median ${median(s)}")
+    print("min ${s[0]} max ${s[s.size - 1]}")
+}

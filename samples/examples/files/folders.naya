@@ -1,0 +1,8 @@
+// listFiles gives the names in a folder in order. "." is the folder where the program runs.
+fn main() throws {
+    writeFile("b.txt", "2")?
+    writeFile("a.txt", "1")?
+    writeFile("c.md", "3")?
+    let texts = listFiles(".")?
+    print(texts.filter { it.endsWith(".txt") })
+}

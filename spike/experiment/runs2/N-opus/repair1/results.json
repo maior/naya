@@ -1,0 +1,39 @@
+[
+  {
+    "task": "h1",
+    "pass": false,
+    "stage": "missing"
+  },
+  {
+    "task": "h2",
+    "file": "runs2/N-opus/repair1/h2.naya",
+    "stdout": [
+      "재고 부족: 배 (3 < 5)",
+      "없는 상품: 감",
+      "배 3",
+      "귤 3",
+      "총 6개"
+    ],
+    "exit": 0,
+    "clippy_ok": false,
+    "pass": true,
+    "stage": "pass"
+  },
+  {
+    "task": "h3",
+    "file": "runs2/N-opus/repair1/h3.naya",
+    "pass": false,
+    "stage": "rustc_error",
+    "error": "error[E0308]: mismatched types\n  --> src/main.rs:14:20\n   |\n 9 | fn chain<'a>(emps: &'a [Employee], name: &str) -> &'a str {\n   |                                                   ------- expected `&str` because of return type\n...\n14 |             return format!(\"{} > {}\", e.name, chain(emps, b));\n   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ expected `&str`, found `String`\n\nFor more information about this error, try `rustc --explain E0308`.\nerror: could not compile `n_opus_h3` (bin \"n_opus_h3\") due to 1 previous error"
+  },
+  {
+    "task": "h4",
+    "pass": false,
+    "stage": "missing"
+  },
+  {
+    "task": "h5",
+    "pass": false,
+    "stage": "missing"
+  }
+]

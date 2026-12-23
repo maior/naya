@@ -1,0 +1,4 @@
+decision changes bug_a@mutant → bug_a@v11: 1 changed, 0 added, 0 removed
+  ~ decision:cmp:main:it.name == n#1  no deref → deref right   (supersedes decision:cmp:main:it.name == n#1@bug_a@mutant)
+      reason: left 'it.name' is String, right 'n' is &String; compared as String == String
+      was:    left 'it.name' is String, right 'n' is &String; compared as String == &String (Rust has PartialEq for it as is)

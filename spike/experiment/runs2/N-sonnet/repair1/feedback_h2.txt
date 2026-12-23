@@ -1,0 +1,75 @@
+Naya는 통과했지만 생성된 Rust를 rustc가 거부했습니다:
+error[E0277]: can't compare `String` with `&String`
+  --> src/main.rs:59:50
+   |
+59 |                 if items.iter().any(|it| it.name == n) {
+   |                                                  ^^ no implementation for `String == &String`
+   |
+   = help: the trait `PartialEq<&String>` is not implemented for `String`
+help: consider dereferencing here
+   |
+59 |                 if items.iter().any(|it| it.name == *n) {
+   |                                                     +
+
+error[E0277]: can't compare `String` with `&String`
+  --> src/main.rs:61:35
+   |
+61 |                         if x.name == n {
+   |                                   ^^ no implementation for `String == &String`
+   |
+   = help: the trait `PartialEq<&String>` is not implemented for `String`
+help: consider dereferencing here
+   |
+61 |                         if x.name == *n {
+   |                                      +
+
+error[E0277]: can't compare `String` with `&String`
+  --> src/main.rs:73:50
+   |
+73 |                 if items.iter().any(|it| it.name == n) {
+   |                                                  ^^ no implementation for `String == &String`
+   |
+   = help: the trait `PartialEq<&String>` is not implemented for `String`
+help: consider dereferencing here
+   |
+73 |                 if items.iter().any(|it| it.name == *n) {
+   |                                                     +
+
+error[E0277]: can't compare `String` with `&String`
+  --> src/main.rs:74:60
+   |
+74 |                     let p = items.iter().find(|it| it.name == n);
+   |                                                            ^^ no implementation for `String == &String`
+   |
+   = help: the trait `PartialEq<&String>` is not implemented for `String`
+help: consider dereferencing here
+   |
+74 |                     let p = items.iter().find(|it| it.name == *n);
+   |                                                               +
+
+error[E0277]: can't compare `String` with `&String`
+  --> src/main.rs:80:39
+   |
+80 | ...                   if x.name == n {
+   |                                 ^^ no implementation for `String == &String`
+   |
+   = help: the trait `PartialEq<&String>` is not implemented for `String`
+help: consider dereferencing here
+   |
+80 |                             if x.name == *n {
+   |                                          +
+
+error[E0277]: can't compare `String` with `&String`
+  --> src/main.rs:92:42
+   |
+92 |                     .filter(|it| it.name != n)
+   |                                          ^^ no implementation for `String == &String`
+   |
+   = help: the trait `PartialEq<&String>` is not implemented for `String`
+help: consider dereferencing here
+   |
+92 |                     .filter(|it| it.name != *n)
+   |                                             +
+
+For more information about this error, try `rustc --explain E0277`.
+error: could not compile `n_sonnet_h2` (bin "n_sonnet_h2") due to 6 previous errors

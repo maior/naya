@@ -1,0 +1,20 @@
+// if, else if and else; && is and, || is or, ! is not.
+fn size(count: Int) -> String {
+    if count == 0 {
+        return "none"
+    } else if count < 10 {
+        return "few"
+    }
+    return "many"
+}
+
+fn main() {
+    for n in [0, 3, 40] {
+        print(size(n))
+    }
+    let open = true
+    let full = false
+    if open && !full {
+        print("come in")
+    }
+}

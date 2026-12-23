@@ -1,0 +1,11 @@
+fn greet(name: String) -> String = "Hello, ${name}!"
+
+fn main() {
+    let names = args()
+    if names.isEmpty() {
+        print(greet("world"))
+    }
+    for name in names {
+        print(greet(name))
+    }
+}
