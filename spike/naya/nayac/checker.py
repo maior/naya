@@ -6,6 +6,7 @@ Types are plain strings: Int, Bool, String, Unit, a struct name, List<T>, and T?
 from __future__ import annotations
 
 import re
+from copy import deepcopy
 from dataclasses import dataclass, field
 
 from .errors import Known, NayaError, meant, raise_all
@@ -136,8 +137,11 @@ class Checker:
             self.types_log.append(f"enum {en.name} {{ {vs} }}")
         for s in self.p.structs:
             self.where = getattr(s, "file", None)
-            self.attempt(lambda s=s: [self.check_type(t, s.pos) for _, t in s.fields])
-            self.types_log.append(f"struct {s.name}(" + ", ".join(f"{a}: {b}" for a, b in s.fields) + ")")
+            if self.attempt(lambda s=s: [self.check_type(t, s.pos) for _, t in s.fields]):
+                for n, t in s.fields:
+                    if n in s.defaults:
+                        self.attempt(lambda s=s, n=n, t=t: self.default(n, t, s.defaults[n]))
+            self.types_log.append(struct_text(s))
         for f in self.p.fns:
             self.where = getattr(f, "file", None)
             self.tvars = tuple(t.name for t in getattr(f, "tparams", []))
@@ -179,6 +183,28 @@ class Checker:
         raise_all(self.errors)
         self.check_generic_calls()
         return self
+
+    def default(self, name, t, e):
+        """years: Int = 20. A fixed value, so that a reader of the type knows it."""
+        fixed = isinstance(e, (IntLit, FloatLit, BoolLit, NoneLit)) \
+            or isinstance(e, Unary) and e.op == "-" and isinstance(e.expr, (IntLit, FloatLit)) \
+            or isinstance(e, StrLit) and all(isinstance(p, str) for p in e.parts) \
+            or isinstance(e, ListLit) and not e.items \
+            or isinstance(e, Call) and not e.args and e.name in self.variants and not self.variants[e.name][1]
+        if not fixed:
+            self.err("a default is a fixed value: a number, true or false, a text without ${..}, none, [] or an enum value without data", e.pos)
+        self.accept(e, t, [{}], f"the default of '{name}' must be {{want}}, found {{got}}")
+
+    def fill(self, e, s):
+        """The arguments that P(1) leaves out are the defaults of the last fields. From here on they are as good as written."""
+        need = max((k + 1 for k, (n, _) in enumerate(s.fields) if n not in s.defaults), default=0)
+        if not need <= len(e.args) <= len(s.fields) and need < len(s.fields):
+            self.err(f"'{e.name}' expects {need} to {len(s.fields)} arguments, found {len(e.args)}", e.pos)
+        if len(e.args) >= need:
+            for n, _ in s.fields[len(e.args):]:
+                a = deepcopy(s.defaults[n])
+                a.pos, a.left_out = e.pos, True
+                e.args.append(a)
 
     def signature(self, f):
         for prm in f.params:
@@ -636,6 +662,7 @@ class Checker:
                               "printing")
                 return "Unit"
             if e.name in self.structs:
+                self.fill(e, self.structs[e.name])
                 expected = [t for _, t in self.structs[e.name].fields]
                 result = e.name
             elif e.name in self.variants:

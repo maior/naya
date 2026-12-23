@@ -6,7 +6,7 @@ from pathlib import Path
 
 from . import crates
 from .codegen_types import snake
-from .nodes import Call, FieldGet, Serve, Var, fmt_pos, src_of, walk_exprs, walk_stmts
+from .nodes import Call, FieldGet, Serve, Var, default_text, fmt_pos, src_of, walk_exprs, walk_stmts
 from .rules import coverage
 from .stdlib import FILES, TIME, WEB
 
@@ -66,7 +66,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
         if getattr(s, "given", False):  # Request and Response (X3): nobody wrote them
             continue
         a, b = gen.spans[s.name]
-        symbols.append({"kind": "struct", "name": s.name, "fields": [{"name": n, "type": t} for n, t in s.fields],
+        symbols.append({"kind": "struct", "name": s.name, "fields": [{"name": n, "type": t, **({"default": default_text(s.defaults[n])} if n in s.defaults else {})} for n, t in s.fields],
                         "naya_span": {"start": list(s.pos), "end": list(s.end)},
                         "rust_span": {"start_line": a, "end_line": b}, "derives": ["Debug", "Clone"],
                         "naya_file": getattr(s, "naya_file", Path(filename).name)})

@@ -79,6 +79,7 @@ Param = _node("Param", "name: str, type: str")
 TypeParam = _node("TypeParam", "name: str")  # fn largest<T>(...): Track I5
 FnDecl = _node("FnDecl", "name: str, params: list, ret: str, throws: bool, body: list, end: tuple")
 StructDecl = _node("StructDecl", "name: str, fields: list, end: tuple")  # fields: [(name, type)]
+StructDecl.defaults = {}  # field -> its default value, a fixed one (checker.default)
 EnumDecl = _node("EnumDecl", "name: str, variants: list, end: tuple")  # variants: [(name, [(field, type)])]
 ExternDecl = _node("ExternDecl", "adapter: str, crates: list, fns: list, end: tuple")  # crates: [(name, version, pos, features)] (X1)
 Program = _node("Program", "structs: list, fns: list, enums: list")
@@ -222,7 +223,7 @@ def src_of(e):
     if isinstance(e, Index):
         return f"{src_of(e.obj)}[{src_of(e.index)}]"
     if isinstance(e, Call):
-        return f"{e.name}(" + ", ".join(src_of(a) for a in e.args) + ")"
+        return f"{e.name}(" + ", ".join(src_of(a) for a in e.args if not getattr(a, "left_out", False)) + ")"
     if isinstance(e, MethodCall):
         return f"{src_of(e.obj)}.{e.name}(" + ", ".join(src_of(a) for a in e.args) + ")"
     if isinstance(e, Unary):
@@ -232,6 +233,21 @@ def src_of(e):
     if isinstance(e, ListLit):
         return "[" + ", ".join(src_of(a) for a in e.items) + "]"
     return type(e).__name__
+
+
+def default_text(e):
+    """A default value as one writes it in Naya."""
+    if isinstance(e, StrLit) and all(isinstance(p, str) for p in e.parts):
+        text = "".join(e.parts)
+        for a, b in (("\\", "\\\\"), ('"', '\\"'), ("\n", "\\n"), ("\t", "\\t"), ("${", "\\${")):
+            text = text.replace(a, b)
+        return f'"{text}"'
+    return e.name if isinstance(e, Call) else src_of(e)
+
+
+def struct_text(s):
+    """The declaration of a struct on one line."""
+    return f"struct {s.name}({', '.join(f'{n}: {t}' + (f' = {default_text(s.defaults[n])}' if n in s.defaults else '') for n, t in s.fields)})"
 
 
 def fmt_pos(p):

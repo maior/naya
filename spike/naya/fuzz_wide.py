@@ -8,6 +8,7 @@ text of each further file (fuzz.split_bundle takes it apart), so the line-removi
 """
 from __future__ import annotations
 
+import json
 import random
 from typing import ClassVar
 
@@ -22,6 +23,8 @@ POOL = ["ix", "to_int", "sorted_by_key", "a0", "a1", "a2", "type", "move", "loop
         "area", "describe", "tick", "say", "numsOf", "checked", "size", "map", "key", "box", "dyn", "result"]
 
 WIDE_PRELUDE = """struct Team(name: String, nums: List<Int>, tags: List<String>, pts: List<Pt>, kind: Shape, lead: Pt?, type: Int)
+
+struct Opt(n: Int, by: Int = -2, word: String = "w \\"q\\"", kind: Shape = Empty, xs: List<Int> = [], at: Pt? = none, top: Int? = 5)
 
 enum Bad {
     Negative(by: Int),
@@ -94,6 +97,14 @@ fn strict(n: Int) -> Int throws Bad {
     }
     return n
 }
+"""
+
+OPT_PRELUDE = """fn optOf(text: String) -> Opt {
+    let o: Opt = fromJson(text) catch e -> Opt(0, 0, e)
+    return o
+}
+
+fn optText(o: Opt) -> String = "${o.n} ${o.by} ${o.word} ${o.kind} ${o.xs} ${o.top}"
 """
 
 GENERIC_PRELUDE = """fn countOf<T>(xs: List<T>, v: T) -> Int = xs.count { it == v }
@@ -219,7 +230,8 @@ class Wide(fuzz.Gen):
                 lambda: f"{self.recv(TM, d)}.type", lambda: f"numsOf({self.expr(TM, d)}).size",
                 lambda: f"area(kindOf({self.expr(TM, d)}))", lambda: f"({self.recv(OP, d)}?.x ?: {self.lit_int()})",
                 lambda: f"(strict({self.expr(INT, d)}) catch e -> match e {{ Negative(k) -> k, TooBig -> 9 }})",
-                lambda: f"{self.recv(LP, d)}[{self.index()}].x", lambda: f"{self.recv(FLT, d)}.round()"]
+                lambda: f"{self.recv(LP, d)}[{self.index()}].x", lambda: f"{self.recv(FLT, d)}.round()",
+                lambda: f"{self.opt(d)}.by", lambda: f"({self.opt(d)}.top ?: {self.lit_int()})", lambda: f"{self.opt(d)}.xs.size"]
         if not self.in_lambda:
             logs, pts = self.vars(LI, assignable=True), self.vars(PT, assignable=True)
             opts += [lambda: f"{self.recv(LP, d)}.sumOf {{ {self.lam(PT, INT, d)} }}",
@@ -256,7 +268,7 @@ class Wide(fuzz.Gen):
                 lambda: f"orElse({self.expr(OS, d)}, {self.expr(STR, 0)})",
                 lambda: f"pickAt({self.expr(LS, d)}, {self.index()})",
                 lambda: f"largest({self.expr(LS, d)}, {self.expr(STR, 0)})", lambda: f"{self.recv(TM, d)}.name",
-                lambda: f"firstOr({self.expr(LS, d)}, {self.expr(STR, 0)})"]
+                lambda: f"firstOr({self.expr(LS, d)}, {self.expr(STR, 0)})", lambda: f"optText({self.opt(d)})", lambda: f"toJson({self.opt(d)})"]
         return self.maybe(0.4, opts, lambda: super(Wide, self).e_str(d))
 
     def e_li(self, d):
@@ -287,6 +299,16 @@ class Wide(fuzz.Gen):
         opts = [lambda: f"{self.recv(LP, d)}[{self.index()}]", lambda: f"({self.expr(OP, d)} ?: {self.leaf(PT)})",
                 lambda: f"firstOr({self.expr(LP, d)}, {self.expr(PT, 0)})"]
         return self.maybe(0.4, opts, lambda: super(Wide, self).e_pt(d))
+
+    def opt(self, d):
+        """An Opt made in code or read from JSON, with some of its fields left out."""
+        if self.chance(0.5):
+            args = [self.expr(INT, 0), self.expr(INT, 0), self.expr(STR, 0), self.expr(SH, 0), self.expr(LI, 0), self.pick("none", self.leaf(PT)), self.pick("none", self.lit_int())]
+            return f"Opt({', '.join(args[:self.r.randint(1, len(args))])})"
+        fields = {"n": [1, -7, None], "by": [3, None, "x"], "word": ["", "z", None], "kind": ["Empty", {"Circle": {"radius": 2}}, None],
+                  "xs": [[], [1, 2], None], "at": [None], "top": [None, 8]}
+        text = json.dumps({k: self.r.choices(v, [6, *[1] * (len(v) - 1)])[0] for k, v in fields.items() if self.chance(0.9 if k == "n" else 0.4)})
+        return 'optOf("' + text.replace('"', '\\"') + '")'
 
     def e_tm(self, d):
         return (f"Team({self.expr(STR, d)}, {self.expr(LI, d)}, {self.expr(LS, d)}, {self.expr(LP, d)}, "
@@ -420,7 +442,7 @@ class Wide(fuzz.Gen):
             self.stmt(1, 0)
         self.emit(0, "}")
         main = "\n".join(self.out) + "\n"
-        shapes = PRELUDE + "\n" + WIDE_PRELUDE
+        shapes = PRELUDE + "\n" + WIDE_PRELUDE + "\n" + OPT_PRELUDE
         how = self.r.random()
         if how < 0.6:
             return f"{shapes}\n{GENERIC_PRELUDE}\n{helpers}\n{main}"

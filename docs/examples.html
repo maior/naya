@@ -46,7 +46,7 @@ figure pre{padding:2px 16px 16px}code{font:inherit}
 </head>
 <body>
 <header><div class="first"><div><h1>예제로 배우는 Naya</h1>
-<p>짧은 프로그램 64개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
+<p>짧은 프로그램 65개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
 <p>출력은 모두 실제로 실행한 결과입니다. 프로그램마다 서로 다른 두 구현으로 돌려 같은지 확인했습니다. naya run은 그 앞에 ok: wrote out/ 줄을 하나 더 찍습니다.</p></div>
 <pre>$ naya samples
 $ cd naya-samples/examples/json
@@ -649,7 +649,7 @@ cannot read JSON: lines[0].count must be a whole number, not a text
 cannot read JSON: lines is missing
 cannot read JSON: the value has an unknown field &quot;line&quot;
 cannot read JSON: this is not JSON (or it is nested more than 128 deep)</pre></div></div></article>
-<article id="json-optional"><h3>빠져도 되는 칸</h3><p>?가 붙은 칸만 빠질 수 있습니다.</p><div class="pair"><div><figure><figcaption>optional.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Only a field with ? may be left out.
+<article id="json-optional"><h3>빠져도 되는 칸</h3><p>?가 붙은 칸은 빠지면 none이 됩니다.</p><div class="pair"><div><figure><figcaption>optional.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A field with ? may be left out: it is none then.
 struct Profile(name: String, city: String?)
 
 fn city(text: String) -&gt; String throws {
@@ -664,6 +664,23 @@ fn main() {
 }</code></pre></figure></div><div class="run"><p class="cmd">$ naya run optional.naya</p><pre>Seoul
 somewhere
 cannot read JSON: name is missing</pre></div></div></article>
+<article id="json-defaults"><h3>기본값</h3><p>기본값을 적은 칸은 빠지면 그 값이 됩니다. null은 빠진 것이 아니라서 거절합니다.</p><div class="pair"><div><figure><figcaption>defaults.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A field with a default may be left out. null is not left out: it is refused.
+struct Search(word: String, page: Int = 1, order: String = &quot;newest&quot;)
+
+fn show(text: String) -&gt; String throws {
+    let s: Search = fromJson(text)?
+    return &quot;${s.word}: page ${s.page}, ${s.order} first&quot;
+}
+
+fn main() {
+    print(show(&quot;{\&quot;word\&quot;: \&quot;pear\&quot;, \&quot;page\&quot;: 3}&quot;) catch e -&gt; e)
+    print(show(&quot;{\&quot;word\&quot;: \&quot;pear\&quot;}&quot;) catch e -&gt; e)
+    print(show(&quot;{\&quot;word\&quot;: \&quot;pear\&quot;, \&quot;page\&quot;: null}&quot;) catch e -&gt; e)
+    print(toJson(Search(&quot;fig&quot;)))
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run defaults.naya</p><pre>pear: page 3, newest first
+pear: page 1, newest first
+cannot read JSON: page must be a whole number, not null
+{&quot;word&quot;:&quot;fig&quot;,&quot;page&quot;:1,&quot;order&quot;:&quot;newest&quot;}</pre></div></div></article>
 <article id="json-variants"><h3>JSON 속의 이넘</h3><p>값이 없는 경우는 이름으로, 있는 경우는 객체로 적습니다.</p><div class="pair"><div><figure><figcaption>variants.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// An enum value is its name; with data it is an object with that one name.
 enum Payment { Cash, Card(number: String, months: Int) }
 

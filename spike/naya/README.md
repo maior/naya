@@ -55,6 +55,7 @@ Every v0.2 example has an end-to-end test: `naya.build` → `cargo run -q` (stdo
 | Naya | Rust | Notes |
 |---|---|---|
 | `struct User(name: String, age: Int)` | `#[derive(Debug, Clone)] struct User { name: String, age: i64 }` | |
+| `struct Ask(income: Int, years: Int = 20)` | the same struct; `Ask(1)` is `Ask { income: 1, years: 20 }`, and the JSON reader has `fields.get_or("years", 20)` | a fixed value only; `null` is not a missing field |
 | param only read | `&T` (`&str`, `&[T]`, `Option<&T>` for `T?`) | inferred |
 | param mutated | `&mut T` | field assign, `.add`, passed to a `&mut` param |
 | param stored/returned | `T` (moved); caller clones if it still uses the value | fixpoint over the call graph |

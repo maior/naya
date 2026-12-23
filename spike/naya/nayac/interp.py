@@ -214,6 +214,7 @@ class Interp:
         self.externs = {f.name: f for x in prog.externs for f in x.fns}
         self.fns = {f.name: f for f in prog.fns}
         self.structs = {s.name: s.fields for s in prog.structs}
+        self.defaults = {s.name: s.defaults for s in prog.structs}
         self.variants = {v: (en.name, flds) for en in prog.enums for v, flds in en.variants}
         self.enums = {en.name: dict(en.variants) for en in prog.enums}
         self.values = Values(self.structs, self.enums, Rec)
@@ -633,7 +634,8 @@ class Interp:
             return jsons.write(argv[0], e.json, self.enums, self.structs, float_text)
         if name in ("fromJson", "pickJson"):
             try:
-                return jsons.read(argv[0], e.json, self.enums, self.structs, Rec, str_debug, name == "pickJson")
+                return jsons.read(argv[0], e.json, self.enums, self.structs, Rec, str_debug, name == "pickJson",
+                                  lambda t, n: self.expr(self.defaults[t][n], {}) if n in self.defaults[t] else jsons.NO_DEFAULT)
             except jsons.Bad as no:
                 raise Thrown(str(no)) from None
         if name == "mapOf":

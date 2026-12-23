@@ -55,3 +55,7 @@ def rust_param_type(t, mode, lifetime="", slice=False):
     if is_opt(t):  # a borrowed T? is Option<&T>, not &Option<T>
         return f"Option<{rust_ref_type(unopt(t), lifetime)}>"
     return rust_ref_type(t, lifetime)
+
+
+def rust_str(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t") + '"'

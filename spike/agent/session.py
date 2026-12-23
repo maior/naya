@@ -59,6 +59,7 @@ class Version:
         self.fns = {s["name"]: s for s in self.lens["symbols"] if s["kind"] == "fn"}
         self.externs = {s["name"]: s for s in self.lens["symbols"] if s["kind"] == "extern_fn"}
         self.reqs = {q["name"]: q for q in self.lens["requirements"]}
+        self.defaults = {f"{s['name']}.{f['name']}": f["default"] for s in self.lens["symbols"] if s["kind"] == "struct" for f in s["fields"] if "default" in f}
         self.texts = {name: (self.path.parent / name).read_text(encoding="utf-8").split("\n") for name in self.sha}
 
     def key(self):
@@ -240,7 +241,8 @@ class Session:
             **({"addresses": [{k: a[k] for k in ("address", "fn", "code", "reads", "sets", "files", "outside", "promised", "effects")} | {"waits_for": [b["address"] for b in head.lens["addresses"] if web.waits(a, b)]} for a in head.lens["addresses"]]} if "addresses" in head.lens else {}),
             **({"external": [{"name": n, "signature": signature(x), "adapter": x["adapter"], "crates": x["crates"], "checked_by": x["checked_by"], "reads_only": x["reads_only"],
                               "called_by": head.callers(n), "requirements": head.relying(n)} for n, x in head.externs.items()]}
-               if head.externs else {})}
+               if head.externs else {}),
+            **({"defaults": head.defaults} if head.defaults else {})}
 
     def impact(self, fn):
         head, _ = self._versions()
@@ -269,7 +271,8 @@ class Session:
                                          f"now/{new}", lineterm="")
         return {**{k: sorted(f for f, c in change.items() if c == k) for k in ("added", "changed", "removed")},
                 "requirements_added": sorted(head.reqs.keys() - base.reqs.keys()),
-                "requirements_removed": sorted(base.reqs.keys() - head.reqs.keys()), "text": "\n".join(text)}
+                "requirements_removed": sorted(base.reqs.keys() - head.reqs.keys()),
+                **({"defaults_changed": moved} if (moved := [d["field"] for d in _defaults(head, base) if d["change"]]) else {}), "text": "\n".join(text)}
 
     # ------------------------------------------------------------ running
     def check(self):
@@ -414,7 +417,7 @@ class Session:
                              "answers": sorted(_once(answers), key=lambda a: "refused" not in a)[:SHOWN]})
         lang = view.language([self.request, *(r["text"] for r in reqs)], head.text)
         return {"lang": lang, "asked": asked, "program": head.path.name, "request": self.request, "summary": {**count, "questions": len(questions)},
-                "questions": questions, "requirements": reqs, "checks": ev["checks"], "external": external, **({"addresses": _addresses(head, base, ev), "overlap": _overlap(head)} if "addresses" in head.lens else {}),
+                "questions": questions, "requirements": reqs, "checks": ev["checks"], "external": external, "defaults": _defaults(head, base), **({"addresses": _addresses(head, base, ev), "overlap": _overlap(head)} if "addresses" in head.lens else {}),
                 **_at_once([ev["checks"] or {}, *(a["now"] for a in ev["attempts"] if "replaced_by" not in a)]), "compared": base is not None,
                 **({"clock": clock.text_of(clock.START)} if uses_time(head.lens) else {}),
                 "flow": {"nodes": [{"name": n, "change": change.get(n), "requirements": head.serves(n), "prints":
@@ -527,6 +530,13 @@ def _adapter_change(name, head, base):
     if was is None:
         return "added"
     return "changed" if (was["crates"], was["reads_only"], base.sha.get(was["adapter"])) != (now["crates"], now["reads_only"], head.sha.get(now["adapter"])) else None
+
+
+def _defaults(head, base):
+    """What each field with a default is when it is left out. A changed one changes what the program does and no fn."""
+    was = base.defaults if base else {}
+    return [{"field": f, "value": v, "was": was.get(f), "change": None if not base or was.get(f) == v else "changed" if f in was else "added"} for f, v in head.defaults.items()] \
+        + [{"field": f, "value": None, "was": v, "change": "removed"} for f, v in was.items() if f not in head.defaults]
 
 
 def _fn_changes(head, base):

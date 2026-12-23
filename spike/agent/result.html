@@ -121,6 +121,7 @@ ko:{locale:"ko-KR",word:{met:"지켜짐",broken:"어긋남",unsure:"판단 못 �
  one:"한 번에 하나씩",both:"함께 처리",twice:a=>`${a} 요청이 둘 왔을 때`,pair:(a,b)=>`${a}, ${b}`,readsIt:a=>`${a}: 바로 그것을 읽습니다`,waitsWhy:"먼저 온 요청이 끝날 때까지 다른 요청이 기다립니다.",bothWhy:"한쪽이 바꾸는 것을 다른 쪽이 쓰지 않아 기다릴 까닭이 없습니다.",
  changesThing:(a,b)=>b.library?`${a}: 라이브러리 함수 ${b.by}가 무엇을 바꾸는지 Naya가 알 수 없어, 바꾼다고 봅니다`:({variable:`${a}: ${b.thing}의 값을 바꿉니다`,files:`${a}: 파일을 바꿉니다`,outside:`${a}: 다른 서버에 보냅니다`,terminal:`${a}: 화면에 씁니다`})[b.kind],
  place:(f,l)=>`${f} 함수, ${l}째 줄`,reallyTried:"실제로 한꺼번에 넣어 본 결과",neverTried:"한꺼번에 넣어 보지는 않았습니다.",slowNote:"이 일을 하는 동안 다른 요청이 기다립니다",slowOne:(a,w)=>`${a} 때문에 기다릴 수 있는 요청: ${w}`,
+ defaults:"적지 않으면 쓰는 값",defaultsNote:"요청이나 코드에서 이 칸을 빠뜨리면 여기 적힌 값이 됩니다.",wasDefault:v=>`전에는 ${v}`,
  addresses:"서버가 답하는 주소",setsNothing:"바꾸는 것 없음",reads:s=>`${s}를 읽음`,promised:s=>`읽기만 한다고 약속함: ${s}`,brokePromise:(n,f)=>`${n}은(는) 읽기만 한다고 적혀 있는데 ${f} 파일을 바꿨습니다. 프로그램은 거기서 멈췄습니다.`,keptPromise:s=>`읽기만 한다고 적은 함수를 부를 때마다 앞뒤로 파일을 비교했고, 바뀐 것이 없었습니다: ${s}`,byLibrary:s=>`라이브러리에 맡김: ${s}`,libraryNote:" 라이브러리에 맡긴 일은 무엇을 바꾸는지 Naya가 알 수 없습니다.",notTried:"보내 보지 않음",moreAsked:n=>`${n}건 더 보기`,gone:"없어짐",others:"그 밖의 주소",othersWhy:"프로그램에 없는 주소와 방법은 Naya가 거절합니다",tableNote:"확인하면서 실제로 보낸 요청과 돌아온 답입니다. 포트를 열지 않고 프로그램에 바로 넣었습니다.",
  perRequirement:"요구사항마다 확인한 것",whatChanged:"프로그램의 어디가 바뀌었나",structure:"프로그램의 구조",how:"어떻게 확인했나",details:["코드와 컴파일러의 판단까지 보려면 ","상세 화면","을 여세요. 개발자와 에이전트를 위한 화면입니다."]},
 en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked:"Not checked"},title:p=>p+": result",request:"Request: ",
@@ -149,6 +150,7 @@ en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked
  one:"One at a time",both:"Together",twice:a=>`Two requests to ${a}`,pair:(a,b)=>`${a} and ${b}`,readsIt:a=>`${a} reads just that`,waitsWhy:"The other request waits until the first one is answered.",bothWhy:"Neither uses what the other one changes, so there is no reason to wait.",
  changesThing:(a,b)=>b.library?`${a}: Naya cannot tell what the library function ${b.by} changes, so it counts as a change`:({variable:`${a} changes ${b.thing}`,files:`${a} changes files`,outside:`${a} sends to another server`,terminal:`${a} prints`})[b.kind],
  place:(f,l)=>`function ${f}, line ${l}`,reallyTried:"What came of really putting them in at once",neverTried:"They were not put in at once.",slowNote:"Other requests wait while this is done",slowOne:(a,w)=>`Requests that may wait because of ${a}: ${w}`,
+ defaults:"Used when a field is left out",defaultsNote:"A request or a line of code that leaves out one of these fields gets the value written here.",wasDefault:v=>`it was ${v}`,
  addresses:"Addresses the server answers",setsNothing:"changes nothing",reads:s=>`reads ${s}`,promised:s=>`promised to read only: ${s}`,brokePromise:(n,f)=>`${n} is declared to read only, and it changed the file ${f}. The program stopped there.`,keptPromise:s=>`The files were compared before and after every call of the functions declared to read only, and nothing had changed: ${s}`,byLibrary:s=>`leaves it to a library: ${s}`,libraryNote:" What a library changes, Naya cannot tell.",notTried:"not tried",moreAsked:n=>`${n} more`,gone:"Removed",others:"Any other address",othersWhy:"Naya refuses addresses and methods that are not in the program",tableNote:"The requests that were made while checking, and the answers. They were given to the program directly, without opening a port.",
  perRequirement:"What was checked for each requirement",whatChanged:"What changed in the program",structure:"How the program is built up",how:"How it was checked",details:["To see the code and the compiler's decisions, open the ","detail page",". It is meant for developers and agents."]}
 };
@@ -279,6 +281,12 @@ function meet(){
   O.slow.length?el("div",{className:"slow"},el("h3",{},T.slowNote),el("ul",{className:"small"},O.slow.map(s=>el("li",{},T.slowOne(s.address,s.waiting.join(", "))," ",el("span",{className:"mute"},"("+T.place(s.fn,s.line)+")"),el("div",{style:"font-family:ui-monospace,Menlo,Consolas,monospace"},s.code))))):null].filter(Boolean);
 }
 const relied=id=>R.external.filter(x=>x.calls&&!x.checked_by&&x.requirements.includes(id)).map(x=>x.name);
+function defaults(){
+ if(!R.defaults.length)return [];
+ const word={added:T.added,changed:T.changed,removed:T.gone};
+ return [el("h2",{},T.defaults),el("p",{className:"small mute"},T.defaultsNote),el("ul",{},R.defaults.map(d=>el("li",{},el("code",{},d.field),d.value===null?null:[" = ",el("code",{},d.value)],
+  d.change?[" ",el("span",{className:"tag",style:"color:var(--now)"},word[d.change])]:null,d.was!==null&&d.change?" "+T.wasDefault(d.was):null)))];
+}
 function trust(){
  if(!R.external.length)return [];
  const c=R.checks,ran=c&&c.builds,agreed=ran&&!c.implementations.differ.length&&all.every(a=>a.implementations_agree),own=R.flow.nodes.filter(x=>!x.library).length;
@@ -307,7 +315,7 @@ function atOnce(row){
 const legend=all.some(a=>a.picture)?el("p",{className:"small mute"},T.real):null;
 main.append(el("header",{},R.request?el("p",{className:"mute"},T.request+R.request):null,el("h1",{},headline()),legend),...requested(),...questions(),
  el("h2",{},T.perRequirement),...[...R.requirements].sort((a,b)=>["broken","unsure","unchecked","met"].indexOf(a.status)-["broken","unsure","unchecked","met"].indexOf(b.status)||b.new-a.new).map(requirement),
- ...addresses(),...meet(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
+ ...addresses(),...meet(),...defaults(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
  el("p",{className:"small mute",style:"margin-top:16px"},T.details[0],el("a",{href:"details.html"},T.details[1]),T.details[2]));
 document.title=T.title(R.program);
 }

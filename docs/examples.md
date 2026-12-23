@@ -1,7 +1,7 @@
 # Naya by example
 
 <!-- made by packaging/examples.py: do not edit -->
-64 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
+65 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
 look for what you need. The files are in [`samples/examples`](../samples/examples); `naya samples` copies them to your computer.
 
 Every output here comes from running the program twice, once as Rust and once in a second implementation that shares no code with
@@ -12,7 +12,7 @@ the first. A test runs them again and compares. `naya run` prints one more line 
 - **Errors**: [Throwing and catching](#throwing-and-catching), [Passing an error on](#passing-an-error-on), [Kinds of errors](#kinds-of-errors), [Translating errors](#translating-errors), [When main fails](#when-main-fails)
 - **Programs**: [Arguments](#arguments), [Reading input](#reading-input), [Several files](#several-files), [Recursion](#recursion)
 - **Files and time**: [Writing and reading](#writing-and-reading), [A missing file](#a-missing-file), [A table in a file](#a-table-in-a-file), [Folders](#folders), [Dates and times](#dates-and-times), [Waiting and measuring](#waiting-and-measuring)
-- **JSON**: [Writing JSON](#writing-json), [Reading JSON](#reading-json), [Wrong JSON](#wrong-json), [Optional fields](#optional-fields), [Enums in JSON](#enums-in-json), [A settings file](#a-settings-file)
+- **JSON**: [Writing JSON](#writing-json), [Reading JSON](#reading-json), [Wrong JSON](#wrong-json), [Optional fields](#optional-fields), [Default values](#default-values), [Enums in JSON](#enums-in-json), [A settings file](#a-settings-file)
 - **Servers**: [A first server](#a-first-server), [Parts of an address](#parts-of-an-address), [Taking JSON](#taking-json), [Remembering](#remembering), [Many at once](#many-at-once), [Refusing](#refusing), [Keeping it in a file](#keeping-it-in-a-file), [When an answer breaks off](#when-an-answer-breaks-off)
 - **Asking other servers**: [Asking for data](#asking-for-data), [Sending something](#sending-something), [When no answer comes](#when-no-answer-comes), [Asking again](#asking-again), [Asking many at once](#asking-many-at-once), [Calling an MCP server](#calling-an-mcp-server), [Being an MCP server](#being-an-mcp-server)
 - **Rust libraries**: [Calling Rust](#calling-rust), [Checking its answers](#checking-its-answers), [Only reading](#only-reading)
@@ -1041,7 +1041,7 @@ cannot read JSON: this is not JSON (or it is nested more than 128 deep)
 
 <!-- example: json/optional -->
 ```naya
-// Only a field with ? may be left out.
+// A field with ? may be left out: it is none then.
 struct Profile(name: String, city: String?)
 
 fn city(text: String) -> String throws {
@@ -1061,6 +1061,34 @@ $ naya run optional.naya
 Seoul
 somewhere
 cannot read JSON: name is missing
+```
+
+### Default values
+
+<!-- example: json/defaults -->
+```naya
+// A field with a default may be left out. null is not left out: it is refused.
+struct Search(word: String, page: Int = 1, order: String = "newest")
+
+fn show(text: String) -> String throws {
+    let s: Search = fromJson(text)?
+    return "${s.word}: page ${s.page}, ${s.order} first"
+}
+
+fn main() {
+    print(show("{\"word\": \"pear\", \"page\": 3}") catch e -> e)
+    print(show("{\"word\": \"pear\"}") catch e -> e)
+    print(show("{\"word\": \"pear\", \"page\": null}") catch e -> e)
+    print(toJson(Search("fig")))
+}
+```
+
+```console
+$ naya run defaults.naya
+pear: page 3, newest first
+pear: page 1, newest first
+cannot read JSON: page must be a whole number, not null
+{"word":"fig","page":1,"order":"newest"}
 ```
 
 ### Enums in JSON

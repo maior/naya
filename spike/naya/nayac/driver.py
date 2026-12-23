@@ -151,6 +151,19 @@ def write(r, path, out):
     (out / "lens.json").write_text(json.dumps(r.lens, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def unreadable(path):
+    """Why the program at path cannot be read, or None."""
+    try:
+        path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return "there is no such file"
+    except UnicodeDecodeError:
+        return "it is not text in UTF-8"
+    except OSError as e:  # Windows tells a folder as a file that may not be read
+        return "it is a folder" if path.is_dir() else e.strerror
+    return None
+
+
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     # words after `--` belong to the program (`naya.py run f.naya -- a b`), not to naya
@@ -165,6 +178,9 @@ def main(argv=None):
               "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection",
               file=sys.stderr)
         return 2
+    if why := unreadable(Path(argv[1])):
+        print(f"cannot read {argv[1]}: {why}", file=sys.stderr)
+        return 1
     out = argv[argv.index("--out") + 1] if "--out" in argv else "out"
     if argv[0] == "check":  # for editors: every compiler step, no files, and a library file needs no main
         try:

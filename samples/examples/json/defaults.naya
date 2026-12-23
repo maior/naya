@@ -1,0 +1,14 @@
+// A field with a default may be left out. null is not left out: it is refused.
+struct Search(word: String, page: Int = 1, order: String = "newest")
+
+fn show(text: String) -> String throws {
+    let s: Search = fromJson(text)?
+    return "${s.word}: page ${s.page}, ${s.order} first"
+}
+
+fn main() {
+    print(show("{\"word\": \"pear\", \"page\": 3}") catch e -> e)
+    print(show("{\"word\": \"pear\"}") catch e -> e)
+    print(show("{\"word\": \"pear\", \"page\": null}") catch e -> e)
+    print(toJson(Search("fig")))
+}

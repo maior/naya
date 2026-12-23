@@ -680,7 +680,7 @@
     "key": "json/optional",
     "title": "Optional fields",
     "ko": "빠져도 되는 칸",
-    "says": "?가 붙은 칸만 빠질 수 있습니다.",
+    "says": "?가 붙은 칸은 빠지면 none이 됩니다.",
     "command": "naya run optional.naya",
     "output": "Seoul\nsomewhere\ncannot read JSON: name is missing\n",
     "exit": 0,
@@ -688,7 +688,24 @@
     "files": [
      {
       "name": "optional.naya",
-      "text": "// Only a field with ? may be left out.\nstruct Profile(name: String, city: String?)\n\nfn city(text: String) -> String throws {\n    let p: Profile = fromJson(text)?\n    return p.city ?: \"somewhere\"\n}\n\nfn main() {\n    print(city(\"{\\\"name\\\": \\\"Mina\\\", \\\"city\\\": \\\"Seoul\\\"}\") catch e -> e)\n    print(city(\"{\\\"name\\\": \\\"Joon\\\"}\") catch e -> e)\n    print(city(\"{\\\"city\\\": \\\"Busan\\\"}\") catch e -> e)\n}\n"
+      "text": "// A field with ? may be left out: it is none then.\nstruct Profile(name: String, city: String?)\n\nfn city(text: String) -> String throws {\n    let p: Profile = fromJson(text)?\n    return p.city ?: \"somewhere\"\n}\n\nfn main() {\n    print(city(\"{\\\"name\\\": \\\"Mina\\\", \\\"city\\\": \\\"Seoul\\\"}\") catch e -> e)\n    print(city(\"{\\\"name\\\": \\\"Joon\\\"}\") catch e -> e)\n    print(city(\"{\\\"city\\\": \\\"Busan\\\"}\") catch e -> e)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "json/defaults",
+    "title": "Default values",
+    "ko": "기본값",
+    "says": "기본값을 적은 칸은 빠지면 그 값이 됩니다. null은 빠진 것이 아니라서 거절합니다.",
+    "command": "naya run defaults.naya",
+    "output": "pear: page 3, newest first\npear: page 1, newest first\ncannot read JSON: page must be a whole number, not null\n{\"word\":\"fig\",\"page\":1,\"order\":\"newest\"}\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "defaults.naya",
+      "text": "// A field with a default may be left out. null is not left out: it is refused.\nstruct Search(word: String, page: Int = 1, order: String = \"newest\")\n\nfn show(text: String) -> String throws {\n    let s: Search = fromJson(text)?\n    return \"${s.word}: page ${s.page}, ${s.order} first\"\n}\n\nfn main() {\n    print(show(\"{\\\"word\\\": \\\"pear\\\", \\\"page\\\": 3}\") catch e -> e)\n    print(show(\"{\\\"word\\\": \\\"pear\\\"}\") catch e -> e)\n    print(show(\"{\\\"word\\\": \\\"pear\\\", \\\"page\\\": null}\") catch e -> e)\n    print(toJson(Search(\"fig\")))\n}\n"
      }
     ],
     "checked_clock": false

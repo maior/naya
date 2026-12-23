@@ -62,6 +62,8 @@ REACHES = {
     "an import": r"(?m)^import ",
     "arguments": r"\bargs\(\)",
     "stdin": r"\breadLines\(\)",
+    "a default left out in code": r"\bOpt\(",
+    "a default left out in JSON": r"\boptOf\(",
     "an error enum": r"strict\([^\n]* catch \w+ -> match",
 }
 

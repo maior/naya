@@ -20,6 +20,7 @@ SHELVES = [
         ("extern", "docs/extern-design.md", "외부 Rust 라이브러리", "extern 선언, 답 확인, 기록과 재생"),
         ("files-time", "docs/files-time-design.md", "파일과 시간", "파일 함수와 시계를 두 구현으로 확인하는 방법"),
         ("network", "docs/network-concurrency-design.md", "네트워크와 동시 실행", "JSON, 서버, 다른 서버에 묻기, 요청 겹치기"),
+        ("defaults", "docs/json-defaults-design.md", "칸의 기본값", "빠진 칸과 null을 구별하고 기본값은 한 번만 적기"),
         ("compiler-design", "docs/naya-design.html", "컴파일러 설계", "소스가 Rust가 되기까지의 단계"),
         ("language-mvp", "docs/naya-mvp.html", "언어의 첫 모습", "처음에 정한 문법과 판단"),
     ]),

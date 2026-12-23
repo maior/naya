@@ -435,7 +435,11 @@ cannot read JSON: the value has an unknown field "line"
 cannot read JSON: this is not JSON (or it is nested more than 128 deep)
 ```
 
-This program is one of 64 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
+A field that may be left out has a `?` or a default, as in `struct Search(word: String, page: Int = 1)`. `{"word": "pear"}` then reads as page
+1, and `{"word": "pear", "page": null}` is refused. In code, `Search("pear")` is enough. After an agent has verified a program, the result page lists the defaults and marks those
+that differ from the earlier version.
+
+This program is one of 65 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
 with their output.
 
 ### A server

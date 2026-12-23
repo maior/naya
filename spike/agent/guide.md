@@ -99,8 +99,8 @@ The left column is refused by the compiler. Write the right one.
 | `let e = []` | `let e: List<Int> = []` |
 | `let p = Point(x = 1, y = 2)` | `let p = Point(1, 2)` |
 
-Also absent: semicolons, `/* */` comments, tuples, characters, string indexing and substrings, `try` blocks, default and
-named arguments, functions inside functions, function values, classes, interfaces, generic structs, `async` and locks. Random numbers
+Also absent: semicolons, `/* */` comments, tuples, characters, string indexing and substrings, `try` blocks, default arguments of
+functions, named arguments, functions inside functions, function values, classes, interfaces, generic structs, `async` and locks. Random numbers
 are not in the language either: they are reached through an external function (see "External Rust libraries").
 
 ## Types and variables
@@ -381,9 +381,34 @@ fn main() {
 cannot read JSON: count must be a whole number, not a text
 ```
 
-Reading is strict. A missing field (unless its type has `?`), an unknown field, a field given twice and a value of another type are
+Reading is strict. A missing field (unless it has a default or its type has `?`), an unknown field, a field given twice and a value of another type are
 errors that name the place: `cannot read JSON: lines[0].count must be a whole number, not a text`. `2.0` is no Int. Text from outside
 should be read this way, not taken apart with `split`.
+
+**A field can have a default**: write it once in the struct, not as `?` with `?: 20` at every use. A missing field gets it, `null` is refused
+(where the type has `?`, `null` is `none`). In code the last fields can be left out too, as long as each has a default: `Ask(100)`. A
+default is a fixed value: a number, `true` or `false`, a text without `${..}`, `none`, `[]` or an enum value without data. `toJson` writes
+every field, defaults too.
+
+```naya
+struct Ask(income: Int, years: Int = 20, note: String? = none)
+
+fn read(text: String) -> String throws {
+    let a: Ask = fromJson(text)?
+    return "${a.income} for ${a.years} years"
+}
+
+fn main() {
+    print(read("{\"income\": 5}") catch e -> e)
+    print(read("{\"income\": 5, \"years\": null}") catch e -> e)
+    print(toJson(Ask(100)))
+}
+```
+```text
+5 for 20 years
+cannot read JSON: years must be a whole number, not null
+{"income":100,"years":20,"note":null}
+```
 
 A path is looked for in the folder where the program is started. `writeFile` replaces the whole file at once: if it is stopped halfway, the
 old text is still there. An error reads like `cannot read orders.csv: not found`. `run` really reads and writes. `check` and

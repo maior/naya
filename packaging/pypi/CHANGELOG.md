@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.16.0
+
+- New: a struct field can have a default, `struct Search(word: String, page: Int = 1)`. `fromJson` and `pickJson` use it for a missing field and
+  refuse `null` there, so the two are told apart and the default is written once. In code the last fields can be left out when each has a
+  default: `Search("pear")`. A default is a fixed value: a number, `true` or `false`, a text, `none`, `[]` or an enum value without data.
+- New: the result page lists the defaults and marks those that differ from the earlier version. A changed default changes what a program does
+  without changing any function.
+- Fixed: a file that is not there, a folder or a file that is not UTF-8 text ended `naya check`, `build`, `run`, `verify` and `exe` with a
+  Python traceback. They now say in one line why the file cannot be read.
+
 ## 0.15.0
 
 - New: powers and rounding. `x.pow(y)` (a root is `x.pow(0.5)`), `x.round()` to the nearest Int (a half goes to the even number, as in Python; the

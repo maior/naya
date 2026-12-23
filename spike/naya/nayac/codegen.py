@@ -7,7 +7,7 @@ from typing import ClassVar
 
 from . import ask, clock, files, jsons, prec, together, web
 from .checker import elem, is_copy, is_list, is_opt, unopt
-from .codegen_types import rust_type, snake
+from .codegen_types import rust_str, rust_type, snake
 from .forms import Forms, depth_of, derefs_of, form_of
 from .nodes import *
 from .ownership import SUFFIX
@@ -1007,7 +1007,3 @@ TO_INT = ["fn to_int(s: &str) -> Result<i64, String> {",
           "        .parse::<i64>()",
           '        .map_err(|e| format!("cannot convert {:?} to Int: {}", s, e))',
           "}", ""]
-
-
-def rust_str(s):
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t") + '"'

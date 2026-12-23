@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.16.0
+
+- `naya-lang` 0.16.0 knows defaults of struct fields, `struct Search(word: String, page: Int = 1)`, and shows them when you point at the struct.
+  The extension itself has not changed.
+
 ## 0.15.0
 
 - `naya-lang` 0.15.0 knows `x.pow(y)`, `x.round()` and `x.roundTo(n)`. The extension itself has not changed.

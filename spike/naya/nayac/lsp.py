@@ -20,7 +20,7 @@ from .driver import compile_source
 from .errors import NayaError, word_at
 from .habits import advice
 from .modules import on_disk
-from .nodes import FieldGet, MethodCall, Var, walk_exprs, walk_stmts
+from .nodes import FieldGet, MethodCall, Var, struct_text, walk_exprs, walk_stmts
 
 CAPABILITIES = {"textDocumentSync": 1, "hoverProvider": True, "definitionProvider": True, "documentSymbolProvider": True}
 SYMBOL = {"StructDecl": 23, "EnumDecl": 10, "FnDecl": 12}  # the protocol's numbers for struct, enum, function
@@ -83,7 +83,7 @@ def declared(d):
         return f"fn {d.name}({', '.join(f'{q.name}: {q.type}' for q in d.params)})" + (f" -> {d.ret}" if d.ret != "Unit" else "") \
             + (f" throws{'' if d.err in (None, 'String') else ' ' + d.err}" if d.throws else "")
     if type(d).__name__ == "StructDecl":
-        return f"struct {d.name}({', '.join(f'{a}: {b}' for a, b in d.fields)})"
+        return struct_text(d)
     variants = [v + (f"({', '.join(f'{a}: {b}' for a, b in fs)})" if fs else "") for v, fs in d.variants]
     return f"enum {d.name} {{ {', '.join(variants)} }}"
 

@@ -237,15 +237,20 @@ class Parser:
         kw = self.eat("KW", "struct")
         name = self.eat("IDENT").value
         self.eat("LPAREN")
-        flds = []
+        flds, defaults = [], {}
         while not self.at("RPAREN"):
             fname = self.eat("IDENT").value
             self.eat("COLON")
             flds.append((fname, self.type_ref()))
+            if self.at("ASSIGN"):  # years: Int = 20
+                self.eat("ASSIGN")
+                defaults[fname] = self.expr()
             if not self.at("RPAREN"):
                 self.eat("COMMA")
         end = self.eat("RPAREN")
-        return StructDecl(name, flds, end=(end.line, end.col), pos=(kw.line, kw.col))
+        s = StructDecl(name, flds, end=(end.line, end.col), pos=(kw.line, kw.col))
+        s.defaults = defaults
+        return s
 
     def signature(self, kw):
         """The part of a function before its body, as an FnDecl that ends there."""

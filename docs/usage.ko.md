@@ -434,7 +434,11 @@ cannot read JSON: the value has an unknown field "line"
 cannot read JSON: this is not JSON (or it is nested more than 128 deep)
 ```
 
-이 프로그램은 `examples` 폴더에 있는 64개 중 하나입니다. 10~40줄짜리로 한 번에 한 가지씩 다룹니다. 출력까지 모두 보려면
+빠져도 되는 칸에는 `?`를 붙이거나 `struct Search(word: String, page: Int = 1)`처럼 기본값을 적습니다. 그러면 `{"word": "pear"}`는 1쪽으로
+읽고, `{"word": "pear", "page": null}`은 거절합니다. 코드에서는 `Search("pear")`라고만 써도 됩니다. 에이전트가 검증한 결과 화면은
+기본값을 모아 보여 주고, 이전 버전과 다른 것을 표시합니다.
+
+이 프로그램은 `examples` 폴더에 있는 65개 중 하나입니다. 10~40줄짜리로 한 번에 한 가지씩 다룹니다. 출력까지 모두 보려면
 [예제로 배우는 Naya(영어)](examples.md)를 여세요.
 
 ### 서버

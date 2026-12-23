@@ -47,7 +47,7 @@ fn main() throws {
 |---|---|
 | `serve(port) { ... }` | 이 컴퓨터에서만 들어오는 요청을 받는다. 밖에서도 받으려면 `serve(port, "0.0.0.0")` |
 | `toJson(value) -> String` | 구조체, 목록, 맵, enum, 선택값을 JSON으로 |
-| `fromJson(text) throws` | `let ask: Ask = fromJson(request.body)?`처럼 받을 타입을 보고 읽는다. 빠진 칸, 다른 타입, 모르는 칸은 어느 칸인지 말하는 오류. 선택값만 빠져도 된다 |
+| `fromJson(text) throws` | `let ask: Ask = fromJson(request.body)?`처럼 받을 타입을 보고 읽는다. 빠진 칸, 다른 타입, 모르는 칸은 어느 칸인지 말하는 오류. 선택값과 기본값을 적은 칸(`years: Int = 20`, [설계](json-defaults-design.md))만 빠져도 된다 |
 | `httpGet(url)`, `httpSend(method, url, headers, body)` | 다른 서버에 묻는다. 10초 안에 답이 없으면 오류. 답의 상태가 404여도 오류가 아니라 `Response`다 |
 | `urlPart(text)` | 값을 주소 안에 쓸 수 있게 적는다 |
 | `pickJson(text) throws` | `fromJson`과 같지만 타입에 없는 칸은 지나친다. 남의 서비스는 칸을 늘리기 때문이다 |

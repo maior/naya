@@ -1,4 +1,4 @@
-// Only a field with ? may be left out.
+// A field with ? may be left out: it is none then.
 struct Profile(name: String, city: String?)
 
 fn city(text: String) -> String throws {

@@ -63,7 +63,8 @@ INDEX = [
         ("writing", "Writing JSON", "JSON 쓰기", "toJson은 어떤 값이든 프로그램에 적힌 이름 그대로 JSON으로 바꿉니다."),
         ("reading", "Reading JSON", "JSON 읽기", "fromJson은 받는 자리에 적힌 타입으로 읽습니다."),
         ("mistakes", "Wrong JSON", "잘못된 JSON", "맞지 않으면 어느 칸이 왜 틀렸는지 알려 줍니다. 짐작해서 넘어가지 않습니다."),
-        ("optional", "Optional fields", "빠져도 되는 칸", "?가 붙은 칸만 빠질 수 있습니다."),
+        ("optional", "Optional fields", "빠져도 되는 칸", "?가 붙은 칸은 빠지면 none이 됩니다."),
+        ("defaults", "Default values", "기본값", "기본값을 적은 칸은 빠지면 그 값이 됩니다. null은 빠진 것이 아니라서 거절합니다."),
         ("variants", "Enums in JSON", "JSON 속의 이넘", "값이 없는 경우는 이름으로, 있는 경우는 객체로 적습니다."),
         ("settings", "A settings file", "설정 파일", "설정을 읽고, 없으면 기본값으로 만들어 둡니다.")]),
     ("server", "Servers", "서버", [

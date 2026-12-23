@@ -2,7 +2,7 @@
 
 A struct is an object with the names of the Naya program, T? is null or the value, a Map an object with its keys as text.
 An enum value without fields is its name, one with fields is {"Paid": {"at": 3}}. A Float that JSON cannot say is null.
-Reading is strict: a missing field (unless it is optional), one that the type does not know and one given twice are errors.
+Reading is strict: a missing field (unless it has a default or is optional), one that the type does not know and one given twice are errors.
 
 The Rust reader is written here and needs no library, so a checked program still builds with rustc alone. The interpreter
 reads with Python's json: the two share no code. They cannot tell the same position of a syntax error, so none is told.
@@ -13,7 +13,8 @@ import json
 import math
 
 from .checker import elem, is_list, is_opt, unopt
-from .codegen_types import snake
+from .codegen_types import rust_str, snake
+from .nodes import Call, ListLit, NoneLit, StrLit, src_of
 from .stdlib import is_map, map_kv
 
 DEEPEST = 128
@@ -482,6 +483,15 @@ READ_FIELDS = r'''
     }
 '''
 
+READ_DEFAULT = r'''
+    impl Fields<'_, '_> {
+        /// The field, or its default when it is missing. null is not missing.
+        fn get_or<T: Read>(&self, name: &str, default: T) -> Result<T, Bad> {
+            if self.0.iter().any(|(n, _)| n == name) { self.get(name) } else { Ok(default) }
+        }
+    }
+'''
+
 PICK = r'''
     thread_local!(static PICKING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
 
@@ -559,16 +569,26 @@ def _writes(name, structs, enums):
     return ["", f"    impl Write for crate::{name} {{", "        fn write(&self, out: &mut String) {", *("            " + b for b in body), "        }", "    }"]
 
 
-def _made(path, fs, at):
+def _default(e, t, enums):
+    """The Rust of a default value (checker.default says which there are)."""
+    if is_opt(t):
+        return "None" if isinstance(e, NoneLit) else f"Some({_default(e, unopt(t), enums)})"
+    if isinstance(e, StrLit):
+        return f"{rust_str(''.join(e.parts))}.to_string()" if any(e.parts) else "String::new()"
+    return "Vec::new()" if isinstance(e, ListLit) else f"crate::{t}::{e.name}" if isinstance(e, Call) else src_of(e)
+
+
+def _made(path, fs, at, defaults, enums):
     """The value path { .. } from the fields of the JSON object `at`."""
     known = ", ".join(json.dumps(n) for n, _ in fs)
-    inits = ", ".join(f"{snake(n)}: fields.get({json.dumps(n)})?" for n, _ in fs)
+    inits = ", ".join(f"{snake(n)}: fields.get_or({json.dumps(n)}, {_default(defaults[n], t, enums)})?" if n in defaults
+                      else f"{snake(n)}: fields.get({json.dumps(n)})?" for n, t in fs)
     return [f"let {'fields' if fs else '_'} = Fields::of({at}, &[{known}])?;", f"Ok({path} {{ {inits} }})"]
 
 
 def _reads(name, structs, enums):
     if name in structs:
-        body = _made(f"crate::{name}", structs[name].fields, "value")
+        body = _made(f"crate::{name}", structs[name].fields, "value", structs[name].defaults, enums)
     else:
         wrong = _one_of(enums[name].variants)
         body = ["match value {"]
@@ -579,7 +599,7 @@ def _reads(name, structs, enums):
                  f"        _ => bad({json.dumps(wrong)}.to_string()),", "    },"]
         body += ["    Json::Object(only) if only.len() == 1 => match only[0].0.as_str() {"]
         for v, fs in full:
-            body += [f"        {json.dumps(v)} => {{", "            let read = |inner| {", *("                " + b for b in _made(f"crate::{name}::{v}", fs, "inner")), "            };",
+            body += [f"        {json.dumps(v)} => {{", "            let read = |inner| {", *("                " + b for b in _made(f"crate::{name}::{v}", fs, "inner", {}, enums)), "            };",
                      f"            read(&only[0].1).map_err(|b: Bad| b.within({json.dumps('.' + v)}.to_string()))", "        }"]
         body += [*(f"        {json.dumps(v)} => bad({json.dumps(wrong + _as_text(v))}.to_string())," for v in plain), f"        _ => bad({json.dumps(wrong)}.to_string()),", "    },",
                  f"    _ => bad({json.dumps(wrong)}.to_string()),", "}"]
@@ -620,6 +640,8 @@ def rust(name, written, read, structs, enums, picked=()):
             add(READ_FIELDS.replace("!known.contains(&name.as_str())", "!known.contains(&name.as_str()) && !PICKING.get()") if picked else READ_FIELDS)
         if any("Map<" in t for t in [*read, *(x for n in types for x in _held(n, structs, enums))]):
             add(READ_MAP)
+        if any(n in structs and structs[n].defaults for n in types):
+            add(READ_DEFAULT)
         for n in types:
             out.extend(_reads(n, structs, enums))
     return [*out, "}", ""]
@@ -642,6 +664,9 @@ class Bad(Exception):
 class NotJson(Bad):
     def __str__(self):
         return f"cannot read JSON: {NOT}"
+
+
+NO_DEFAULT = object()
 
 
 class _Number(str):
@@ -723,8 +748,9 @@ def _kind(j):
         else "an object" if isinstance(j, _Object) else "a list"
 
 
-def read(text, t, enums, structs, make, str_debug, pick=False):
-    """make(type, variant, fields) builds a struct or an enum value; str_debug: a text as Naya prints it inside a value."""
+def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t, n: NO_DEFAULT):
+    """make(type, variant, fields) builds a struct or an enum value; str_debug: a text as Naya prints it inside a value.
+    default(struct, field): the value for a missing field."""
     def need(ok, wanted, j):
         if not ok:
             raise Bad(f"must be {wanted}, not {_kind(j)}")
@@ -744,7 +770,7 @@ def read(text, t, enums, structs, make, str_debug, pick=False):
             seen.add(n)
         return dict(j)
 
-    def fields(j, fs):
+    def fields(j, fs, of=None):
         got, known = once(j), dict(fs)
         for n in got:
             if n not in known and not pick:
@@ -753,6 +779,8 @@ def read(text, t, enums, structs, make, str_debug, pick=False):
         def one(n, ft):
             if n in got:
                 return r(got[n], ft)
+            if of is not None and (v := default(of, n)) is not NO_DEFAULT:
+                return v
             if is_opt(ft):
                 return None
             raise Bad("is missing")
@@ -796,7 +824,7 @@ def read(text, t, enums, structs, make, str_debug, pick=False):
                 out[k] = under(f"[{str_debug(n)}]", lambda x=x: r(x, vt))
             return out
         if t in structs:
-            return make(t, None, fields(j, structs[t]))
+            return make(t, None, fields(j, structs[t], t))
         if t in enums:
             return variant(j, t)
         if t == "Bool":
