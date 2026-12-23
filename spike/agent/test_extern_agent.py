@@ -208,7 +208,7 @@ def test_the_tools_say_which_answers_nobody_checks(prog, tmp_path):
 
 def test_one_situation_runs_the_library_once(prog, tmp_path):
     log = tmp_path / "log"
-    (tmp_path / "text.rs").write_text(RS.replace("    let re", f'    eprintln!("ran");\n    if let Ok(mut f) = std::fs::OpenOptions::new().append(true).open("{log}") {{ let _ = std::io::Write::write_all(&mut f, b"x"); }}\n    let re', 1))
+    (tmp_path / "text.rs").write_text(RS.replace("    let re", f'    eprintln!("ran");\n    if let Ok(mut f) = std::fs::OpenOptions::new().append(true).open("{log.as_posix()}") {{ let _ = std::io::Write::write_all(&mut f, b"x"); }}\n    let re', 1))
     log.write_text("")
     with pytest.MonkeyPatch.context() as m:
         m.setattr(cage, "works", lambda: False)  # so that the library can count its runs in a file

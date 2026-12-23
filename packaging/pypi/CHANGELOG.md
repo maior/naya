@@ -3,7 +3,7 @@
 ## 0.14.1
 
 - Fixed on Windows, where Naya was never tested before: programs with letters other than English ones could not be built, `naya exe` failed because
-  it forgot `.exe`, and errors of rustc were not led back to the Naya line and the decision behind them.
+  it forgot `.exe`, errors of rustc were not led back to the decision behind them, and a second check of a changed program stopped.
 - Every change is now tested on Linux, Windows and macOS.
 
 ## 0.14.0

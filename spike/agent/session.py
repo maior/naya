@@ -213,7 +213,7 @@ class Session:
         if old and old["texts"] == key:
             return head, base, old
         if old:
-            path.rename(self.out / "evidence-old.json")
+            path.replace(self.out / "evidence-old.json")
         return head, base, {"texts": key, "checks": None, "attempts": [], "reports": {}}
 
     def _save(self, ev, head, base):
