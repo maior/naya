@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.14.0
+
+- New: the result page shows which addresses of a server wait for each other. Choose two and it names the line because of which they do, and what
+  came of really putting such requests in at once. It also names the places where others wait for something slow (`httpSend`, `httpGet`, `sleep`).
+  The verifying agent sees the same in `overview` (`waits_for`).
+- Changed: **a `let` can no longer be given to a function that changes it.** The manual always asked for a `var` there, but the compiler took
+  a `let` and changed it. The error names the variable; write `var` instead.
+- Fixed: `f() catch e -> g()?` and `x ?: g()?` were refused by rustc. An error can now leave the function from there.
+- Fixed: a function that changes the items of a list inside its parameter (`for item in shop.items { lower(item) }`) was refused by rustc.
+- Fixed: a value without a name can be given to a function that changes it (`count([1, 2])`, `bump(first(ps))`). It changes a copy of its own.
+  A change that nothing would keep, such as `first(ps).x = 3`, is refused with the reason.
+
 ## 0.13.0
 
 - New: `xs.parallelMap { fetch(it)? }` works on up to 16 items at once. The results stay in the order of the list, and the first error in that order

@@ -50,7 +50,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
         called = {e.name for e in walk_exprs(r.then) if isinstance(e, Call)}
         does = {(FILES | TIME | WEB).get(n, (None,))[-1] for n in called - checker.fns.keys()} | {f"extern:{ext[n].extern.adapter[:-3]}" for n in called & ext.keys()}
         does = does.union(*(effects[n] for n in called & effects.keys())) - {None, ""}
-        return {"address": r.address, "fn": r.fn, "code": src_of(r.then[-1].value), "sets": r.sets, "reads": r.reads, "files": r.files, "outside": r.outside, "promised": r.promised, "effects": sorted(does), "calls": sorted(called & (effects.keys() | ext.keys())),
+        return {"address": r.address, "fn": r.fn, "code": src_of(r.then[-1].value), "sets": r.sets, "reads": r.reads, "files": r.files, "outside": r.outside, "promised": r.promised, "needs": r.needs, "slow": r.slow, "effects": sorted(does), "calls": sorted(called & (effects.keys() | ext.keys())),
                 "changes": r.changes, "naya_pos": list(r.pos), "naya_file": next(getattr(f, "naya_file", Path(filename).name) for f in prog.fns if f.name == r.fn)}
     addresses = [address(r) for f in prog.fns for st in walk_stmts(f.body) if isinstance(st, Serve) for r in st.body]
     symbols = []

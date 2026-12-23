@@ -26,6 +26,7 @@ RULES = {
     "str.arg_depth": "a String argument taken by one reference (Pattern, map key, to_int): & or * to reach it (J3)",
     "call.args_first": "f(&mut v, v.size): the other arguments go into temporaries first, in order (E0502) (J3)",
     "item.arg_depth": "`it` passed to a function: & for an item a map built, * for one a filter lends as &&T (J4)",
+    "call.temporary": "a value without a name is given to a function that changes it: the copy it gets is its own",
     "generic.lend": "a &str or &[T] for a type parameter: the owned copy is lent, since T must have a size (J4)",
     "index.first": "xs[tick(xs)]: the index changes the list, so it goes into a temporary before the list is lent (J4)",
     "receiver.last": "xs.add(tick(xs)): the argument changes the receiver, so it is evaluated first (E0499, E0502) (J4)",

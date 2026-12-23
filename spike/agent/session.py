@@ -237,7 +237,7 @@ class Session:
              "changes": [p["name"] for p in f["params"] if p["mode"] == "mut_borrow"], "effects": f["effects"],
              "requirements": head.serves(n)} for n, f in head.fns.items()],
             "requirements": [{"id": r, "text": q["text"], "fns": q["fns"]} for r, q in head.reqs.items()],
-            **({"addresses": [{k: a[k] for k in ("address", "fn", "code", "reads", "sets", "files", "outside", "promised", "effects")} for a in head.lens["addresses"]]} if "addresses" in head.lens else {}),
+            **({"addresses": [{k: a[k] for k in ("address", "fn", "code", "reads", "sets", "files", "outside", "promised", "effects")} | {"waits_for": [b["address"] for b in head.lens["addresses"] if web.waits(a, b)]} for a in head.lens["addresses"]]} if "addresses" in head.lens else {}),
             **({"external": [{"name": n, "signature": signature(x), "adapter": x["adapter"], "crates": x["crates"], "checked_by": x["checked_by"], "reads_only": x["reads_only"],
                               "called_by": head.callers(n), "requirements": head.relying(n)} for n, x in head.externs.items()]}
                if head.externs else {})}
@@ -414,7 +414,7 @@ class Session:
                              "answers": sorted(_once(answers), key=lambda a: "refused" not in a)[:SHOWN]})
         lang = view.language([self.request, *(r["text"] for r in reqs)], head.text)
         return {"lang": lang, "asked": asked, "program": head.path.name, "request": self.request, "summary": {**count, "questions": len(questions)},
-                "questions": questions, "requirements": reqs, "checks": ev["checks"], "external": external, **({"addresses": _addresses(head, base, ev)} if "addresses" in head.lens else {}),
+                "questions": questions, "requirements": reqs, "checks": ev["checks"], "external": external, **({"addresses": _addresses(head, base, ev), "overlap": _overlap(head)} if "addresses" in head.lens else {}),
                 **_at_once([ev["checks"] or {}, *(a["now"] for a in ev["attempts"] if "replaced_by" not in a)]), "compared": base is not None,
                 **({"clock": clock.text_of(clock.START)} if uses_time(head.lens) else {}),
                 "flow": {"nodes": [{"name": n, "change": change.get(n), "requirements": head.serves(n), "prints":
@@ -470,6 +470,29 @@ def _addresses(head, base, ev):
     gone = [a for n, a in was.items() if n not in {x["address"] for x in now}]
     refused = [{"request": x["request"], "answer": x["answer"]} for x in served if x["address"] is None]
     return {"own": [row(a, change(a)) for a in now] + [row({**a, "fn": None}, "removed") for a in gone], "refused": _once(refused)}
+
+
+def _overlap(head):
+    """Which addresses wait for each other, the lines because of which they do, and what takes long meanwhile (X4-4)."""
+    rows = head.lens["addresses"]
+    names = [a["address"] for a in rows]
+    line = lambda x: head.texts[head.fns[x["fn"]]["naya_file"]][x["line"] - 1].strip()
+
+    def because(a, b):
+        out, told = [], set()
+        for n, m in web.waits(a, b):
+            changed = [{"address": r["address"], **{k: x[k] for k in ("by", "fn", "line")}, "code": line(x)}
+                       for r, x in ([(a, n)] if a is b else [(a, n), (b, m)]) if x["how"] == "changes"]
+            library = all(x["library"] for x in (n, m) if x["how"] == "changes")
+            key = tuple((c["address"], c["by"]) for c in changed)
+            if library and key in told:  # it may change the files, the outside and the terminal: one reason, not three
+                continue
+            told.add(key)
+            out.append({"thing": n["thing"], "kind": n["kind"], "library": library, "changed": changed})
+        return out
+    pairs = [{"a": i, "b": k, "because": because(rows[i], rows[k])} for i in range(len(rows)) for k in range(i, len(rows))]
+    waiting = lambda i: [names[p["b"] if p["a"] == i else p["a"]] for p in pairs if i in (p["a"], p["b"]) and p["because"]]
+    return {"addresses": names, "pairs": pairs, "slow": [{"address": a["address"], **s, "code": line(s), "waiting": waiting(i)} for i, a in enumerate(rows) for s in a["slow"] if waiting(i)]}
 
 
 def _as_expected(run, expect, code):

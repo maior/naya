@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.14.0
+
+- `naya-lang` 0.14.0 marks a `let` that is given to a function which changes it, and its result page shows which requests of a server wait for each
+  other and why.
+
 ## 0.13.0
 
 - `naya-lang` 0.13.0 knows `parallelMap`, and marks a `// test` line that names no requirement: such a line was never compared.

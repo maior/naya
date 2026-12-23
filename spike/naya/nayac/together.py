@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from . import web
 from .errors import NayaError
-from .nodes import Call, Catch, LambdaCall, Try, walk_exprs
+from .nodes import Call, LambdaCall, walk_exprs
 
 NAME = "parallelMap"
 RUST = """
@@ -117,8 +117,3 @@ def check(prog, own):
 
 def _hint(reach, name):
     return ". A Rust function that changes nothing is declared 'reads only'" if name in reach.externs else ""
-
-
-def fails(e):
-    """Can an error leave the block of e?"""
-    return any(isinstance(x, Try) or isinstance(x, Catch) and x.rethrow for x in walk_exprs(e.body))

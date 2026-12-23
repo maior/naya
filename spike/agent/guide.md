@@ -120,7 +120,7 @@ Text is built with `"${expr}"` only; write a literal dollar-brace as `\${`. `\n`
 appear in Rust's debug form (`Some(3)`, `P { x: 1 }`).
 
 **Values are copied, parameters are shared.** `var b = a` gives an independent copy. A function that changes a parameter
-(`u.age = ..`, `xs.add(..)`) changes the caller's variable, which must be a `var`.
+(`u.age = ..`, `xs.add(..)`) changes the caller's variable, which must be a `var`. A value without a name (`grow([1])`, `grow(first(all))`) is a copy of its own.
 
 ```naya
 struct P(x: Int)
@@ -555,6 +555,8 @@ fn main() throws {
   line counts the answers: `50 x 201, 10 x 409`. Look with a plain `GET` afterwards at what is left. The run is compared with the same requests
   one at a time, in the order of their turns; a difference is of the kind `overlap`. The usual cause is a Rust function that is declared
   `reads only` and keeps something in memory. `unsure` in `at_once`: a library answers the same question differently each time, so nothing could be compared.
+- `waits_for` in `overview` names, for every address, those whose requests wait for it. The person sees the same as a table, with the line that
+  causes it. Slow work (`httpSend`, `httpGet`, `sleep`) in an address that holds something others need is named there.
 - What makes requests wait: a variable of the server that some address changes, the files, the outside (`httpSend`, external functions without
   `reads only`), and `print`. An address that needs one of these to change it holds it for its whole answer, a slow `httpSend` included.
   At most 64 requests are worked on at once.

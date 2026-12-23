@@ -488,6 +488,10 @@ at once to check that.
 `naya verify` works the sixty out again one at a time, in the order in which they got their turns, and compares the answers. When they differ it
 reports `overlap`. A mistake that needs a rare moment may not show in a single run.
 
+When an agent has verified the program, the table "Requests that come at the same time" on the result page shows which addresses wait for each other. Choose
+a square to see the line that causes it and what came of really putting such requests in at once. Slow work that others wait for (`httpSend`,
+`httpGet`, `sleep`) is named with its line.
+
 Eight programs in `examples/server` go on from here. At most 64 requests are worked on at once, the others wait. Bodies are always sent as JSON,
 and there is no HTTPS: put a server such as nginx or Caddy in front of it.
 

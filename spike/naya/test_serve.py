@@ -473,6 +473,6 @@ def test_the_lens_tells_what_each_address_does(tmp_path):
     lens = compile_source(src, str(tmp_path / "s.naya"), fmt=False).lens
     at = {a["address"]: a for a in lens["addresses"]}
     assert next(iter(at)) == "GET /goods" and at["POST /orders"]["sets"] == ["shop"] and at["POST /orders"]["calls"] == ["order"] and at["POST /orders"]["changes"]
-    assert at["GET /goods/{name}"] == {"address": "GET /goods/{name}", "fn": "main", "code": "show(shop, name)", "sets": [], "reads": ["shop"], "files": None, "outside": None, "promised": [], "effects": [], "calls": ["show"], "changes": False, "naya_pos": at["GET /goods/{name}"]["naya_pos"], "naya_file": "s.naya"}
+    assert at["GET /goods/{name}"] == {"address": "GET /goods/{name}", "fn": "main", "code": "show(shop, name)", "sets": [], "reads": ["shop"], "files": None, "outside": None, "promised": [], "needs": [{"thing": "shop", "kind": "variable", "how": "reads", "by": None, "library": False, "fn": None, "line": None}], "slow": [], "effects": [], "calls": ["show"], "changes": False, "naya_pos": at["GET /goods/{name}"]["naya_pos"], "naya_file": "s.naya"}
     assert src.split("\n")[at["GET /goods/{name}"]["naya_pos"][0] - 1].strip().startswith('"GET /goods/{name}"')
     assert "addresses" not in compile_source("fn main() {\n    print(1)\n}\n", "p.naya", fmt=False).lens

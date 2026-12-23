@@ -116,3 +116,66 @@ def test_what_parallel_map_asked_of_a_library_is_told_too(tmp_path, monkeypatch,
         s.show()
         text = shown(tmp_path / "o/result.html")[1]
         assert words in text[text.index("How it was checked"):] and "0 requests" not in text
+
+
+# ---------------------------------------------------------------- X4-4: which addresses wait for each other
+SLOW = SHOP.replace("    shop.left = shop.left - 1\n", '    let paid = httpGet("http://pay.example/") catch e -> Response(0, e)\n    shop.left = shop.left - 1 - paid.status\n')
+
+
+def test_the_page_is_told_who_waits_for_whom_and_why(tmp_path, monkeypatch):
+    s = kit(tmp_path, monkeypatch)
+    s.check()
+    o = s.result()["overlap"]
+    assert o["addresses"] == ["POST /orders", "DELETE /orders", "GET /left", "GET /keep/{n}"] and len(o["pairs"]) == 10
+    pair = {(o["addresses"][p["a"]], o["addresses"][p["b"]]): p["because"] for p in o["pairs"]}
+    assert pair["POST /orders", "GET /left"] == [{"thing": "shop", "kind": "variable", "library": False, "changed": [
+        {"address": "POST /orders", "by": None, "fn": "order", "line": 11, "code": "shop.left = shop.left - 1"}]}]
+    assert [c["address"] for c in pair["POST /orders", "DELETE /orders"][0]["changed"]] == ["POST /orders", "DELETE /orders"]
+    assert len(pair["POST /orders", "POST /orders"][0]["changed"]) == 1 and pair["GET /left", "GET /left"] == pair["GET /keep/{n}", "GET /keep/{n}"] == []
+    assert o["slow"] == []
+
+
+def test_a_library_is_one_reason_and_not_three(tmp_path, monkeypatch):
+    o = kit(tmp_path, monkeypatch, src=SHOP.replace(" reads only", "")).result()["overlap"]
+    p, = [p for p in o["pairs"] if p["a"] == p["b"] == 3]
+    b, = p["because"]
+    assert b["library"] and b["changed"][0]["by"] == "keep" and "keep(" in b["changed"][0]["code"]
+
+
+def test_what_others_wait_for_is_told_with_its_line(tmp_path, monkeypatch):
+    s = kit(tmp_path, monkeypatch, src=SLOW)
+    got, = [x for x in s.result()["overlap"]["slow"] if x["address"] == "POST /orders"]
+    assert got["call"] == "httpGet" and got["fn"] == "order" and got["line"] == 11 and "pay.example" in got["code"] and got["waiting"] == ["POST /orders", "DELETE /orders", "GET /left"]
+    assert {a["address"]: a["waits_for"] for a in s.overview()["addresses"]}["GET /left"] == ["POST /orders", "DELETE /orders"]
+
+
+def test_slow_work_that_nobody_waits_for_is_not_told(tmp_path, monkeypatch):
+    src = SHOP.replace('"GET /keep/{n}"  ->', '"GET /slow"      -> slow()\n        "GET /keep/{n}"  ->') + "\nfn slow() -> Response {\n    sleep(5)\n    return Response(200, \"\")\n}\n"
+    s = kit(tmp_path, monkeypatch, src=src)
+    assert s.result()["overlap"]["slow"] == [] and next(a["slow"] for a in session.Version(tmp_path / "shop.naya").lens["addresses"] if a["address"] == "GET /slow")
+
+
+def test_a_program_without_a_server_has_no_such_table(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "p.naya").write_text("fn main() {\n    print(1)\n}\n")
+    assert "overlap" not in session.Session(tmp_path / "p.naya", out="o").result()
+
+
+@pytest.mark.skipif(not CHROME, reason="needs Chrome")
+@pytest.mark.parametrize("korean", [False, True])
+def test_the_person_sees_the_table_and_one_pair_explained(tmp_path, monkeypatch, korean):
+    left = '        "GET /left"      -> Response(200, "${shop.left}")\n'
+    slow = SLOW.replace(left, "").replace("serve(8080) {\n", "serve(8080) {\n" + left)  # a reader comes first: the first pair that waits is explained
+    s = kit(tmp_path, monkeypatch, src=slow.replace("no more is sold than there is", "있는 것보다 많이 팔지 않는다") if korean else slow)
+    s.show()
+    text = shown(tmp_path / "o/result.html")[1]
+    assert ("겹쳐서 온 요청" if korean else "Requests that come at the same time") in text
+    assert "shop.left = shop.left - 1 - paid.status" in text and "httpGet" in text and ("바로 그것을 읽습니다" if korean else "GET /left reads just that") in text
+    assert ("한 번에 하나씩" if korean else "One at a time") in text and (korean or not HANGUL.search(text))
+
+
+@pytest.mark.skipif(not CHROME, reason="needs Chrome")
+def test_where_nobody_waits_one_sentence_says_so(tmp_path, monkeypatch):
+    s = kit(tmp_path, monkeypatch, src="fn main() throws {\n    serve(1) {\n        \"GET /a\" -> Response(200, \"a\")\n        \"GET /b\" -> Response(200, \"b\")\n    }?\n}\n")
+    s.show()
+    assert "No address waits for another" in shown(tmp_path / "o/result.html")[1]

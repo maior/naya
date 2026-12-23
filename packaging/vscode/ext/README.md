@@ -3,6 +3,9 @@
 Language support for [Naya](https://pypi.org/project/naya-lang/), a small Kotlin-like language that compiles to
 readable Rust. You write no `&`, lifetimes or `.clone()`; the compiler decides them and records why.
 
+Rust is hard to get into, and it stays hard when an AI writes it and you want to step in and change something. Naya stands in between
+like a precompiler, as Pro*C does for SQL in C: you and the AI work on a program you can read, and Rust comes out.
+
 > **Preview.** Naya is a pre-alpha research project. The language and this extension will change.
 
 ## Features

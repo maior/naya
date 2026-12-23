@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .ask import asks
 from .errors import NayaError
-from .nodes import Call, Serve, StructDecl, Var, walk_exprs, walk_stmts
+from .nodes import Call, For, Serve, StructDecl, Var, root_var, walk_exprs, walk_stmts
 from .stdlib import FILES
 
 SERVE = "serve(..)"  # what the start of a server is called in the tree: no function of a program can have this name
@@ -131,6 +131,54 @@ def changing(prog, own):
             varies = {id(s) for s, p, what in own.mutations if s.fn == f.name and s.name in {n for r in st.body for n in r.sets}}  # any other variable is the same for every request
             for r in st.body:
                 r.reads = sorted({e.name for e in walk_exprs(r.then) if isinstance(e, Var) and id(getattr(e, "sym", None)) in varies} - set(r.sets))
+            for r in st.body:
+                r.needs = _needs(f, r, [w for w in SHARED if any(getattr(x, w) == "changes" for x in st.body)], own, reach)
+                r.slow = [{"call": n, "fn": fn, "line": line} for n in SLOW if n not in reach.names and n not in externs for fn, line in [reach.first(f, r, {n})] if line]
+
+
+SLOW = ("httpGet", "httpSend", "sleep")  # what a request may wait for while it holds what others need
+
+
+def _needs(f, r, shared, own, reach):
+    """The locks that codegen.serve gives an address (X4-4): of the things that some address changes, those that this one uses, with the
+    line that changes it."""
+    out = []
+    for what in shared:
+        if how := getattr(r, what):
+            does = {n for n, x in reach.externs.items() if not x.reads_only} | {n for n, h in reach.built_in.items() if h == (what, "changes")}
+            fn, line = reach.first(f, r, does) if how == "changes" else (None, None)
+            by = line and reach.last
+            out.append({"thing": what, "kind": what, "how": how, "by": by, "library": by in reach.externs, "fn": fn, "line": line})
+    for name in sorted([*r.sets, *r.reads]):
+        sym = next(e.sym for e in walk_exprs(r.then) if isinstance(e, Var) and e.name == name and e.sym.kind != "lambda")
+        fn, line = _changed_at(f, r.then, sym, own, set()) if name in r.sets else (None, None)
+        out.append({"thing": name, "kind": "variable", "how": "changes" if name in r.sets else "reads", "by": None, "library": False, "fn": fn, "line": line})
+    return out
+
+
+def _changed_at(f, body, sym, own, seen):
+    """(function, line) of the statement that changes sym, or a part of it: through the calls that are given it and the loops over it."""
+    seen.add(id(sym))
+    within = {tuple(e.pos) for e in walk_exprs(body)}
+    given = {tuple(root_var(a).pos): (own.fns[e.name], prm.sym) for e in walk_exprs(body) if isinstance(e, Call) and e.name in own.fns
+             for a, prm in zip(e.args, own.fns[e.name].params) if root_var(a) is not None and root_var(a).sym is sym and own.modes[(e.name, prm.name)] == "mut_borrow"}
+    loops = {tuple(root_var(st.iter).pos): st for st in walk_stmts(body) if isinstance(st, For) and root_var(st.iter) is not None and root_var(st.iter).sym is sym}
+    for pos in sorted({tuple(p) for s, p, what in own.mutations if s is sym and what != "moved" and tuple(p) in within}):
+        if pos in given:
+            g, inner = given[pos]
+            got = _changed_at(g, g.body, inner, own, seen) if id(inner) not in seen else None
+        elif pos in loops:
+            got = _changed_at(f, loops[pos].body, loops[pos].sym, own, seen)
+        else:
+            got = f.name, pos[0]
+        if got and got[1]:
+            return got
+    return None, None
+
+
+def waits(a, b):
+    """What two addresses (of lens.json) cannot both have at once: the needs of a and of b in pairs. Nothing: their requests overlap."""
+    return [(n, m) for n in a["needs"] for m in b["needs"] if (n["kind"], n["thing"]) == (m["kind"], m["thing"]) and "changes" in (n["how"], m["how"])]
 
 
 class Reach:
@@ -139,6 +187,7 @@ class Reach:
     def __init__(self, prog):
         self.externs = {f.name: f for x in prog.externs for f in x.fns}
         self.names = {f.name: _called(f.body) for f in prog.fns}
+        self.bodies, self.last = {f.name: f.body for f in prog.fns}, None
         self.built_in = {n: how for n, how in [*((n, ("files", "changes" if f[3] == "file:write" else "reads")) for n, f in FILES.items()),
                                                ("httpGet", ("outside", "reads")), ("httpSend", ("outside", "changes")),
                                                ("print", ("terminal", "changes")), ("readLines", ("terminal", "changes"))] if n not in self.names and n not in self.externs}
@@ -151,6 +200,20 @@ class Reach:
                 seen.add(n)
                 todo |= self.names.get(n, set()) | ({self.externs[n].checked_by[0]} if n in self.externs and self.externs[n].checked_by else set())
         return seen
+
+    def first(self, f, r, wanted):
+        """(function, line) of the nearest call of one of these that the address r in f leads to; `last` is then its name."""
+        todo, seen = [(f.name, r.then)], set()
+        for fn, body in todo:
+            calls = sorted((e for e in walk_exprs(body) if isinstance(e, Call)), key=lambda e: e.pos)
+            for e in calls:
+                if e.name in wanted:
+                    self.last = e.name
+                    return fn, e.pos[0]
+            for n in [e.name for e in calls if e.name in self.names and e.name not in seen]:
+                seen.add(n)
+                todo.append((n, self.bodies[n]))
+        return None, None
 
     def change(self, name):
         """What a call of this leads to that does more than read, or None."""

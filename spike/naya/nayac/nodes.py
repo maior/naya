@@ -128,6 +128,11 @@ def root_var(e):
     return e if isinstance(e, Var) else None
 
 
+def fails(e):
+    """Can an error leave the function from inside e? Then e cannot stand in a Rust closure of its own."""
+    return any(isinstance(x, Try) or isinstance(x, Catch) and x.rethrow for x in walk_exprs(e))
+
+
 def called(prog, table):
     """The functions of the language in table (stdlib.FILES ..) that the program calls: one of its own with the same name is not one."""
     names = {e.name for f in prog.fns for e in walk_exprs(f.body) if isinstance(e, Call)}

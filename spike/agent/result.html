@@ -71,6 +71,15 @@ pre{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);p
 .addr{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:4px 24px}
 .addr h3{font:600 15px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0 0 4px}.addr p{margin:0}.addr td{padding-bottom:6px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}.addr td:first-child{width:38%}
 .addr.gone h3{text-decoration:line-through;color:var(--mute)}.addr details{margin:0}
+.meet{display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px 32px;align-items:start}
+.meet .grid{overflow-x:auto;max-width:100%}.meet table{border-collapse:separate;border-spacing:4px;width:auto}
+.meet th{font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;text-align:left;padding:0 10px 0 0;white-space:nowrap;border:0;vertical-align:middle}.meet thead th{text-align:center;padding:0;color:var(--mute)}.meet th b{color:var(--mute);font-weight:400;display:inline-block;min-width:1.8em}
+.meet td{padding:0;border:0}.meet button{width:34px;height:34px;display:block;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);color:var(--mute);font:700 14px/1 inherit;cursor:pointer;padding:0}
+.meet button.waits{background:var(--ask);border-color:var(--ask);color:var(--bg)}.meet button[aria-pressed=true]{outline:3px solid var(--now);outline-offset:1px}
+.key.waits::after{content:"‖";display:block;font:700 9px/12px sans-serif;text-align:center;color:var(--bg)}.meet h3{margin:0 0 6px;overflow-wrap:anywhere}.meet code{display:block;font:13px/1.6 ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere;margin:2px 0 12px;padding:6px 10px;border-left:3px solid var(--ask)}.meet p{margin:0 0 6px}
+.key{display:inline-block;width:14px;height:14px;border-radius:4px;border:1.5px solid var(--line);vertical-align:-2px;margin-right:6px}.key.waits{background:var(--ask);border-color:var(--ask)}
+.slow{margin-top:16px}.slow li{margin-bottom:8px}
+@media(max-width:700px){.meet{grid-template-columns:minmax(0,1fr)}}
 .flow svg{position:absolute;left:0;top:0;pointer-events:none}
 #answer{border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin-top:4px}
 #answer button{background:var(--now);color:var(--bg);border:0;border-radius:6px;padding:9px 18px;font-weight:700}
@@ -108,6 +117,10 @@ ko:{locale:"ko-KR",word:{met:"지켜짐",broken:"어긋남",unsure:"판단 못 �
  notRun:"아직 실행해 보지 않았습니다.",ownFns:n=>`Naya로 쓴 함수 ${n}개의 동작. 실제로 실행한 결과를 요구사항과 견주었습니다.`,sameAsked:"라이브러리에 무엇을 물었는지. 서로 따로 만든 두 가지 방식이 같은 것을 같은 순서로 물었습니다.",otherAsked:"라이브러리에 무엇을 물었는지는 아직 확인되지 않았습니다. 두 가지 방식의 결과가 서로 다릅니다.",
  timesAsked:n=>n?`실행하는 동안 ${n}번 물었습니다. 물은 것과 받은 답:`:"실행하는 동안 한 번도 묻지 않았습니다.",noAnswer:"(답하지 않고 끝남)",noValue:"(돌려주는 값 없음)",notJudged:"받은 답이 옳은지는 확인하지 않았습니다. 답이 이상해 보이면 AI에게 알려 주세요.",relies:s=>`이 요구사항은 라이브러리의 답을 믿고 확인했습니다: ${s}`,
  onceSame:n=>`요청 ${n}건을 한꺼번에 넣었습니다. 하나씩 차례로 처리했을 때와 답이 같습니다`,onceDiffers:s=>`한꺼번에 넣으면 답이 달라집니다. 하나씩 처리할 때와 다른 답을 받은 요청: ${s}`,onceUnsure:n=>!n?"parallelMap이 라이브러리에 함께 물은 답을 하나씩 물은 답과 견줄 수 없었습니다. 같은 것을 물어도 라이브러리의 답이 매번 다릅니다":`요청 ${n}건을 한꺼번에 넣었지만 하나씩 처리한 결과와 견줄 수 없었습니다. 같은 것을 물어도 라이브러리의 답이 매번 다릅니다`,
+ meet:"겹쳐서 온 요청",meetNote:"결과는 언제나 요청을 하나씩 처리한 것과 같습니다. 답이 달라질 수 있는 둘만 기다리고, 나머지는 함께 처리합니다. 칸을 누르면 이유가 나옵니다.",nobodyWaits:"서로 기다리는 주소가 없습니다. 요청이 겹쳐서 와도 함께 처리합니다.",
+ one:"한 번에 하나씩",both:"함께 처리",twice:a=>`${a} 요청이 둘 왔을 때`,pair:(a,b)=>`${a}, ${b}`,readsIt:a=>`${a}: 바로 그것을 읽습니다`,waitsWhy:"먼저 온 요청이 끝날 때까지 다른 요청이 기다립니다.",bothWhy:"한쪽이 바꾸는 것을 다른 쪽이 쓰지 않아 기다릴 까닭이 없습니다.",
+ changesThing:(a,b)=>b.library?`${a}: 라이브러리 함수 ${b.by}가 무엇을 바꾸는지 Naya가 알 수 없어, 바꾼다고 봅니다`:({variable:`${a}: ${b.thing}의 값을 바꿉니다`,files:`${a}: 파일을 바꿉니다`,outside:`${a}: 다른 서버에 보냅니다`,terminal:`${a}: 화면에 씁니다`})[b.kind],
+ place:(f,l)=>`${f} 함수, ${l}째 줄`,reallyTried:"실제로 한꺼번에 넣어 본 결과",neverTried:"한꺼번에 넣어 보지는 않았습니다.",slowNote:"이 일을 하는 동안 다른 요청이 기다립니다",slowOne:(a,w)=>`${a} 때문에 기다릴 수 있는 요청: ${w}`,
  addresses:"서버가 답하는 주소",setsNothing:"바꾸는 것 없음",reads:s=>`${s}를 읽음`,promised:s=>`읽기만 한다고 약속함: ${s}`,brokePromise:(n,f)=>`${n}은(는) 읽기만 한다고 적혀 있는데 ${f} 파일을 바꿨습니다. 프로그램은 거기서 멈췄습니다.`,keptPromise:s=>`읽기만 한다고 적은 함수를 부를 때마다 앞뒤로 파일을 비교했고, 바뀐 것이 없었습니다: ${s}`,byLibrary:s=>`라이브러리에 맡김: ${s}`,libraryNote:" 라이브러리에 맡긴 일은 무엇을 바꾸는지 Naya가 알 수 없습니다.",notTried:"보내 보지 않음",moreAsked:n=>`${n}건 더 보기`,gone:"없어짐",others:"그 밖의 주소",othersWhy:"프로그램에 없는 주소와 방법은 Naya가 거절합니다",tableNote:"확인하면서 실제로 보낸 요청과 돌아온 답입니다. 포트를 열지 않고 프로그램에 바로 넣었습니다.",
  perRequirement:"요구사항마다 확인한 것",whatChanged:"프로그램의 어디가 바뀌었나",structure:"프로그램의 구조",how:"어떻게 확인했나",details:["코드와 컴파일러의 판단까지 보려면 ","상세 화면","을 여세요. 개발자와 에이전트를 위한 화면입니다."]},
 en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked:"Not checked"},title:p=>p+": result",request:"Request: ",
@@ -132,6 +145,10 @@ en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked
  notRun:"Nothing has been run yet.",ownFns:n=>`What the ${n===1?"function":n+" functions"} written in Naya do${n===1?"es":""}. The results of real runs were compared with the requirements.`,sameAsked:"What the library was asked. Two independent ways of running the program asked the same things in the same order.",otherAsked:"What the library was asked is not confirmed: two ways of running the program give different results.",
  timesAsked:n=>n?`Asked ${n} time${n===1?"":"s"} while running. Questions and answers:`:"Never asked while running.",noAnswer:"(ended without an answer)",noValue:"(returns nothing)",notJudged:"Whether these answers are right was not checked. If one looks wrong to you, tell the AI.",relies:s=>`This requirement was checked trusting the answers of a library: ${s}`,
  onceSame:n=>`${n} requests were put in at once. Every answer is the one it gets when they are worked on one at a time`,onceDiffers:s=>`A request gets another answer when many come at once than when they are worked on one at a time: ${s}`,onceUnsure:n=>!n?"What parallelMap asked of a library at once could not be compared with asking one at a time: the library answers the same question differently each time":`${n} requests were put in at once, but they could not be compared with the same requests one at a time: a library answers the same question differently each time`,
+ meet:"Requests that come at the same time",meetNote:"The result is always the one of the same requests one after the other. Only two that could change each other's answer wait; all others are worked on together. Choose a square to read why.",nobodyWaits:"No address waits for another. Requests that come at the same time are worked on together.",
+ one:"One at a time",both:"Together",twice:a=>`Two requests to ${a}`,pair:(a,b)=>`${a} and ${b}`,readsIt:a=>`${a} reads just that`,waitsWhy:"The other request waits until the first one is answered.",bothWhy:"Neither uses what the other one changes, so there is no reason to wait.",
+ changesThing:(a,b)=>b.library?`${a}: Naya cannot tell what the library function ${b.by} changes, so it counts as a change`:({variable:`${a} changes ${b.thing}`,files:`${a} changes files`,outside:`${a} sends to another server`,terminal:`${a} prints`})[b.kind],
+ place:(f,l)=>`function ${f}, line ${l}`,reallyTried:"What came of really putting them in at once",neverTried:"They were not put in at once.",slowNote:"Other requests wait while this is done",slowOne:(a,w)=>`Requests that may wait because of ${a}: ${w}`,
  addresses:"Addresses the server answers",setsNothing:"changes nothing",reads:s=>`reads ${s}`,promised:s=>`promised to read only: ${s}`,brokePromise:(n,f)=>`${n} is declared to read only, and it changed the file ${f}. The program stopped there.`,keptPromise:s=>`The files were compared before and after every call of the functions declared to read only, and nothing had changed: ${s}`,byLibrary:s=>`leaves it to a library: ${s}`,libraryNote:" What a library changes, Naya cannot tell.",notTried:"not tried",moreAsked:n=>`${n} more`,gone:"Removed",others:"Any other address",othersWhy:"Naya refuses addresses and methods that are not in the program",tableNote:"The requests that were made while checking, and the answers. They were given to the program directly, without opening a port.",
  perRequirement:"What was checked for each requirement",whatChanged:"What changed in the program",structure:"How the program is built up",how:"How it was checked",details:["To see the code and the compiler's decisions, open the ","detail page",". It is meant for developers and agents."]}
 };
@@ -242,6 +259,25 @@ function addresses(){
    el("div",{},a.asked.length?asked(a.asked):el("span",{className:"tag unchecked"},T.notTried)))),
   A.refused.length?el("div",{className:"addr"},el("div",{},el("h3",{},T.others),el("p",{className:"small mute"},T.othersWhy)),el("div",{},asked(A.refused))):null].filter(Boolean);
 }
+function meet(){
+ const O=R.overlap;if(!O||!O.addresses.length)return [];
+ const N=O.addresses,first=O.pairs.find(p=>p.because.length);
+ if(!first)return [el("h2",{},T.meet),el("p",{},T.nobodyWaits)];
+ const says=el("div",{});says.setAttribute("aria-live","polite");
+ const tried=a=>{const row=R.addresses.own.find(x=>x.address===a),many=row?row.asked.filter(x=>/^\d+ x /.test(x.request)):[];
+  return many.length?[el("p",{className:"small mute"},T.reallyTried),...many.map(x=>el("code",{},x.request+" → "+x.answer))]:[el("p",{className:"small mute"},T.neverTried)]};
+ const tell=p=>{const w=p.because.length;says.replaceChildren(...[el("h3",{},p.a===p.b?T.twice(N[p.a]):T.pair(N[p.a],N[p.b])),el("p",{},el("b",{},w?T.one:T.both),". ",w?T.waitsWhy:T.bothWhy),
+  ...p.because.flatMap(b=>b.changed.flatMap(c=>[el("p",{className:"small"},T.changesThing(c.address,{...b,by:c.by})," ",el("span",{className:"mute"},"("+T.place(c.fn,c.line)+")")),el("code",{},c.code)])),
+  ...(w?[N[p.a],N[p.b]].filter(a=>!p.because.some(b=>b.changed.some(c=>c.address===a))).map(a=>el("p",{className:"small"},T.readsIt(a))):[]),
+  ...(p.a===p.b?tried(N[p.a]):[])])};
+ const cells=[],choose=p=>{for(const [q,c] of cells)c.setAttribute("aria-pressed",String(q===p));tell(p)};
+ const cell=p=>{const w=p.because.length>0,b=el("button",{type:"button",className:w?"waits":"",onclick:()=>choose(p)},w?"‖":"");b.setAttribute("aria-label",(p.a===p.b?T.twice(N[p.a]):T.pair(N[p.a],N[p.b]))+": "+(w?T.one:T.both));cells.push([p,b]);return b};
+ const at=(i,k)=>O.pairs.find(p=>p.a===Math.min(i,k)&&p.b===Math.max(i,k));
+ const grid=el("table",{},el("thead",{},el("tr",{},el("th",{}),N.map((_,k)=>el("th",{},String(k+1))))),el("tbody",{},N.map((a,i)=>el("tr",{},el("th",{},el("b",{},String(i+1)),a),N.map((_,k)=>el("td",{},k<=i?cell(at(i,k)):null))))));
+ choose(first);
+ return [el("h2",{},T.meet),el("p",{className:"small mute"},T.meetNote),el("div",{className:"meet"},el("div",{},el("div",{className:"grid"},grid),el("p",{className:"small",style:"margin-top:10px"},el("span",{className:"key waits"}),T.one+"   ",el("span",{className:"key",style:"margin-left:14px"}),T.both)),says),
+  O.slow.length?el("div",{className:"slow"},el("h3",{},T.slowNote),el("ul",{className:"small"},O.slow.map(s=>el("li",{},T.slowOne(s.address,s.waiting.join(", "))," ",el("span",{className:"mute"},"("+T.place(s.fn,s.line)+")"),el("div",{style:"font-family:ui-monospace,Menlo,Consolas,monospace"},s.code))))):null].filter(Boolean);
+}
 const relied=id=>R.external.filter(x=>x.calls&&!x.checked_by&&x.requirements.includes(id)).map(x=>x.name);
 function trust(){
  if(!R.external.length)return [];
@@ -271,7 +307,7 @@ function atOnce(row){
 const legend=all.some(a=>a.picture)?el("p",{className:"small mute"},T.real):null;
 main.append(el("header",{},R.request?el("p",{className:"mute"},T.request+R.request):null,el("h1",{},headline()),legend),...requested(),...questions(),
  el("h2",{},T.perRequirement),...[...R.requirements].sort((a,b)=>["broken","unsure","unchecked","met"].indexOf(a.status)-["broken","unsure","unchecked","met"].indexOf(b.status)||b.new-a.new).map(requirement),
- ...addresses(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
+ ...addresses(),...meet(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
  el("p",{className:"small mute",style:"margin-top:16px"},T.details[0],el("a",{href:"details.html"},T.details[1]),T.details[2]));
 document.title=T.title(R.program);
 }

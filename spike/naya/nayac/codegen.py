@@ -476,7 +476,7 @@ class Codegen:
     def starts_block(self, e):
         """Does e's own Rust start with a block? None: it starts with its receiver or left operand."""
         fn = self.cur_fn.name
-        if isinstance(e, Match) or isinstance(e, Catch) and e.rethrow:
+        if isinstance(e, Match) or isinstance(e, Catch) and (e.rethrow or fails(e.body)) or isinstance(e, Elvis) and fails(e.right):
             return True
         if isinstance(e, MethodCall) and (e.name == "sorted" or e.args and self.places.receiver_last(fn, e)):
             return True
@@ -575,6 +575,9 @@ class Codegen:
         if e.rethrow:
             how = self.pick("catch", e, "match", ["unwrap_or_else"],
                             "the fallback throws: a closure cannot return from the fn, so match and return Err")
+        elif fails(e.body):
+            how = self.pick("catch", e, "match", ["unwrap_or_else"],
+                            "an error can leave from the fallback: a closure cannot return from the fn, so match")
         elif self.cheap(e.body) and not used:
             how = self.pick("catch", e, "unwrap_or", ["unwrap_or_else"],
                             "the fallback is a constant: evaluating it eagerly costs nothing")
@@ -619,7 +622,7 @@ class Codegen:
         """X4-3. A block that an error can leave gives a Result per item; collecting them stops at the first error of the list."""
         self.uses_parallel = True
         call, xs, t = f"{self.names.fresh('parallel_map')}(§, §)", self.expr(e.obj), elem(e.obj.ty)
-        if not together.fails(e):
+        if not fails(e.body):
             return self.glue("lambda.parallelMap", call, xs, self.closure(e, t))
         plain_try = isinstance(e.body, Try) and not getattr(e.body, "coerce", None) and not getattr(e.body, "some", False)
         body = self.expr(e.body.expr) if plain_try else self.glue("error.result", f"Ok::<_, {self.cur_fn.err}>(§)", self.pin(e.body))
@@ -709,6 +712,8 @@ class Codegen:
         if getattr(e, "some", False):  # a plain T flowing into T?
             how = self.pick("some_wrap", e, "Some(..)", ["none"], "a plain value flows into an optional (T -> T?)")
             s = self.picked("some_wrap", e, f"Some({s})" if how == "Some(..)" else s)
+        if getattr(e, "own", False):
+            s = self.rule("call.temporary", "&mut ") + s
         return s
 
     def str_shape(self, e):
@@ -797,10 +802,14 @@ class Codegen:
             cheap = isinstance(e.right, (IntLit, BoolLit, NoneLit)) or (
                 isinstance(e.right, (Var, Unary)) and not getattr(e.right, "coerce", None))
             # Kotlin evaluates the default lazily; keep that unless the default is trivially cheap
-            how = self.pick("elvis", e, "unwrap_or" if cheap else "unwrap_or_else",
+            how = self.pick("elvis", e, "match", ["unwrap_or_else"],
+                            "an error can leave from the default: a closure cannot return from the fn, so match") if fails(e.right) else \
+                self.pick("elvis", e, "unwrap_or" if cheap else "unwrap_or_else",
                             ["unwrap_or_else" if cheap else "unwrap_or"],
                             "the default is a literal or a plain variable: evaluate it eagerly" if cheap else
                             "the default does work (a call or a copy): evaluate it lazily, as Kotlin does")
+            if how == "match":
+                return self.picked("elvis", e, f"match {self.head(e.left)} {{ Some(v) => v, None => {right} }}")
             tail = f"unwrap_or({right})" if how == "unwrap_or" else f"unwrap_or_else(|| {right})"
             return f"{self.expr(e.left, OPERAND)}.{self.picked('elvis', e, tail)}"
         if isinstance(e, StrLit):

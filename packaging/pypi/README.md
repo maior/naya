@@ -4,6 +4,24 @@
 You never write `&`, `&mut`, lifetimes or `.clone()`. The compiler works them out, and it **writes down every decision
 it made together with the reason**.
 
+## Why Naya exists
+
+Rust is fast and safe, and it is hard. Ownership, borrowing and lifetimes keep many people from ever starting with it. That an AI
+can write the code does not solve this: as soon as a person wants to step in, to read a part, change it or steer it another way,
+they are looking at Rust again.
+
+Naya stands in between, the way a precompiler does. With Pro*C you write SQL inside a C program, the precompiler turns it into plain C,
+and the C compiler does the rest. With Naya you and the AI work on the same short, readable program, `naya` turns it into
+Rust, and the Rust compiler does the rest.
+
+Three things are built on top of that:
+
+- **Pictures.** A result page shows whether you got what you asked for, how the functions call each other, and which requests of a server
+  wait for each other and why.
+- **MCP.** An agent gets tools to write, run and verify Naya programs. A Naya program can also be an MCP server or call the tools of one.
+- **An ontology.** The compiler's decisions, their reasons and the facts behind them form a graph that you can follow. The sample `shop`
+  answers from knowledge kept in an ontology, and names the source of every fact.
+
 **Naya Lens** puts that record to use when an AI writes the code. A second agent checks the program against its
 requirements through an MCP server, and a person who does not read code gets a page showing what was asked for,
 what actually happens, and what is still theirs to decide.

@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from .errors import Known, NayaError, meant, raise_all
 from .nodes import *
 from .stdlib import FILES, FUNCTIONS, JSON, MAP_KEYS, TIME, WEB, is_map, map_kv, method
-from .together import NAME, fails
+from .together import NAME
 from .web import SERVE
 
 COPY = {"Int", "Bool", "Float"}
@@ -355,6 +355,8 @@ class Checker:
         elif isinstance(st, Assign):
             tt = self.expr(st.target, scopes)
             root = root_var(st.target)
+            if root is None:
+                self.err(f"'{src_of(st.target.obj)}' has no name, so nothing would keep this change: bind it with 'var' first", st.target.pos)
             if isinstance(st.target, Var) and root.sym.kind == "loop":
                 self.err(f"cannot assign to loop variable '{root.name}'", st.target.pos)
             if isinstance(st.target, Var) and root.sym.kind != "var":
@@ -620,7 +622,9 @@ class Checker:
             for a, want in zip(e.args, m.args):
                 self.accept(a, want, scopes, f"type mismatch: {t}.{e.name} expects {{want}}, found {{got}}")
             root = root_var(e.obj)
-            if m.effect == "mut" and root is not None and root.sym.kind == "let":
+            if m.effect == "mut" and root is None:
+                self.err(f"'{src_of(e.obj)}' has no name, so nothing would keep what '{e.name}' changes: bind it with 'var' first", e.pos)
+            if m.effect == "mut" and root.sym.kind == "let":
                 self.err(f"cannot mutate 'let' binding '{root.name}' (declare it with 'var')", e.pos)
             e.method = m
             return m.ret
@@ -674,7 +678,7 @@ class Checker:
         """The block of parallelMap runs on several threads: what it reads is shared, what it gives is sent (X4-3)."""
         if result == "Unit":
             self.err(f"the block of '{NAME}' must give a value", e.pos)
-        if fails(e):
+        if fails(e.body):
             self.leaves(e.pos)
         why = f"used in {NAME} at {fmt_pos(e.pos)}"
         for t in [item, *(x.ty for x in walk_exprs(e.body) if isinstance(x, Var))]:

@@ -7,7 +7,7 @@ from dataclasses import fields, is_dataclass
 from .checker import BUILTINS, is_copy, is_list, is_opt, unopt
 from .codegen_types import rust_param_type, rust_ref_type, rust_type
 from .conflicts import Conflicts
-from .errors import NayaError
+from .errors import NayaError, raise_all
 from .nodes import *
 from .places import Places
 from .stdlib import JSON
@@ -30,6 +30,7 @@ class Ownership:
         self.mutations: list = []  # (sym, pos, "mutated"|"moved") for the borrow-conflict check
         self.slices: set = set()   # (fn, param) of List params passed as &mut [T] instead of &mut Vec<T>
         self.lists: list = []      # (sym, "array"|"vec", reason) for every name bound to a list literal
+        self.refused: dict = {}    # id(sym) of a changed `let` -> its error: only the param modes tell that a call changes it
         self.moves: list = []      # (fn, pos, expr, reason, sym): owned uses that move instead of cloning
 
     # ---- phase 1: param modes
@@ -77,6 +78,7 @@ class Ownership:
         for f in self.p.fns:
             self.cur = f
             self.stmts(f.body)
+        raise_all(list(self.refused.values()))
         self.places = Places(self.p, self).run()  # accesses (Track K3): the borrow check reads their loops
         self.check_borrows()
         Conflicts(self).run()     # changing what is being read (Track J4)
@@ -318,8 +320,8 @@ class Ownership:
 
         loop_syms = {}
         for st in walk_stmts(body):
-            if isinstance(st, For) and is_sym(st.iter):
-                loop_syms[st.sym] = st
+            if isinstance(st, For) and (r := root_var(st.iter)) is not None and (r.sym is sym or r.sym in loop_syms):
+                loop_syms[st.sym] = st  # its items are parts of sym, also those of a field of it and of a loop in the loop
         out = []
         for st in walk_stmts(body):
             if isinstance(st, Assign):
@@ -477,6 +479,10 @@ class Ownership:
                     how = "copy"
                 elif m == "move":
                     how = self.owned(a, f"{e.name}({prm.name})") or "move"
+                elif m == "mut_borrow" and root_var(a) is None:  # a value without a name: the callee changes a copy of its own
+                    how = self.owned(a, f"changed by {e.name}({prm.name})") or "as-is"
+                    a.own = True
+                    a.array = isinstance(a, ListLit) and bool(a.items) and (e.name, prm.name) in self.slices  # clippy: useless_vec
                 elif m == "mut_borrow":
                     how = self.mutate(a, f"passed as &mut to {e.name} at {fmt_pos(a.pos)}") or "as-is"
                 elif prm.type in (tv := {t.name for t in getattr(self.fns[e.name], "tparams", [])}):
@@ -653,6 +659,8 @@ class Ownership:
             return None
         s = r.sym
         self.mutations.append((s, r.pos, "mutated"))
+        if s.kind == "let":
+            self.fixed(s, r.pos)
         if s.kind == "loop":
             s.ref = "mutref"
             if s.iter_sym and s.iter_sym.kind in ("var", "let"):
@@ -672,6 +680,11 @@ class Ownership:
             e.coerce = "mutref"
             return "&mut"
         return None
+
+    def fixed(self, s, pos):
+        """What changes a parameter changes the variable of the caller, so that one must be a `var`, as for `xs.add(..)` itself."""
+        how = f"copy it first: var own = {s.name}" if isinstance(s.init, Given) else "declare it with 'var'"
+        self.refused.setdefault(id(s), NayaError(f"this changes the 'let' binding '{s.name}' ({how})", *pos, getattr(self.cur, "file", None) or self.c.fn))
 
     def report(self):
         out = ["== parameter modes (inferred; Naya source never writes & or &mut) =="]

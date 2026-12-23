@@ -38,6 +38,10 @@ def both(tmp_path, src):
     ("fn keep(xs: List<Int>) -> List<Int> {\n    grow(xs)\n    return xs\n}", "var a = [1]\n    print(keep(a))\n    print(a)", ["[1, 3]", "[1, 3]"]),
     ("fn twice(xs: List<Int>) -> List<Int> {\n    xs.add(1)\n    return again(xs)\n}\n\nfn again(xs: List<Int>) -> List<Int> {\n    xs.add(2)\n    return xs\n}", "var a = [0]\n    print(twice(a))\n    print(a)", ["[0, 1, 2]", "[0, 1, 2]"]),
     ("fn into(p: Point, all: List<Point>) {\n    p.x = p.x + 1\n    all.add(p)\n}", 'var a = Point(1, "a")\n    var all: List<Point> = []\n    into(a, all)\n    into(a, all)\n    print(all.map { it.x })\n    print(a.x)', ["[2, 3]", "3"]),
+    ("struct Team(ps: List<Point>)\n\nfn all(t: Team) {\n    for p in t.ps {\n        bump(p)\n    }\n}", 'var t = Team([Point(1, "a"), Point(5, "b")])\n    all(t)\n    print(t.ps.map { it.x })', ["[2, 6]"]),
+    ("struct Team(ps: List<Point>)\n\nfn all(t: Team) {\n    for p in t.ps {\n        p.x = 0\n    }\n}", 'var t = Team([Point(1, "a"), Point(5, "b")])\n    all(t)\n    print(t.ps.map { it.x })', ["[0, 0]"]),
+    ("struct Team(ps: List<Point>)\n\nfn all(ts: List<Team>) -> Int {\n    for t in ts {\n        for p in t.ps {\n            bump(p)\n        }\n        grow(ts2())\n    }\n    return ts.size\n}\n\nfn ts2() -> List<Int> {\n    return []\n}", 'var ts = [Team([Point(1, "a")]), Team([Point(5, "b")])]\n    print(all(ts))\n    print(ts.map { it.ps[0].x })', ["2", "[2, 6]"]),
+    ("fn all(ps: List<List<Point>>) {\n    for p in ps[1] {\n        bump(p)\n    }\n}", 'var ps = [[Point(1, "a")], [Point(5, "b")]]\n    all(ps)\n    print(ps.map { it[0].x })', ["[1, 6]"]),
     ("fn each(ps: List<Point>, all: List<Point>) {\n    for p in ps {\n        p.x = p.x + 1\n        all.add(p)\n    }\n}", 'var ps = [Point(1, "a"), Point(5, "b")]\n    var all: List<Point> = []\n    each(ps, all)\n    print(all.map { it.x })\n    print(ps.map { it.x })', ["[2, 6]", "[2, 6]"]),
 ])
 def test_a_changed_parameter_is_the_callers_and_what_is_kept_is_a_copy(tmp_path, fn, main, says):
@@ -47,7 +51,7 @@ def test_a_changed_parameter_is_the_callers_and_what_is_kept_is_a_copy(tmp_path,
 @needs_rust
 @pytest.mark.parametrize("fn", ["bump(a)", "both(a)[0].x"])
 def test_one_that_is_kept_too_is_shared_like_one_that_is_only_changed(tmp_path, fn):
-    assert both(tmp_path, POINT + "fn both(p: Point) -> List<Point> {\n    p.x = 2\n    return [p]\n}\n\nfn main() {\n    let a = Point(1, \"a\")\n    print(FN)\n    print(a.x)\n}\n".replace("FN", fn)) == ["2", "2"]
+    assert both(tmp_path, POINT + "fn both(p: Point) -> List<Point> {\n    p.x = 2\n    return [p]\n}\n\nfn main() {\n    var a = Point(1, \"a\")\n    print(FN)\n    print(a.x)\n}\n".replace("FN", fn)) == ["2", "2"]
 
 
 def test_one_that_is_only_kept_is_still_moved():
@@ -131,3 +135,177 @@ fn main() throws {
 }
 '''
     assert both(tmp_path, src)[1].startswith("500")
+
+
+# ---------------------------------------------------------------- what is changed must be a `var`
+CHANGED = {
+    "xs.add in the function": ("let xs = [1]\n    grow(xs)", "xs", 2),
+    "a field": ('let p = Point(1, "a")\n    print(bump(p))', "p", 2),
+    "a field of it": ('let ps = [Point(1, "a")]\n    print(bump(ps[0]))', "ps", 2),
+    "in a loop over it": ('let ps = [Point(1, "a")]\n    for p in ps {\n        print(bump(p))\n    }', "ps", 2),
+    "assigned in a loop over it": ('let ps = [Point(1, "a")]\n    for p in ps {\n        p.x = 4\n    }', "ps", 2),
+}
+
+
+@pytest.mark.parametrize("body, name, line", CHANGED.values(), ids=CHANGED)
+def test_a_let_cannot_be_given_to_what_changes_it(body, name, line):
+    src = POINT + "fn main() {\n    " + body + "\n}\n"
+    with pytest.raises(NayaError) as e:
+        compile_source(src, "p.naya")
+    first = src[:src.index("fn main")].count("\n") + 1
+    assert f"'let' binding '{name}'" in str(e.value) and "declare it with 'var'" in str(e.value) and e.value.line == first + line
+    compile_source(src.replace(f"let {name} =", f"var {name} ="), "p.naya")  # the same with var is fine
+
+
+def test_a_let_may_still_be_read_copied_and_given_away():
+    compile_source(POINT + 'fn size(xs: List<Int>) -> Int {\n    return xs.size\n}\n\nfn main() {\n    let xs = [1]\n    print(size(xs))\n    var ys = xs\n    grow(ys)\n    print(xs)\n    grow([1])\n    for p in [Point(1, "a")] {\n        print(p.x)\n    }\n}\n', "p.naya")
+
+
+def test_every_let_that_is_changed_is_named_at_once():
+    with pytest.raises(NayaError) as e:
+        compile_source(POINT + "fn main() {\n    let xs = [1]\n    let ys = [2]\n    grow(xs)\n    grow(ys)\n}\n", "p.naya")
+    assert "'xs'" in str(e.value) and ["'ys'" in str(m) for m in e.value.more] == [True]
+
+
+# ---------------------------------------------------------------- an error that leaves from behind `catch e ->` and `?:`
+LEAVES = '''enum Bad { Small(n: Int), Big }
+
+fn f(n: Int) -> Int throws {
+    if n > 2 {
+        throw "f refuses ${n}"
+    }
+    return n
+}
+
+fn g(n: Int) -> Int throws {
+    if n > 5 {
+        throw "g refuses ${n}"
+    }
+    return n * 10
+}
+
+fn name(n: Int) -> String throws {
+    if n > 5 {
+        throw "no name for ${n}"
+    }
+    return "n${n}"
+}
+
+fn maybe(n: Int) -> Int? {
+    if n > 2 {
+        return none
+    }
+    return n
+}
+
+fn first(ns: List<Int>) -> String? {
+    if ns.size > 0 {
+        return "first ${ns[0]}"
+    }
+    return none
+}
+
+fn one(n: Int) -> TYPE throws {
+    BODY
+}
+
+fn main() {
+    for n in [1, 4, 9] {
+        print(one(n) catch e -> OTHER)
+    }
+}
+'''
+
+
+@needs_rust
+@pytest.mark.parametrize("body, says", [
+    ("return f(n) catch e -> g(n)?", ["1", "40", "-1"]),
+    ("let x = f(n) catch e -> g(n)? + e.length\n    return x + 1", ["2", "52", "-1"]),
+    ("return maybe(n) ?: g(n)?", ["1", "40", "-1"]),
+    ("return 1 + (maybe(n) ?: g(n)?) * 2", ["3", "81", "-1"]),
+    ("return maybe(n) ?: (f(n) catch e -> g(n)?)", ["1", "40", "-1"]),
+    ("return maybe(n) ?: (f(n) catch e -> throw e)", ["1", "-1", "-1"]),
+    ("return f(n) catch e -> (maybe(n) ?: g(n)?)", ["1", "40", "-1"]),
+    ("return maybe(n) ?: f(g(n)? - 39)?", ["1", "1", "-1"]),
+    ("if (maybe(n) ?: g(n)?) > 5 {\n        return 6\n    }\n    return 5", ["5", "6", "-1"]),
+    ("var t = 0\n    for k in [n, n] {\n        t = t + (maybe(k) ?: g(k)?)\n    }\n    return t", ["2", "80", "-1"]),
+    ("var t = 0\n    let ks: List<Int?> = [maybe(n), maybe(9), maybe(n)]\n    for k in ks {\n        t = t + (k ?: g(n)?)\n    }\n    return t", ["12", "120", "-1"]),
+    ("return [n].parallelMap { maybe(it) ?: g(it)? }[0]", ["1", "40", "-1"]),
+])
+def test_an_error_can_leave_from_the_fallback(tmp_path, body, says):
+    assert both(tmp_path, LEAVES.replace("TYPE", "Int").replace("BODY", body).replace("OTHER", "0 - 1")) == says
+
+
+@needs_rust
+def test_a_fallback_of_text_that_can_fail(tmp_path):
+    src = LEAVES.replace("TYPE", "String").replace("OTHER", '"no: ${e}"')
+    assert both(tmp_path, src.replace("BODY", "let ns = [n].filter { it < 3 }\n    return first(ns) ?: name(n)?")) == ["first 1", "n4", "no: no name for 9"]
+    assert both(tmp_path, src.replace("BODY", 'return name(n + 3) catch e -> "${name(n - 2)?} (${e})"')) == ["n4", "n2 (no name for 7)", "no: no name for 7"]
+
+
+def test_what_the_server_gives_is_copied_before_it_is_changed():
+    src = 'fn cut(r: Request) -> String {\n    r.body = "x"\n    return r.body\n}\n\nfn main() throws {\n    serve(1) {\n        "GET /" -> Response(200, cut(request))\n    }?\n}\n'
+    with pytest.raises(NayaError) as e:
+        compile_source(src, "p.naya")
+    assert "copy it first: var own = request" in str(e.value)
+    compile_source(src.replace("cut(request)", "own(request)").replace("fn main", "fn own(r: Request) -> String {\n    var own = r\n    return cut(own)\n}\n\nfn main"), "p.naya")
+
+
+def test_the_file_of_an_imported_function_is_named(tmp_path):
+    (tmp_path / "lib.naya").write_text("fn grow(xs: List<Int>) {\n    xs.add(1)\n}\n\nfn two() -> List<Int> {\n    let xs = [1]\n    grow(xs)\n    return xs\n}\n")
+    (tmp_path / "p.naya").write_text('import lib\n\nfn main() {\n    print(two())\n}\n')
+    with pytest.raises(NayaError) as e:
+        compile_source((tmp_path / "p.naya").read_text(), str(tmp_path / "p.naya"))
+    assert "lib.naya:7:" in str(e.value)
+
+
+NAMELESS = POINT + '''struct Team(ps: List<Point>)
+
+fn first(ps: List<Point>) -> Point {
+    return ps[0]
+}
+
+fn count(xs: List<Int>) -> Int {
+    xs.add(1)
+    return xs.size
+}
+
+fn swap(xs: List<Int>) -> Int {
+    xs[0] = 7
+    return xs[0] + xs.size
+}
+
+fn inside(ps: List<Point>) -> Int {
+    return bump(first(ps))
+}
+
+fn may(ps: List<Point>) -> Point throws {
+    if ps.size == 0 {
+        throw "none"
+    }
+    return ps[0]
+}
+
+fn main() throws {
+    var ps = [Point(1, "a")]
+    let o: Point? = none
+    BODY
+    print(ps[0].x)
+}
+'''
+
+
+@needs_rust
+@pytest.mark.parametrize("body, says", [
+    ("print(count([1, 2]))", ["3"]), ("print(swap([1, 2]))", ["9"]), ('print(bump(Point(4, "b")))', ["5"]), ("print(bump(first(ps)))", ["2"]), ("print(inside(ps))", ["2"]),
+    ("print(bump(may(ps)?))", ["2"]), ('print(bump(may(ps) catch e -> Point(8, e)))', ["2"]), ('print(bump(o ?: Point(7, "c")))', ["8"]), ("print(bump(Team(ps).ps[0]))", ["2"]),
+    ("print(count(ps.map { it.x }))", ["2"]),
+])
+def test_a_value_without_a_name_is_changed_as_a_copy(tmp_path, body, says):
+    assert both(tmp_path, NAMELESS.replace("BODY", body)) == [*says, "1"]
+
+
+@pytest.mark.parametrize("line", ["first(ps).x = 3", "Team(ps).ps.add(first(ps))"])
+def test_a_change_that_nothing_would_keep_is_refused(line):
+    with pytest.raises(NayaError, match="has no name, so nothing would keep"):
+        compile_source(NAMELESS.replace("BODY", line), "p.naya")

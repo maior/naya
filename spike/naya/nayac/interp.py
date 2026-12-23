@@ -509,8 +509,12 @@ class Interp:
             if e.name not in self.fns and (e.name in self.structs or e.name in self.variants):
                 # a constructor keeps a copy, made as each argument is evaluated: a later one may change it (J4)
                 return self.invoke(e, [copy(self.expr(a, frame)) for a in e.args])
-            return self.invoke(e, [self.expr(a, frame) for a in e.args])
+            return self.invoke(e, self.given(e, frame))
         raise TypeError(type(e))
+
+    def given(self, e, frame):
+        """The arguments of a call: a function may change what it is given, and a value without a name is no variable of anyone."""
+        return [copy(v) if e.name in self.fns and root_var(a) is None else v for a in e.args for v in [self.expr(a, frame)]]
 
     def binary(self, e, frame):
         op = e.op
@@ -565,7 +569,7 @@ class Interp:
         raise AssertionError("non-exhaustive match")
 
     def catch(self, e, frame):
-        argv = [self.expr(a, frame) for a in e.call.args]  # a `?` in an argument is not this catch's error
+        argv = self.given(e.call, frame)  # a `?` in an argument is not this catch's error
         try:
             return self.invoke(e.call, argv)
         except Thrown as t:
