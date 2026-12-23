@@ -101,7 +101,7 @@ Open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS):
 
 - No completion or renaming yet.
 - While a file has a syntax error, type errors in it are not shown, and the outline is that of the last version without errors.
-- Tested on macOS only.
+- Tried in VS Code on macOS only. The compiler itself is tested on Linux and Windows too.
 
 ## License
 

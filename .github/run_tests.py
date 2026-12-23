@@ -1,4 +1,4 @@
-"""Runs one group of the tests: python3 .github/run_tests.py GROUP [--may-skip "REASON;REASON"]. Without a group: the names.
+"""Runs some groups of the tests: python3 .github/run_tests.py "GROUP GROUP" [--may-skip "REASON;REASON"]. Without one: the names.
 
 Many tests are skipped where Rust or Chrome is missing. On a machine that should have them that would look like a success,
 so a skip whose reason is not named is a failure here.
@@ -19,7 +19,7 @@ def groups():
         return [f.relative_to(ROOT).as_posix() for f in sorted((ROOT / folder).glob("test_*.py")) if f.name not in skip]
     compiler, agent = files("spike/naya"), files("spike/agent")
     return {**{f"compiler-{k + 1}": compiler[k::PARTS] for k in range(PARTS)},
-            "agent-1": agent[::2], "agent-2": agent[1::2],
+            **{f"agent-{k + 1}": agent[k::3] for k in range(3)},
             "tools": [*files(".github"), *files("spike/lens"), *files("spike/agent/eval"), *files("spike/agents"), *files("spike/agents/ab")],
             "packages": [*files("packaging"), *files("packaging/pypi"), *files("packaging/vscode")]}
 
@@ -59,12 +59,13 @@ def report(file, xml, may_skip):
 
 def main(args):
     all_groups = groups()
-    if not args or args[0] not in all_groups:
+    asked = args[0].split() if args else []
+    if not asked or not set(asked) <= set(all_groups):
         print("\n".join(all_groups))
         return 2
     may_skip = [m for m in args[2].split(";") if m] if args[1:2] == ["--may-skip"] else []
     total = failed = 0
-    for file in all_groups[args[0]]:
+    for file in [f for g in asked for f in all_groups[g]]:
         with tempfile.TemporaryDirectory() as d:
             xml = Path(d) / "r.xml"
             print(f"== {file}", flush=True)

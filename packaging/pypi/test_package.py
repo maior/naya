@@ -58,7 +58,7 @@ def test_the_wheel_holds_the_program_and_nothing_private(wheel):
 
 def test_the_commands_name_themselves_and_their_version(run):
     p = run("naya", "--version")
-    assert p.returncode == 0 and p.stdout.strip() == "naya-lang 0.14.0"
+    assert p.returncode == 0 and p.stdout.strip() == "naya-lang 0.14.1"
     p = run("naya")
     assert p.returncode == 2 and p.stderr.startswith("usage: naya check|build|run|verify|exe")
 

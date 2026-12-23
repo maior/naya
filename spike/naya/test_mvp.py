@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from nayac.driver import SUFFIX
 
 import naya
 
@@ -247,9 +248,9 @@ def test_exe_writes_a_native_binary_that_runs_without_naya_or_cargo(tmp_path):
     src.write_text(GREET, encoding="utf-8")
     p = subprocess.run([*CLI, "exe", str(src), "--out", str(tmp_path / "o")], capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
-    exe = tmp_path / "o" / "greet"
+    exe = tmp_path / "o" / f"greet{SUFFIX}"
     assert f"executable: {exe}" in p.stdout and os.access(exe, os.X_OK)
-    moved = tmp_path / "elsewhere" / "greet"  # copy it away from the build: it must not need the build dir
+    moved = tmp_path / "elsewhere" / f"greet{SUFFIX}"  # copy it away from the build: it must not need the build dir
     moved.parent.mkdir()
     shutil.copy2(exe, moved)
     assert subprocess.run([str(moved), "Naya", "MVP"], capture_output=True, text=True).stdout == "hello, Naya MVP\n"

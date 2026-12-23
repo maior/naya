@@ -1,5 +1,7 @@
 # Naya · Naya Lens
 
+[![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
+
 **Naya**는 Kotlin처럼 쓰고 Rust로 번역되어 실행 파일이 되는 작은 언어입니다. 사람과 Rust 사이에서 중간 역할을 합니다.
 
 ## 왜 만들었나
@@ -84,7 +86,10 @@ naya samples               # 샘플 프로그램 12개와 짧은 예제 64개를
 
 예제를 고치면 `python3 packaging/examples.py`로 `docs/examples.md`, `docs/examples.html`, `site/api/examples.json`을 다시 만듭니다.
 
-Rust가 필요합니다. VS Code 시험은 따로 만든 프로필로 VS Code를 잠깐 띄우며, 평소 설정은 건드리지 않습니다.
+GitHub에 올릴 때마다 Linux, Windows, macOS에서 이 시험이 자동으로 돕니다([설정](.github/workflows/test.yml)). 그 기계에 있어야 할 Rust나 Chrome이
+없어 시험을 건너뛰면 성공이 아니라 실패로 칩니다. VS Code를 띄우는 시험은 자동으로 돌지 않습니다.
+
+직접 돌리려면 Rust가 필요합니다. VS Code 시험은 따로 만든 프로필로 VS Code를 잠깐 띄우며, 평소 설정은 건드리지 않습니다.
 
 ## 라이선스
 

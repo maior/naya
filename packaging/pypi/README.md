@@ -378,9 +378,9 @@ type and shows, when you hover over a name, its type and what the compiler decid
 
 ## Limitations
 
-- The language is small: no interfaces or generic structs, and only a small built-in library. Files are read and written whole and as UTF-8 text, times are UTC. A server (`serve`) answers one request at a time, always with JSON, and has no HTTPS of its own. Asking other servers (`httpGet`, `httpSend`) works over HTTPS, waits at most 10 seconds and reads texts up to 10 MB, not the headers of the answer.
+- The language is small: no interfaces or generic structs, and only a small built-in library. Files are read and written whole and as UTF-8 text, times are UTC. A server (`serve`) works on at most 64 requests at once, those that change the same thing one after the other; it always answers with JSON and has no HTTPS of its own. Asking other servers (`httpGet`, `httpSend`) works over HTTPS, waits at most 10 seconds and reads texts up to 10 MB, not the headers of the answer.
 - A stop inside a program (an index out of range, a division by zero) is told with a line of the generated Rust, not of the Naya file.
-- Runs that verify a program with external functions are isolated on macOS only. A program without them is kept inside its folder on every system.
+- Runs that verify a program with external functions are isolated on macOS only. A program without them is kept inside its folder on every system. On Windows a file that someone has open is not replaced: `writeFile` gives an error.
 - Where the compiler cannot show that a reference is safe, it copies the value and records why. Correct, but not
   always the fastest Rust.
 - `result.html` and `details.html` are in English or Korean, following the language of your requirements. Compiler
@@ -389,7 +389,7 @@ type and shows, when you hover over a name, its type and what the compiler decid
   11 planted defects and accused 0 of 6 correct changes. Agents that only read the code also found 11 of 11 (and accused 1
   of 6), so this does **not** show that the tools find more. What the tools add is that every claim was actually run, and a
   page a person can check. An agent can still miss a case; the page lists what was checked.
-- Developed and tested on macOS. Linux and Windows are untested.
+- Tested on macOS, Linux and Windows. On Windows, Naya up to 0.14.0 could not build most programs with letters other than English ones, and `naya exe` failed.
 
 ## License
 

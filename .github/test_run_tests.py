@@ -20,8 +20,13 @@ def test_every_test_file_is_in_exactly_one_group():
 
 def test_the_workflow_runs_every_group():
     flow = (HERE / "workflows/test.yml").read_text(encoding="utf-8")
-    named = re.search(r"group: \[(.*)\]", flow)[1].split(", ")
-    assert sorted(named) == sorted(run_tests.groups())
+    each = re.search(r"group: \[(.*)\]", flow)[1].split(", ")
+    mac = " ".join(re.findall(r"os: macos\n +group: (.*)", flow)).split()
+    assert sorted(each) == sorted(mac) == sorted(run_tests.groups())
+
+
+def test_a_group_that_is_not_there_is_no_success():
+    assert run_tests.main([]) == run_tests.main(["tools nothing"]) == 2
 
 
 def run(tmp_path, monkeypatch, capsys, text, allowed=""):

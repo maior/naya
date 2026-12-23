@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.14.1
+
+- Fixed on Windows, where Naya was never tested before: programs with letters other than English ones could not be built, `naya exe` failed because
+  it forgot `.exe`, and errors of rustc were not led back to the Naya line and the decision behind them.
+- Every change is now tested on Linux, Windows and macOS.
+
 ## 0.14.0
 
 - New: the result page shows which addresses of a server wait for each other. Choose two and it names the line because of which they do, and what

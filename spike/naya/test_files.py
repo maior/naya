@@ -79,6 +79,7 @@ def test_writing_keeps_a_link_and_the_rights_of_the_file(home):
     assert Path("/dev/null").is_char_device()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows has a rule of its own: a file that someone has open is not replaced")
 @pytest.mark.parametrize("name", ["real", "link"])
 def test_the_old_text_is_whole_until_the_new_one_takes_its_place(name, home):
     home.mkdir()

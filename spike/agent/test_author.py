@@ -129,6 +129,8 @@ fn main() throws {
     print(text)
 }
 """
+if os.name == "nt":
+    KEPT = KEPT.replace("/etc/hosts", "C:/Windows/System32/drivers/etc/hosts")
 
 
 def test_a_program_with_files_is_run_for_real_and_verified_on_copies(tmp_path, monkeypatch):
