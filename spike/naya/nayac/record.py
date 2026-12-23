@@ -214,7 +214,7 @@ def build(r, path, workdir, target=None):
         (project / "src" / a).write_text(shell(r.program, r.ownership, a, adapters[0][:-3], "\nmod naya_at {" in r.rust), encoding="utf-8")
     where = [] if target is None or "CARGO_TARGET_DIR" in os.environ else ["--target-dir", str(Path(target).resolve())]
     p = subprocess.run([cargo, "build", "--quiet", "--message-format=json", *crates.flags(project), *where], cwd=project,
-                       capture_output=True, text=True)
+                       capture_output=True, encoding="utf-8", errors="replace")
     crates.keep(project)
     if p.returncode != 0:
         raise explained(workdir / "plain", p)

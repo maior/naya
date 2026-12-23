@@ -10,6 +10,7 @@ import sys
 
 import author
 import session
+from nayac.driver import utf8
 
 VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
 TEXT, WORDS = {"type": "string"}, {"type": "array", "items": {"type": "string"}}
@@ -164,6 +165,7 @@ def serve(s, lines, write):
 
 
 def main():
+    utf8()
     ap = argparse.ArgumentParser(prog="naya-lens")
     ap.add_argument("--head", help="the program to verify; without it the server is for writing programs")
     ap.add_argument("--base")

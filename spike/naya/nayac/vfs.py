@@ -7,12 +7,14 @@ from __future__ import annotations
 
 import functools
 import os
+import re
 import tempfile
 import unicodedata
 from pathlib import Path
 
 from .errors import NayaError
 
+WINDOWS = os.name == "nt"
 SKIP = {".DS_Store"}  # Finder leaves it in every folder it shows
 
 
@@ -87,6 +89,11 @@ class Files:
     def find(self, path):
         """-> (what is there: "file", "folder", "free" (nothing, but its folder exists) or "lost", its place, its name)."""
         steps = [s for s in path.split("/") if s not in ("", ".")]
+        if WINDOWS:  # it takes x/.. out of a path before it looks whether there is an x
+            kept = []
+            for s in steps:
+                kept = kept[:-1] if s == ".." else [*kept, s]
+            steps = kept
         here, name = (), ""
         for k, s in enumerate(steps):
             if s == "..":
@@ -105,6 +112,8 @@ class Files:
 
     @staticmethod
     def outside(path):
+        if WINDOWS and re.match("[A-Za-z]:", path):
+            return True
         depth = 0
         for s in path.split("/"):
             depth += (s == "..") * -1 + (s not in ("", ".", ".."))

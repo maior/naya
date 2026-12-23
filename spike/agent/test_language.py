@@ -16,6 +16,7 @@ import view
 HERE = Path(__file__).resolve().parent
 PAGES = [HERE / "result.html", HERE.parent / "lens/view.html"]
 CHROME = next((c for c in ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", shutil.which("google-chrome"),
+                           "C:/Program Files/Google/Chrome/Application/chrome.exe",
                            shutil.which("chromium")] if c and Path(c).exists()), None)
 HANGUL = re.compile("[가-힣ㄱ-ㅎ]+")
 OLD = """// req R1: sending money moves it from one account to the other

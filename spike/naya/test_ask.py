@@ -84,7 +84,7 @@ def test_a_wrong_prepared_answer_is_told_with_its_place(tmp_path, text, says):
     f = program(tmp_path, ['print(get("http://a.example/"))'], {"1.http": text})
     with pytest.raises(NayaError) as e:
         compile_source(f.read_text(), str(f))
-    assert says in str(e.value) and "p.web/1.http" in str(e.value)
+    assert says in str(e.value) and "p.web/1.http" in str(e.value).replace("\\", "/")
     f.write_text("fn main() {\n    print(1)\n}\n")  # who asks nobody needs no answers
     compile_source(f.read_text(), str(f))
 

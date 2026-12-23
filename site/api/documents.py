@@ -37,6 +37,8 @@ SHELVES = [
         ("code-site", "site/README.md", "이 사이트", "켜는 방법과 구조"),
     ]),
 ]
+# some stay on the computer of the author: what is not there is not on the list
+SHELVES = [(shelf, [d for d in items if (ROOT / d[1]).exists()]) for shelf, items in SHELVES]
 FILES = {name: ROOT / path for _, items in SHELVES for name, path, *_ in items}
 # A page may run its own scripts, but as a stranger to this site: it cannot ask the API or read what the site keeps.
 ALONE = "sandbox allow-scripts allow-popups allow-popups-to-escape-sandbox"

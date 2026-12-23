@@ -1,10 +1,12 @@
 """Track X4-4: which addresses wait for each other, and because of which line. What the table says is held against a real server:
 two requests that wait take twice as long as two that do not."""
+import http.server
 import itertools
 import json
 import re
 import shutil
 import subprocess
+import threading
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -138,10 +140,29 @@ def test_a_function_of_the_program_named_sleep_is_not_the_one_that_waits():
     assert addresses(src)["GET /"]["slow"] == []
 
 
+@pytest.fixture
+def other():
+    """A server that answers at once. Where nobody listens is no replacement: Windows tries for two seconds."""
+    class Told(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            self.send_response(200)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        do_POST = do_GET
+
+        def log_message(self, *_):
+            pass
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Told) as s:
+        threading.Thread(target=s.serve_forever, daemon=True).start()
+        yield s.server_port
+        s.shutdown()
+
+
 @needs_rust
-def test_a_real_server_waits_exactly_where_the_table_says_so(tmp_path):
+def test_a_real_server_waits_exactly_where_the_table_says_so(tmp_path, other):
     f = tmp_path / "p.naya"
-    f.write_text(SRC, encoding="utf-8")
+    f.write_text(SRC.replace("127.0.0.1:1/", f"127.0.0.1:{other}/"), encoding="utf-8")
     build(f, tmp_path / "out")
     p = subprocess.run(["cargo", "build", "--quiet", "--message-format=json"], cwd=tmp_path / "out/build", capture_output=True, text=True)
     assert p.returncode == 0, p.stderr

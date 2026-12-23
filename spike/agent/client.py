@@ -25,7 +25,7 @@ def main(argv):
                                                 "clientInfo": {"name": "naya-client", "version": "0"}}}
     lines = [{"id": 1, **hello}, {"method": "notifications/initialized"}, {"id": 2, **ask}]
     p = subprocess.run([sys.executable, str(Path(__file__).with_name("server.py")), *shlex.split(os.environ["NAYA_LENS"])],
-                       input="".join(json.dumps({"jsonrpc": "2.0", **m}) + "\n" for m in lines), capture_output=True, text=True)
+                       input="".join(json.dumps({"jsonrpc": "2.0", **m}) + "\n" for m in lines), capture_output=True, encoding="utf-8")
     first, answer = map(json.loads, p.stdout.splitlines())
     if "error" in answer:
         print(answer["error"]["message"], file=sys.stderr)

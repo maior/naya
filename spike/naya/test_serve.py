@@ -371,6 +371,7 @@ def test_people_who_stop_halfway_keep_nobody_waiting(running):
         s.close()
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows has no signals to send")
 @pytest.mark.parametrize("sign", [signal.SIGINT, signal.SIGTERM])
 def test_a_signal_ends_the_server_and_the_program_goes_on(running, sign):
     ask(running, "POST", "/orders", '{"item": "fig", "count": 1}')

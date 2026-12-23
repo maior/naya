@@ -48,7 +48,7 @@ def shop(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     (tmp_path / "shop.naya").write_text(SHOP)
     (tmp_path / "shop.files").mkdir()
-    (tmp_path / "shop.files/orders.csv").write_text(KEPT)
+    (tmp_path / "shop.files/orders.csv").write_text(KEPT, newline="\n")
     return tmp_path / "shop.naya"
 
 

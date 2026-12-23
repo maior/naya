@@ -105,7 +105,7 @@ def _cols(span):
 
 
 def _in_main(span):
-    while span is not None and not span.get("file_name", "").endswith("src/main.rs"):
+    while span is not None and not span.get("file_name", "").replace("\\", "/").endswith("src/main.rs"):
         span = (span.get("expansion") or {}).get("span")
     return span
 
@@ -182,7 +182,7 @@ def check_build(out, ran=None, start=None):
     if cargo is None:
         raise RuntimeError("cargo not found on PATH (see README: Rust toolchain environment)")
     p = subprocess.run([cargo, "build", "--quiet", *crates.flags(out / "build"), "--message-format=json"], cwd=out / "build",
-                       capture_output=True, text=True, env=dict(os.environ))
+                       capture_output=True, encoding="utf-8", errors="replace", env=dict(os.environ))
     crates.keep(out / "build")
     lens = json.loads((out / "lens.json").read_text(encoding="utf-8"))
     found = parse_cargo_messages(p.stdout)
@@ -209,9 +209,9 @@ def run_tests(cargo, out, tests, built, caged=None, start=None):
                                         for t in tests]}
     if caged:
         with cage.Run(start=start) as r:
-            p = subprocess.run([*r.prefix, caged], cwd=r.folder, capture_output=True, text=True, env=r.env, timeout=60)
+            p = subprocess.run([*r.prefix, caged], cwd=r.folder, capture_output=True, encoding="utf-8", errors="replace", env=r.env, timeout=60)
         return {**judged(tests, p.stdout, p.returncode), "isolated": r.isolated}
-    p = subprocess.run([cargo, "run", "--quiet", *crates.flags(out / "build")], cwd=out / "build", capture_output=True, text=True,
+    p = subprocess.run([cargo, "run", "--quiet", *crates.flags(out / "build")], cwd=out / "build", capture_output=True, encoding="utf-8", errors="replace",
                        env=dict(os.environ), timeout=60)
     return judged(tests, p.stdout, p.returncode)
 

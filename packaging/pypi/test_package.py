@@ -10,6 +10,8 @@ from pathlib import Path
 import pytest
 
 HERE = Path(__file__).resolve().parent
+# the computer's own encoding is not UTF-8, as on Windows: what is read and written must be UTF-8 all the same
+OLD = {"PYTHONUTF8": "0", "LC_ALL": "en_US.ISO8859-1"}
 HELLO = '// req R1: 인사한다\n// test T1 R1: 안녕\nfn main() {\n    print("안녕")\n}\n'
 
 
@@ -26,9 +28,10 @@ def wheel(tmp_path_factory):
 def env(wheel, tmp_path_factory):
     d = tmp_path_factory.mktemp("venv")
     subprocess.run([sys.executable, "-m", "venv", str(d)], check=True)
-    p = subprocess.run([str(d / "bin/python"), "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)], capture_output=True, text=True)
+    bin_ = d / ("Scripts" if os.name == "nt" else "bin")
+    p = subprocess.run([str(bin_ / "python"), "-m", "pip", "install", "--no-index", "--no-deps", str(wheel)], capture_output=True, text=True)
     assert p.returncode == 0, p.stderr[-1500:]
-    return d / "bin"
+    return bin_
 
 
 @pytest.fixture
@@ -36,11 +39,11 @@ def run(env, tmp_path):
     (tmp_path / "hello.naya").write_text(HELLO, encoding="utf-8")
 
     def go(*cmd, rust=True, stdin=""):
-        e = {**os.environ, "CARGO_TARGET_DIR": str(tmp_path / "target")}
+        e = {**os.environ, "CARGO_TARGET_DIR": str(tmp_path / "target"), **OLD}
         e.pop("PYTHONPATH", None)
         if not rust:
             e["PATH"] = "/usr/bin:/bin"
-        return subprocess.run([str(env / cmd[0]), *cmd[1:]], cwd=tmp_path, env=e, input=stdin, capture_output=True, text=True, timeout=120)
+        return subprocess.run([str(env / cmd[0]), *cmd[1:]], cwd=tmp_path, env=e, input=stdin, capture_output=True, encoding="utf-8", timeout=120)
     return go
 
 

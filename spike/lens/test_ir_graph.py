@@ -8,6 +8,7 @@ derefs must follow its operands' forms. The check reads only the graph: no rustc
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -83,7 +84,7 @@ def edited(lens_path, did, value):
     lens = json.loads(lens_path.read_text(encoding="utf-8"))
     d = next(d for d in lens["decisions"] if d["id"] == did)
     d["value"] = value
-    out = lens_path.with_name(f"edited_{did.replace(':', '_')}.json")
+    out = lens_path.with_name(f"edited_{re.sub(r'[^A-Za-z0-9]', '_', did)}.json")
     out.write_text(json.dumps(lens, ensure_ascii=False), encoding="utf-8")
     return out
 

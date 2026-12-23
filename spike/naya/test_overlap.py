@@ -140,7 +140,7 @@ def test_a_change_of_one_thing_does_not_hold_up_who_reads_another(running):
 def test_what_a_request_prints_stays_together(running):
     at_once(running, [f"GET /tell/{k}" for k in range(8)])
     running.terminate()
-    lines = running.communicate(timeout=8)[0].splitlines()[:-1]
+    lines = [ln for ln in running.communicate(timeout=8)[0].splitlines() if ln.endswith((" begins", " ends"))]
     assert len(lines) == 16 and all(a.split()[0] == b.split()[0] and (a + b).count("begins") == 1 for a, b in zip(lines[::2], lines[1::2]))
 
 

@@ -4,11 +4,11 @@ lexer -> parser (nodes) -> checker -> ownership -> codegen -> lensmodel, wired t
 """
 from .checker import Checker
 from .codegen import Codegen
-from .driver import Result, build, compile_source, main
+from .driver import Result, build, compile_source, main, utf8
 from .errors import NayaError
 from .lexer import Token, tokenize
 from .ownership import Ownership
 from .parser import parse
 
 __all__ = ["Checker", "Codegen", "NayaError", "Ownership", "Result", "Token", "build", "compile_source", "main",
-           "parse", "tokenize"]
+           "parse", "tokenize", "utf8"]

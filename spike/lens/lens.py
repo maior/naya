@@ -64,7 +64,7 @@ def open_db(path=":memory:"):
 
 # ---------------------------------------------------------------- git access
 def _git(repo, *args):
-    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True,
+    return subprocess.run(["git", "-C", repo, *args], capture_output=True, encoding="utf-8",
                           check=True).stdout
 
 

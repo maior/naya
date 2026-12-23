@@ -59,7 +59,7 @@ def build_rust(rust, workdir):
     # -A warnings: only errors come back (deny-level lints still are errors), so a long warning list cannot hide them
     p = subprocess.run(["rustc", "--edition", "2021", "-C", "overflow-checks=on", "-C", "debuginfo=0", "-A", "warnings",
                         "-o", str(exe),
-                        str(workdir / "main.rs")], capture_output=True, text=True)
+                        str(workdir / "main.rs")], capture_output=True, encoding="utf-8", errors="replace")
     if p.returncode != 0:
         raise RuntimeError(p.stderr[-2000:])
     return exe

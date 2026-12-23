@@ -30,7 +30,7 @@ def shown():
 def test_every_program_is_in_the_index_and_none_is_there_twice():
     keys = [f"{d}/{e[0]}" for d, _, _, es in examples.INDEX for e in es]
     more = {f"{d}/{m}" for d, _, _, es in examples.INDEX for e in es for m in e[4:]}
-    files = {str(f.relative_to(examples.HOME)) for f in examples.HOME.rglob("*") if f.is_file() and not f.name.startswith(".")}
+    files = {f.relative_to(examples.HOME).as_posix() for f in examples.HOME.rglob("*") if f.is_file() and not f.name.startswith(".")}
     assert files == {k + ".naya" for k in keys} | more
     assert len(set(keys)) == len(keys) == len(shown()) >= 45
 
@@ -42,6 +42,7 @@ def test_the_pages_are_what_the_programs_print_in_both_implementations():
     assert (ROOT / "site/api/examples.json").read_text(encoding="utf-8") == examples.listing(parts), "run python3 packaging/examples.py"
 
 
+@pytest.mark.skipif(os.name == "nt", reason="the pages show the terminal of a Mac or of Linux")
 def test_the_commands_print_what_is_shown(tmp_path):
     bin_ = tmp_path / "bin"
     bin_.mkdir()

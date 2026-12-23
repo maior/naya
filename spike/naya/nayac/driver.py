@@ -24,6 +24,14 @@ from .ownership import Ownership
 from .reqs import requirements_of
 from .sourcemap import locate, strip_marks
 
+SUFFIX = ".exe" if os.name == "nt" else ""
+
+
+def utf8():
+    """What is read and told is UTF-8 also where the computer's own encoding is another, as on Windows."""
+    for s in (sys.stdin, sys.stdout, sys.stderr):
+        s.reconfigure(encoding="utf-8")
+
 
 @dataclass
 class Result:
@@ -47,7 +55,7 @@ def rustfmt(text: str):
     exe = shutil.which("rustfmt")
     if not exe:
         return text, False
-    p = subprocess.run([exe, "--edition", "2021", "--emit", "stdout"], input=text, capture_output=True, text=True)
+    p = subprocess.run([exe, "--edition", "2021", "--emit", "stdout"], input=text, capture_output=True, encoding="utf-8", errors="replace")
     return (p.stdout, True) if p.returncode == 0 and p.stdout.strip() else (text, False)
 
 
@@ -201,7 +209,7 @@ def main(argv=None):
         return with_calls(r, argv[1], outdir, prog_args)
     if argv[0] == "run":
         p = subprocess.run(["cargo", "build", "--quiet", *crates.flags(outdir / "build"), "--message-format=json-render-diagnostics"],
-                           cwd=outdir / "build", stdout=subprocess.PIPE, text=True)
+                           cwd=outdir / "build", stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
         crates.keep(outdir / "build")
         if p.returncode != 0:
             return p.returncode
@@ -226,12 +234,14 @@ def with_calls(r, path, outdir, prog_args):
 def exe(r, outdir, dest):
     """cargo build --release, then copy the native binary to dest: the program runs without naya or cargo."""
     p = subprocess.run(["cargo", "build", "--release", "--quiet", *crates.flags(outdir / "build")], cwd=outdir / "build",
-                       capture_output=True, text=True)
+                       capture_output=True, encoding="utf-8", errors="replace")
     crates.keep(outdir / "build")
     if p.returncode != 0:
         print(p.stderr, file=sys.stderr)
         return 2
-    crate = re.search(r'name = "([^"]+)"', r.cargo_toml).group(1)
+    crate = re.search(r'name = "([^"]+)"', r.cargo_toml).group(1) + SUFFIX
+    if SUFFIX and dest.suffix.lower() != SUFFIX:
+        dest = dest.with_name(dest.name + SUFFIX)
     target = Path(os.environ.get("CARGO_TARGET_DIR") or outdir / "build" / "target")
     dest.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(target / "release" / crate, dest)

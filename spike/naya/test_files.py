@@ -68,6 +68,7 @@ def test_an_error_says_what_and_why_in_nayas_words(call, says, home):
     assert sorted(p.name for p in home.iterdir()) == ["bytes", "folder", "text"]  # nothing half-written is left
 
 
+@pytest.mark.skipif(os.name == "nt", reason="Windows has other rights for files")
 def test_writing_keeps_a_link_and_the_rights_of_the_file(home):
     home.mkdir()
     (home / "real.sh").write_text("old")
@@ -88,7 +89,8 @@ def test_the_old_text_is_whole_until_the_new_one_takes_its_place(name, home):
         assert reading.read() == "old" and (home / "real").read_text() == "new"
 
 
-@pytest.mark.skipif(os.geteuid() == 0, reason="root may do everything")
+@pytest.mark.skipif(os.name == "nt", reason="Windows has other rights for files")
+@pytest.mark.skipif(getattr(os, "geteuid", int)() == 0 and os.name != "nt", reason="root may do everything")
 def test_a_file_that_may_not_be_touched(home):
     home.mkdir()
     (home / "shut").write_text("x")

@@ -40,7 +40,7 @@ def test_the_programs_shown_are_the_samples(page):
     assert len(shown) >= 8
     for name, text in shown:
         assert text == (ROOT / "samples" / name).read_text(encoding="utf-8"), name
-    unseen = {str(f.relative_to(ROOT / "samples")) for f in (ROOT / "samples").rglob("*.naya")} - {n for n, _ in shown}
+    unseen = {f.relative_to(ROOT / "samples").as_posix() for f in (ROOT / "samples").rglob("*.naya")} - {n for n, _ in shown}
     assert "(examples.md)" in page  # those have a page and a test of their own: test_examples.py
     unseen = {f for f in unseen if not f.startswith("examples/")}
     long = {f for f in unseen if f.split("/")[0] in ("planner", "stockroom", "sheet", "shop")}  # linked, not printed
@@ -52,6 +52,7 @@ def test_the_programs_shown_are_the_samples(page):
 
 
 @pytest.mark.skipif(not shutil.which("cargo"), reason="needs the Rust toolchain")
+@pytest.mark.skipif(os.name == "nt", reason="the pages show the terminal of a Mac or of Linux")
 def test_every_command_prints_what_is_shown(page, place):
     env = {**os.environ, "PATH": f"{place / 'bin'}:{os.environ['PATH']}", "CARGO_TARGET_DIR": str(place / "target")}
     ran = 0
@@ -70,7 +71,7 @@ def test_the_verification_goes_as_shown(page, place):
     calls = re.findall(r"^(\w+) (\{.*\})\n((?:    .*\n)+)", talk, re.MULTILINE)
     assert [c[0] for c in calls] == ["compile", "review", "check", "try", "report", "show"]
     lines = "".join(json.dumps({"jsonrpc": "2.0", "id": i, "method": "tools/call", "params": {"name": n, "arguments": json.loads(a)}}) + "\n" for i, (n, a, _) in enumerate(calls))
-    p = subprocess.run([str(place / "bin/naya"), "mcp"], cwd=place / "w", input=lines, capture_output=True, text=True, timeout=100)
+    p = subprocess.run([sys.executable, str(place / "bin/naya"), "mcp"], cwd=place / "w", input=lines, capture_output=True, text=True, timeout=100)
     for (name, _, says), got in zip(calls, p.stdout.splitlines(), strict=True):
         got = json.loads(json.loads(got)["result"]["content"][0]["text"])
         for key, value in re.findall(r"^    (\w+): (.*)$", says, re.MULTILINE):

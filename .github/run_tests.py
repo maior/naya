@@ -32,21 +32,28 @@ def tell(file, title, text):
         print(f"::error file={file},title={title}::{text}")
 
 
+def short(text):
+    """What pytest marks as the error, without the lines that only point at a place in it."""
+    told = [x[1:].strip() for x in text.split("\n") if x.startswith("E ")]
+    return "\n".join(x[:400] for x in told if x.strip("^~?+- ")) or text[-1500:]
+
+
 def report(file, xml, may_skip):
     """(tests, bad): told are the failures and the skips that nobody allowed."""
     tests, bad, skipped = 0, [], {}
     for case in ET.parse(xml).iter("testcase"):
         tests += 1
         for kind in ("failure", "error"):
-            bad += [f"{case.get('name')}\n{(x.text or x.get('message'))[-1500:]}" for x in case.iter(kind)]
+            bad += [(case.get("name"), short(x.text or x.get("message"))) for x in case.iter(kind)]
         for x in case.iter("skipped"):
             skipped.setdefault(x.get("message"), []).append(case.get("name"))
     for why, names in skipped.items():
         print(f"skipped {len(names)}: {why}")
         if not any(m in why for m in may_skip):
-            bad.append(f"{len(names)} left out, and nobody allowed it: {why}\n{', '.join(names)[:400]}")
+            bad.append((f"{len(names)} left out, and nobody allowed it: {why}", ", ".join(names)[:400]))
     if bad:
-        tell(file, f"{len(bad)} not passed in {file}", "\n----\n".join(bad)[:12000])
+        each = max(3500 // len(bad), 250)  # the page of the run shows 4 KB: every name, then what fits
+        tell(file, f"{len(bad)} not passed in {file}", "\n".join(name for name, _ in bad) + "\n" + "".join(f"\n---- {name}\n{text[:each]}\n" for name, text in bad))
     return tests, len(bad)
 
 

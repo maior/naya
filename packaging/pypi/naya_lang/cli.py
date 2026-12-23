@@ -61,7 +61,14 @@ def _rust_missing(what):
     return True
 
 
+def _utf8():
+    """As nayac.driver.utf8, for the commands that need no compiler."""
+    for s in (sys.stdin, sys.stdout, sys.stderr):
+        s.reconfigure(encoding="utf-8")
+
+
 def naya():
+    _utf8()
     args = sys.argv[1:]
     if args == ["--version"]:
         print(f"naya-lang {__version__}")
@@ -97,6 +104,7 @@ def naya():
 
 
 def lens():
+    _utf8()
     _use("lens", "naya")
     import lens as tool
     return tool.main()

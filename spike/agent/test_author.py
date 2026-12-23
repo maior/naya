@@ -135,13 +135,13 @@ def test_a_program_with_files_is_run_for_real_and_verified_on_copies(tmp_path, m
     monkeypatch.chdir(tmp_path)
     f = tmp_path / "f.naya"
     f.write_text(KEPT)
-    (tmp_path / "orders.csv").write_text("9,mine\n")
+    (tmp_path / "orders.csv").write_text("9,mine\n", newline="\n")
     (tmp_path / "f.files").mkdir()
-    (tmp_path / "f.files/orders.csv").write_text("1,pear\n")
+    (tmp_path / "f.files/orders.csv").write_text("1,pear\n", newline="\n")
     (tmp_path / "old.naya").write_text(KEPT.replace("appendFile", "writeFile"))
     a = author.Author()
     assert a.run(f)["stdout"] == ["true", "9,mine", "2,fig", ""]
-    (tmp_path / "abs.naya").write_text(f'fn main() throws {{\n    print(readFile("{tmp_path}/orders.csv")?)\n}}\n')
+    (tmp_path / "abs.naya").write_text(f'fn main() throws {{\n    print(readFile("{tmp_path.as_posix()}/orders.csv")?)\n}}\n')
     assert a.run(tmp_path / "abs.naya")["stdout"] == ["9,mine", "2,fig", ""]  # nothing is refused in the person's own run
     a.review(f, base=str(tmp_path / "old.naya"), out=str(tmp_path / "o"))
     got = a.session.check()
