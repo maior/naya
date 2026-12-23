@@ -31,6 +31,44 @@ def both(tmp_path, src):
 
 
 @needs_rust
+def test_what_an_argument_changes_is_read_after_it(tmp_path):
+    """The interpreter read the receiver first and Rust last: a field that the argument replaces gave two answers (M2)."""
+    src = '''struct P(name: String, won: Float, xs: List<Int>, m: Map<String, Int>)
+
+fn rename(p: P) -> String {
+    p.name = "new"
+    return "new"
+}
+
+fn refill(p: P) -> Int {
+    p.xs = [7, 8]
+    return 0
+}
+
+fn put(p: P) -> String {
+    p.m = mapOf()
+    p.m.put("a", 5)
+    return "a"
+}
+
+fn look(p: P) -> String = "l"
+
+fn main() {
+    var p = P("old", 1.0, [1, 2], mapOf())
+    print(p.name.contains(look(p)))
+    print(p.name.contains(rename(p)))
+    print(p.xs.getOrNull(refill(p)) ?: 0)
+    p.xs = [1, 2]
+    print(p.xs[refill(p)])
+    print(p.m.get(put(p)) ?: 0)
+    var ps = [P("old", 1.0, [], mapOf())]
+    print(ps[0].name.split(rename(ps[0])).size)
+}
+'''
+    assert both(tmp_path, src) == ["true", "true", "7", "7", "5", "2"]
+
+
+@needs_rust
 @pytest.mark.parametrize("fn, main, says", [
     ("fn both(p: Point) -> List<Point> {\n    p.x = 7\n    return [p]\n}", 'var a = Point(1, "a")\n    print(both(a))\n    print(a.x)', ['[Point { x: 7, name: "a" }]', "7"]),
     ("fn both(p: Point) {\n    print(bump(p))\n    let two = [p, p]\n    print(two.size)\n    print(bump(p))\n    print(two[1].x)\n}", 'var a = Point(1, "a")\n    both(a)\n    print(a.x)', ["2", "2", "3", "2", "3"]),

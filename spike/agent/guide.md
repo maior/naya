@@ -108,7 +108,7 @@ are not in the language either: they are reached through an external function (s
 | Type | Notes |
 |---|---|
 | `Int` | 64-bit. Overflow and division by zero stop the program. `7 / 2` is 3, `-7 / 2` is -3, `-7 % 3` is -1. |
-| `Float` | 64-bit. Prints `2.0` as `2.0`. Never mixed with Int: `n.toFloat()`, `x.toInt()` (drops the fraction). |
+| `Float` | 64-bit. Prints `2.0` as `2.0`. Never mixed with Int: `n.toFloat()`, `x.toInt()` (drops the fraction), `x.round()` (the nearest Int). |
 | `Bool` | `true`, `false`, `&&`, `\|\|`, `!` |
 | `String` | Compare with `==`, `!=` only (no `<`). |
 | `List<T>`, `Map<K, V>` | A Map keeps its keys sorted; keys are Int, String or Bool. |
@@ -344,7 +344,8 @@ with code 1. There is no other way to choose the exit code.
 | `List<T>` | `xs.size`, `xs[i]`, `xs[i] = v`, `.add(x)`, `.isEmpty()`, `.getOrNull(i)` (`T?`), `.first { }` (`T?`), `.filter { }`, `.map { }`, `.any { }`, `.count { }`, `.sortedBy { }`, `.sumOf { }` (Int), `.parallelMap { }` (many items at once); `.sorted()` for Int, String and Float; `.joinToString(sep)` for String |
 | `Map<K, V>` | `m.size`, `m.keys` (a sorted List), `.put(k, v)`, `.get(k)` (`V?`), `.containsKey(k)`, `.isEmpty()` |
 | `String` | `s.length` (characters), `.isEmpty()`, `.trim()`, `.uppercase()`, `.lowercase()`, `.contains(x)`, `.startsWith(x)`, `.endsWith(x)`, `.split(sep)` |
-| `Int`, `Float` | `n.toFloat()`, `x.toInt()` |
+| `Int` | `n.toFloat()` |
+| `Float` | `x.toInt()`, `x.round()` (Int; a half goes to the even number: `2.5` gives 2, `3.5` gives 4; stops the program when it fits no Int), `x.roundTo(2)` (Float, to two places), `x.pow(y)` (`y` is a Float: `x.pow(2.0)`; a root is `x.pow(0.5)`) |
 | free | `print(x)`, `toInt(s)` (throws), `args()`, `readLines()`, `mapOf()` |
 | files | `readFile(path)` (String), `writeFile(path, text)`, `appendFile(path, text)`, `removeFile(path)`, `listFiles(folder)` (`List<String>`, sorted): all throw; `fileExists(path)` (Bool, false for a folder) |
 | JSON | `toJson(value)` (String), `fromJson(text)` (throws; reads the type that the place asks for), `pickJson(text)` (the same, but passes over fields that the type does not name) |
@@ -547,7 +548,7 @@ fn main() throws {
 - Naya answers by itself: 404 for an unknown address, 405 for a method that an address does not take, 400 for an address or a body that is not
   readable text, 413 for a body over 64 KB, 408 for one that takes longer than 10 seconds.
 - If an answer stops the program (a division by zero, `xs[9]`), the reply is 500. When it could not have changed anything the server goes
-  on; otherwise it ends, so that nobody works with half a change. An external function and `httpSend` count as a change.
+  on; otherwise it ends, so that nobody works with half a change. An external function that is not declared `reads only` counts as a change, and so does `httpSend`.
 - `check`, `try`, `run` and `naya verify` open no port. They put in the requests of the `// call NAME: METHOD /path BODY` comments one after the
   other; each answer is one line, `201 {...}`, which `// test` can name. Then the server ends and `main` goes on. `naya run` in a
   terminal starts the real server.

@@ -50,7 +50,12 @@ def method(t, name):
     if t == "Int":
         return {"toFloat": Method((), "Float")}.get(name)
     if t == "Float":
-        return {"toInt": Method((), "Int")}.get(name)  # truncates toward zero (saturating, like Rust's `as`)
+        return {
+            "toInt": Method((), "Int"),  # truncates toward zero (saturating, like Rust's `as`)
+            "round": Method((), "Int"),  # a half to the even one, as Python's round(); stops when it fits no Int
+            "roundTo": Method(("Int",), "Float"),
+            "pow": Method(("Float",), "Float"),
+        }.get(name)
     if t.startswith("List<") and t.endswith(">"):
         e = t[5:-1]
         table = {
@@ -115,6 +120,30 @@ WEB = {
 }
 
 
+# The Rust behind the methods that are more than an expression: method -> (function, its lines). Written only when used.
+# powf hides its numbers from the optimizer (black_box): what LLVM knows beforehand it works out in another way (x * x,
+# exp2, sqrt), and the last bit would depend on it. The interpreter calls the same C function.
+PLACES = 300
+HELPERS = {
+    "pow": ("pow", ["fn pow(x: f64, y: f64) -> f64 {",
+                    "    use std::hint::black_box;",
+                    "    black_box(x).powf(black_box(y))",
+                    "}", ""]),
+    "round": ("round", ["fn round(x: f64) -> i64 {",
+                        "    let n = x.round_ties_even();",
+                        "    assert!(",
+                        "        (-9223372036854775808.0..9223372036854775808.0).contains(&n),",
+                        '        "a rounded number does not fit an Int"',
+                        "    );",
+                        "    n as i64",
+                        "}", ""]),
+    "roundTo": ("round_to", ["fn round_to(x: f64, places: i64) -> f64 {",
+                             f'    assert!((0..={PLACES}).contains(&places), "a number is rounded to 0 to {PLACES} places");',
+                             '    format!("{:.*}", places as usize, x).parse().unwrap_or(x)',
+                             "}", ""]),
+}
+
+
 def rust_method(name, recv, args, recv_ty, arg_tys, copy):
     """Rust for recv.name(args). `args` are already rendered (borrowed ones carry their & from ownership);
     `copy(t)` says whether a Naya type is Copy in Rust."""
@@ -146,6 +175,8 @@ def rust_method(name, recv, args, recv_ty, arg_tys, copy):
         return f"{{ let mut v = {recv}.to_vec(); {how}; v }}"
     if name == "toFloat":  # a literal gets a suffix: `7 as f64` is clippy's unnecessary_cast
         return f"{recv}_f64" if recv.isdigit() else f"{recv} as f64"
+    if name in HELPERS:
+        return f"{HELPERS[name][0]}({', '.join([recv, *a])})"
     if name == "toInt":
         return f"{recv} as i64"
     key = (lambda i: f"&{a[i]}" if copy(arg_tys[i]) else a[i])  # map lookups take the key by reference

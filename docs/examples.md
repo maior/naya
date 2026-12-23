@@ -65,6 +65,9 @@ fn main() {
     print(7.0 / 2.0)
     print(7.toFloat() / 2.0)
     print(3.9.toInt())
+    print(3.9.round())
+    print(3.14159.roundTo(2))
+    print(2.0.pow(10.0))
     print(-7 / 2)
 }
 ```
@@ -76,6 +79,9 @@ $ naya run numbers.naya
 3.5
 3.5
 3
+4
+3.14
+1024.0
 -3
 ```
 

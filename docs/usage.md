@@ -454,7 +454,7 @@ fn main() throws {
 `naya run` starts it for this computer only; `serve(8080, "0.0.0.0")` lets others in too. Ctrl+C ends the server, and `main` goes on after
 it. An address that is not there gets 404, a wrong method 405, a body over 64 KB 413, and one that takes longer than 10 seconds to arrive
 408. When an answer stops halfway (a division by zero, say) the server answers 500 and goes on, unless that answer may change something:
-then it ends rather than go on with half a change.
+then it ends rather than go on with half a change. A Rust function that is declared `reads only` counts as changing nothing.
 
 Comments give a checked run its requests. No port is opened, and the second implementation works out every answer by itself:
 

@@ -50,6 +50,7 @@ RULES = {
     "lambda.unused_param": "a lambda body that never reads `it` binds `|_|` (rustc unused_variables)",
     "lambda.sumOf": "sumOf -> .map(..).sum::<i64>()",
     "helper.to_int": "the to_int helper behind toInt(s)",
+    "helper.numbers": "the round, round_to and pow helpers behind x.round(), x.roundTo(n) and x.pow(y)",
     "helper.files": "readFile, writeFile and the other file functions -> helpers over std::fs that word their own errors",
     "helper.time": "now, sleep, timeText and the other time functions -> helpers over std::time",
     "helper.sorted_by_key": "the sorted_by_key helper behind sortedBy",
@@ -79,7 +80,7 @@ for _t, _names in {"String": ["length", "isEmpty", "trim", "uppercase", "lowerca
                               "endsWith", "split"],
                    "List": ["size", "isEmpty", "add", "getOrNull", "joinToString", "sorted"],
                    "Map": ["size", "isEmpty", "keys", "put", "get", "containsKey"],
-                   "Int": ["toFloat"], "Float": ["toInt"]}.items():
+                   "Int": ["toFloat"], "Float": ["toInt", "round", "roundTo", "pow"]}.items():
     for _n in _names:
         RULES[f"stdlib.{_t}.{_n}"] = f"{_t}.{_n} -> its Rust translation in nayac/stdlib.py"
 

@@ -37,7 +37,7 @@ STMT
 EXPRS = {
     "Int": ["xs.size", "s.length", "f.toInt()", "xs.count { it > 1 }", "xs.sumOf { it }", "-n", "n + 1", "n - 1",
             "n * 2", "n / 2", "n % 2", "m ?: 4", "xs[1]", "pick(n)", "7"],
-    "Float": ["n.toFloat()", "7.toFloat()", "f * 2.0", "-f", "f - 1.0"],
+    "Float": ["n.toFloat()", "7.toFloat()", "f * 2.0", "-f", "f - 1.0", "f.pow(2.0)", "f.roundTo(1)"],
     "Bool": ["n > 1", "s == \"\"", "m == none", "!b", "xs.any { it > 1 }", "b && c", "b || c", "n == 3"],
 }
 CONTEXTS = {
@@ -45,7 +45,7 @@ CONTEXTS = {
             "print(E / 2)", "print(100 / E)", "print(E % 2)", "print(E < 3)", "print(3 < E)", "print(E == 3)",
             "print(-E)", "print(E.toFloat())", "print(xs[E % 3])", "if E > 1 {\n        print(1)\n    }",
             "print(E)"],
-    "Float": ["print(E + 1.0)", "print(E < 2.0)", "print(-E)", "print(E.toInt())", "print(E * E)"],
+    "Float": ["print(E + 1.0)", "print(E < 2.0)", "print(-E)", "print(E.toInt())", "print(E * E)", "print(E.round())", "print(E.pow(E))"],
     "Bool": ["print(!E)", "print(E && true)", "print(false || E)", "print(E == false)",
              "if E {\n        print(1)\n    }", "print(E != b)"],
 }

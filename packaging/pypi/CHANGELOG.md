@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.15.0
+
+- New: powers and rounding. `x.pow(y)` (a root is `x.pow(0.5)`), `x.round()` to the nearest Int (a half goes to the even number, as in Python; the
+  program stops when the number fits no Int) and `x.roundTo(2)` to a number of places. The plain and the optimized program give the same last bit.
+- Changed: **a request that stops halfway no longer ends the server when the only Rust functions it uses are declared `reads only`.** It is
+  answered with 500 and the server goes on. Without those words the server still ends.
+- Fixed: `naya verify` could report a difference where an argument changes the value a method is called on, as in `p.name.contains(rename(p))`:
+  the program and the check read that value at different moments. Both now read it after the arguments. The compiled program is unchanged.
+- `roundToInt`, `powf` and `sqrt` are answered with what to write in Naya.
+
 ## 0.14.1
 
 - Fixed on Windows, where Naya was never tested before: programs with letters other than English ones could not be built, `naya exe` failed because

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.15.0
+
+- `naya-lang` 0.15.0 knows `x.pow(y)`, `x.round()` and `x.roundTo(n)`. The extension itself has not changed.
+
 ## 0.14.1
 
 - Goes with naya-lang 0.14.1, which works on Windows and Linux too. The extension itself has not changed.

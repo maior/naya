@@ -455,10 +455,24 @@ fn main() {{
     assert told(tmp_path, ["GET /"], src)[0] == [f"no: cannot serve at {host}: this is four numbers, 127.0.0.1 for this computer alone or 0.0.0.0 for others too"]
 
 
-def test_an_external_function_counts_as_a_change(tmp_path):
+@pytest.mark.parametrize("words, lines, code", [
+    ("", ["200 2", '500 {"error":"the server could not finish this"}'], 101),
+    (" reads only", ["200 2", '500 {"error":"the server could not finish this"}', "200 2"], 0),
+    (" reads only checked by isSound", ["200 2", '500 {"error":"the server could not finish this"}', "200 2"], 0),
+])
+def test_an_external_function_counts_as_a_change_unless_it_only_reads(tmp_path, words, lines, code):
+    """A number that a rounding function did not like once ended a whole server (M2)."""
     (tmp_path / "x.rs").write_text("pub fn f(n: i64) -> i64 { n + 1 }\n")
-    src = 'extern "x.rs" {\n    fn f(n: Int) -> Int\n}\n\nfn main() throws {\n    serve(80) {\n        "GET /{n}" -> Response(200, "${10 / f(toInt(n) catch e -> -1)}")\n    }?\n}\n'
-    assert told(tmp_path, ["GET /4", "GET /x", "GET /4"], src)[:2] == (["200 2", '500 {"error":"the server could not finish this"}'], 101)
+    src = 'extern "x.rs" {\n    fn f(n: Int) -> IntWORDS\n}\n\nfn isSound(n: Int, answer: Int) -> Bool = answer != 0\n\nfn main() throws {\n    serve(80) {\n        "GET /{n}" -> Response(200, "${10 / f(toInt(n) catch e -> -1)}")\n    }?\n}\n'
+    assert told(tmp_path, ["GET /4", "GET /x", "GET /4"], src.replace("WORDS", words))[:2] == (lines, code)
+
+
+def test_a_library_that_panics_itself_ends_the_server_only_when_it_may_change_something(tmp_path):
+    (tmp_path / "x.rs").write_text("pub fn f(n: i64) -> i64 { [1, 2][n as usize] }\n")
+    src = 'extern "x.rs" {\n    fn f(n: Int) -> IntWORDS\n}\n\nfn main() throws {\n    serve(80) {\n        "GET /{n}" -> Response(200, "${f(toInt(n) catch e -> 9)}")\n    }?\n}\n'
+    broken = '500 {"error":"the server could not finish this"}'
+    assert told(tmp_path, ["GET /1", "GET /x", "GET /1"], src.replace("WORDS", " reads only"))[:2] == (["200 2", broken, "200 2"], 0)
+    assert told(tmp_path, ["GET /1", "GET /x", "GET /1"], src.replace("WORDS", ""))[:2] == (["200 2", broken], 101)
 
 
 def test_what_is_generated_gives_clippy_nothing_to_say(tmp_path):

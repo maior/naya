@@ -2,7 +2,7 @@
   "name": "naya-lang",
   "displayName": "Naya",
   "description": "%description%",
-  "version": "0.14.1",
+  "version": "0.15.0",
   "preview": true,
   "publisher": "naya-lang",
   "engines": {

@@ -32,7 +32,7 @@ from .checker import elem, is_list, is_opt, unopt
 from .clock import LAST, BadTime, Clock
 from .nodes import *
 from .replay import Values
-from .stdlib import FILES, TIME, is_map, map_kv
+from .stdlib import FILES, PLACES, TIME, is_map, map_kv
 from .vfs import Files, Refused
 
 I64_MIN, I64_MAX = -(2 ** 63), 2 ** 63 - 1
@@ -110,6 +110,16 @@ def copy(v):
     if isinstance(v, Rec):
         return Rec(v.type, v.variant, {k: copy(x) for k, x in v.fields.items()})
     return v
+
+
+def power(x, y):
+    """C's pow, as Rust has it: Python raises where C answers with an infinity or with no number."""
+    try:
+        return math.pow(x, y)
+    except (OverflowError, ValueError):
+        if x < 0 and y != math.floor(y):
+            return math.nan
+        return -math.inf if math.copysign(1, x) < 0 and y % 2 == 1 else math.inf
 
 
 def i64(v, what):
@@ -478,8 +488,8 @@ class Interp:
         if isinstance(e, FieldGet):
             return self.expr(e.obj, frame).fields[e.name]
         if isinstance(e, Index):
-            xs = self.expr(e.obj, frame)
-            return xs[self.index(xs, self.expr(e.index, frame))]
+            xs, i = self.in_turn(e, [e.index], frame)
+            return xs[self.index(xs, *i)]
         if isinstance(e, SafeNav):
             o = self.expr(e.obj, frame)
             return None if o is None else o.fields[e.name]
@@ -709,9 +719,15 @@ class Interp:
             raise first
         return out
 
+    def in_turn(self, e, inside, frame):
+        """(what e looks at, the values it is given). What they change is read after them: `p.name.contains(rename(p))`."""
+        if getattr(e, "read_last", False):
+            given = [self.expr(x, frame) for x in inside]
+            return self.expr(e.obj, frame), given
+        return self.expr(e.obj, frame), [self.expr(x, frame) for x in inside]
+
     def method(self, e, frame):
-        recv = self.expr(e.obj, frame)
-        a = [self.expr(x, frame) for x in e.args]
+        recv, a = self.in_turn(e, e.args, frame)
         t, n = e.obj.ty, e.name
         if t == "String":
             if n == "length":
@@ -734,6 +750,16 @@ class Interp:
                 return ["", *recv, ""] if a[0] == "" else recv.split(a[0])
         if t == "Int" and n == "toFloat":
             return float(recv)
+        if t == "Float" and n == "round":
+            if not (math.isfinite(recv) and I64_MIN <= round(recv) <= I64_MAX):
+                raise Panic("a rounded number does not fit an Int")
+            return round(recv)
+        if t == "Float" and n == "roundTo":
+            if not 0 <= a[0] <= PLACES:
+                raise Panic(f"a number is rounded to 0 to {PLACES} places")
+            return round(recv, a[0])
+        if t == "Float" and n == "pow":
+            return power(recv, a[0])
         if t == "Float" and n == "toInt":  # truncates; saturates at the Int range; NaN is 0
             if math.isnan(recv):
                 return 0

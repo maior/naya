@@ -103,12 +103,13 @@ def test_without_the_words_a_library_is_taken_to_change_everything(tmp_path):
     assert (a["files"], a["outside"], a["promised"]) == ("changes", "changes", [])
 
 
-def test_the_words_change_only_the_locks_in_the_rust(tmp_path):
+def test_the_words_change_only_the_locks_and_what_a_stop_ends(tmp_path):
     addresses(tmp_path)
     f = str(tmp_path / "p.naya")
     with_, without = (compile_source(src, f).rust.split("\n") for src in (SERVER, SERVER.replace(" reads only", "")))
     assert with_ != without  # X4-2: a request that only reads shares its locks
-    locks = re.compile(r"let _\w+ = \w+\.(read|write)\(\)|let \w+ = std::sync::RwLock::new")
+    locks = re.compile(r"let _\w+ = \w+\.(read|write)\(\)|let \w+ = std::sync::RwLock::new|&\[\"look\"\], (true|false)\)")
+    assert '("GET", &["look"], false),' in "\n".join(with_) and '("GET", &["look"], true),' in "\n".join(without)  # M2: whether a stop there ends the server
     assert [ln for ln in with_ if not locks.search(ln)] == [ln for ln in without if not locks.search(ln)]
     look, put = (s for s in compile_source(SERVER, f).lens["symbols"] if s["kind"] == "extern_fn")
     assert (look["reads_only"], put["reads_only"]) == (True, False)

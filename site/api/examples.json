@@ -44,13 +44,13 @@
     "ko": "숫자",
     "says": "Int는 정수, Float는 소수입니다. 둘은 저절로 섞이지 않습니다.",
     "command": "naya run numbers.naya",
-    "output": "3\n1\n3.5\n3.5\n3\n-3\n",
+    "output": "3\n1\n3.5\n3.5\n3\n4\n3.14\n1024.0\n-3\n",
     "exit": 0,
     "why": "",
     "files": [
      {
       "name": "numbers.naya",
-      "text": "// Int is a whole number, Float has a fraction. They are never mixed by accident.\nfn main() {\n    print(7 / 2)\n    print(7 % 2)\n    print(7.0 / 2.0)\n    print(7.toFloat() / 2.0)\n    print(3.9.toInt())\n    print(-7 / 2)\n}\n"
+      "text": "// Int is a whole number, Float has a fraction. They are never mixed by accident.\nfn main() {\n    print(7 / 2)\n    print(7 % 2)\n    print(7.0 / 2.0)\n    print(7.toFloat() / 2.0)\n    print(3.9.toInt())\n    print(3.9.round())\n    print(3.14159.roundTo(2))\n    print(2.0.pow(10.0))\n    print(-7 / 2)\n}\n"
      }
     ],
     "checked_clock": false

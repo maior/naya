@@ -14,13 +14,14 @@ from .ownership import SUFFIX
 from .places import Places
 from .prec import OPERAND, Side, is_empty_str, splits_after_block, starts_struct
 from .sourcemap import mark, plain
-from .stdlib import FILES, FUNCTIONS, JSON, TIME, WEB, is_map, rust_method
+from .stdlib import FILES, FUNCTIONS, HELPERS, JSON, TIME, WEB, is_map, rust_method
 
 
 class Codegen:
     def __init__(self, prog, checker, own, names):
         self.p, self.c, self.o, self.names = prog, checker, own, names
         self.lines: list[str] = []
+        self.uses_numbers: set = set()  # which of stdlib.HELPERS the program calls
         self.spans: dict = {}
         # codegen choices recorded as decisions (lensmodel): id(node) -> record; a node rendered twice keeps one
         self.cmp_log: dict = {}
@@ -76,6 +77,9 @@ class Codegen:
             args = [f"{at}{k}" for k in range(len(args))]
         ph = [f"\x01{i}\x01" for i in range(len(args) + 1)]
         text = rust_method(e.name, ph[0], ph[1:], t, [a.ty for a in e.args], is_copy)
+        if e.name in HELPERS:
+            self.uses_numbers.add(e.name)
+            text = self.names.fresh(HELPERS[e.name][0]) + text[text.index("("):]
         vals = [recv, *args]
         out = ""
         for k, piece in enumerate(re.split(r"\x01(\d+)\x01", text)):
@@ -230,6 +234,8 @@ class Codegen:
             self.lines += helper("helper.sorted_by_key", helper_lines(SORTED_BY_KEY, "sorted_by_key", self.names))
         if getattr(self, "uses_parallel", False):
             self.lines += helper("helper.parallel_map", [*helper_lines(together.RUST, "parallel_map", self.names), ""])
+        for name in sorted(self.uses_numbers):
+            self.lines += helper("helper.numbers", helper_lines(HELPERS[name][1], HELPERS[name][0], self.names))
         called = {c["callee"] for c in self.o.calls} - set(self.c.fns)
         for name in files.needed(called):
             self.lines += helper("helper.files", [re.sub(r"\bfile_error\b", self.names.fresh("file_error"), ln) for ln in helper_lines(files.RUST[name], name, self.names)])

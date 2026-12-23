@@ -80,6 +80,12 @@ class Ownership:
             self.stmts(f.body)
         raise_all(list(self.refused.values()))
         self.places = Places(self.p, self).run()  # accesses (Track K3): the borrow check reads their loops
+        for f in self.p.fns:  # what the arguments change is read after them: the interpreter keeps to the same order
+            for e in walk_exprs(f.body):
+                if isinstance(e, MethodCall):
+                    e.read_last = bool(e.args) and self.places.receiver_last(f.name, e)
+                elif isinstance(e, Index):
+                    e.read_last = self.places.index_first(f.name, e)
         self.check_borrows()
         Conflicts(self).run()     # changing what is being read (Track J4)
         self.infer_lists()

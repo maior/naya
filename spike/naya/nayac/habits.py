@@ -13,6 +13,7 @@ METHODS = {
     "max": "a loop that keeps the largest", "min": "a loop that keeps the smallest", "all": "`!xs.any { !(..) }`",
     "isNotEmpty": "`!xs.isEmpty()`", "reversed": "a loop that counts the index down", "insert": "`m.put(k, v)`",
     "toUpperCase": "`s.uppercase()`", "toLowerCase": "`s.lowercase()`", "clone": "nothing: Naya copies where it must",
+    **dict.fromkeys(("roundToInt", "roundToLong", "round_ties_even"), "`x.round()`"), **dict.fromkeys(("powf", "powi"), "`x.pow(y)`, both Float"), "sqrt": "`x.pow(0.5)`",
     "unwrap": "`x ?: fallback` or `if x != none { .. }`", "values": "`for k in m.keys { m.get(k) ?: 0 }`",
 }
 ADD = "`+` does not join texts: write `\"${a}${b}\"`"

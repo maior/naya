@@ -12,7 +12,7 @@ import random
 from typing import ClassVar
 
 import fuzz
-from fuzz import BOOL, INT, LI, LS, OI, OS, PRELUDE, PT, SH, STR
+from fuzz import BOOL, FLT, INT, LI, LS, OI, OS, PRELUDE, PT, SH, STR
 
 TM, LP, OP, LH, LO = "Team", "List<Pt>", "Pt?", "List<Shape>", "List<Pt?>"
 
@@ -219,7 +219,7 @@ class Wide(fuzz.Gen):
                 lambda: f"{self.recv(TM, d)}.type", lambda: f"numsOf({self.expr(TM, d)}).size",
                 lambda: f"area(kindOf({self.expr(TM, d)}))", lambda: f"({self.recv(OP, d)}?.x ?: {self.lit_int()})",
                 lambda: f"(strict({self.expr(INT, d)}) catch e -> match e {{ Negative(k) -> k, TooBig -> 9 }})",
-                lambda: f"{self.recv(LP, d)}[{self.index()}].x"]
+                lambda: f"{self.recv(LP, d)}[{self.index()}].x", lambda: f"{self.recv(FLT, d)}.round()"]
         if not self.in_lambda:
             logs, pts = self.vars(LI, assignable=True), self.vars(PT, assignable=True)
             opts += [lambda: f"{self.recv(LP, d)}.sumOf {{ {self.lam(PT, INT, d)} }}",
@@ -230,6 +230,10 @@ class Wide(fuzz.Gen):
             opts += [lambda: f"bump({self.pick(*lps)}[0], {self.expr(INT, 0)})"] if lps else []
             opts += [lambda: f"bump({self.pick(*pts)}, {self.expr(INT, 0)})"] if pts else []
         return self.maybe(0.45, opts, lambda: super(Wide, self).e_int(d))
+
+    def e_flt(self, d):
+        opts = [lambda: f"{self.recv(FLT, d)}.roundTo({self.pick('0', '1', '2', '5')})", lambda: f"{self.recv(FLT, d)}.pow({self.expr(FLT, 0)})"]
+        return self.maybe(0.45, opts, lambda: super(Wide, self).e_flt(d))
 
     def e_bool(self, d):
         opts = [lambda: f"({self.expr(PT, d)} == {self.expr(PT, d)})", lambda: f"({self.expr(TM, d)} != {self.expr(TM, d)})",

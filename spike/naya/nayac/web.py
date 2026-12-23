@@ -110,7 +110,8 @@ def changing(prog, own):
     """What every address reads and changes of all that outlives one request: the variables of the server, the files, the outside (what is
     behind external functions and other servers) and the terminal (what is printed and read). An external function may change the files, the
     outside and the terminal, unless it is declared `reads only` (X4).
-    If an address that may change something stops halfway, the server ends; after any other it goes on. There no promise counts."""
+    If an address that may change something stops halfway, the server ends; after any other it goes on. `reads only` counts there too:
+    a rounding function would otherwise end a server that changes nothing (M2)."""
     reach = Reach(prog)
     externs, built_in, reached = reach.externs, reach.built_in, reach.reached
     for f in prog.fns:
@@ -127,7 +128,7 @@ def changing(prog, own):
                     does |= {("files", "reads"), ("outside", "reads")} if externs[n].reads_only else {(what, "changes") for what in SHARED}
                 r.files, r.outside, r.terminal = (max((how for w, how in does if w == what), key=("reads", "changes").index, default=None) for what in SHARED)
                 r.promised = sorted(n for n in used & externs.keys() if externs[n].reads_only)
-                r.changes = bool(r.sets) or bool(used & externs.keys()) or "changes" in (r.files, r.outside)
+                r.changes = bool(r.sets) or "changes" in (r.files, r.outside)
             varies = {id(s) for s, p, what in own.mutations if s.fn == f.name and s.name in {n for r in st.body for n in r.sets}}  # any other variable is the same for every request
             for r in st.body:
                 r.reads = sorted({e.name for e in walk_exprs(r.then) if isinstance(e, Var) and id(getattr(e, "sym", None)) in varies} - set(r.sets))
