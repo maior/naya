@@ -326,7 +326,7 @@
 ## Track N6 자동 시험 (2026-12-23)
 - `.github/workflows/test.yml`과 `.github/run_tests.py`: 올릴 때마다 Linux·Windows는 9묶음씩, macOS는 4묶음으로 돈다(macOS 서버는 붐벼서 15분 안에 배정되지 않으면 취소된다). 사이트와 ruff도 따로 돈다
 - 허락하지 않은 건너뛰기는 실패다. 허락한 것: VS Code를 띄우는 시험(셋 다), 격리(Linux·Windows), Mac 터미널 명령·신호·파일 권한(Windows)
-- Windows에서 찾아 고친 결함: 컴퓨터의 인코딩으로 읽고 써서 한글이 든 프로그램이 빌드되지 않음, `naya exe`가 `.exe`를 몰라 죽음, `src\\main.rs`를 몰라 rustc 오류를 판단에 잇지 못함, 증거 파일을 옮기다 멈춤
+- Windows에서 찾아 고친 결함: 컴퓨터의 인코딩으로 읽고 써서 한글이 든 프로그램이 빌드되지 않음, `naya exe`가 `.exe`를 몰라 죽음, `src\main.rs`를 몰라 rustc 오류를 판단에 잇지 못함, 증거 파일을 옮기다 멈춤
 - 인코딩 결함은 `LC_ALL=en_US.ISO8859-1`로 macOS에서도 되살릴 수 있다. `test_package.py`가 늘 그렇게 돈다
 - 새 시험 파일이 묶음에 들지 않으면 `test_run_tests.py`가 알린다
 - 한계: Windows에서 Ctrl+C로 서버를 끝내는 것은 시험하지 않는다. 남이 열어 둔 파일은 `writeFile`이 바꾸지 못하고 오류를 준다
