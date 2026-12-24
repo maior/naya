@@ -1,0 +1,83 @@
+struct Zone(name: String, price: Int, perDay: Int)
+
+struct Ask(to: String, grams: Int)
+
+struct Parcel(id: Int, zone: String, state: String)
+
+struct Depot(zones: List<Zone>, parcels: List<Parcel>)
+
+fn zoneOf(depot: Depot, name: String) -> Zone throws {
+    let found = depot.zones.first { it.name == name }
+    if found != none {
+        return found
+    }
+    throw "no zone ${name}"
+}
+
+fn parcel(depot: Depot, id: String) -> Parcel throws {
+    let number = toInt(id)?
+    let found = depot.parcels.first { it.id == number }
+    if found != none {
+        return found
+    }
+    throw "no parcel ${number}"
+}
+
+fn take(depot: Depot, body: String) -> Response throws {
+    let ask: Ask = fromJson(body)?
+    let zone = zoneOf(depot, ask.to)?
+    if ask.grams < 1 {
+        throw "${ask.grams} grams is no weight"
+    }
+    if ask.grams > 30000 {
+        throw "${ask.grams} grams is too heavy"
+    }
+    let made = Parcel(depot.parcels.size + 1, zone.name, "taken")
+    depot.parcels.add(made)
+    return Response(201, toJson(made))
+}
+
+fn next(state: String) -> String {
+    if state == "taken" {
+        return "sorted"
+    }
+    if state == "sorted" {
+        return "on the way"
+    }
+    return "delivered"
+}
+
+fn scan(depot: Depot, id: String, to: String) -> Response throws {
+    let p = parcel(depot, id)?
+    if p.state == "delivered" {
+        throw "parcel ${p.id} was delivered"
+    }
+    if p.state == to {
+        throw "parcel ${p.id} is ${to} already"
+    }
+    if next(p.state) != to {
+        throw "parcel ${p.id} is ${p.state} and cannot be ${to}"
+    }
+    for q in depot.parcels {
+        if q.id == p.id {
+            q.state = to
+        }
+    }
+    return Response(200, toJson(to))
+}
+
+fn days(depot: Depot, name: String) -> Response throws {
+    let zone = zoneOf(depot, name)?
+    let waiting = depot.parcels.filter { it.zone == name && it.state != "delivered" }.size
+    return Response(200, "${waiting / zone.perDay}")
+}
+
+fn main() throws {
+    var depot = Depot([Zone("north", 400, 20), Zone("south", 500, 10), Zone("island", 900, 0)], [])
+    serve(0) {
+        "POST /parcels" -> take(depot, request.body) catch e -> Response(409, toJson(e))
+        "POST /parcels/{id}/scan" -> scan(depot, id, request.body) catch e -> Response(409, toJson(e))
+        "GET /parcels/{id}" -> Response(200, toJson(parcel(depot, id) catch e -> Parcel(0, "", "unknown")))
+        "GET /days/{zone}" -> days(depot, zone) catch e -> Response(409, toJson(e))
+    }?
+}

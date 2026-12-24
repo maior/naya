@@ -1,0 +1,87 @@
+struct Room(name: String, size: Int)
+
+struct Ask(room: String, day: Int, hour: Int, people: Int, code: Int)
+
+struct Booking(id: Int, room: String, day: Int, hour: Int, open: Bool)
+
+struct Code(number: Int, lastDay: Int)
+
+struct Desk(rooms: List<Room>, codes: List<Code>, bookings: List<Booking>, today: Int)
+
+fn roomOf(desk: Desk, name: String) -> Room throws {
+    let found = desk.rooms.first { it.name == name }
+    if found != none {
+        return found
+    }
+    throw "there is no room ${name}"
+}
+
+fn checkDay(desk: Desk, ask: Ask) throws {
+    if ask.day < desk.today {
+        throw "day ${ask.day} is over"
+    }
+    if ask.day > desk.today + 90 {
+        throw "day ${ask.day} is more than 90 days away"
+    }
+    if ask.hour < 8 || ask.hour > 19 {
+        throw "closed at ${ask.hour}"
+    }
+}
+
+fn checkCode(desk: Desk, ask: Ask) throws {
+    let found = desk.codes.first { it.number == ask.code }
+    if found != none {
+        if found.lastDay < desk.today {
+            throw "code ${ask.code} ended on day ${found.lastDay}"
+        }
+        return
+    }
+    throw "unknown code ${ask.code}"
+}
+
+fn book(desk: Desk, body: String) -> Response throws {
+    let ask: Ask = fromJson(body)?
+    let room = roomOf(desk, ask.room)?
+    checkDay(desk, ask)?
+    checkCode(desk, ask)?
+    if ask.people > room.size {
+        throw "${ask.people} people do not fit into ${room.name}"
+    }
+    for b in desk.bookings {
+        if b.open && b.room == ask.room && b.day == ask.day && b.hour == ask.hour {
+            throw "${ask.room} is taken on day ${ask.day} at ${ask.hour}"
+        }
+    }
+    let made = Booking(desk.bookings.size + 1, ask.room, ask.day, ask.hour, true)
+    desk.bookings.add(made)
+    return Response(201, toJson(made))
+}
+
+fn cancel(desk: Desk, id: String) -> Response throws {
+    let number = toInt(id)?
+    for b in desk.bookings {
+        if b.id == number {
+            if !b.open {
+                throw "booking ${number} is cancelled"
+            }
+            b.open = false
+            return Response(200, toJson(b))
+        }
+    }
+    throw "there is no booking ${number}"
+}
+
+fn report(desk: Desk) -> Response {
+    sleep(desk.bookings.size * 25)
+    return Response(200, "${desk.bookings.filter { it.open }.size}")
+}
+
+fn main() throws {
+    var desk = Desk([Room("Oak", 6), Room("Elm", 10), Room("Ash", 20)], [Code(1111, 900), Code(2222, 99), Code(3333, 900)], [], 100)
+    serve(0) {
+        "GET /rooms" -> Response(200, toJson(desk.rooms))
+        "POST /bookings" -> book(desk, request.body) catch e -> Response(400, toJson(e))
+        "POST /bookings/{id}/cancel" -> cancel(desk, id) catch e -> Response(400, toJson(e))
+        "GET /report" -> report(desk)
+    }?
+}
