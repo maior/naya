@@ -101,9 +101,10 @@ The left column is refused by the compiler. Write the right one.
 | `let k = Color.Red` | `let k = Red` |
 | `let e = []` | `let e: List<Int> = []` |
 | `let p = Point(x = 1, y = 2)` | `let p = Point(1, 2)` |
+| `Point(1, 2).copy(x = 3)` | `let p = Point(1, 2)` then `print(Point(..p, x: 3))` |
 
 Also absent: semicolons, `/* */` comments, tuples, characters, string indexing and substrings, `try` blocks, default arguments of
-functions, named arguments, functions inside functions, function values, classes, interfaces, generic structs, `async` and locks. Random numbers
+functions, named arguments (names stand only after `..`, as in `Row(..plan, rank: 3)`), functions inside functions, function values, classes, interfaces, generic structs, `async` and locks. Random numbers
 are not in the language either: they are reached through an external function (see "External Rust libraries").
 
 ## Types and variables
@@ -197,6 +198,26 @@ plus
 
 `0 until n` leaves n out, `1..n` includes it. Conditions are Bool. Braces are always needed. Statements end with the line; a
 long expression may break after an operator or inside parentheses, and before `.method`.
+
+**One struct from another**: `Row(..plan, rank: 3)` takes every field of `Row` from the field of `plan` with the same name and type, except
+those that are named after it. A field that is in neither is an error, even one with a default. After `..` stands a name (`plan`,
+`box.plan`), not a call. Named values that call functions stand in the order of the struct.
+
+```naya
+struct Plan(name: String, months: Int)
+
+struct Row(name: String, months: Int, rank: Int)
+
+fn main() {
+    let plan = Plan("basic", 12)
+    print(Row(..plan, rank: 3))
+    print(Plan(..plan, months: 24))
+}
+```
+```text
+Row { name: "basic", months: 12, rank: 3 }
+Plan { name: "basic", months: 24 }
+```
 
 `match` takes an enum value and must cover every variant or have `_`. It is a value or a statement. Arms are separated by a
 new line or a comma; an arm is one expression or, in a statement, a block. Names for fields are positional; `_` skips one.
@@ -385,6 +406,24 @@ fn main() {
 [{"item":"pear","count":1,"note":"ripe"},{"item":"fig","count":2,"note":null}]
 2 x fig
 cannot read JSON: count must be a whole number, not a text
+```
+
+**Values of several kinds in one place** (numbers with and without a fraction, or texts among them): an enum with `plain` after it. Each variant
+has one field, and only its value goes out. Reading goes by the kind of the JSON, so each variant is of another kind: a number, a text, a
+Bool, a list, or an object (a struct or a Map). Only `Int` and `Float` may stand together: `3` is the Int, `3.0` the Float.
+
+```naya
+enum Value { Whole(n: Int), Part(x: Float), Words(s: String) } plain
+
+fn main() throws {
+    print(toJson([Whole(3), Part(2.5), Words("a")]))
+    let back: List<Value> = fromJson("[3, 3.0]")?
+    print(back)
+}
+```
+```text
+[3,2.5,"a"]
+[Whole { n: 3 }, Part { x: 3.0 }]
 ```
 
 Reading is strict. A missing field (unless it has a default or its type has `?`), an unknown field, a field given twice and a value of another type are
@@ -776,3 +815,33 @@ fn main() throws {
   `// req R1: ..` lines add to its text. Write the person's words, in the person's language: they read them on the result page.
 - `// test T1 R1: line`: the k-th such comment is the k-th line the program must print. `// test T2 R1 exit: 1` is its exit code.
 - `naya verify` runs `main` once, without arguments or input, so let `main` do something worth testing in that case.
+
+## Building and releasing
+
+`naya exe FILE.naya -o dist/NAME` makes one optimised executable (`NAME.exe` on Windows) that needs neither Naya nor Rust to run.
+There is no project file, no library output and no command that builds several programs. For more than one program write this
+`build.py`; Naya needs Python anyway, and it runs on every system:
+
+```python
+"""Checks and builds every program into dist/: python build.py"""
+import subprocess
+import sys
+
+PROGRAMS = {"hello": "hello.naya"}  # name of the executable: file
+
+
+def naya(*args):
+    code = subprocess.run(["naya", *args]).returncode
+    if code != 0:
+        sys.exit(code)
+
+
+for name, file in PROGRAMS.items():
+    naya("verify", file)
+    naya("exe", file, "-o", f"dist/{name}")
+```
+
+- Every `naya` command ends with 0 when all is well and with another number when not. Never ignore that number.
+- Put the steps into the script only. `AGENTS.md` and the CI file call `python build.py` and repeat none of them.
+- `dist/` and `out/` are generated: list both in `.gitignore`. Commit `NAME.lock` when there is one beside a program.
+- In CI pin the version (`pip install naya-lang==X.Y.Z`).

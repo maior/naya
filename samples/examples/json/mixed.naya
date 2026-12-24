@@ -1,0 +1,18 @@
+// Values of several kinds in one place. `plain`: only the value goes out, and its kind tells which case it was.
+enum Value {
+    Whole(n: Int)
+    Part(x: Float)
+    Words(s: String)
+} plain
+
+fn main() throws {
+    var row: Map<String, Value> = mapOf()
+    row.put("years", Whole(3))
+    row.put("rate", Part(2.5))
+    row.put("name", Words("basic"))
+    print(toJson(row))
+    let back: List<Value> = fromJson("[3, 3.0, \"3\"]")?
+    print(back)
+    let wrong: Value = fromJson("true") catch e -> Words(e)
+    print(wrong)
+}

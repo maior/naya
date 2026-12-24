@@ -8,7 +8,10 @@ ROOT = Path(__file__).resolve().parents[2]
 # (name, file, title, what it is); .html files are whole pages with drawings
 SHELVES = [
     ("쓰기", [
+        ("architecture", "docs/architecture.html", "Naya 한눈에", "세 제품의 구조 그림, 문서와 샘플 목록, 빌드"),
+        ("samples", "samples/README.md", "샘플 고르기", "제품마다 볼 샘플과 실행하는 명령"),
         ("usage", "docs/usage.ko.md", "사용법", "설치부터 샘플, 시험, AI와 함께 쓰는 방법까지"),
+        ("build-scripts", "docs/build-scripts.md", "빌드 스크립트", "여러 프로그램을 한 번에, GitHub에서, AI와 함께"),
         ("language", "spike/agent/guide.md", "언어 설명서 (영어)", "문법과 라이브러리 전부. Naya를 짜는 AI도 이 글을 읽습니다"),
         ("usage-en", "docs/usage.md", "사용법 (영어)", "How to use Naya and Naya Lens"),
     ]),
@@ -21,12 +24,15 @@ SHELVES = [
         ("files-time", "docs/files-time-design.md", "파일과 시간", "파일 함수와 시계를 두 구현으로 확인하는 방법"),
         ("network", "docs/network-concurrency-design.md", "네트워크와 동시 실행", "JSON, 서버, 다른 서버에 묻기, 요청 겹치기"),
         ("defaults", "docs/json-defaults-design.md", "칸의 기본값", "빠진 칸과 null을 구별하고 기본값은 한 번만 적기"),
+        ("taking-over", "docs/copy-json-design.md", "칸 이어받기와 섞인 JSON", "다른 구조체의 칸을 받는 법과 정수·소수가 섞인 값"),
+        ("build", "docs/build-design.md", "실행 파일과 라이브러리 (초안)", "naya.toml로 한 번에 빌드하기. Cargo와 비교"),
         ("compiler-design", "docs/naya-design.html", "컴파일러 설계", "소스가 Rust가 되기까지의 단계"),
         ("language-mvp", "docs/naya-mvp.html", "언어의 첫 모습", "처음에 정한 문법과 판단"),
     ]),
     ("Naya Lens와 Naya Agents", [
         ("lens-architecture", "docs/naya-lens-arch.html", "Naya Lens 아키텍처", "판단을 모으고 사람에게 보여 주는 구조"),
         ("lens-design", "docs/naya-lens.html", "Naya Lens 설계", "처음의 설계"),
+        ("agents", "spike/agents/README.md", "Naya Agents 쓰기", "서버의 기록을 묶어 보는 방법"),
         ("agents-architecture", "docs/naya-agents.html", "Naya Agents 아키텍처", "실행을 지켜보는 별도 제품의 그림"),
         ("agents-thoughts", "docs/agent-in-language.md", "Naya Agents의 문헌과 생각", "이미 있는 연구와 정한 것"),
         ("storyboard", "docs/naya-video-storyboard.html", "사용법 영상 시안", "장면별 그림"),

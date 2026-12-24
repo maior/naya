@@ -46,7 +46,7 @@ figure pre{padding:2px 16px 16px}code{font:inherit}
 </head>
 <body>
 <header><div class="first"><div><h1>예제로 배우는 Naya</h1>
-<p>짧은 프로그램 67개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
+<p>짧은 프로그램 69개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
 <p>출력은 모두 실제로 실행한 결과입니다. 프로그램마다 서로 다른 두 구현으로 돌려 같은지 확인했습니다. naya run은 그 앞에 ok: wrote out/ 줄을 하나 더 찍습니다.</p></div>
 <pre>$ naya samples
 $ cd naya-samples/examples/json
@@ -322,6 +322,22 @@ fn main() {
     print(other)
 }</code></pre></figure></div><div class="run"><p class="cmd">$ naya run changing.naya</p><pre>Cart { items: [&quot;fig&quot;], total: 300 }
 Cart { items: [&quot;fig&quot;, &quot;pear&quot;], total: 800 }</pre></div></div></article>
+<article id="data-takingover"><h3>칸 이어받기</h3><p>이름과 타입이 같은 칸을 다른 구조체에서 받습니다. 새로 넣거나 바꿀 칸만 이름을 붙여 적습니다.</p><div class="pair"><div><figure><figcaption>takingover.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// `..plan` takes over every field that has the same name and type. What is new or different is named.
+struct Plan(name: String, months: Int, price: Int)
+
+struct Offer(name: String, months: Int, price: Int, rank: Int)
+
+fn main() {
+    let plan = Plan(&quot;basic&quot;, 12, 9000)
+    let offer = Offer(..plan, rank: 1)
+    print(offer)
+    print(Offer(..offer, price: 8000, rank: 2))
+    print(Plan(..plan, name: &quot;long&quot;, months: plan.months * 2))
+    print(plan)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run takingover.naya</p><pre>Offer { name: &quot;basic&quot;, months: 12, price: 9000, rank: 1 }
+Offer { name: &quot;basic&quot;, months: 12, price: 8000, rank: 2 }
+Plan { name: &quot;long&quot;, months: 24, price: 9000 }
+Plan { name: &quot;basic&quot;, months: 12, price: 9000 }</pre></div></div></article>
 <article id="data-optionals"><h3>없을 수도 있는 값</h3><p>타입에 ?가 붙으면 값이 없을 수 있고, 그 경우를 꼭 다뤄야 합니다.</p><div class="pair"><div><figure><figcaption>optionals.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// A type with ? may be none. The compiler asks for the case where it is.
 struct User(name: String, email: String?)
 
@@ -724,6 +740,26 @@ fn main() throws {
 }</code></pre></figure></div><div class="run"><p class="cmd">$ naya run variants.naya</p><pre>[&quot;Cash&quot;,{&quot;Card&quot;:{&quot;number&quot;:&quot;1234&quot;,&quot;months&quot;:3}}]
 Card { number: &quot;9&quot;, months: 1 }
 Cash</pre></div></div></article>
+<article id="json-mixed"><h3>섞인 값</h3><p>plain을 붙인 이넘은 값만 나갑니다. 정수는 3으로, 소수는 2.5로 나가고 그대로 읽힙니다.</p><div class="pair"><div><figure><figcaption>mixed.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Values of several kinds in one place. `plain`: only the value goes out, and its kind tells which case it was.
+enum Value {
+    Whole(n: Int)
+    Part(x: Float)
+    Words(s: String)
+} plain
+
+fn main() throws {
+    var row: Map&lt;String, Value&gt; = mapOf()
+    row.put(&quot;years&quot;, Whole(3))
+    row.put(&quot;rate&quot;, Part(2.5))
+    row.put(&quot;name&quot;, Words(&quot;basic&quot;))
+    print(toJson(row))
+    let back: List&lt;Value&gt; = fromJson(&quot;[3, 3.0, \&quot;3\&quot;]&quot;)?
+    print(back)
+    let wrong: Value = fromJson(&quot;true&quot;) catch e -&gt; Words(e)
+    print(wrong)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run mixed.naya</p><pre>{&quot;name&quot;:&quot;basic&quot;,&quot;rate&quot;:2.5,&quot;years&quot;:3}
+[Whole { n: 3 }, Part { x: 3.0 }, Words { s: &quot;3&quot; }]
+Words { s: &quot;cannot read JSON: the value must be a number or a text, not true or false&quot; }</pre></div></div></article>
 <article id="json-settings"><h3>설정 파일</h3><p>설정을 읽고, 없으면 기본값으로 만들어 둡니다.</p><div class="pair"><div><figure><figcaption>settings.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Settings in a JSON file: read them, or start with the usual ones and keep them.
 struct Settings(port: Int, names: Map&lt;String, String&gt;)
 

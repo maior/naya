@@ -284,6 +284,23 @@
     "checked_clock": false
    },
    {
+    "key": "data/takingover",
+    "title": "Taking fields over",
+    "ko": "칸 이어받기",
+    "says": "이름과 타입이 같은 칸을 다른 구조체에서 받습니다. 새로 넣거나 바꿀 칸만 이름을 붙여 적습니다.",
+    "command": "naya run takingover.naya",
+    "output": "Offer { name: \"basic\", months: 12, price: 9000, rank: 1 }\nOffer { name: \"basic\", months: 12, price: 8000, rank: 2 }\nPlan { name: \"long\", months: 24, price: 9000 }\nPlan { name: \"basic\", months: 12, price: 9000 }\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "takingover.naya",
+      "text": "// `..plan` takes over every field that has the same name and type. What is new or different is named.\nstruct Plan(name: String, months: Int, price: Int)\n\nstruct Offer(name: String, months: Int, price: Int, rank: Int)\n\nfn main() {\n    let plan = Plan(\"basic\", 12, 9000)\n    let offer = Offer(..plan, rank: 1)\n    print(offer)\n    print(Offer(..offer, price: 8000, rank: 2))\n    print(Plan(..plan, name: \"long\", months: plan.months * 2))\n    print(plan)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
     "key": "data/optionals",
     "title": "A value or none",
     "ko": "없을 수도 있는 값",
@@ -740,6 +757,23 @@
      {
       "name": "variants.naya",
       "text": "// An enum value is its name; with data it is an object with that one name.\nenum Payment { Cash, Card(number: String, months: Int) }\n\nfn main() throws {\n    print(toJson([Cash, Card(\"1234\", 3)]))\n    let p: Payment = fromJson(\"{\\\"Card\\\": {\\\"number\\\": \\\"9\\\", \\\"months\\\": 1}}\")?\n    print(p)\n    let known: Payment = fromJson(\"\\\"Coin\\\"\") catch e -> Cash\n    print(known)\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
+    "key": "json/mixed",
+    "title": "Mixed values",
+    "ko": "섞인 값",
+    "says": "plain을 붙인 이넘은 값만 나갑니다. 정수는 3으로, 소수는 2.5로 나가고 그대로 읽힙니다.",
+    "command": "naya run mixed.naya",
+    "output": "{\"name\":\"basic\",\"rate\":2.5,\"years\":3}\n[Whole { n: 3 }, Part { x: 3.0 }, Words { s: \"3\" }]\nWords { s: \"cannot read JSON: the value must be a number or a text, not true or false\" }\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "mixed.naya",
+      "text": "// Values of several kinds in one place. `plain`: only the value goes out, and its kind tells which case it was.\nenum Value {\n    Whole(n: Int)\n    Part(x: Float)\n    Words(s: String)\n} plain\n\nfn main() throws {\n    var row: Map<String, Value> = mapOf()\n    row.put(\"years\", Whole(3))\n    row.put(\"rate\", Part(2.5))\n    row.put(\"name\", Words(\"basic\"))\n    print(toJson(row))\n    let back: List<Value> = fromJson(\"[3, 3.0, \\\"3\\\"]\")?\n    print(back)\n    let wrong: Value = fromJson(\"true\") catch e -> Words(e)\n    print(wrong)\n}\n"
      }
     ],
     "checked_clock": false

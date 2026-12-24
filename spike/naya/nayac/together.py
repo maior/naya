@@ -108,11 +108,11 @@ def check(prog, own):
             at = {tuple(x.pos) for x in inside}
             for s, pos, what in own.mutations:
                 if s.fn == f.name and what != "moved" and tuple(pos) in at:
-                    raise NayaError(f"{NAME} works on many items at once, so its block may only read, and '{s.name}' is changed here", *pos, file)
+                    raise NayaError(f"{NAME} works on many items at once, so its block may only read, and '{s.name}' is changed here", *pos[:2], file)
             for x in inside:
                 if isinstance(x, Call) and (why := reach.change(x.name)):
                     through = "" if why == x.name else f" (it calls '{why}')"
-                    raise NayaError(f"{NAME} works on many items at once, so its block may only read, and '{x.name}' does more{through}{_hint(reach, why)}", *x.pos, file)
+                    raise NayaError(f"{NAME} works on many items at once, so its block may only read, and '{x.name}' does more{through}{_hint(reach, why)}", *x.pos[:2], file)
 
 
 def _hint(reach, name):

@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import math
 
-from .checker import elem, is_list, is_opt, unopt
+from .checker import elem, is_list, is_opt, kind_of, unopt
 from .codegen_types import rust_str, snake
 from .nodes import Call, ListLit, NoneLit, StrLit, src_of
 from .stdlib import is_map, map_kv
@@ -556,6 +556,8 @@ def _writes(name, structs, enums):
         return ["out.push('{');", *out, "out.push('}');"]
     if name in structs:
         body = fields([(n, f"self.{snake(n)}") for n, _ in structs[name].fields])
+    elif enums[name].plain:
+        body = ["match self {", *(f"    crate::{name}::{v} {{ {snake(n)}: x0 }} => x0.write(out)," for v, ((n, _),) in enums[name].variants), "}"]
     else:
         body = ["match self {"]
         for v, fs in enums[name].variants:
@@ -589,6 +591,14 @@ def _made(path, fs, at, defaults, enums):
 def _reads(name, structs, enums):
     if name in structs:
         body = _made(f"crate::{name}", structs[name].fields, "value", structs[name].defaults, enums)
+    elif enums[name].plain:
+        body = ["match value {"]
+        both = _both_numbers(enums[name].variants)
+        for v, ((n, t),) in sorted(enums[name].variants, key=lambda x: x[1][0][1] == "Float"):
+            when = " if !n.contains(['.', 'e', 'E'])" if both and t == "Int" else ""
+            kind = RUST_KIND[kind_of(t)]
+            body.append(f"    Json::{kind}({'n' if when else '_'}){when} => Ok(crate::{name}::{v} {{ {snake(n)}: Read::read(value)? }}),")
+        body += [f"    other => not({json.dumps(_kinds(enums[name].variants))}, other),", "}"]
     else:
         wrong = _one_of(enums[name].variants)
         body = ["match value {"]
@@ -604,6 +614,25 @@ def _reads(name, structs, enums):
         body += [*(f"        {json.dumps(v)} => bad({json.dumps(wrong + _as_text(v))}.to_string())," for v in plain), f"        _ => bad({json.dumps(wrong)}.to_string()),", "    },",
                  f"    _ => bad({json.dumps(wrong)}.to_string()),", "}"]
     return ["", f"    impl Read for crate::{name} {{", "        fn read(value: &Json) -> Result<Self, Bad> {", *("            " + b for b in body), "        }", "    }"]
+
+
+RUST_KIND = {"a number": "Number", "a text": "Text", "true or false": "Bool", "a list": "List", "an object": "Object"}
+
+
+class Variants(dict):
+    """The variants of an enum for the interpreter. plain: a value goes out without the name of its variant."""
+    plain = False
+
+
+def _both_numbers(variants):
+    return {"Int", "Float"} <= {fs[0][1] for _, fs in variants}
+
+
+def _kinds(variants):
+    """What a plain enum takes: "a number or a text". An Int alone is a whole number."""
+    names = [WHOLE if fs[0][1] == "Int" and not _both_numbers(variants) else kind_of(fs[0][1]) for _, fs in variants]
+    *some, last = dict.fromkeys(names)
+    return f"{', '.join(some)} or {last}" if some else last
 
 
 def _one_of(variants):
@@ -696,6 +725,8 @@ def write(v, t, enums, structs, float_text):
             return fields(v, structs[t])
         if t in enums:
             fs = enums[t][v.variant]
+            if enums[t].plain:
+                return w(v.fields[fs[0][0]], fs[0][1])
             return f"{{{quoted(v.variant)}:{fields(v, fs)}}}" if fs else quoted(v.variant)
         if t == "Float":
             return float_text(v) if math.isfinite(v) else "null"
@@ -798,7 +829,14 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
         raise Bad(f"has the key {str_debug(n)}, which is not {'an Int' if kt == 'Int' else 'a Bool'}")
 
     def variant(j, t):
-        fs, wrong = enums[t], _one_of(list(enums[t].items()))
+        fs = enums[t]
+        if fs.plain:
+            both = _both_numbers(list(fs.items()))
+            for v, ((n, ft),) in fs.items():
+                if _kind(j) == kind_of(ft) and not (both and ft in ("Int", "Float") and (ft == "Float") != bool(set(j) & set(".eE"))):
+                    return make(t, v, {n: r(j, ft)})
+            need(False, _kinds(list(fs.items())), j)
+        wrong = _one_of(list(fs.items()))
         if isinstance(j, str) and not isinstance(j, _Number) and j in fs:
             if fs[j]:
                 raise Bad(wrong + _as_object(j, fs[j]))

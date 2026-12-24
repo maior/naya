@@ -439,7 +439,13 @@ A field that may be left out has a `?` or a default, as in `struct Search(word: 
 1, and `{"word": "pear", "page": null}` is refused. In code, `Search("pear")` is enough. After an agent has verified a program, the result page lists the defaults and marks those
 that differ from the earlier version.
 
-This program is one of 67 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
+Numbers with and without a fraction in one place, or texts among them: `enum Value { Whole(n: Int), Part(x: Float) } plain` goes out as `3` or
+`2.5` and is read back the same (`examples/json/mixed.naya`).
+
+A struct that is like another but for a field or two takes the rest over: `Row(..plan, rank: 3)`. What is missing or of another type is an
+error, so nothing is forgotten in silence (`examples/data/takingover.naya`).
+
+`mistakes.naya` is one of 69 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
 with their output.
 
 ### A server
@@ -533,6 +539,82 @@ NAYA_EVENTS=shop.events ./shop
 `source` stands for the text of the program: when it differs from `source_id` in `lens.json`, the code has changed since. `threw` is the line that threw last in that request; for a stop, `rust` is the line of the generated Rust. To keep personal data out, the path as it
 was asked, the body and the words of an error are not written. A file that cannot be opened keeps the server from starting. At 10 MB it writes
 `full` and nothing more; the server goes on.
+
+The sample `stand` is a small server with such a record, `stand/stand.events`, written while it answered 120 requests:
+
+<!-- file: stand/stand.naya -->
+```naya
+// A fruit stand that takes orders. What went wrong while it ran is in stand.events: the sample for Naya Agents.
+struct Fruit(name: String, left: Int)
+
+struct Ask(fruit: String, count: Int)
+
+struct Problem(error: String)
+
+// req R1: an order of more than is left is refused and changes nothing
+fn order(fruits: List<Fruit>, ask: Ask) -> Fruit throws {
+    for f in fruits {
+        if f.name == ask.fruit {
+            if f.left < ask.count {
+                throw "only ${f.left} left"
+            }
+            f.left = f.left - ask.count
+            return f
+        }
+    }
+    return unknown(ask.fruit)?
+}
+
+// req R2: a fruit that the stand does not sell is refused
+fn unknown(name: String) -> Fruit throws {
+    throw "no ${name} here"
+}
+
+// req R3: a body that is no order is refused with the reason
+fn read(body: String) -> Ask throws {
+    let ask: Ask = fromJson(body)?
+    if ask.count < 1 {
+        throw "count must be 1 or more"
+    }
+    return ask
+}
+
+fn answer(fruits: List<Fruit>, body: String) -> Response throws {
+    let ask = read(body)?
+    return Response(201, toJson(order(fruits, ask)?))
+}
+
+// call C1: POST /orders {"fruit": "fig", "count": 3}
+// call C2: POST /orders {"fruit": "fig", "count": 3}
+// call C3: POST /orders {"fruit": "kiwi", "count": 1}
+// call C4: POST /orders {"fruit": "fig", "count": 0}
+// call C5: GET /fruits
+// test T1 R1: 201 {"name":"fig","left":2}
+// test T2 R1: 409 {"error":"only 2 left"}
+// test T3 R2: 409 {"error":"no kiwi here"}
+// test T4 R3: 409 {"error":"count must be 1 or more"}
+// test T5 R1: 200 [{"name":"fig","left":2},{"name":"pear","left":40}]
+fn main() throws {
+    var fruits = [Fruit("fig", 5), Fruit("pear", 40)]
+    serve(8080) {
+        "GET /fruits"  -> Response(200, toJson(fruits))
+        "POST /orders" -> answer(fruits, request.body) catch e -> Response(409, toJson(Problem(e)))
+    }?
+}
+```
+
+```console
+$ naya run --calls stand/stand.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+201 {"name":"fig","left":2}
+409 {"error":"only 2 left"}
+409 {"error":"no kiwi here"}
+409 {"error":"count must be 1 or more"}
+200 [{"name":"fig","left":2},{"name":"pear","left":40}]
+```
+
+What came of the 120 requests is put together by Naya Agents, a tool of its own that is not in the package yet: which refusal came how often, from
+which line, and which requirement it kept. See its [guide (Korean)](../spike/agents/README.md).
 
 Nine programs in `examples/server` go on from here. At most 64 requests are worked on at once, the others wait. Bodies are always sent as JSON,
 and there is no HTTPS: put a server such as nginx or Caddy in front of it.

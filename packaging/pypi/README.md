@@ -187,7 +187,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 
 ## Samples
 
-`naya samples` copies twelve programs to `naya-samples/`, and 67 short examples that show one thing each:
+`naya samples` copies thirteen programs to `naya-samples/`, and 69 short examples that show one thing each:
 
 | Folder | Shows |
 |---|---|
@@ -203,6 +203,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 | `stockroom` | Oldest goods out first, profit per item, wrong lines refused with a reason |
 | `sheet` | Formulas that are parsed and computed, a program in two files |
 | `shop` | A backend: HTTP, JSON, SQLite and an ontology, with the rules and the server in Naya and SQLite in Rust files |
+| `stand` | A small server, and the record that it wrote while it answered 120 requests (`NAYA_EVENTS`) |
 | `transfer` | A program before and after a change, with a defect for a verifying agent to find |
 
 `orders/orders.naya` in full:

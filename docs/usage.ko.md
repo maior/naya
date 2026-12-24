@@ -438,7 +438,13 @@ cannot read JSON: this is not JSON (or it is nested more than 128 deep)
 읽고, `{"word": "pear", "page": null}`은 거절합니다. 코드에서는 `Search("pear")`라고만 써도 됩니다. 에이전트가 검증한 결과 화면은
 기본값을 모아 보여 주고, 이전 버전과 다른 것을 표시합니다.
 
-이 프로그램은 `examples` 폴더에 있는 67개 중 하나입니다. 10~40줄짜리로 한 번에 한 가지씩 다룹니다. 출력까지 모두 보려면
+정수와 소수, 또는 문자열이 한자리에 섞이면 `enum Value { Whole(n: Int), Part(x: Float) } plain`처럼 적습니다. `3`과 `2.5`로 나가고 그대로
+다시 읽힙니다(`examples/json/mixed.naya`).
+
+칸 한두 개만 다른 구조체는 나머지 칸을 이어받습니다: `Row(..plan, rank: 3)`. 빠진 칸이나 타입이 다른 칸은 오류라서 조용히 빠지는 것이
+없습니다(`examples/data/takingover.naya`).
+
+`mistakes.naya`는 `examples` 폴더에 있는 69개 중 하나입니다. 10~40줄짜리로 한 번에 한 가지씩 다룹니다. 출력까지 모두 보려면
 [예제로 배우는 Naya(영어)](examples.md)를 여세요.
 
 ### 서버
@@ -528,6 +534,82 @@ NAYA_EVENTS=shop.events ./shop
 
 `source`는 프로그램 글의 지문입니다. `lens.json`의 `source_id`와 다르면 그 뒤에 코드가 바뀐 것입니다. `threw`는 그 요청에서 마지막으로 오류를 던진 줄이고, 멈췄을 때는 `rust`에 만들어진 Rust의 줄이 나옵니다. 개인정보가 남지 않도록 실제 경로, 본문,
 오류 문장은 적지 않습니다. 파일을 열 수 없으면 서버가 시작하지 않습니다. 10 MB가 되면 더 적지 않고 `full`이라고 남깁니다. 서버는 계속 돕니다.
+
+샘플 `stand`는 작은 서버이고, 요청 120번에 답하며 남긴 기록 `stand/stand.events`가 함께 있습니다.
+
+<!-- file: stand/stand.naya -->
+```naya
+// A fruit stand that takes orders. What went wrong while it ran is in stand.events: the sample for Naya Agents.
+struct Fruit(name: String, left: Int)
+
+struct Ask(fruit: String, count: Int)
+
+struct Problem(error: String)
+
+// req R1: an order of more than is left is refused and changes nothing
+fn order(fruits: List<Fruit>, ask: Ask) -> Fruit throws {
+    for f in fruits {
+        if f.name == ask.fruit {
+            if f.left < ask.count {
+                throw "only ${f.left} left"
+            }
+            f.left = f.left - ask.count
+            return f
+        }
+    }
+    return unknown(ask.fruit)?
+}
+
+// req R2: a fruit that the stand does not sell is refused
+fn unknown(name: String) -> Fruit throws {
+    throw "no ${name} here"
+}
+
+// req R3: a body that is no order is refused with the reason
+fn read(body: String) -> Ask throws {
+    let ask: Ask = fromJson(body)?
+    if ask.count < 1 {
+        throw "count must be 1 or more"
+    }
+    return ask
+}
+
+fn answer(fruits: List<Fruit>, body: String) -> Response throws {
+    let ask = read(body)?
+    return Response(201, toJson(order(fruits, ask)?))
+}
+
+// call C1: POST /orders {"fruit": "fig", "count": 3}
+// call C2: POST /orders {"fruit": "fig", "count": 3}
+// call C3: POST /orders {"fruit": "kiwi", "count": 1}
+// call C4: POST /orders {"fruit": "fig", "count": 0}
+// call C5: GET /fruits
+// test T1 R1: 201 {"name":"fig","left":2}
+// test T2 R1: 409 {"error":"only 2 left"}
+// test T3 R2: 409 {"error":"no kiwi here"}
+// test T4 R3: 409 {"error":"count must be 1 or more"}
+// test T5 R1: 200 [{"name":"fig","left":2},{"name":"pear","left":40}]
+fn main() throws {
+    var fruits = [Fruit("fig", 5), Fruit("pear", 40)]
+    serve(8080) {
+        "GET /fruits"  -> Response(200, toJson(fruits))
+        "POST /orders" -> answer(fruits, request.body) catch e -> Response(409, toJson(Problem(e)))
+    }?
+}
+```
+
+```console
+$ naya run --calls stand/stand.naya
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+201 {"name":"fig","left":2}
+409 {"error":"only 2 left"}
+409 {"error":"no kiwi here"}
+409 {"error":"count must be 1 or more"}
+200 [{"name":"fig","left":2},{"name":"pear","left":40}]
+```
+
+120번의 요청에서 무엇이 몇 번, 어느 줄에서 거절됐고 어느 요구사항을 지킨 것인지는 Naya Agents가 묶어 보여 줍니다. 아직 패키지에 없는 별도
+도구입니다. [안내서](../spike/agents/README.md)를 보세요.
 
 `examples/server`의 프로그램 9개가 여기서 이어집니다. 동시에 처리하는 요청은 64개까지이고 나머지는 기다립니다. 본문은 늘 JSON으로 보내며,
 HTTPS는 없습니다. 밖에 열 때는 nginx나 Caddy 같은 서버를 앞에 두세요.

@@ -1,18 +1,18 @@
 # Naya by example
 
 <!-- made by packaging/examples.py: do not edit -->
-67 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
+69 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
 look for what you need. The files are in [`samples/examples`](../samples/examples); `naya samples` copies them to your computer.
 
 Every output here comes from running the program twice, once as Rust and once in a second implementation that shares no code with
 the first. A test runs them again and compares. `naya run` prints one more line before it, `ok: wrote out/ ..`, which is left out here.
 
 - **Basics**: [Hello](#hello), [Values](#values), [Numbers](#numbers), [Bits](#bits), [Too large a number](#too-large-a-number), [Text](#text), [Conditions](#conditions), [Loops](#loops), [Functions](#functions), [Requirements and tests](#requirements-and-tests)
-- **Data**: [Lists](#lists), [Asking a list](#asking-a-list), [Sorting](#sorting), [Maps](#maps), [Structs](#structs), [Changing and copying](#changing-and-copying), [A value or none](#a-value-or-none), [Enums and match](#enums-and-match), [States](#states), [Any type](#any-type)
+- **Data**: [Lists](#lists), [Asking a list](#asking-a-list), [Sorting](#sorting), [Maps](#maps), [Structs](#structs), [Changing and copying](#changing-and-copying), [Taking fields over](#taking-fields-over), [A value or none](#a-value-or-none), [Enums and match](#enums-and-match), [States](#states), [Any type](#any-type)
 - **Errors**: [Throwing and catching](#throwing-and-catching), [Passing an error on](#passing-an-error-on), [Kinds of errors](#kinds-of-errors), [Translating errors](#translating-errors), [When main fails](#when-main-fails)
 - **Programs**: [Arguments](#arguments), [Reading input](#reading-input), [Several files](#several-files), [Recursion](#recursion)
 - **Files and time**: [Writing and reading](#writing-and-reading), [A missing file](#a-missing-file), [A table in a file](#a-table-in-a-file), [Folders](#folders), [Dates and times](#dates-and-times), [Waiting and measuring](#waiting-and-measuring)
-- **JSON**: [Writing JSON](#writing-json), [Reading JSON](#reading-json), [Wrong JSON](#wrong-json), [Optional fields](#optional-fields), [Default values](#default-values), [Enums in JSON](#enums-in-json), [A settings file](#a-settings-file)
+- **JSON**: [Writing JSON](#writing-json), [Reading JSON](#reading-json), [Wrong JSON](#wrong-json), [Optional fields](#optional-fields), [Default values](#default-values), [Enums in JSON](#enums-in-json), [Mixed values](#mixed-values), [A settings file](#a-settings-file)
 - **Servers**: [A first server](#a-first-server), [Parts of an address](#parts-of-an-address), [Taking JSON](#taking-json), [Remembering](#remembering), [Many at once](#many-at-once), [Which pages may ask](#which-pages-may-ask), [Refusing](#refusing), [Keeping it in a file](#keeping-it-in-a-file), [When an answer breaks off](#when-an-answer-breaks-off)
 - **Asking other servers**: [Asking for data](#asking-for-data), [Sending something](#sending-something), [When no answer comes](#when-no-answer-comes), [Asking again](#asking-again), [Asking many at once](#asking-many-at-once), [Calling an MCP server](#calling-an-mcp-server), [Being an MCP server](#being-an-mcp-server)
 - **Rust libraries**: [Calling Rust](#calling-rust), [Checking its answers](#checking-its-answers), [Only reading](#only-reading)
@@ -461,6 +461,33 @@ fn main() {
 $ naya run changing.naya
 Cart { items: ["fig"], total: 300 }
 Cart { items: ["fig", "pear"], total: 800 }
+```
+
+### Taking fields over
+
+<!-- example: data/takingover -->
+```naya
+// `..plan` takes over every field that has the same name and type. What is new or different is named.
+struct Plan(name: String, months: Int, price: Int)
+
+struct Offer(name: String, months: Int, price: Int, rank: Int)
+
+fn main() {
+    let plan = Plan("basic", 12, 9000)
+    let offer = Offer(..plan, rank: 1)
+    print(offer)
+    print(Offer(..offer, price: 8000, rank: 2))
+    print(Plan(..plan, name: "long", months: plan.months * 2))
+    print(plan)
+}
+```
+
+```console
+$ naya run takingover.naya
+Offer { name: "basic", months: 12, price: 9000, rank: 1 }
+Offer { name: "basic", months: 12, price: 8000, rank: 2 }
+Plan { name: "long", months: 24, price: 9000 }
+Plan { name: "basic", months: 12, price: 9000 }
 ```
 
 ### A value or none
@@ -1154,6 +1181,37 @@ $ naya run variants.naya
 ["Cash",{"Card":{"number":"1234","months":3}}]
 Card { number: "9", months: 1 }
 Cash
+```
+
+### Mixed values
+
+<!-- example: json/mixed -->
+```naya
+// Values of several kinds in one place. `plain`: only the value goes out, and its kind tells which case it was.
+enum Value {
+    Whole(n: Int)
+    Part(x: Float)
+    Words(s: String)
+} plain
+
+fn main() throws {
+    var row: Map<String, Value> = mapOf()
+    row.put("years", Whole(3))
+    row.put("rate", Part(2.5))
+    row.put("name", Words("basic"))
+    print(toJson(row))
+    let back: List<Value> = fromJson("[3, 3.0, \"3\"]")?
+    print(back)
+    let wrong: Value = fromJson("true") catch e -> Words(e)
+    print(wrong)
+}
+```
+
+```console
+$ naya run mixed.naya
+{"name":"basic","rate":2.5,"years":3}
+[Whole { n: 3 }, Part { x: 3.0 }, Words { s: "3" }]
+Words { s: "cannot read JSON: the value must be a number or a text, not true or false" }
 ```
 
 ### A settings file

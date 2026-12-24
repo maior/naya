@@ -81,6 +81,7 @@ FnDecl = _node("FnDecl", "name: str, params: list, ret: str, throws: bool, body:
 StructDecl = _node("StructDecl", "name: str, fields: list, end: tuple")  # fields: [(name, type)]
 StructDecl.defaults = {}  # field -> its default value, a fixed one (checker.default)
 EnumDecl = _node("EnumDecl", "name: str, variants: list, end: tuple")  # variants: [(name, [(field, type)])]
+EnumDecl.plain = False  # `enum .. plain`: in JSON a value stands without the name of its variant (0.19.0)
 ExternDecl = _node("ExternDecl", "adapter: str, crates: list, fns: list, end: tuple")  # crates: [(name, version, pos, features)] (X1)
 Program = _node("Program", "structs: list, fns: list, enums: list")
 
@@ -91,7 +92,7 @@ def dump_ast(node, indent=0) -> str:
         return "".join(dump_ast(n, indent) for n in node)
     if not is_dataclass(node):
         return f"{pad}{node!r}\n"
-    label = {"FnDecl": lambda n: f"FnDecl {n.name} -> {n.ret}" + (" throws" if n.throws else ""), "StructDecl": lambda n: f"StructDecl {n.name}", "EnumDecl": lambda n: f"EnumDecl {n.name}",
+    label = {"FnDecl": lambda n: f"FnDecl {n.name} -> {n.ret}" + (" throws" if n.throws else ""), "StructDecl": lambda n: f"StructDecl {n.name}", "EnumDecl": lambda n: f"EnumDecl {n.name}" + (" plain" if n.plain else ""),
              "MatchArm": lambda n: f"Arm {n.variant}" + (f"({', '.join(n.binds)})" if n.binds else ""),
              "Param": lambda n: f"Param {n.name}: {n.type}", "Var": lambda n: f"Var {n.name}",
              "IntLit": lambda n: f"IntLit {n.value}", "BoolLit": lambda n: f"BoolLit {n.value}",
@@ -227,6 +228,8 @@ def src_of(e):
         return e.value
     if isinstance(e, Index):
         return f"{src_of(e.obj)}[{src_of(e.index)}]"
+    if isinstance(e, Call) and getattr(e, "names", None) is not None:  # Row(..plan, rank: 3)
+        return f"{e.name}(" + ", ".join([".." + src_of(e.base), *(f"{n}: {src_of(v)}" for n, v in e.names)]) + ")"
     if isinstance(e, Call):
         return f"{e.name}(" + ", ".join(src_of(a) for a in e.args if not getattr(a, "left_out", False)) + ")"
     if isinstance(e, MethodCall):

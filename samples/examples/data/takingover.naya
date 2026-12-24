@@ -1,0 +1,13 @@
+// `..plan` takes over every field that has the same name and type. What is new or different is named.
+struct Plan(name: String, months: Int, price: Int)
+
+struct Offer(name: String, months: Int, price: Int, rank: Int)
+
+fn main() {
+    let plan = Plan("basic", 12, 9000)
+    let offer = Offer(..plan, rank: 1)
+    print(offer)
+    print(Offer(..offer, price: 8000, rank: 2))
+    print(Plan(..plan, name: "long", months: plan.months * 2))
+    print(plan)
+}

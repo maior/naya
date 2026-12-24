@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.19.0
+
+- New: `Row(..plan, rank: 3)` makes a struct from the fields of another one that have the same name and type. Values that are new or different have
+  the name of their field. A field that is in neither is an error, also when it has a default. `lens.json` lists what was taken and what was dropped.
+- New: `enum Value { Whole(n: Int) Part(x: Float) Words(s: String) } plain` stands in JSON as its value alone: `3`, `2.5`, `"x"`. The kind of the
+  JSON tells which case it was; two cases of one kind are refused where the enum is declared.
+- Fixed: a struct or an enum that holds itself without a list or a map in between (`struct A(b: A?)`) is refused with the reason. It used to end in
+  an error of the Rust compiler.
+- New in `naya guide`: how to build several programs with one script, and what to put in CI and `AGENTS.md`.
+
 ## 0.18.0
 
 - Changed, for safety: **a server refuses requests from web pages of other sites.** Until now any page that was open in a browser could send a
@@ -14,6 +24,7 @@
   second or longer: one JSON object in a line, without the path, the body or the words of an error.
   Its first line tells which text of the program ran (`source_id` in `lens.json`).
 - New: `// call C2 from https://other.example: GET /orders` asks as a page of that site. The result page tells which sites may ask.
+- Fixed: on Linux a program that was built and run while others were being built could fail to start ("Text file busy").
 
 ## 0.17.0
 

@@ -37,6 +37,11 @@ def unopt(t):
     return t[:-1] if is_opt(t) else t
 
 
+def kind_of(t):
+    """Which kind of JSON a type of the program is (not for T? and enums, which can be of several)."""
+    return {"Int": "a number", "Float": "a number", "String": "a text", "Bool": "true or false"}.get(t, "a list" if is_list(t) else "an object")
+
+
 def is_copy(t):
     """Int/Bool and Option<Int>/Option<Bool> are Copy in Rust."""
     return unopt(t) in COPY
@@ -132,9 +137,10 @@ class Checker:
     def run(self):
         for en in self.p.enums:
             self.where = getattr(en, "file", None)
-            self.attempt(lambda en=en: [self.check_type(t, en.pos) for _, flds in en.variants for _, t in flds])
+            if self.attempt(lambda en=en: [self.check_type(t, en.pos) for _, flds in en.variants for _, t in flds]) and en.plain:
+                self.attempt(lambda en=en: self.plain(en))
             vs = ", ".join(v + (f"({', '.join(f'{a}: {b}' for a, b in fs)})" if fs else "") for v, fs in en.variants)
-            self.types_log.append(f"enum {en.name} {{ {vs} }}")
+            self.types_log.append(f"enum {en.name} {{ {vs} }}" + (" plain" if en.plain else ""))
         for s in self.p.structs:
             self.where = getattr(s, "file", None)
             if self.attempt(lambda s=s: [self.check_type(t, s.pos) for _, t in s.fields]):
@@ -142,6 +148,8 @@ class Checker:
                     if n in s.defaults:
                         self.attempt(lambda s=s, n=n, t=t: self.default(n, t, s.defaults[n]))
             self.types_log.append(struct_text(s))
+        if not self.errors:
+            self.endless()
         for f in self.p.fns:
             self.where = getattr(f, "file", None)
             self.tvars = tuple(t.name for t in getattr(f, "tparams", []))
@@ -205,6 +213,89 @@ class Checker:
                 a = deepcopy(s.defaults[n])
                 a.pos, a.left_out = e.pos, True
                 e.args.append(a)
+
+    def take(self, e, s, scopes):
+        """Row(..plan, rank: 3) becomes Row(plan.name, .., 3). Whatever is neither named nor there under the same name and type is an
+        error, a field with a default too: one that was forgotten looks the same as one that was left out on purpose."""
+        if hasattr(e, "taken_over"):
+            return
+        base, src = e.base, src_of(e.base)
+        root = base
+        while isinstance(root, FieldGet):
+            root = root.obj
+        if not isinstance(root, Var):
+            self.err("after '..' stands the name of a struct value" + (f": write let x = {src} before it, then {e.name}(..x)" if isinstance(root, Call) else ""), base.pos)
+        t = self.expr(deepcopy(base), scopes)
+        if is_opt(t):
+            self.err(f"'..{src}' may be none ({t}): unwrap it first, with 'if {src} != none {{ .. }}'", base.pos)
+        if t not in self.structs:
+            self.err(f"'..{src}' takes the fields of a struct, and {src} is of type {t}", base.pos)
+        have, want, named = dict(self.structs[t].fields), dict(s.fields), {}
+        for n, v in e.names:
+            if n not in want:
+                self.err(f"{e.name} has no field '{n}'" + meant(n, want), v.pos)
+            if n in named:
+                self.err(f"the field '{n}' is given twice", v.pos)
+            named[n] = v
+        doing = [n for n, v in e.names if any(isinstance(x, (Call, MethodCall)) for x in walk_exprs(v))]
+        if doing != (right := [n for n in want if n in doing]):
+            self.err(f"these values are worked out in the order of the struct: write {', '.join(n + ': ..' for n in right)} in that order", e.pos)
+        args = []
+        for n, ft in s.fields:
+            if n in named:
+                args.append(named[n])
+            elif n not in have:
+                usual = f" (its default is {default_text(s.defaults[n])})" if n in s.defaults else ""
+                self.err(f"{e.name} needs the field '{n}', and {t} has none{usual}: add {n}: ..", e.pos)
+            elif have[n] != ft:
+                self.err(f"the field '{n}' is {ft} in {e.name} and {have[n]} in {t}: say what it becomes, like {n}: {src}.{n}", e.pos)
+            else:
+                got = FieldGet(deepcopy(base), n, pos=base.pos)
+                for x in walk_exprs(got):  # what is decided is kept by position, and all of these stand at one: a third number tells them apart
+                    x.pos = (*x.pos[:2], len(args))
+                args.append(got)
+        taken = [n for n in want if n not in named]
+        if not taken:
+            self.err(f"'..{src}' gives nothing: every field of {e.name} is named", base.pos)
+        e.args = args
+        e.taken_over = {"struct": e.name, "from": src, "type": t, "taken": taken, "named": [n for n in want if n in named], "dropped": [n for n in have if n not in taken]}
+
+    def endless(self):
+        """A value that holds one of its own kind, which holds one again: only a list or a map between them can end that."""
+        holds = {d.name: [unopt(t) for _, t in fs if not is_list(unopt(t)) and not is_map(unopt(t))] for d, fs in
+                 [(s, s.fields) for s in self.p.structs] + [(en, [f for _, fs in en.variants for f in fs]) for en in self.p.enums]}
+        told = set()
+        for d in sorted([*self.p.structs, *self.p.enums], key=lambda d: d.pos):
+            ways, seen = [[d.name]], set()
+            while ways and d.name not in told:
+                way = ways.pop(0)
+                for t in holds[way[-1]]:
+                    if t == d.name:
+                        told.update(way)
+                        self.where = getattr(d, "file", None)
+                        self.attempt(lambda d=d, way=way: self.err(f"a value of '{d.name}' would hold itself without an end ({' -> '.join([*way, d.name])}): "
+                                                                   f"put a List or a Map in between, like List<{d.name}>", d.pos))
+                        break
+                    if t in holds and t not in seen:
+                        seen.add(t)
+                        ways.append([*way, t])
+
+    def plain(self, en):
+        """`enum .. plain`: the kind of the JSON has to tell which variant it was."""
+        kinds = {}
+        for v, fs in en.variants:
+            if len(fs) != 1:
+                self.err(f"in a plain enum every variant has one field, the value that goes out: '{v}' has {len(fs) or 'none'}", en.pos)
+            t = fs[0][1]
+            if is_opt(t):
+                self.err(f"'{v}' may be none, and null does not tell which variant it was: write {unopt(t)} here and {en.name}? where the value is used", en.pos)
+            if t in self.enums:
+                self.err(f"'{v}' holds the enum {t}, which can be of several kinds in JSON: a plain enum holds numbers, texts, Bools, lists, maps and structs", en.pos)
+            kind = kind_of(t)
+            for w, u in kinds.get(kind, []):
+                if {t, u} != {"Int", "Float"}:
+                    self.err(f"'{w}' and '{v}' are both {kind} in JSON, so reading could not tell them apart", en.pos)
+            kinds.setdefault(kind, []).append((v, t))
 
     def signature(self, f):
         for prm in f.params:
@@ -661,6 +752,8 @@ class Checker:
             e.method = m
             return m.ret
         if isinstance(e, Call):
+            if getattr(e, "names", None) is not None and e.name not in self.structs:
+                self.err(f"'..{src_of(e.base)}' takes the fields over into a struct, and '{e.name}' is none" + meant(e.name, self.structs), e.pos)
             if e.name == "print":
                 if len(e.args) != 1:
                     self.err("print takes exactly one argument", e.pos)
@@ -668,6 +761,8 @@ class Checker:
                               "printing")
                 return "Unit"
             if e.name in self.structs:
+                if getattr(e, "names", None) is not None:
+                    self.take(e, self.structs[e.name], scopes)
                 self.fill(e, self.structs[e.name])
                 expected = [t for _, t in self.structs[e.name].fields]
                 result = e.name

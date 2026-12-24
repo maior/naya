@@ -58,7 +58,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
     symbols = []
     for en in prog.enums:
         a, b = gen.spans[en.name]
-        symbols.append({"kind": "enum", "name": en.name,
+        symbols.append({"kind": "enum", "name": en.name, **({"plain": True} if en.plain else {}),
                         "variants": [{"name": v, "fields": [{"name": n, "type": t} for n, t in fs]}
                                      for v, fs in en.variants],
                         "naya_span": {"start": list(en.pos), "end": list(en.end)},
@@ -104,12 +104,14 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
     decs = with_files(decisions(prog, checker, own, gen), prog, filename)
     rule_instances = rules_of(gen)
     return {"source": filename, "generator": "naya-spike 0.4", "symbols": symbols, "calls": calls, **({"addresses": addresses, "pages": pages} if addresses else {}),
-            "clones": [{"fn": fn, "naya_pos": list(p), "expr": w, "rust": how, "reason": why}
+            "taken_over": [{"fn": f.name, "naya_pos": list(e.pos), "naya_file": getattr(f, "naya_file", Path(filename).name), **e.taken_over}
+                           for f in prog.fns for e in walk_exprs(f.body) if hasattr(e, "taken_over")],
+            "clones": [{"fn": fn, "naya_pos": list(p[:2]), "expr": w, "rust": how, "reason": why}
                        for fn, p, w, why, how in own.clones],
             "clone_count": len(own.clones),
             "mutable_bindings": [{"fn": s.fn, "name": s.name, "reason": s.mut_reason}
                                  for s in checker.syms if s.needs_mut],
-            "borrows": [{"fn": b.fn, "binding": b.name, "source": src.name, "via": callee, "naya_pos": list(pos),
+            "borrows": [{"fn": b.fn, "binding": b.name, "source": src.name, "via": callee, "naya_pos": list(pos[:2]),
                          "last_use": list(max((u for u, _ in b.uses), default=pos))}
                         for b, src, pos, callee in own.borrows],
             "decisions": decs,
@@ -202,7 +204,7 @@ def decisions(prog, checker, own, gen):
         m = AT_POS.search(reason or "")
         ln, c1, c2 = hit
         out.append({"id": did, "kind": kind, "fn": fn, "subject": subject, "value": value, "reason": reason,
-                    "naya_span": {"start": list(pos)},
+                    "naya_span": {"start": list(pos[:2])},
                     "reason_span": {"start": [int(m.group(1)), int(m.group(2))]} if m else None,
                     "rust_lines": [ln], "rust_cols": [{"line": ln, "start": c1, "end": c2}] if c1 else [],
                     **extra})

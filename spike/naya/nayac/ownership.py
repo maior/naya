@@ -61,7 +61,7 @@ class Ownership:
                 for prm in g.params:
                     for kind, pos, what in self.uses_of(g.body, prm.sym):
                         if kind == "mut":
-                            raise NayaError(f"'{g.name}' judges the answers of '{f.name}', and a check only reads ({what})", *pos, getattr(g, "file", None))
+                            raise NayaError(f"'{g.name}' judges the answers of '{f.name}', and a check only reads ({what})", *pos[:2], getattr(g, "file", None))
         for f in self.p.fns:
             for prm in f.params:
                 prm.sym.ref = {"borrow": "ref", "mut_borrow": "mutref"}.get(self.modes[(f.name, prm.name)], "owned")
@@ -695,7 +695,7 @@ class Ownership:
     def fixed(self, s, pos):
         """What changes a parameter changes the variable of the caller, so that one must be a `var`, as for `xs.add(..)` itself."""
         how = f"copy it first: var own = {s.name}" if isinstance(s.init, Given) else "declare it with 'var'"
-        self.refused.setdefault(id(s), NayaError(f"this changes the 'let' binding '{s.name}' ({how})", *pos, getattr(self.cur, "file", None) or self.c.fn))
+        self.refused.setdefault(id(s), NayaError(f"this changes the 'let' binding '{s.name}' ({how})", *pos[:2], getattr(self.cur, "file", None) or self.c.fn))
 
     def report(self):
         out = ["== parameter modes (inferred; Naya source never writes & or &mut) =="]

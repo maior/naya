@@ -174,7 +174,11 @@ class Parser:
             if self.at("COMMA"):
                 self.eat("COMMA")
         end = self.eat("RBRACE")
-        return EnumDecl(name, variants, end=(end.line, end.col), pos=(kw.line, kw.col))
+        en = EnumDecl(name, variants, end=(end.line, end.col), pos=(kw.line, kw.col))
+        if self.at("IDENT", "plain") and self.peek().line == end.line:
+            self.eat("IDENT")
+            en.plain = True
+        return en
 
     def catch(self, call):
         kw = self.eat("KW", "catch")
@@ -477,10 +481,36 @@ class Parser:
             return Unary(op.value, self.unary(), pos=(op.line, op.col))
         return self.postfix()
 
+    def taking(self, name, pos):
+        """Row(..plan, rank: 3): the fields of another struct, and those that are named after it. The checker makes the arguments of it."""
+        self.eat("LPAREN")
+        self.eat("DOTDOT")
+        base, names = self.expr(), []
+        while self.at("COMMA"):
+            self.eat("COMMA")
+            if self.at("RPAREN"):
+                break
+            if self.at("DOTDOT"):
+                self.err(f"'..' stands once, first in {name}(..)")
+            if not (self.at("IDENT") and self.peek(1).kind == "COLON"):
+                self.err(f"after '..{src_of(base)}' every value has the name of its field, like {name}(..{src_of(base)}, rank: 3)")
+            n = self.eat("IDENT").value
+            self.eat("COLON")
+            names.append((n, self.expr()))
+        self.eat("RPAREN")
+        e = Call(name, [base, *(v for _, v in names)], pos=pos)
+        e.base, e.names = base, names
+        return e
+
     def args(self):
         self.eat("LPAREN")
         args = []
         while not self.at("RPAREN"):
+            if self.at("DOTDOT"):
+                self.err("'..' stands first, before the values that have names: Row(..plan, rank: 3)")
+            if self.at("IDENT") and self.peek(1).kind == "COLON":
+                self.err(f"'{self.peek().value}:' has a place only after a '..' that stands first and gives the other fields, like Row(..plan, rank: 3): "
+                         "write the values alone, in the order of the fields")
             args.append(self.expr())
             if not self.at("RPAREN"):
                 self.eat("COMMA")
@@ -561,6 +591,8 @@ class Parser:
         if tok.kind == "IDENT":
             self.i += 1
             if self.at("LPAREN"):
+                if self.peek(1).kind == "DOTDOT":
+                    return self.taking(tok.value, pos)
                 return Call(tok.value, self.args(), pos=pos)
             if tok.value[0].isupper():  # a bare Capitalized name is a unit enum variant: Empty
                 return Call(tok.value, [], pos=pos)

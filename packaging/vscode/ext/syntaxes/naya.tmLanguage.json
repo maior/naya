@@ -33,6 +33,7 @@
         { "match": "\\b(extern|uses)(?= *\")", "name": "keyword.declaration.naya" },
         { "match": "\\b(reads)(?= +only\\b)|(?<=\\breads )\\b(only)\\b", "name": "keyword.declaration.naya" },
         { "match": "\\b(checked)(?= +by\\b)|(?<=\\bchecked )\\b(by)\\b", "name": "keyword.declaration.naya" },
+        { "match": "(?<=\\}) +(plain)\\b", "captures": { "1": { "name": "keyword.declaration.naya" } } },
         { "match": "\\b(true|false|none)\\b", "name": "constant.language.naya" }
       ]
     },

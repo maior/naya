@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.19.0
+
+- Colours `plain` after an enum. `naya-lang` 0.19.0 takes the fields of one struct over into another, `Row(..plan, rank: 3)`, and sends values of
+  several kinds through JSON as they are.
+
 ## 0.18.0
 
 - Colours `pages from [..]` and `// call C1 from https://shop.example: ...`. With `naya-lang` 0.18.0 a server refuses web pages of other sites unless

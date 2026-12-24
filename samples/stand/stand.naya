@@ -1,0 +1,57 @@
+// A fruit stand that takes orders. What went wrong while it ran is in stand.events: the sample for Naya Agents.
+struct Fruit(name: String, left: Int)
+
+struct Ask(fruit: String, count: Int)
+
+struct Problem(error: String)
+
+// req R1: an order of more than is left is refused and changes nothing
+fn order(fruits: List<Fruit>, ask: Ask) -> Fruit throws {
+    for f in fruits {
+        if f.name == ask.fruit {
+            if f.left < ask.count {
+                throw "only ${f.left} left"
+            }
+            f.left = f.left - ask.count
+            return f
+        }
+    }
+    return unknown(ask.fruit)?
+}
+
+// req R2: a fruit that the stand does not sell is refused
+fn unknown(name: String) -> Fruit throws {
+    throw "no ${name} here"
+}
+
+// req R3: a body that is no order is refused with the reason
+fn read(body: String) -> Ask throws {
+    let ask: Ask = fromJson(body)?
+    if ask.count < 1 {
+        throw "count must be 1 or more"
+    }
+    return ask
+}
+
+fn answer(fruits: List<Fruit>, body: String) -> Response throws {
+    let ask = read(body)?
+    return Response(201, toJson(order(fruits, ask)?))
+}
+
+// call C1: POST /orders {"fruit": "fig", "count": 3}
+// call C2: POST /orders {"fruit": "fig", "count": 3}
+// call C3: POST /orders {"fruit": "kiwi", "count": 1}
+// call C4: POST /orders {"fruit": "fig", "count": 0}
+// call C5: GET /fruits
+// test T1 R1: 201 {"name":"fig","left":2}
+// test T2 R1: 409 {"error":"only 2 left"}
+// test T3 R2: 409 {"error":"no kiwi here"}
+// test T4 R3: 409 {"error":"count must be 1 or more"}
+// test T5 R1: 200 [{"name":"fig","left":2},{"name":"pear","left":40}]
+fn main() throws {
+    var fruits = [Fruit("fig", 5), Fruit("pear", 40)]
+    serve(8080) {
+        "GET /fruits"  -> Response(200, toJson(fruits))
+        "POST /orders" -> answer(fruits, request.body) catch e -> Response(409, toJson(Problem(e)))
+    }?
+}

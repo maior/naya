@@ -38,6 +38,7 @@ INDEX = [
         ("maps", "Maps", "맵", "키로 값을 찾습니다. 키는 언제나 차례대로 나옵니다."),
         ("structs", "Structs", "구조체", "여러 값을 이름을 붙여 한데 묶습니다."),
         ("changing", "Changing and copying", "바꾸기와 복사", "함수가 바꾼 값은 부른 쪽에도 보이고, 복사본은 따로입니다."),
+        ("takingover", "Taking fields over", "칸 이어받기", "이름과 타입이 같은 칸을 다른 구조체에서 받습니다. 새로 넣거나 바꿀 칸만 이름을 붙여 적습니다."),
         ("optionals", "A value or none", "없을 수도 있는 값", "타입에 ?가 붙으면 값이 없을 수 있고, 그 경우를 꼭 다뤄야 합니다."),
         ("enums", "Enums and match", "이넘과 match", "match에서 한 경우라도 빠뜨리면 컴파일되지 않습니다."),
         ("states", "States", "상태", "주문은 한 번에 한 상태만 가지며, 상태마다 필요한 값이 다릅니다."),
@@ -67,6 +68,7 @@ INDEX = [
         ("optional", "Optional fields", "빠져도 되는 칸", "?가 붙은 칸은 빠지면 none이 됩니다."),
         ("defaults", "Default values", "기본값", "기본값을 적은 칸은 빠지면 그 값이 됩니다. null은 빠진 것이 아니라서 거절합니다."),
         ("variants", "Enums in JSON", "JSON 속의 이넘", "값이 없는 경우는 이름으로, 있는 경우는 객체로 적습니다."),
+        ("mixed", "Mixed values", "섞인 값", "plain을 붙인 이넘은 값만 나갑니다. 정수는 3으로, 소수는 2.5로 나가고 그대로 읽힙니다."),
         ("settings", "A settings file", "설정 파일", "설정을 읽고, 없으면 기본값으로 만들어 둡니다.")]),
     ("server", "Servers", "서버", [
         ("hello", "A first server", "첫 서버", "주소와 답을 한 줄에 적습니다. 모르는 주소는 Naya가 404로 답합니다."),

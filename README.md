@@ -1,4 +1,4 @@
-# Naya · Naya Lens
+# Naya · Naya Lens · Naya Agents
 
 [![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
 
@@ -28,7 +28,29 @@ Rust는 빠르고 안전하지만 어렵습니다. 소유권, 빌림, 수명을 
 - **온톨로지**: 컴파일러의 판단과 이유, 근거를 그래프로 이어 "왜 이렇게 됐는지" 따라갈 수 있습니다. 프로그램이 온톨로지에 적힌 지식으로 답하고
   출처까지 대는 샘플(`samples/shop`)도 있습니다.
 
-**Naya Lens**는 이 기록으로 AI와 사람을 잇습니다.
+## 세 제품이 이어지는 모습
+
+```mermaid
+flowchart LR
+    P([사람]) -- 말로 부탁 --> C[짜는 AI]
+    C -- .naya --> N[Naya<br/>컴파일러, 두 구현]
+    N --> R[Rust 프로그램]
+    N -- 판단과 이유 --> L[Naya Lens<br/>다른 AI가 실행해 확인]
+    R -- 실행 결과 --> L
+    L -- 결과 화면 --> P
+    R -- 운영 중 기록 --> A[Naya Agents<br/>묶고 요구사항에 이음]
+    A -- 운영 화면 --> P
+```
+
+제품마다 안쪽 구조, 문서와 샘플 목록은 [`docs/architecture.html`](docs/architecture.html)에 그림으로 모았습니다(내려받아 브라우저로 엽니다).
+
+| 제품 | 언제 | 문서 | 샘플 |
+|---|---|---|---|
+| **Naya** | 짤 때 | [사용 설명서](docs/usage.ko.md), [언어 설명서(영어)](spike/agent/guide.md), [짧은 예제](docs/examples.md), [빌드 스크립트](docs/build-scripts.md) | [`samples/`](samples/README.md) |
+| **Naya Lens** | 내보내기 전 | [사용 설명서 6장](docs/usage.ko.md), [검증 도구(영어)](spike/agent/README.md) | `samples/transfer` |
+| **Naya Agents** | 내보낸 뒤 | [안내](spike/agents/README.md) | `samples/stand` |
+
+**Naya Lens**는 컴파일러가 남긴 기록으로 AI와 사람을 잇습니다.
 
 | 누가 | 하는 일 | 쓰는 것 |
 |---|---|---|
@@ -55,7 +77,7 @@ naya run    hello.naya     # 번역, 빌드, 실행
 naya verify hello.naya     # 코드 옆에 적은 시험(// test)까지 확인
 naya exe    hello.naya     # 실행 파일 만들기
 naya lsp                   # 편집기용 언어 서버 (VS Code 확장이 씀)
-naya samples               # 샘플 프로그램 12개와 짧은 예제 67개를 naya-samples/ 에 복사
+naya samples               # 샘플 프로그램 13개와 짧은 예제 69개를 naya-samples/ 에 복사
 ```
 
 샘플을 하나씩 따라 하는 [사용 설명서](docs/usage.ko.md)([영어](docs/usage.md))부터 보면 됩니다.
@@ -70,8 +92,8 @@ naya samples               # 샘플 프로그램 12개와 짧은 예제 67개를
 | `spike/lens/` | 판단 온톨로지 그래프, 린트, 상세 화면 ([README](spike/lens/README.md)) |
 | `spike/agent/` | MCP 서버(코딩용·검증용 도구), LLM용 언어 설명서 [guide.md](spike/agent/guide.md), 결과 화면 ([README](spike/agent/README.md)) |
 | `spike/review_m1/` | 검증 측정에 쓰는 변경 8개. 정답이 들어 있으니 검증하는 쪽에 보여 주지 않습니다 |
-| `spike/agents/` | Naya Agents를 만들지 정하려는 비교 시험 ([README](spike/agents/ab/README.md)) |
-| `samples/` | 샘플 프로그램 12개와 짧은 예제 67개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
+| `spike/agents/` | Naya Agents: 운영 중 기록을 묶어 보여 주는 도구와 비교 시험 ([README](spike/agents/README.md)) |
+| `samples/` | 샘플 프로그램 13개와 짧은 예제 69개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
 | `site/` | 예제를 고치고 실행해 보는 사이트: Next.js(9038)와 FastAPI(9037) ([README](site/README.md)) |
 | `packaging/` | PyPI 패키지와 VS Code 확장 |
 | `docs/` | 사용 설명서, 작업 기록([tracks.md](docs/tracks.md)), MVP와 로드맵 화면 |

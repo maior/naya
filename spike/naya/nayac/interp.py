@@ -216,7 +216,9 @@ class Interp:
         self.structs = {s.name: s.fields for s in prog.structs}
         self.defaults = {s.name: s.defaults for s in prog.structs}
         self.variants = {v: (en.name, flds) for en in prog.enums for v, flds in en.variants}
-        self.enums = {en.name: dict(en.variants) for en in prog.enums}
+        self.enums = {en.name: jsons.Variants(en.variants) for en in prog.enums}
+        for en in prog.enums:
+            self.enums[en.name].plain = en.plain
         self.values = Values(self.structs, self.enums, Rec)
         self.args, self.stdin, self.fuel = list(args), stdin, fuel
         self.out: list[str] = []

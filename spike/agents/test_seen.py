@@ -1,6 +1,8 @@
 """The first tool of Naya Agents: it reads what a server wrote down and says what happened, how often, where, and which requirement
 that touches. No model takes part, and what it cannot know it says so."""
 import json
+import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -146,3 +148,19 @@ def test_a_real_server_is_read_from_end_to_end(program, tmp_path):
     got = seen.read(program, f)
     assert [(g["event"], g["count"], g["place"] and g["place"]["fn"]) for g in got["groups"]] == [("stop", 1, "half"), ("answer", 2, "order"), ("answer", 1, "count"), ("answer", 1, None)]
     assert got["answered"] == (None if os.name == "nt" else 6) and page.read_text(encoding="utf-8").startswith("<!DOCTYPE html>") and "kim" not in page.read_text(encoding="utf-8")
+
+
+def test_the_sample_of_the_readme_gives_what_is_shown():
+    """The record in samples/stand was written by a real run: it has to belong to the program that lies beside it."""
+    root = Path(__file__).resolve().parents[2]
+    out = subprocess.run([sys.executable, "spike/agents/seen.py", "samples/stand/stand.naya", "samples/stand/stand.events"], cwd=root, capture_output=True, encoding="utf-8",
+                         check=True, env={**os.environ, "PYTHONIOENCODING": "utf-8"}).stdout.splitlines()
+    shown = re.search(r"```console\n\$ .*?\n(.*?)```", (root / "spike/agents/README.md").read_text(encoding="utf-8"), re.DOTALL)[1].splitlines()
+    assert out[1:] == shown[1:] and len(out) == 5  # the first line has the time of the reader's own clock
+
+
+def test_the_list_of_samples_is_whole():
+    root = Path(__file__).resolve().parents[2] / "samples"
+    text = (root / "README.md").read_text(encoding="utf-8")
+    assert sorted(re.findall(r"^\| `(\w+)` \|", text, re.MULTILINE)) == sorted(d.name for d in root.iterdir() if d.is_dir())
+    assert not [f for f in re.findall(r"(?:naya \w+ |< )(\w[\w/]*\.\w+)", text) if not (root / f).exists()]
