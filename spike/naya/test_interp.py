@@ -3,8 +3,11 @@
 Coverage (J1) only sees tokens the compiler emitted; a token it forgot (the I7 `: i64`) is invisible there. The
 interpreter runs the checked AST directly, without codegen, so the two can be compared on what a program *prints*.
 """
+import errno
+import os
 import shutil
 import subprocess
+import sys
 import unicodedata
 from pathlib import Path
 
@@ -294,3 +297,20 @@ def test_the_debug_form_of_every_character_is_rusts(tmp_path):
     known = [chr(c) for c in range(0x110000) if unicodedata.category(chr(c)) not in ("Cn", "Cs")]  # Rust may know newer ones
     known.remove("\U0001171e")  # a later Unicode version made it another kind of mark
     assert len(rust) > 900_000 and not [hex(ord(c)) for c in known if (str_debug("a" + c) != f'"a{c}"') != (c in rust)]
+
+
+def test_a_program_that_was_just_written_is_run_when_it_is_free(tmp_path, monkeypatch):
+    """Linux refuses to run a file (ETXTBSY) while a child that another thread started still holds the copy of it open for writing."""
+    real, tries = subprocess.run, []
+
+    def busy(*a, **k):
+        tries.append(1)
+        if len(tries) < 3:
+            raise OSError(errno.ETXTBSY, "Text file busy")
+        return real(*a, **k)
+    monkeypatch.setattr(difftest.subprocess, "run", busy)
+    out = difftest.run_binary(sys.executable, ["-c", "print(input())"], "hi\n")
+    assert (out.stdout, out.code, len(tries)) == ("hi" + os.linesep, 0, 3)
+    monkeypatch.setattr(difftest.subprocess, "run", lambda *a, **k: (_ for _ in ()).throw(OSError(errno.EACCES, "no")))
+    with pytest.raises(OSError, match="no"):  # another reason is told at once
+        difftest.run_binary(sys.executable, [], "")

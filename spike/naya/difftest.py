@@ -12,6 +12,7 @@ A program that reads stdin or args gets the input sets below (crossed); one that
 from __future__ import annotations
 
 import argparse
+import errno
 import itertools
 import json
 import os
@@ -20,6 +21,7 @@ import secrets
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import asdict
 from pathlib import Path
 
@@ -119,7 +121,14 @@ def run_binary(exe, args, stdin, timeout=20, env=None, prefix=(), folder=None):
     def text(b):  # as it is: text=True would turn a \r that the program printed into \n
         return (b or b"").decode("utf-8", "replace")
     try:
-        p = subprocess.run([*prefix, str(Path(exe).resolve()), *args], input=stdin.encode(), capture_output=True, timeout=timeout, env=env, cwd=folder)
+        for left in range(100, -1, -1):
+            try:
+                p = subprocess.run([*prefix, str(Path(exe).resolve()), *args], input=stdin.encode(), capture_output=True, timeout=timeout, env=env, cwd=folder)
+                break
+            except OSError as e:  # Linux: a child that another thread just started still holds the fresh copy of the program open
+                if e.errno != errno.ETXTBSY or not left:
+                    raise
+                time.sleep(0.05)
     except subprocess.TimeoutExpired as t:
         return Outcome(text(t.stdout), TIMEOUT, "timeout")
     if p.returncode < 0:  # killed by a signal (a stack overflow aborts)
