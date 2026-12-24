@@ -1,6 +1,6 @@
 # 설계 초안: 기업이 Rust에서 막히는 곳을 Naya로 (2026-12-24)
 
-상태: **샘플 셋(`samples/loan`, `samples/settle`, `samples/limit`)을 만들었다(2026-12-24). 도입 문서는 아직이다.**
+상태: **샘플 셋(`samples/loan`, `samples/settle`, `samples/limit`)을 만들었다(2026-12-24). 도입 문서도 썼다: [회사에서 Naya를 쓰기 전에](adoption.md).**
 
 끝나는 기준: Rust를 모르는 금융 개발자가 샘플 하나를 열면, 같은 일을 하는 원래 코드(Python), 직접 쓴 Rust, Naya를 나란히 보고 무엇이 쉬워지고 무엇이 그대로인지 스스로 판단한다.
 

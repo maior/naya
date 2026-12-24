@@ -37,6 +37,22 @@ def three(tmp_path_factory):
     return {"python": [sys.executable, str(d / "before.py")], "rust": [str(d / f"rust/target/release/settle{end}")], "naya": [str(d / f"dist/settle{end}")]}
 
 
+def test_the_rust_goes_on_without_naya(three, tmp_path):
+    """docs/adoption.md: who leaves Naya keeps a Cargo project that builds by itself and gives the same answers."""
+    told = re.search(r"<!-- leaving -->\n```bash\n(.*?)```", (ROOT / "docs/adoption.md").read_text(encoding="utf-8"), re.DOTALL)[1]
+    first, folder, then = [x.split("#")[0].split() for x in told.splitlines()]
+    shutil.copy(SETTLE / "settle.naya", tmp_path)
+    assert first[0] == "naya" and folder == ["cd", "out/build"] and run([*NAYA, *first[1:]], tmp_path).returncode == 0
+    alone = tmp_path / "alone"
+    shutil.copytree(tmp_path / "out/build", alone)
+    assert run(then, alone).returncode == 0 and "naya_" not in (alone / "src/main.rs").read_text(encoding="utf-8")  # no helper of Naya's
+    exe = str(alone / f"target/release/settle{'.exe' if os.name == 'nt' else ''}")
+    (tmp_path / "in.csv").write_text("T1,A1,10000,KR\nT1,A1,5,KR\nT2,A1,x,US\n", encoding="utf-8")
+    for name, cmd in (("alone", [exe]), ("naya", three["naya"])):
+        assert run([*cmd, "in.csv", f"{name}.csv"], tmp_path).returncode == 0
+    assert (tmp_path / "alone.csv").read_bytes() == (tmp_path / "naya.csv").read_bytes()
+
+
 def settled(three, where, data):
     """What all three say and leave for this file; they must agree."""
     got = {}

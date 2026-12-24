@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naya Agents 작동 방식</title>
+<meta name="claude:search" content="Naya Agents가 서버의 문제 기록 75건을 원인 네 가지로 묶어 코드의 줄과 요구사항에 잇는 과정을 보여 주는 설명 화면입니다. 원인을 누르면 시간 위의 점이 켜집니다. 남색 첫 화면에 점 띠와 막대가 있습니다. 서버 로그 분석, 관측 도구 원리, how it works.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;700&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#071b30);--ink:light-dark(#0a2540,#eef6fc);--mute:light-dark(#4b6478,#a9c3d8);--soft:light-dark(#e6f3fd,#0f3050);--line:light-dark(#c3d9ea,#24496b);--pink:light-dark(#c9184f,#ff7a9f);--navy:#0a2540;--sky:#8fd3ff}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Hanken Grotesk","Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+.band{padding-block:clamp(32px,4.5vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}.in{max-width:1180px;margin:auto}
+.hero{background:var(--navy);color:#fff;--mute:#b5cfe2;--line:#2b5276;--soft:#123a5e;--pink:#ff8fae;--ink:#fff}.soft{background:var(--soft)}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.15;font-weight:700;margin:0 0 14px;text-wrap:balance}h2{font-size:clamp(23px,3vw,32px);line-height:1.25;margin:0 0 12px}h3{font-size:18px;margin:0 0 4px}
+p{margin:0 0 1em;max-width:68ch}.mute{color:var(--mute);font-size:15px}a{color:inherit;text-underline-offset:3px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:20px;align-items:start}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:24px}
+pre{margin:0;overflow-x:auto;background:light-dark(#f4f8fb,#04121f);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:14px;font:14px/1.6 "JetBrains Mono",ui-monospace,monospace;word-break:normal;font-variant-ligatures:none}
+pre span[data-l]::before{content:attr(data-l);display:inline-block;width:1.6em;margin-right:1em;text-align:right;opacity:.55}
+.hero pre{background:#061a2e}pre span{display:block;padding:0 6px;border-radius:4px;min-width:max-content}pre span.on{background:var(--sky);color:#06223a}pre mark{background:none;color:var(--pink);font-weight:700}
+code{font:.92em "JetBrains Mono",ui-monospace,monospace}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:99px;border:1.5px solid var(--line);background:none;color:inherit;cursor:pointer}
+button[aria-pressed=true]{background:var(--sky);border-color:var(--sky);color:#06223a;font-weight:700}button:focus-visible,a:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.say{background:var(--soft);border-radius:12px;padding:18px 20px}.say p:last-child{margin:0}
+ol.flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}ol.flow li{border-top:4px solid var(--sky);padding-top:12px}
+.bad{color:var(--pink);font-weight:700}.ok{font-weight:700}
+.bar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4em;gap:12px;align-items:center;margin:10px 0}.bar i{display:block;height:22px;background:var(--sky);border-radius:4px}.bar b{text-align:right}
+ul{padding-left:1.2em;margin:0 0 1em}li{margin:5px 0;max-width:68ch}
+.next a{display:block;border:1.5px solid var(--line);border-radius:12px;padding:16px 18px;text-decoration:none}.next a:hover{border-color:var(--pink)}
+@media(max-width:600px){.bar{grid-template-columns:minmax(0,1fr) 3.5em}.bar span{grid-column:1/-1}body{font-size:16px}pre{font-size:13px}}
+</style></head><body>
+<style>.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 4em;gap:12px;align-items:center;width:100%;text-align:left;border-radius:10px;margin:8px 0;line-height:1.35}.row i{display:block;height:24px;background:var(--sky);border-radius:4px}.row[aria-pressed=true]{background:var(--soft);color:inherit;border-color:var(--pink)}.row[aria-pressed=true] i{background:var(--pink)}.row b{text-align:right}small{color:var(--mute);font-size:14px;font-weight:400}
+#strip{display:block;width:100%;height:110px}#strip circle{fill:#5c86a8}#strip circle.on{fill:var(--pink)}@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 3.5em}.row span{grid-column:1/-1}}</style>
+<header class="band hero"><div class="in"><h1>문제 75건을 원인 네 가지로 묶습니다</h1>
+<p>과일 가게 서버가 요청 120건에 답했고, 그중 75건은 잘되지 않았습니다. 점 하나가 한 건입니다. 아래 원인을 누르면 언제 생겼는지 보입니다.</p>
+<svg id="strip" role="img" aria-label="시간 순서로 놓인 문제 75건"></svg><p class="mute">왼쪽이 먼저, 오른쪽이 나중입니다. 모두 7초가 안 되는 동안 일어난 일입니다.</p>
+<div id="groups"><button class="row" data-g="13" aria-pressed="true"><span>남은 것보다 많이 주문함<br><small>order 함수, 13번 줄</small></span><i style="width:100%"></i><b>46건</b></button><button class="row" data-g="24" aria-pressed="false"><span>팔지 않는 과일을 주문함<br><small>unknown 함수, 24번 줄</small></span><i style="width:41%"></i><b>19건</b></button><button class="row" data-g="31" aria-pressed="false"><span>개수가 1보다 작음<br><small>read 함수, 31번 줄</small></span><i style="width:17%"></i><b>8건</b></button><button class="row" data-g="0" aria-pressed="false"><span>없는 주소로 요청함<br><small>프로그램까지 가지 않음</small></span><i style="width:4%"></i><b>2건</b></button></div><div class="say" aria-live="polite"><p id="why"></p></div></div></header>
+<section class="band"><div class="in"><h2>이 순서로 돌아갑니다</h2><ol class="flow">
+<li><h3>서버가 기록을 남깁니다</h3>켤 때 파일 이름을 주면, 잘 안된 요청마다 한 줄씩 적습니다.</li>
+<li><h3>같은 줄에서 난 것끼리 묶습니다</h3>75줄을 읽지 않고 네 묶음만 봅니다.</li>
+<li><h3>코드와 약속에 잇습니다</h3>그 줄이 어느 함수에 있고, 어느 요구사항을 지키려던 것인지 찾습니다.</li>
+<li><h3>사람이 판단합니다</h3>규칙대로 거절한 것인지, 고칠 일인지 정합니다.</li></ol>
+<p style="margin-top:24px">이 예에서 가장 많은 46건은 고장이 아닙니다. 재고보다 많은 주문을 약속대로 거절한 것입니다. 그래도 이 숫자는 무화과를 더 들여놓을 때라는 신호일 수 있습니다.</p></div></section>
+<section class="band soft"><div class="in"><h2>기록 한 줄은 이렇게 생겼습니다</h2><pre>{&quot;event&quot;: &quot;answer&quot;, &quot;address&quot;: &quot;POST /orders&quot;, &quot;method&quot;: &quot;POST&quot;, &quot;status&quot;: 409, &quot;ms&quot;: 0, &quot;threw&quot;: &quot;stand.naya:13&quot;, &quot;at&quot;: 1798082848536}</pre>
+<div class="two" style="margin-top:20px"><div><h3>적는 것</h3><ul><li>어느 주소로 왔고 어떤 답을 했는지</li><li>코드의 어느 줄이 거절했는지</li><li>언제였고 얼마나 걸렸는지</li></ul></div><div><h3>적지 않는 것</h3><ul><li>주문 내용, 이름 같은 실제 값</li><li>오류 문장. 값이 섞여 있을 수 있습니다</li><li>잘된 요청 하나하나. 마지막에 전체 수만 적습니다</li></ul></div></div>
+<p>개인정보가 기록에 섞이지 않게 하려는 것입니다. 그 대신 “몇 개를 주문했길래?”에는 답하지 못합니다.</p></div></section>
+<section class="band"><div class="in"><h2>직접 해 보기</h2><p>아직 설치 꾸러미에 들어 있지 않아 저장소를 받아 실행합니다.</p><pre>git clone https://github.com/maior/naya
+cd naya
+python3 spike/agents/seen.py samples/stand/stand.naya samples/stand/stand.events --out page.html</pre>
+<p style="margin-top:16px">내 서버의 기록은 이렇게 남깁니다.</p><pre>NAYA_EVENTS=my.events ./my-server</pre><p class="mute" style="margin-top:12px">기록을 남긴 뒤 코드가 바뀌었으면 줄 번호가 맞지 않을 수 있습니다. 그때는 억지로 잇지 않고 그렇다고 말합니다.</p></div></section>
+<section class="band soft"><div class="in"><h2>이름은 Agents지만 지금은 AI를 쓰지 않습니다</h2><p>묶고 잇는 일은 정해진 규칙으로 합니다. 원인을 설명해 주는 AI도 시험해 봤습니다. 고장의 원인을 고르게 했을 때 맞힌 비율입니다.</p>
+<div class="bar"><span>접속 기록만 줬을 때</span><i style="width:57%"></i><b>57%</b></div><div class="bar"><span>Naya Agents의 묶음을 더했을 때</span><i style="width:88%"></i><b>88%</b></div><div class="bar"><span>오류 문장과 값까지 줬을 때</span><i style="width:100%"></i><b>100%</b></div>
+<p style="margin-top:16px">묶음은 도움이 됐습니다. 하지만 자료만으로 알 수 없는 고장에서 AI가 “알 수 없다”고 답한 것은 12번 중 6번뿐이었고, 나머지는 원인을 그럴듯하게 지어냈습니다. 미리 정한 합격선(9번)을 넘지 못해 넣지 않았습니다.</p><p class="mute">모델 두 개에 조건마다 72번씩 물었습니다. 시험을 만든 쪽이 Naya Agents를 만드는 쪽과 같습니다. <a href="https://github.com/maior/naya/blob/main/spike/agents/ab2/README.md">시험 방법과 전체 결과</a></p></div></section>
+<section class="band soft"><div class="in"><h2>같은 과일 가게로 이어서 보기</h2><div class="two next"><a href="how-naya.html"><h3>Naya</h3>읽기 쉬운 코드를 Rust 프로그램으로 바꿉니다</a><a href="how-lens.html"><h3>Naya Lens</h3>프로그램을 쓰기 전에, 약속을 지키는지 실행해 봅니다</a></div></div></section>
+<script>{const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const press=(bs,b)=>bs.forEach(x=>x.setAttribute('aria-pressed',x===b));
+const D=[[1104, "24"], [1268, "24"], [1488, "24"], [1656, "24"], [1825, "24"], [1938, "31"], [2105, "0"], [2274, "0"], [2495, "31"], [2551, "13"], [2719, "31"], [2832, "13"], [3104, "24"], [3438, "24"], [3603, "24"], [3659, "24"], [3825, "24"], [3878, "13"], [4047, "13"], [4099, "13"], [4156, "13"], [4212, "31"], [4264, "31"], [4320, "24"], [4376, "13"], [4432, "13"], [4489, "13"], [4545, "13"], [4601, "13"], [4656, "13"], [4708, "24"], [4821, "13"], [4878, "13"], [4929, "13"], [4985, "13"], [5041, "13"], [5097, "13"], [5153, "13"], [5210, "13"], [5312, "13"], [5368, "13"], [5424, "24"], [5480, "13"], [5591, "13"], [5647, "13"], [5704, "13"], [5760, "31"], [5868, "13"], [5980, "24"], [6092, "13"], [6149, "13"], [6202, "24"], [6263, "13"], [6374, "13"], [6429, "31"], [6485, "13"], [6541, "24"], [6710, "13"], [6767, "13"], [6823, "13"], [6879, "13"], [6935, "13"], [6992, "31"], [7104, "13"], [7156, "24"], [7210, "13"], [7264, "13"], [7321, "13"], [7377, "13"], [7433, "13"], [7490, "24"], [7546, "13"], [7599, "13"], [7653, "13"], [7709, "24"]],G=[["13", "남은 것보다 많이 주문함", "order", "남은 것보다 많이 주문하면 거절하고 재고는 그대로 둔다"], ["24", "팔지 않는 과일을 주문함", "unknown", "팔지 않는 과일은 거절한다"], ["31", "개수가 1보다 작음", "read", "올바른 주문이 아니면 이유와 함께 거절한다"], ["0", "없는 주소로 요청함", "", ""]];const bs=$$('.row'),sv=$('#strip');let g='13';
+const draw=()=>{const w=sv.clientWidth,r=w<500?4.5:7;sv.innerHTML=D.map(([t,k],i)=>`<circle cx="${(r+2+(t-1104)/6605*(w-2*r-4)).toFixed(1)}" cy="${16+(i*2%5)*19}" r="${r}" class="${k===g?'on':''}"/>`).join('')};
+const show=k=>{g=k;press(bs,bs.find(b=>b.dataset.g===k));const x=G.find(y=>y[0]===k);$('#why').textContent=x[3]?'이어진 약속: “'+x[3]+'.” 이 약속을 지키려고 '+x[0]+'번 줄이 거절했습니다.':'이어진 약속이 없습니다. 서버에 없는 주소라서 프로그램의 코드까지 가지 않았습니다.';draw()};
+bs.forEach(b=>b.onclick=()=>show(b.dataset.g));show('13');const ro=new ResizeObserver(draw);ro.observe(sv);}</script></body></html>

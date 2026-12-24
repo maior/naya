@@ -64,6 +64,8 @@ flowchart LR
 
 Naya는 프로그램을 Rust로 바꿔 빌드합니다. 그래서 Rust가 먼저 있어야 합니다. 아래 한 줄이 Rust부터 Naya까지 설치합니다.
 
+회사에서 쓸지 정하는 중이라면 [쓸 곳과 쓰지 말 곳, 바꾸는 순서, 그만두는 방법](docs/adoption.md)을 먼저 읽어 보세요.
+
 **macOS, Linux** (터미널)
 
 ```bash
