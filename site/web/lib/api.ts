@@ -7,7 +7,7 @@ export type Example = {
 };
 export type Part = { id: string; title: string; ko: string; items: Example[] };
 export type Mistake = { file: string; line: number; col: number; message: string; help: string };
-export type Asked = { method: string; target: string; body: string; status: number | null; answer: string | null; times?: number };
+export type Asked = { method: string; target: string; body: string; status: number | null; answer: string | null; times?: number; from?: string };
 export type Sent = { request: string; answer: string };
 export type Test = { name: string; expect: string; actual: string | null; pass: boolean };
 export type Result =

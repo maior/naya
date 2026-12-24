@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.18.0
+
+- Changed, for safety: **a server refuses requests from web pages of other sites.** Until now any page that was open in a browser could send a
+  request that changes something, even to a server that only this computer reaches; the browser kept the page from reading the answer, not from asking.
+  Such a request now gets 403 and does not reach the program. Pages from the server's own address, `curl` and other programs are answered as before.
+- New: `pages from ["https://shop.example"]` as the first line of `serve` names the sites whose pages may ask and read the answers (CORS).
+  Naya answers the browser's `OPTIONS` request and adds the headers. `["*"]` stands for every site.
+- Changed, for safety: a server for this computer alone (`serve(8080)`) refuses requests that call it by any other name than `localhost`, `127.0.0.1`
+  or the like, so a site cannot get in by making its name point at your computer. Behind a proxy that passes the public name on (Caddy does,
+  nginx does not unless told to), name that site in `pages from`.
+- New: `NAYA_EVENTS=FILE` makes a running server write down refused and failed answers with the line that threw, stops, and answers that took a
+  second or longer: one JSON object in a line, without the path, the body or the words of an error.
+- New: `// call C2 from https://other.example: GET /orders` asks as a page of that site. The result page tells which sites may ask.
+
 ## 0.17.0
 
 - New: the bits of an Int. `a.and(b)`, `a.or(b)`, `a.xor(b)`, `n.shl(k)` and `n.shr(k)` (keeps the sign). Bits that leave on the left are gone, which is

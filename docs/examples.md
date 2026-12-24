@@ -1,7 +1,7 @@
 # Naya by example
 
 <!-- made by packaging/examples.py: do not edit -->
-66 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
+67 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
 look for what you need. The files are in [`samples/examples`](../samples/examples); `naya samples` copies them to your computer.
 
 Every output here comes from running the program twice, once as Rust and once in a second implementation that shares no code with
@@ -13,7 +13,7 @@ the first. A test runs them again and compares. `naya run` prints one more line 
 - **Programs**: [Arguments](#arguments), [Reading input](#reading-input), [Several files](#several-files), [Recursion](#recursion)
 - **Files and time**: [Writing and reading](#writing-and-reading), [A missing file](#a-missing-file), [A table in a file](#a-table-in-a-file), [Folders](#folders), [Dates and times](#dates-and-times), [Waiting and measuring](#waiting-and-measuring)
 - **JSON**: [Writing JSON](#writing-json), [Reading JSON](#reading-json), [Wrong JSON](#wrong-json), [Optional fields](#optional-fields), [Default values](#default-values), [Enums in JSON](#enums-in-json), [A settings file](#a-settings-file)
-- **Servers**: [A first server](#a-first-server), [Parts of an address](#parts-of-an-address), [Taking JSON](#taking-json), [Remembering](#remembering), [Many at once](#many-at-once), [Refusing](#refusing), [Keeping it in a file](#keeping-it-in-a-file), [When an answer breaks off](#when-an-answer-breaks-off)
+- **Servers**: [A first server](#a-first-server), [Parts of an address](#parts-of-an-address), [Taking JSON](#taking-json), [Remembering](#remembering), [Many at once](#many-at-once), [Which pages may ask](#which-pages-may-ask), [Refusing](#refusing), [Keeping it in a file](#keeping-it-in-a-file), [When an answer breaks off](#when-an-answer-breaks-off)
 - **Asking other servers**: [Asking for data](#asking-for-data), [Sending something](#sending-something), [When no answer comes](#when-no-answer-comes), [Asking again](#asking-again), [Asking many at once](#asking-many-at-once), [Calling an MCP server](#calling-an-mcp-server), [Being an MCP server](#being-an-mcp-server)
 - **Rust libraries**: [Calling Rust](#calling-rust), [Checking its answers](#checking-its-answers), [Only reading](#only-reading)
 - **Small problems**: [FizzBuzz](#fizzbuzz), [Primes](#primes), [Binary search](#binary-search), [Counting words](#counting-words), [Giving change](#giving-change), [Shortest way](#shortest-way)
@@ -1363,6 +1363,42 @@ $ naya run --calls rush.naya
 50 x 201, 10 x 409
 20 x 200
 200 0 left
+```
+
+### Which pages may ask
+
+<!-- example: server/pages -->
+```naya
+// Which web pages may ask this server. A page of any other site is refused before the program sees its request.
+struct Order(item: String)
+
+fn order(orders: List<Order>, item: String) -> Response {
+    orders.add(Order(item))
+    return Response(201, toJson(orders))
+}
+
+// req R1: only the shop's own pages can order
+// call C1 from https://shop.example: POST /orders fig
+// call C2 from https://other.example: POST /orders fig
+// call C3: GET /orders
+// test T1 R1: 201 [{"item":"fig"}]
+// test T2 R1: 403 {"error":"this page may not ask here: 'pages from' does not name its site"}
+// test T3 R1: 200 [{"item":"fig"}]
+fn main() throws {
+    var orders: List<Order> = []
+    serve(8080) {
+        pages from ["https://shop.example", "http://localhost:3000"]
+        "GET /orders"  -> Response(200, toJson(orders))
+        "POST /orders" -> order(orders, request.body)
+    }?
+}
+```
+
+```console
+$ naya run --calls pages.naya
+201 [{"item":"fig"}]
+403 {"error":"this page may not ask here: 'pages from' does not name its site"}
+200 [{"item":"fig"}]
 ```
 
 ### Refusing

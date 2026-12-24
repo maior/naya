@@ -121,7 +121,7 @@ function Output({ result, known, external, changed }: { result: Result | null; k
         <ol className="requests">
           {result.requests.map((r, k) => (
             <li key={k}>
-              <p><b>{r.method}</b> {r.target}{r.body && <code>{r.body}</code>}{r.times && <span> {r.times}건을 한꺼번에</span>}</p>
+              <p><b>{r.method}</b> {r.target}{r.body && <code>{r.body}</code>}{r.times && <span> {r.times}건을 한꺼번에</span>}{r.from && <span> {r.from} 화면에서</span>}</p>
               {r.times ? <p><code>{r.answer}</code></p> : <p className={r.status !== null && r.status < 400 ? "good" : "bad"}><b>{r.status}</b> <code>{r.answer}</code></p>}
             </li>
           ))}

@@ -238,7 +238,7 @@ class Session:
              "changes": [p["name"] for p in f["params"] if p["mode"] == "mut_borrow"], "effects": f["effects"],
              "requirements": head.serves(n)} for n, f in head.fns.items()],
             "requirements": [{"id": r, "text": q["text"], "fns": q["fns"]} for r, q in head.reqs.items()],
-            **({"addresses": [{k: a[k] for k in ("address", "fn", "code", "reads", "sets", "files", "outside", "promised", "effects")} | {"waits_for": [b["address"] for b in head.lens["addresses"] if web.waits(a, b)]} for a in head.lens["addresses"]]} if "addresses" in head.lens else {}),
+            **({"addresses": [{k: a[k] for k in ("address", "fn", "code", "reads", "sets", "files", "outside", "promised", "effects")} | {"waits_for": [b["address"] for b in head.lens["addresses"] if web.waits(a, b)]} for a in head.lens["addresses"]], "pages": head.lens["pages"]} if "addresses" in head.lens else {}),
             **({"external": [{"name": n, "signature": signature(x), "adapter": x["adapter"], "crates": x["crates"], "checked_by": x["checked_by"], "reads_only": x["reads_only"],
                               "called_by": head.callers(n), "requirements": head.relying(n)} for n, x in head.externs.items()]}
                if head.externs else {}),
@@ -471,8 +471,10 @@ def _addresses(head, base, ev):
         return "changed" if a["address"] in was else "added"
     now = head.lens["addresses"]
     gone = [a for n, a in was.items() if n not in {x["address"] for x in now}]
-    refused = [{"request": x["request"], "answer": x["answer"]} for x in served if x["address"] is None]
-    return {"own": [row(a, change(a)) for a in now] + [row({**a, "fn": None}, "removed") for a in gone], "refused": _once(refused)}
+    refused = [{"request": x["request"], "answer": x["answer"]} for x in served if x["address"] is None and not x["answer"].startswith("204")]  # 204: a browser asked first
+    before = [p["code"] for p in base.lens.get("pages", [])] if base else []
+    pages = [{"kind": p["kind"], "code": p["code"], "was": before[k] if k < len(before) and before[k] != p["code"] else None} for k, p in enumerate(head.lens["pages"])]
+    return {"pages": pages, "own": [row(a, change(a)) for a in now] + [row({**a, "fn": None}, "removed") for a in gone], "refused": _once(refused)}
 
 
 def _overlap(head):

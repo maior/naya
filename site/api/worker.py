@@ -24,13 +24,14 @@ LONGEST_OUTPUT = 100_000
 def requests(answers):
     """What the server was asked and answered. Requests that were put in at once (`x 60`) are one entry, with their answers counted."""
     out, at_once = [], {}
-    for method, target, body, status, answer, _, call, number in answers:
+    for method, target, body, status, answer, _, call, number, site in answers:
+        by = {"from": site} if site else {}
         if number is None:
-            out.append({"method": method, "target": target, "body": body, "status": status, "answer": answer})
+            out.append({"method": method, "target": target, "body": body, "status": status, "answer": answer, **by})
         elif call in at_once:
             at_once[call][1].append(status)
         else:
-            at_once[call] = {"method": method, "target": target, "body": body, "status": None}, [status]
+            at_once[call] = {"method": method, "target": target, "body": body, "status": None, **by}, [status]
             out.append(at_once[call][0])
     for one, statuses in at_once.values():
         one.update(answer=web.counted(statuses).rstrip(), times=len(statuses))

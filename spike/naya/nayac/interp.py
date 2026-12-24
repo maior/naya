@@ -434,14 +434,15 @@ class Interp:
 
     def answer(self, st, frame, routes, asked):
         self.tick()
-        method, target, body = asked[:3]
-        got = web.found(routes, method, target)
+        method, target, body, *_, origin = asked
+        who = web.asker(origin, self.web.pages)
+        got = web.refused_page(who, method) or web.found(routes, method, target)
         if len(got) == 2:
-            self.web.reply(asked, None, got[0], web.error(got[1]))
+            self.web.reply(asked, None, got[0], got[1] and web.error(got[1]))
             return
         k, query, parts = got
         *binds, answer = st.body[k].then
-        request = Rec("Request", None, {"method": method, "path": target.partition("?")[0], "query": query, "headers": {}, "body": body})
+        request = Rec("Request", None, {"method": method, "path": target.partition("?")[0], "query": query, "headers": {"origin": origin} if origin else {}, "body": body})
         for b, v in zip(binds, [request, *parts]):
             frame[b.sym] = v
         try:

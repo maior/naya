@@ -211,3 +211,31 @@ def test_the_person_sees_the_table(shop, tmp_path, korean):
     for w in [*words, "POST /orders 2", "409 1", "GET /nowhere", "DELETE /all"]:
         assert w in text, w
     assert dom.count("not tried" if not korean else "보내 보지 않음") >= 3
+
+
+def test_the_person_sees_which_sites_may_ask_and_what_it_was_before(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    text = '''// req R1: a
+// call C1 from https://a.example: GET /a
+// call C2 from https://b.example: GET /a
+// call C3 from https://a.example: OPTIONS /a
+fn main() throws {
+    serve(80) {
+        PAGES
+        "GET /a" -> Response(200, "a")
+    }?
+}
+'''
+    (old := tmp_path / "old.naya").write_text(text.replace("        PAGES\n", ""))
+    (new := tmp_path / "new.naya").write_text(text.replace("PAGES", 'pages from ["https://a.example"]'))
+    s = session.Session(new, old, out="o")
+    assert [p["kind"] for p in s.overview()["pages"]] == ["list"]
+    s.check()
+    a = s.result()["addresses"]
+    assert a["pages"] == [{"kind": "list", "code": '["https://a.example"]', "was": "[]"}]
+    assert a["own"][0]["asked"] == [{"request": "from https://a.example: GET /a", "answer": "200 a"}]
+    assert [(x["request"], x["answer"][:3]) for x in a["refused"]] == [("from https://b.example: GET /a", "403")]  # the browser's question is no refusal
+    assert session.Session(new, out="p").result()["addresses"]["pages"][0]["was"] is None
+    if CHROME:
+        s.show()
+        assert "Before: none" in shown("o/result.html")[1]

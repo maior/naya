@@ -355,14 +355,14 @@ def test_a_body_that_is_too_long_or_no_text_is_refused(running):
     assert ask(running, "POST", "/orders", "x" * 65536)[0] == 400
     assert ask(running, "POST", "/orders", "x" * 65537)[:2] == (413, '{"error":"the body is longer than 65536 bytes"}')
     s = socket.create_connection(("127.0.0.1", running.port))
-    s.sendall(b"POST /orders HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\nConnection: close\r\n\r\n\xff")
+    s.sendall(b"POST /orders HTTP/1.1\r\nHost: localhost\r\nContent-Length: 1\r\nConnection: close\r\n\r\n\xff")
     assert b'{"error":"the body is not UTF-8 text"}' in s.makefile("rb").read()
 
 
 def test_people_who_stop_halfway_keep_nobody_waiting(running):
     slow = [socket.create_connection(("127.0.0.1", running.port)) for _ in range(40)]
     for s in slow:
-        s.sendall(b"POST /orders HTTP/1.1\r\nHost: a\r\nContent-Length: 5000\r\n\r\n{")
+        s.sendall(b"POST /orders HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5000\r\n\r\n{")
     began = time.monotonic()
     assert ask(running, "GET", "/goods")[0] == 200 and time.monotonic() - began < 2
     slow[0].settimeout(20)

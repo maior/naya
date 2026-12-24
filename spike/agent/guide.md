@@ -576,6 +576,13 @@ fn main() throws {
   `request.query.get("page") ?: "1"`.
 - `serve(8080)` is reached from this computer only, `serve(8080, "0.0.0.0")` from others too. It can fail (the port may be taken), so it
   ends with `}?` or `} catch e -> ...`. What stands after it runs when the server has ended.
+- A web page of another site is refused with 403 before the program sees its request, unless its site is named in the first line of the block:
+  `pages from ["https://shop.example", "http://localhost:3000"]` (scheme, host and port, no `/` at the end). Such a page may also read the answers
+  (CORS); write no `OPTIONS` address and no such headers. Another port on the same computer is another site here. The list may be any `List<String>`,
+  `args()` for one. `["*"]` lets every page ask: only for what anybody may see and change. This is no login: a program that is no browser can still ask.
+- `serve(8080)` answers only under a name of this computer (`localhost`, `127.0.0.1`). Behind a proxy that passes the public name on, name the site in `pages from`.
+- Started with `NAYA_EVENTS=FILE` a server writes refused and failed answers, stops and slow answers to FILE, without any value of a request.
+- `// call C2 from https://other.example: POST /orders {...}` asks as a page of that site does. Try one that is named and one that is not.
 - Naya answers by itself: 404 for an unknown address, 405 for a method that an address does not take, 400 for an address or a body that is not
   readable text, 413 for a body over 64 KB, 408 for one that takes longer than 10 seconds.
 - If an answer stops the program (a division by zero, `xs[9]`), the reply is 500. When it could not have changed anything the server goes

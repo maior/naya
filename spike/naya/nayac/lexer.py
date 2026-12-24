@@ -15,7 +15,7 @@ class Token:
 
 
 KEYWORDS = {"struct", "fn", "let", "var", "return", "if", "else", "for", "in", "true", "false", "none", "enum", "match", "throws", "throw", "while", "break", "continue", "until", "import", "catch"}
-IN_PLACE = {"extern", "uses", "reads", "only", "checked", "by", "serve"}  # words of the language only in an extern block (X1) or before `(..) {` (X3); names everywhere else
+IN_PLACE = {"extern", "uses", "reads", "only", "checked", "by", "serve", "pages", "from"}  # words of the language only in an extern block (X1) or before `(..) {` (X3); names everywhere else
 SYMBOLS = [("?.", "QDOT"), ("?:", "ELVIS"), ("?", "QUESTION"), ("->", "ARROW"), ("==", "EQEQ"), ("!=", "NE"), ("<=", "LE"), (">=", "GE"), ("&&", "AND"),
            ("||", "OR"), ("(", "LPAREN"), (")", "RPAREN"), ("{", "LBRACE"), ("}", "RBRACE"),
            ("[", "LBRACKET"), ("]", "RBRACKET"), ("<", "LT"), (">", "GT"), (",", "COMMA"), (":", "COLON"),

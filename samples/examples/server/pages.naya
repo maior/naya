@@ -1,0 +1,23 @@
+// Which web pages may ask this server. A page of any other site is refused before the program sees its request.
+struct Order(item: String)
+
+fn order(orders: List<Order>, item: String) -> Response {
+    orders.add(Order(item))
+    return Response(201, toJson(orders))
+}
+
+// req R1: only the shop's own pages can order
+// call C1 from https://shop.example: POST /orders fig
+// call C2 from https://other.example: POST /orders fig
+// call C3: GET /orders
+// test T1 R1: 201 [{"item":"fig"}]
+// test T2 R1: 403 {"error":"this page may not ask here: 'pages from' does not name its site"}
+// test T3 R1: 200 [{"item":"fig"}]
+fn main() throws {
+    var orders: List<Order> = []
+    serve(8080) {
+        pages from ["https://shop.example", "http://localhost:3000"]
+        "GET /orders"  -> Response(200, toJson(orders))
+        "POST /orders" -> order(orders, request.body)
+    }?
+}

@@ -12,6 +12,7 @@ from .nodes import *
 from .places import Places
 from .stdlib import JSON
 from .together import NAME
+from .web import SERVE
 
 
 class Ownership:
@@ -502,6 +503,8 @@ class Ownership:
         elif isinstance(e, Call) and e.name in BUILTINS:  # toInt(s: String) takes &str
             log = [(src_of(a), "s", "borrow", self.borrow(a, want)) for a, want in zip(e.args, BUILTINS[e.name][0])]
             self.call_log.append((self.cur.name, e.pos, e.name, log))
+        elif isinstance(e, Call) and e.name == SERVE:  # the port, the address, and the sites whose pages may ask
+            self.borrow(e.args[2], "List<String>")
         elif isinstance(e, Call) and e.name in JSON:
             log = [(src_of(a), "s", "borrow", self.borrow(a, "String") if e.name != "toJson" else self.lend_generic(a)) for a in e.args]
             self.call_log.append((self.cur.name, e.pos, e.name, log))

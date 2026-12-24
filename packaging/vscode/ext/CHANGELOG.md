@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.18.0
+
+- Colours `pages from [..]` and `// call C1 from https://shop.example: ...`. With `naya-lang` 0.18.0 a server refuses web pages of other sites unless
+  the program names them, a server for this computer alone answers only under a name of this computer, and `NAYA_EVENTS=FILE` writes down what
+  goes wrong while a server runs.
+
 ## 0.17.0
 
 - `naya-lang` 0.17.0 knows the bits of an Int (`a.and(b)`, `n.shl(k)`), `xs.take(n)`, a Float as the key of `sortedBy`, and `load(path)?.size`.

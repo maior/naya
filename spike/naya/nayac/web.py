@@ -20,7 +20,7 @@ from pathlib import Path
 
 from .ask import asks
 from .errors import NayaError
-from .nodes import Call, For, Serve, StructDecl, Var, root_var, walk_exprs, walk_stmts
+from .nodes import Call, For, ListLit, Serve, StrLit, StructDecl, Var, root_var, walk_exprs, walk_stmts
 from .stdlib import FILES
 
 SERVE = "serve(..)"  # what the start of a server is called in the tree: no function of a program can have this name
@@ -30,6 +30,9 @@ CRATES = {"axum": ("0.8.9", ["http1", "tokio"], False), "tokio": ("1.55.0", ["ne
 METHODS = ("GET", "POST", "PUT", "PATCH", "DELETE")
 FORM = 'an address is written like "GET /orders/{id}"'
 UNFINISHED = "the server could not finish this"
+SITE = r"https?://(?:[a-z0-9._-]+|\[[0-9a-f:.]+\])(?::[1-9][0-9]{0,4})?"  # as a browser names it in Origin: small letters, no path, no usual port
+EVENTS = "NAYA_EVENTS"  # the file in which a running server writes what went wrong; Naya Agents reads it
+STRANGER = "this page may not ask here: 'pages from' does not name its site"
 MOST = 500  # requests at once in a checked run
 TOOK, ORDER = "NAYA_TOOK", "NAYA_ORDER"
 STEP = 1000  # ms between the clocks of requests that are in at once
@@ -57,6 +60,21 @@ def address(text):
     return method, steps
 
 
+def not_a_site(text):
+    """Why web pages cannot be let in under this name, or None. No browser would ever send such a name, so nobody would be let in."""
+    port = text.rpartition(":")[2] if re.fullmatch(SITE, text) and re.search(r":\d+$", text) else "1"
+    if text == "*" or re.fullmatch(SITE, text) and int(port) <= 65535 and not text.endswith(":443" if text.startswith("https") else ":80"):
+        return None
+    return f"cannot serve pages from '{text}': a site is written like \"https://shop.example\" or \"http://localhost:3000\", and \"*\" is every site"
+
+
+def kind_of(pages):
+    """Whose pages may ask, as far as the program text tells: none of another site, a list, any, or later: known only when it runs."""
+    if not isinstance(pages, ListLit) or not all(isinstance(x, StrLit) and all(isinstance(p, str) for p in x.parts) for x in pages.items):
+        return "later"
+    return "any" if any("".join(x.parts) == "*" for x in pages.items) else "list" if pages.items else "none"
+
+
 def serves(prog):
     return any(isinstance(st, Serve) for f in prog.fns for st in walk_stmts(f.body))
 
@@ -72,24 +90,27 @@ def given_types(prog, words):
     return [StructDecl(n, list(fs), (1, 1), pos=(1, 1)) for n, fs in TYPES.items() if n in by or n in words and n not in own and n not in others]
 
 
-CALL = re.compile(r"^\s*//\s*call\s+(\w+)(?:\s+x\s*(\d+))?\s*:\s?(.*?)\s*$")
+CALL = re.compile(r"^\s*//\s*call\s+(\w+)(?:\s+x\s*(\d+))?(?:\s+from\s+(\S*?)(?=\s*:(?:\s|$)))?\s*:\s?(.*?)\s*$")
 ASKED = re.compile(r"([A-Z]+) (/[!-\"$-~]*)(?: (.*))?")
 
 
 def calls(src, prog, filename):
-    """[(method, target, body, times)] of the `// call C1: POST /orders {..}` comments, in their order; times: 60 for `// call C1 x 60:`, else 0."""
+    """[(method, target, body, times, site)] of the `// call C1: POST /orders {..}` comments, in their order; times: 60 for `// call C1 x 60:`, else 0;
+    site: whose web page asks, for `// call C1 from https://shop.example:`, else ""."""
     out, serving = [], serves(prog)
     for k, text in enumerate(src.split("\n"), 1):
         if m := CALL.match(text):
-            asked, times = ASKED.fullmatch(m[3]), int(m[2] or 0)
+            asked, times = ASKED.fullmatch(m[4]), int(m[2] or 0)
             if serving and not asked:
                 raise NayaError("a call is written like '// call C1: POST /orders {\"item\": \"fig\"}'", k, 1, filename)
             if asked and not serving:
                 raise NayaError(f"call {m[1]} has no server: nothing here says serve", k, 1, filename)
+            if asked and m[3] is not None and m[3] != "null" and (m[3] == "*" or not_a_site(m[3])):
+                raise NayaError(f"a call from a web page is written like '// call {m[1]} from https://shop.example: GET /orders'", k, 1, filename)
             if asked and m[2] and not 2 <= times <= MOST:
                 raise NayaError(f"a call is put in 2 to {MOST} times at once: // call {m[1]} x 60: ...", k, 1, filename)
             if asked:
-                out.append((asked[1], asked[2], asked[3] or "", times))
+                out.append((asked[1], asked[2], asked[3] or "", times, m[3] or ""))
                 if sum(c[3] for c in together(out)[-1]) > MOST:
                     raise NayaError(f"calls with x that follow each other are put in together, and there are at most {MOST} requests at once", k, 1, filename)
     return out
@@ -284,7 +305,21 @@ def found(routes, method, target):
     return 404, "there is no such address"
 
 
-def refused(port, host):
+def asker(origin, pages):
+    """Who asks: "named", a page that the program lets in; "stranger", a page of another site; "plain", no page of another site."""
+    if not origin:
+        return "plain"
+    return "named" if origin in pages or "*" in pages else "stranger"
+
+
+def refused_page(who, method):
+    """(status, what is said) where the site alone decides, or None. A browser asks OPTIONS first, before a page may send more than a form can."""
+    if who == "stranger":
+        return 403, STRANGER
+    return (204, "") if who == "named" and method == "OPTIONS" else None
+
+
+def refused(port, host, pages):
     """Why no server can start with these, or None."""
     if not 0 <= port <= 65535:
         return f"cannot serve on port {port}: a port is a number from 0 to 65535"
@@ -292,11 +327,16 @@ def refused(port, host):
         ipaddress.IPv4Address(host)
     except ValueError:
         return f"cannot serve at {host}: this is four numbers, 127.0.0.1 for this computer alone or 0.0.0.0 for others too"
-    return None
+    return next(filter(None, map(not_a_site, pages)), None)
 
 
 def error(says):
     return json.dumps({"error": says}, ensure_ascii=False, separators=(",", ":"))
+
+
+def wording(method, target, body, site):
+    """A request in one line, for people."""
+    return (f"from {site}: " if site else "") + f"{method} {target} {body}".rstrip()
 
 
 def counted(statuses):
@@ -323,30 +363,32 @@ class Given:
     out: list
     order: dict | None = None  # number of the group: the requests in it by their numbers, in the order in which the native program gave them their turn
     active: bool = field(default=False)
-    answers: list = field(default_factory=list)  # [method, target, body, status, answer, the Route that took it, call, the number in its group or None] of each request
+    pages: list = field(default_factory=list)  # the sites whose web pages may ask
+    answers: list = field(default_factory=list)  # [method, target, body, status, answer, the Route that took it, call, the number in its group or None, the site of the page that asked or ""] of each request
     took: list = field(default_factory=list)  # (group, number, status, answer) of the requests that were in at once, as `noted` reads them
 
     def __post_init__(self):
         self.left, self.groups, self.asked = together(self.calls), -1, 0
 
-    def listen(self, port, host):
+    def listen(self, port, host, pages):
         """Why it cannot start, or None."""
-        why = refused(port, host) or ("a server is running already" if self.active else None)
-        self.active = self.active or not why
+        why = refused(port, host, pages) or ("a server is running already" if self.active else None)
+        if not why:
+            self.active, self.pages = True, list(pages)
         return why
 
     def take(self):
-        """The next requests, as [(method, target, body, call, number)] in their order: one, or many that are in at once. None: there are no more."""
+        """The next requests, as [(method, target, body, call, number, site)] in their order: one, or many that are in at once. None: there are no more."""
         if not self.left:
             self.active = False
             return None
         now, first = self.left.pop(0), self.asked
         self.asked += len(now)
         if not now[0][3]:
-            return [(*now[0][:3], first, None)]
+            return [(*now[0][:3], first, None, now[0][4])]
         self.groups += 1
-        every = [(*c[:3], first + k) for k, c in enumerate(now) for _ in range(c[3])]
-        return [(*every[n], n) for n in (self.order or {}).get(self.groups, range(len(every))) if n < len(every)]
+        every = [(*c[:3], first + k, c[4]) for k, c in enumerate(now) for _ in range(c[3])]
+        return [(*every[n][:4], n, every[n][4]) for n in (self.order or {}).get(self.groups, range(len(every))) if n < len(every)]
 
     def reply(self, asked, route, status, body):
         self.answers.append([*asked[:3], status, body, route, *asked[3:]])
@@ -365,11 +407,11 @@ class Given:
     def served(self):
         """The requests and answers of the run, each with the address that it came to; the same one at once is told once."""
         out, told = [], set()
-        for m, t, b, s, a, r, call, n in sorted(self.answers, key=lambda a: a[6]):
+        for m, t, b, s, a, r, call, n, site in sorted(self.answers, key=lambda a: a[6]):
             if n is None or call not in told:
                 told.add(call)
                 same = [x[3] for x in self.answers if x[6] == call]
-                out.append({"request": ("" if n is None else f"{len(same)} x ") + f"{m} {t} {b}".rstrip(), "address": r and r.address, "fn": r and r.fn,
+                out.append({"request": ("" if n is None else f"{len(same)} x ") + wording(m, t, b, site), "address": r and r.address, "fn": r and r.fn,
                             "answer": (line(s, a) if n is None else counted(same)).removesuffix("\n")})
         return out
 
@@ -409,7 +451,7 @@ def unlike(a, b, given):
     groups = [[c for c in g for _ in range(c[3])] for g in together(given) if g[0][3]]
     for (g, n, *one), (_, _, *other) in zip(a, b):
         if one != other:
-            return " ".join(groups[g][n][:3]).rstrip(), *(line(*x).removesuffix("\n") for x in (one, other))
+            return wording(*groups[g][n][:3], groups[g][n][4]), *(line(*x).removesuffix("\n") for x in (one, other))
     return None
 
 
@@ -430,27 +472,98 @@ mod naya_web {
         target: String,
         headers: BTreeMap<String, String>,
         body: String,
+        by: Asker,
+        since: std::time::Instant,
+    }
+    /// Who asks, by what a browser adds to a request and no page can change.
+    #[derive(Clone, Copy, PartialEq)]
+    pub enum Asker {
+        /// No page of another site: a program, a person, or a page that this server's own address brought.
+        Plain,
+        /// A page that the program lets in.
+        Named,
+        /// A page of another site.
+        Stranger,
+        /// A link or a picture of another site: which one is not told.
+        Link,
+    }
+    pub fn asker(headers: &BTreeMap<String, String>, pages: &[String]) -> Asker {
+        let origin = headers.get("origin");
+        let own = match headers.get("sec-fetch-site") {
+            Some(site) => matches!(site.as_str(), "same-origin" | "none"),
+            None => {
+                let at = origin.map(|o| o.split_once("://").map_or("", |(_, at)| at));
+                let host = headers.get("host").map_or("", |h| h);
+                at.is_none_or(|at| !at.is_empty() && at.eq_ignore_ascii_case(host))
+            }
+        };
+        match origin {
+            _ if own => Asker::Plain,
+            Some(o) if pages.contains(o) => Asker::Named,
+            _ if pages.iter().any(|p| p == "*") => Asker::Named,
+            Some(_) => Asker::Stranger,
+            None => Asker::Link,
+        }
+    }
+    thread_local!(static THREW: std::cell::Cell<Option<&'static str>> = const { std::cell::Cell::new(None) });
+    /// The line of the program that throws now: written down if the answer is a refusal.
+    pub fn threw(at: &'static str) {
+        THREW.set(Some(at));
+    }
+    /// Why web pages cannot be let in under this name, or None.
+    fn not_a_site(text: &str) -> Option<String> {
+        let known = || {
+            let (scheme, rest) = text.split_once("://")?;
+            let usual = match scheme {
+                "https" => "443",
+                "http" => "80",
+                _ => return None,
+            };
+            let (host, port) = match rest.rfind(']') {
+                Some(end) => (&rest[..=end], &rest[end + 1..]),
+                None => rest.split_at(rest.find(':').unwrap_or(rest.len())),
+            };
+            let inside = host.strip_prefix('[').and_then(|h| h.strip_suffix(']'));
+            let six = |c| matches!(c, b'0'..=b'9' | b'a'..=b'f' | b':' | b'.');
+            let named = |c| matches!(c, b'0'..=b'9' | b'a'..=b'z' | b'.' | b'_' | b'-');
+            let fits = match inside {
+                Some(at) => !at.is_empty() && at.bytes().all(six),
+                None => !host.is_empty() && host.bytes().all(named),
+            };
+            let numbered = port.is_empty()
+                || port.strip_prefix(':').is_some_and(|p| {
+                    p != usual && !p.starts_with(['0', '+']) && p.parse::<u16>().is_ok()
+                });
+            (fits && numbered).then_some(())
+        };
+        if text == "*" || known().is_some() {
+            return None;
+        }
+        Some(format!("cannot serve pages from '{text}': a site is written like \"https://shop.example\" or \"http://localhost:3000\", and \"*\" is every site"))
     }
     /// The method, the steps of the path ("{}" for a part), and whether its answer may change something.
     pub type Route = (&'static str, &'static [&'static str], bool);
-    type Reply = (u16, String, String); // the status, the body, and the methods that the address takes
+    type Reply = (u16, String, Vec<(&'static str, String)>); // the status, the body, and headers
     /// Answers a request; the function it gets is called when the request has all it needs. None: it was not worked out. true: the server ends.
     type Handle<'a> = &'a (dyn Fn(Asked, &dyn Fn()) -> (Option<Reply>, bool) + Sync);
     pub struct Server {
         line: line::Line,
     }
 
-    pub fn listen(port: i64, host: &str) -> Result<Server, String> {
+    pub fn listen(port: i64, host: &str, pages: &[String]) -> Result<Server, String> {
         let Ok(number) = u16::try_from(port) else {
             return Err(format!("cannot serve on port {port}: a port is a number from 0 to 65535"));
         };
         let Ok(at) = host.parse::<std::net::Ipv4Addr>() else {
             return Err(format!("cannot serve at {host}: this is four numbers, 127.0.0.1 for this computer alone or 0.0.0.0 for others too"));
         };
+        if let Some(why) = pages.iter().find_map(|p| not_a_site(p)) {
+            return Err(why);
+        }
         if ACTIVE.swap(true, Ordering::SeqCst) {
             return Err("a server is running already".to_string());
         }
-        line::open(at, number).map(|line| Server { line }).inspect_err(|_| ACTIVE.store(false, Ordering::SeqCst))
+        line::open(at, number, pages).map(|line| Server { line }).inspect_err(|_| ACTIVE.store(false, Ordering::SeqCst))
     }
     impl Server {
         /// Answer requests until the server is told to end. `work` answers the ones that an address of the program takes, several at
@@ -459,10 +572,17 @@ mod naya_web {
             let stopped = AtomicBool::new(false); // a change stopped halfway: nothing begins after it
             let why: Mutex<Option<Box<dyn Any + Send>>> = Mutex::new(None);
             self.line.each(&|asked, turn| {
+                let since = asked.since;
+                let method = asked.method.clone();
                 let (route, request, parts) = match find(asked, routes) {
                     Ok(found) => found,
-                    Err(refusal) => return (Some(refusal), false),
+                    Err(refusal) => {
+                        line::note(None, &method, refusal.0, since, None, false);
+                        return (Some(refusal), false);
+                    }
                 };
+                THREW.set(None);
+                let note = |status: u16, stop: bool| line::note(Some(&routes[route]), &method, status, since, THREW.get(), stop);
                 let begin = || {
                     if stopped.load(Ordering::SeqCst) {
                         return None;
@@ -471,14 +591,21 @@ mod naya_web {
                     Some(())
                 };
                 match catch_unwind(AssertUnwindSafe(|| work(route, request, parts, &begin))) {
-                    Ok(answer) => (answer.map(settled), false),
+                    Ok(answer) => {
+                        let answer = answer.map(settled);
+                        if let Some(answer) = &answer {
+                            note(answer.0, false);
+                        }
+                        (answer, false)
+                    }
                     Err(halfway) => {
+                        note(500, true);
                         let ends = routes[route].2;
                         if ends {
                             stopped.store(true, Ordering::SeqCst);
                             why.lock().unwrap().get_or_insert(halfway);
                         }
-                        (Some((500, error("the server could not finish this"), String::new())), ends)
+                        (Some((500, error("the server could not finish this"), Vec::new())), ends)
                     }
                 }
             });
@@ -490,19 +617,36 @@ mod naya_web {
     }
     fn settled(r: Response) -> Reply {
         match r.status {
-            204 | 205 | 304 => (r.status as u16, String::new(), String::new()),
-            200..=599 => (r.status as u16, r.body, String::new()),
-            _ => (500, error(&format!("the program answered with the status {}", r.status)), String::new()),
+            204 | 205 | 304 => (r.status as u16, String::new(), Vec::new()),
+            200..=599 => (r.status as u16, r.body, Vec::new()),
+            _ => (500, error(&format!("the program answered with the status {}", r.status)), Vec::new()),
         }
+    }
+    fn stranger() -> Reply {
+        (403, error("this page may not ask here: 'pages from' does not name its site"), Vec::new())
     }
     /// The address of the program that takes a request, or what is answered without it.
     fn find(asked: Asked, routes: &[Route]) -> Result<(usize, Request, Vec<String>), Reply> {
-        let Asked { method, target, headers, body } = asked;
+        let Asked { method, target, headers, body, by, .. } = asked;
+        if by == Asker::Stranger {
+            return Err(stranger());
+        }
+        if by == Asker::Named && method == "OPTIONS" {
+            // a browser asks first, before a page may send more than a form can
+            let mut may = vec![("access-control-allow-methods", "METHODS".to_string()), ("access-control-max-age", "600".to_string())];
+            if let Some(wanted) = headers.get("access-control-request-headers") {
+                may.push(("access-control-allow-headers", wanted.clone()));
+            }
+            return Err((204, String::new(), may));
+        }
         let (path, rest) = target.split_once('?').unwrap_or((&target, ""));
         let Some((steps, query)) = read(path, rest) else {
-            return Err((400, error("the address cannot be read"), String::new()));
+            return Err((400, error("the address cannot be read"), Vec::new()));
         };
         if let Some((route, parts)) = pick(routes, &method, &steps) {
+            if by == Asker::Link && routes[route].2 {
+                return Err(stranger());
+            }
             let path = path.to_string();
             return Ok((route, Request { method, path, query, headers, body }, parts));
         }
@@ -513,9 +657,9 @@ mod naya_web {
             }
         }
         if takes.is_empty() {
-            return Err((404, error("there is no such address"), String::new()));
+            return Err((404, error("there is no such address"), Vec::new()));
         }
-        Err((405, error(&format!("this address does not take {method}")), takes.join(", ")))
+        Err((405, error(&format!("this address does not take {method}")), vec![("allow", takes.join(", "))]))
     }
     pub fn error(says: &str) -> String {
         format!("{{\"error\":\"{says}\"}}") // only sentences of this module, which hold nothing to escape
@@ -559,13 +703,14 @@ mod naya_web {
 
     // the way in: connections
     mod line {
-        use super::{error, Asked, Handle, Reply};
+        use super::{asker, error, Asked, Asker, Handle, Reply, Route};
         use axum::body::{to_bytes, Body};
         use axum::extract::{Request, State};
-        use axum::http::StatusCode;
+        use axum::http::{HeaderMap, HeaderName, StatusCode};
         use std::collections::BTreeMap;
-        use std::sync::{Mutex, OnceLock};
-        use std::time::Duration;
+        use std::io::Write;
+        use std::sync::{Arc, Mutex, OnceLock};
+        use std::time::{Duration, Instant};
         use tokio::runtime::Runtime;
         use tokio::sync::{mpsc, oneshot, watch};
 
@@ -576,11 +721,100 @@ mod naya_web {
         const STACK: usize = 8 << 20; // of each, as much as a program has without a server
 
         type Job = (Asked, oneshot::Sender<Reply>);
+        type Way = (mpsc::Sender<Option<Job>>, Arc<[String]>, bool);
         pub struct Line {
             jobs: mpsc::Receiver<Option<Job>>,
         }
         static STOP: Mutex<Option<watch::Sender<bool>>> = Mutex::new(None);
 
+        const SLOW: u128 = 1000; // ms: an answer that took longer is written down
+        const FULL: u64 = 10_000_000; // bytes of the file of events
+        struct Events {
+            file: std::fs::File,
+            size: u64,
+            answered: u64,
+        }
+        static EVENTS: Mutex<Option<Events>> = Mutex::new(None);
+        thread_local!(static STOPPED: std::cell::Cell<Option<(&'static str, u32)>> = const { std::cell::Cell::new(None) });
+
+        fn write(events: &mut Events, text: &str) {
+            if events.size >= FULL {
+                return;
+            }
+            let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis());
+            let mut line = format!("{{\"event\":{text},\"at\":{at}}}\n");
+            if events.size + line.len() as u64 + 64 > FULL {
+                line = format!("{{\"event\":\"full\",\"at\":{at}}}\n");
+                events.size = FULL;
+            }
+            events.size += line.len() as u64;
+            if let Err(e) = events.file.write_all(line.as_bytes()) {
+                eprintln!("what happens is written down no more: {e}");
+                events.size = FULL;
+            }
+        }
+        /// Start to write down what goes wrong, if NAYA_EVENTS names a file. No value of a request is written.
+        fn watch() -> Result<(), String> {
+            let Some(path) = std::env::var_os("NAYA_EVENTS") else {
+                return Ok(());
+            };
+            let failed = |e: std::io::Error| format!("cannot write what happens to {}: {e}", path.to_string_lossy());
+            let file = std::fs::OpenOptions::new().create(true).append(true).open(&path).map_err(failed)?;
+            let size = file.metadata().map_err(failed)?.len();
+            let mut events = Events { file, size, answered: 0 };
+            write(&mut events, "\"start\",\"version\":1");
+            if EVENTS.lock().unwrap().replace(events).is_none() {
+                let before = std::panic::take_hook();
+                std::panic::set_hook(Box::new(move |why| {
+                    if let Some(at) = why.location() {
+                        STOPPED.set(Some((at.file(), at.line())));
+                    }
+                    before(why);
+                }));
+            }
+            Ok(())
+        }
+        /// An answer goes out. route: the address that took the request; threw: the line of the program that threw last.
+        pub fn note(route: Option<&Route>, method: &str, status: u16, since: Instant, threw: Option<&str>, stop: bool) {
+            let mut events = EVENTS.lock().unwrap();
+            let Some(events) = events.as_mut() else {
+                return;
+            };
+            events.answered += 1;
+            let ms = since.elapsed().as_millis();
+            let what = match status {
+                _ if stop => "stop",
+                400.. => "answer",
+                _ if ms >= SLOW => "slow",
+                _ => return,
+            };
+            let known = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].into_iter().find(|m| *m == method);
+            let address = route.map_or("null".to_string(), |r| format!("\"{} /{}\"", r.0, r.1.join("/")));
+            let mut text = format!("\"{what}\",\"address\":{address},\"method\":\"{}\",\"status\":{status},\"ms\":{ms}", known.unwrap_or("other"));
+            if let Some(line) = threw.filter(|_| what == "answer") {
+                text.push_str(&format!(",\"threw\":\"{line}\""));
+            }
+            if let Some((file, line)) = STOPPED.take().filter(|_| stop) {
+                let name = file.rsplit(['/', '\\']).next().unwrap_or("");
+                text.push_str(&format!(",\"rust\":\"{name}:{line}\""));
+            }
+            write(events, &text);
+        }
+        /// Does a request call this server by a name of this computer, or by one that the program lets in? The name of another
+        /// site may have been made to point here: a browser then takes the pages of that site for pages of this server.
+        fn called(headers: &BTreeMap<String, String>, pages: &[String]) -> bool {
+            let Some(host) = headers.get("host").map(|h| h.to_ascii_lowercase()) else {
+                return true; // no browser
+            };
+            let name = match host.rfind(']') {
+                Some(end) => &host[..=end],
+                None => host.split(':').next().unwrap_or(""),
+            };
+            let name = name.strip_suffix('.').unwrap_or(name);
+            let near = name == "localhost" || name.ends_with(".localhost") || name == "[::1]";
+            let near = near || name.parse::<std::net::Ipv4Addr>().is_ok_and(|a| a.is_loopback());
+            near || pages.iter().any(|p| p == "*" || p.split_once("://").is_some_and(|(_, site)| site == host))
+        }
         fn stop() -> bool {
             let told = STOP.lock().unwrap().take();
             told.map(|s| s.send(true)).is_some()
@@ -612,8 +846,9 @@ mod naya_web {
                 rt
             })
         }
-        pub fn open(at: std::net::Ipv4Addr, port: u16) -> Result<Line, String> {
+        pub fn open(at: std::net::Ipv4Addr, port: u16, pages: &[String]) -> Result<Line, String> {
             let failed = |e: std::io::Error| format!("cannot serve on port {port}: {e}");
+            watch()?;
             let rt = runtime();
             let listener = rt.block_on(tokio::net::TcpListener::bind((at, port))).map_err(failed)?;
             let port = listener.local_addr().map_err(failed)?.port();
@@ -621,7 +856,7 @@ mod naya_web {
             let (tell, mut end) = watch::channel(false);
             let mut late = end.clone();
             *STOP.lock().unwrap() = Some(tell);
-            let app = axum::Router::new().fallback(each).with_state(send.clone());
+            let app = axum::Router::new().fallback(each).with_state((send.clone(), Arc::from(pages), at.is_loopback()));
             let (done, over) = (send.clone(), send);
             rt.spawn(async move {
                 let ended = async move {
@@ -666,31 +901,73 @@ mod naya_web {
                         std::thread::Builder::new().stack_size(STACK).spawn_scoped(all, hand).expect("no threads for a server");
                     }
                 });
+                if let Some(mut events) = EVENTS.lock().unwrap().take() {
+                    let answered = events.answered;
+                    write(&mut events, &format!("\"end\",\"answered\":{answered}"));
+                }
             }
         }
         /// One request: read whole before the program sees it, so nobody who sends slowly keeps the others waiting.
-        async fn each(State(jobs): State<mpsc::Sender<Option<Job>>>, request: Request) -> axum::response::Response {
-            let (status, body, allow) = match read(request).await {
-                Err(refusal) => refusal,
+        async fn each(State((jobs, pages, near)): State<Way>, request: Request) -> axum::response::Response {
+            let since = Instant::now();
+            let method = request.method().to_string();
+            let headers = headers(request.headers());
+            let away = near && !called(&headers, &pages);
+            let by = if away { Asker::Stranger } else { asker(&headers, &pages) };
+            let origin = headers.get("origin").cloned();
+            let asked = if away {
+                Err((403, error("this server is only for its own computer: name the site in 'pages from' to serve it under another name"), Vec::new()))
+            } else {
+                read(request, headers, by, since).await
+            };
+            let (status, body, more) = match asked {
+                Err(refusal) => {
+                    note(None, &method, refusal.0, since, None, false);
+                    refusal
+                }
                 Ok(asked) => {
                     let (send, reply) = oneshot::channel();
                     let _ = jobs.send(Some((asked, send))).await;
-                    let lost = |_| (500, error("the server could not finish this"), String::new());
+                    let lost = |_| (500, error("the server could not finish this"), Vec::new());
                     reply.await.unwrap_or_else(lost)
                 }
             };
             let mut out = axum::response::Response::new(Body::from(body));
             *out.status_mut() = StatusCode::from_u16(status).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+            let mut put = |name: &'static str, value: &str| {
+                if let Ok(value) = value.parse() {
+                    out.headers_mut().insert(HeaderName::from_static(name), value);
+                }
+            };
             if !matches!(status, 204 | 205 | 304) {
-                out.headers_mut().insert("content-type", "application/json; charset=utf-8".parse().unwrap());
+                put("content-type", "application/json; charset=utf-8");
             }
-            if let (false, Ok(allow)) = (allow.is_empty(), allow.parse()) {
-                out.headers_mut().insert("allow", allow);
+            for (name, value) in &more {
+                put(name, value);
+            }
+            let every = pages.iter().any(|p| p == "*");
+            if let (Asker::Named, Some(origin)) = (by, &origin) {
+                put("access-control-allow-origin", if every { "*" } else { origin }); // also with an error: the page is to see it
+            }
+            if !every && !pages.is_empty() {
+                put("vary", "Origin"); // a stored answer is not for another page
             }
             out
         }
-        async fn read(request: Request) -> Result<Asked, Reply> {
-            let no = |status: u16, says: &str| Err((status, error(says), String::new()));
+        fn headers(given: &HeaderMap) -> BTreeMap<String, String> {
+            let mut headers: BTreeMap<String, String> = BTreeMap::new();
+            for (name, value) in given {
+                let value = String::from_utf8_lossy(value.as_bytes());
+                let kept = headers.entry(name.to_string()).or_default();
+                if !kept.is_empty() {
+                    kept.push_str(", ");
+                }
+                kept.push_str(&value);
+            }
+            headers
+        }
+        async fn read(request: Request, headers: BTreeMap<String, String>, by: Asker, since: Instant) -> Result<Asked, Reply> {
+            let no = |status: u16, says: &str| Err((status, error(says), Vec::new()));
             let (head, body) = request.into_parts();
             let bytes = match tokio::time::timeout(PATIENCE, to_bytes(body, LONGEST)).await {
                 Err(_) => return no(408, "the body took too long to arrive"),
@@ -703,17 +980,8 @@ mod naya_web {
             let Ok(body) = String::from_utf8(bytes.to_vec()) else {
                 return no(400, "the body is not UTF-8 text");
             };
-            let mut headers: BTreeMap<String, String> = BTreeMap::new();
-            for (name, value) in &head.headers {
-                let value = String::from_utf8_lossy(value.as_bytes());
-                let kept = headers.entry(name.to_string()).or_default();
-                if !kept.is_empty() {
-                    kept.push_str(", ");
-                }
-                kept.push_str(&value);
-            }
             let target = head.uri.path_and_query().map_or("/", |t| t.as_str()).to_string();
-            Ok(Asked { method: head.method.to_string(), target, headers, body })
+            Ok(Asked { method: head.method.to_string(), target, headers, body, by, since })
         }
     }
     // the end of the way in
@@ -721,37 +989,42 @@ mod naya_web {
 '''
 
 TRIED = r'''mod line {
-        use super::{Asked, Handle};
+        use super::{asker, Asked, Handle, Route};
         use std::cell::Cell;
         use std::collections::BTreeMap;
         use std::io::Write;
         use std::sync::atomic::{AtomicUsize, Ordering};
         use std::sync::{Barrier, Mutex};
 
-        type Call = (&'static str, &'static str, &'static str, usize);
+        type Call = (&'static str, &'static str, &'static str, usize, &'static str);
         const CALLS: &[&[Call]] = &[GIVEN]; // a plain one is there 0 times
         const ALONE: bool = ONCE; // an answer that is given once goes to whoever comes first: there nothing overlaps
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         static GROUPS: AtomicUsize = AtomicUsize::new(0);
-        pub struct Line;
-
-        pub fn open(_at: std::net::Ipv4Addr, _port: u16) -> Result<Line, String> {
-            Ok(Line)
+        pub struct Line {
+            pages: Vec<String>,
         }
-        fn asked((method, target, body, _): Call) -> Asked {
-            Asked { method: method.to_string(), target: target.to_string(), headers: BTreeMap::new(), body: body.to_string() }
+
+        pub fn open(_at: std::net::Ipv4Addr, _port: u16, pages: &[String]) -> Result<Line, String> {
+            Ok(Line { pages: pages.to_vec() })
+        }
+        pub fn note(_: Option<&Route>, _: &str, _: u16, _: std::time::Instant, _: Option<&str>, _: bool) {}
+        fn asked((method, target, body, _, site): Call, pages: &[String]) -> Asked {
+            let headers: BTreeMap<String, String> = Some(site).filter(|s| !s.is_empty()).map(|s| ("origin".to_string(), s.to_string())).into_iter().collect();
+            let by = asker(&headers, pages);
+            Asked { method: method.to_string(), target: target.to_string(), headers, body: body.to_string(), by, since: std::time::Instant::now() }
         }
         impl Line {
             pub fn each(self, handle: Handle) {
                 while let Some(calls) = CALLS.get(NEXT.fetch_add(1, Ordering::SeqCst)) {
                     let ends = match calls {
                         [one] if one.3 == 0 => {
-                            let (answer, ends) = handle(asked(*one), &|| ());
+                            let (answer, ends) = handle(asked(*one, &self.pages), &|| ());
                             let (status, body, _) = answer.unwrap();
                             println!("{}", format!("{status} {body}").replace('\n', "\\n").replace('\r', "\\r"));
                             ends
                         }
-                        many => together(many, GROUPS.fetch_add(1, Ordering::SeqCst), handle),
+                        many => together(many, &self.pages, GROUPS.fetch_add(1, Ordering::SeqCst), handle),
                     };
                     if ends {
                         return;
@@ -759,7 +1032,7 @@ TRIED = r'''mod line {
                 }
             }
         }
-        fn together(calls: &[Call], group: usize, handle: Handle) -> bool {
+        fn together(calls: &[Call], pages: &[String], group: usize, handle: Handle) -> bool {
             let all: Vec<usize> = calls.iter().enumerate().flat_map(|(k, c)| std::iter::repeat(k).take(c.3)).collect();
             let (turns, stopped) = (AtomicUsize::new(0), AtomicUsize::new(usize::MAX));
             let done = Mutex::new(Vec::new());
@@ -772,7 +1045,7 @@ TRIED = r'''mod line {
                     crate::naya_clock::enter(Some(clock.saturating_add(k as i64 * STEP)));
                 };
                 crate::naya_at::set(Some((group, number)));
-                let (answer, ends) = handle(asked(calls[all[number]]), &turn);
+                let (answer, ends) = handle(asked(calls[all[number]], pages), &turn);
                 if let Some((status, body, _)) = answer {
                     if mine.get().is_none() {
                         turn(); // it needed nothing
@@ -878,12 +1151,12 @@ WAY_IN = re.compile(r"(// the way in: connections\n\s*)mod line \{.*?\n(    // t
 
 
 def rust(module):
-    return RUST.strip("\n").replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
+    return RUST.strip("\n").replace("METHODS", ", ".join(METHODS)).replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
 
 
 def tried(text, given, rust_str, once=False):
     """The generated Rust with the requests of the comments in place of connections. once: some prepared answer (ask.py) is given only once."""
-    told = ", ".join("&[" + ", ".join("(" + ", ".join(rust_str(x) for x in c[:3]) + f", {c[3]})" for c in g) + "]" for g in together(given))
+    told = ", ".join("&[" + ", ".join("(" + ", ".join(rust_str(x) for x in c[:3]) + f", {c[3]}, {rust_str(c[4])})" for c in g) + "]" for g in together(given))
     text, k = WAY_IN.subn(lambda m: m[1] + TRIED.replace("ONCE", str(once).lower()).replace("GIVEN", told) + m[2], text)
     assert k == 1
     return text + AT

@@ -46,7 +46,7 @@ figure pre{padding:2px 16px 16px}code{font:inherit}
 </head>
 <body>
 <header><div class="first"><div><h1>예제로 배우는 Naya</h1>
-<p>짧은 프로그램 66개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
+<p>짧은 프로그램 67개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
 <p>출력은 모두 실제로 실행한 결과입니다. 프로그램마다 서로 다른 두 구현으로 돌려 같은지 확인했습니다. naya run은 그 앞에 ok: wrote out/ 줄을 하나 더 찍습니다.</p></div>
 <pre>$ naya samples
 $ cd naya-samples/examples/json
@@ -864,6 +864,31 @@ fn main() throws {
 }</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls rush.naya</p><pre>50 x 201, 10 x 409
 20 x 200
 200 0 left</pre></div></div></article>
+<article id="server-pages"><h3>물을 수 있는 화면</h3><p>다른 사이트의 웹페이지는 pages from에 적은 곳만 요청할 수 있습니다. 나머지는 프로그램까지 오지 못합니다.</p><div class="pair"><div><figure><figcaption>pages.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Which web pages may ask this server. A page of any other site is refused before the program sees its request.
+struct Order(item: String)
+
+fn order(orders: List&lt;Order&gt;, item: String) -&gt; Response {
+    orders.add(Order(item))
+    return Response(201, toJson(orders))
+}
+
+// req R1: only the shop&#x27;s own pages can order
+// call C1 from https://shop.example: POST /orders fig
+// call C2 from https://other.example: POST /orders fig
+// call C3: GET /orders
+// test T1 R1: 201 [{&quot;item&quot;:&quot;fig&quot;}]
+// test T2 R1: 403 {&quot;error&quot;:&quot;this page may not ask here: &#x27;pages from&#x27; does not name its site&quot;}
+// test T3 R1: 200 [{&quot;item&quot;:&quot;fig&quot;}]
+fn main() throws {
+    var orders: List&lt;Order&gt; = []
+    serve(8080) {
+        pages from [&quot;https://shop.example&quot;, &quot;http://localhost:3000&quot;]
+        &quot;GET /orders&quot;  -&gt; Response(200, toJson(orders))
+        &quot;POST /orders&quot; -&gt; order(orders, request.body)
+    }?
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run --calls pages.naya</p><pre>201 [{&quot;item&quot;:&quot;fig&quot;}]
+403 {&quot;error&quot;:&quot;this page may not ask here: &#x27;pages from&#x27; does not name its site&quot;}
+200 [{&quot;item&quot;:&quot;fig&quot;}]</pre></div></div></article>
 <article id="server-refusing"><h3>거절하기</h3><p>거절의 종류마다 상태 번호를 한곳에서 정합니다.</p><div class="pair"><div><figure><figcaption>refusing.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Each kind of refusal has its status, in one place.
 enum Refusal { Unknown(item: String), TooFew(left: Int) }
 

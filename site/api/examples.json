@@ -854,6 +854,23 @@
     "checked_clock": false
    },
    {
+    "key": "server/pages",
+    "title": "Which pages may ask",
+    "ko": "물을 수 있는 화면",
+    "says": "다른 사이트의 웹페이지는 pages from에 적은 곳만 요청할 수 있습니다. 나머지는 프로그램까지 오지 못합니다.",
+    "command": "naya run --calls pages.naya",
+    "output": "201 [{\"item\":\"fig\"}]\n403 {\"error\":\"this page may not ask here: 'pages from' does not name its site\"}\n200 [{\"item\":\"fig\"}]\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "pages.naya",
+      "text": "// Which web pages may ask this server. A page of any other site is refused before the program sees its request.\nstruct Order(item: String)\n\nfn order(orders: List<Order>, item: String) -> Response {\n    orders.add(Order(item))\n    return Response(201, toJson(orders))\n}\n\n// req R1: only the shop's own pages can order\n// call C1 from https://shop.example: POST /orders fig\n// call C2 from https://other.example: POST /orders fig\n// call C3: GET /orders\n// test T1 R1: 201 [{\"item\":\"fig\"}]\n// test T2 R1: 403 {\"error\":\"this page may not ask here: 'pages from' does not name its site\"}\n// test T3 R1: 200 [{\"item\":\"fig\"}]\nfn main() throws {\n    var orders: List<Order> = []\n    serve(8080) {\n        pages from [\"https://shop.example\", \"http://localhost:3000\"]\n        \"GET /orders\"  -> Response(200, toJson(orders))\n        \"POST /orders\" -> order(orders, request.body)\n    }?\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
     "key": "server/refusing",
     "title": "Refusing",
     "ko": "거절하기",

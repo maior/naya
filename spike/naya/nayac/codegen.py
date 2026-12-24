@@ -18,6 +18,7 @@ from .stdlib import BITS, FILES, FUNCTIONS, HELPERS, JSON, TIME, WEB, is_map, ru
 
 
 class Codegen:
+    filename = ""  # of the program, for the lines that a server writes down
     def __init__(self, prog, checker, own, names):
         self.p, self.c, self.o, self.names = prog, checker, own, names
         self.lines: list[str] = []
@@ -152,6 +153,7 @@ class Codegen:
     def run(self):
         # read here, not in __init__: a mutant may change the ownership state after construction
         self.json_mod, self.web_mod = "naya_json", "naya_web"
+        self.serves = web.serves(self.p)
         self.held = {}  # id(sym) of the variables that the address being written holds -> "ref" or "mutref"
         while self.json_mod in self.c.structs or self.json_mod in self.c.enums:
             self.json_mod += "_"
@@ -376,6 +378,8 @@ class Codegen:
                     v = self.glue("error.result", "Ok(§)", self.expr(st.value)) if ok else self.expr(st.value)
                     self.emit((v if ok else self.lead(st.value, v)) if last else f"return {v};", ind)
             elif isinstance(st, Throw):
+                if self.serves:
+                    self.emit(self.threw(st.pos), ind)
                 v = self.glue("error.result", "Err(§)", self.expr(st.value))
                 self.emit(v if last else f"return {v};", ind)
             elif isinstance(st, If):
@@ -475,6 +479,11 @@ class Codegen:
         if isinstance(start, Catch):
             self.emit(rule("}"), ind + 1)
             self.emit(rule("}"), ind)
+
+    def threw(self, pos):
+        """A server can write down which line of the program refused a request (web.py, NAYA_EVENTS)."""
+        name = getattr(self.cur_fn, "module", None) or self.filename
+        return self.rule("serve.threw", f"{self.web_mod}::threw({rust_str(f'{name}:{pos[0]}')});")
 
     def behind(self, e):
         """An address uses a variable of the server through its lock (serve): "ref" or "mutref" when e is such a one and its Rust
@@ -593,6 +602,8 @@ class Codegen:
             how = self.pick("catch", e, "unwrap_or_else", ["unwrap_or"],
                             "the fallback runs only on error (it calls code or uses the error)")
         ret = f"return Err({body})" if e.rethrow else body
+        if e.rethrow and self.serves:
+            ret = f"{{ {self.threw(e.body.pos)} {ret} }}"
         code = {"match": f"match {call} {{ Ok(v) => v, Err({pat}) => {ret} }}",
                 "unwrap_or": f"{call}.unwrap_or({ret})",
                 "unwrap_or_else": f"{call}.unwrap_or_else(|{pat}| {ret})"}[how]
@@ -902,7 +913,7 @@ class Codegen:
                         self.i64_lits = False
                 return self.glue(rid, f'println!("{spec}", §)', self.expr(a))
             if e.name == web.SERVE:
-                return self.glue("serve.loop", f"{self.web_mod}::listen(§, §)", self.expr(e.args[0]), self.str_arg(e.args[1], self.expr(e.args[1])))
+                return self.glue("serve.loop", f"{self.web_mod}::listen(§, §, §)", self.expr(e.args[0]), self.str_arg(e.args[1], self.expr(e.args[1])), self.rule("serve.loop", "&[]") if e.args[2] == ListLit([], pos=e.args[2].pos) else self.lent(e.args[2], self.expr(e.args[2])))
             if e.name == "mapOf":
                 return self.rule("map.empty", "BTreeMap::new()")
             if e.name in FUNCTIONS and e.name not in self.c.fns:

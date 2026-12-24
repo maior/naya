@@ -4,9 +4,9 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from . import crates
+from . import crates, web
 from .codegen_types import snake
-from .nodes import Call, FieldGet, Serve, Var, default_text, fmt_pos, src_of, walk_exprs, walk_stmts
+from .nodes import Call, FieldGet, Serve, Try, Var, default_text, fmt_pos, src_of, walk_exprs, walk_stmts
 from .rules import coverage
 from .stdlib import FILES, TIME, WEB
 
@@ -53,6 +53,8 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
         return {"address": r.address, "fn": r.fn, "code": src_of(r.then[-1].value), "sets": r.sets, "reads": r.reads, "files": r.files, "outside": r.outside, "promised": r.promised, "needs": r.needs, "slow": r.slow, "effects": sorted(does), "calls": sorted(called & (effects.keys() | ext.keys())),
                 "changes": r.changes, "naya_pos": list(r.pos), "naya_file": next(getattr(f, "naya_file", Path(filename).name) for f in prog.fns if f.name == r.fn)}
     addresses = [address(r) for f in prog.fns for st in walk_stmts(f.body) if isinstance(st, Serve) for r in st.body]
+    pages = [{"fn": f.name, "code": src_of(at), "kind": web.kind_of(at), "naya_pos": list(at.pos)} for f in prog.fns for st in walk_stmts(f.body) if isinstance(st, Serve)
+             for at in [(st.start.expr if isinstance(st.start, Try) else st.start.call).args[2]]]
     symbols = []
     for en in prog.enums:
         a, b = gen.spans[en.name]
@@ -101,7 +103,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
                "effect": "stdout"} for c in own.calls if c["callee"] == "print"]
     decs = with_files(decisions(prog, checker, own, gen), prog, filename)
     rule_instances = rules_of(gen)
-    return {"source": filename, "generator": "naya-spike 0.4", "symbols": symbols, "calls": calls, **({"addresses": addresses} if addresses else {}),
+    return {"source": filename, "generator": "naya-spike 0.4", "symbols": symbols, "calls": calls, **({"addresses": addresses, "pages": pages} if addresses else {}),
             "clones": [{"fn": fn, "naya_pos": list(p), "expr": w, "rust": how, "reason": why}
                        for fn, p, w, why, how in own.clones],
             "clone_count": len(own.clones),

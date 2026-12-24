@@ -6,7 +6,7 @@
     "code": { "patterns": [{ "include": "#comments" }, { "include": "#strings" }, { "include": "#names" }, { "include": "#words" }, { "include": "#numbers" }] },
     "comments": {
       "patterns": [
-        { "match": "//\\s*(req|test|call(?=\\s+\\w+(\\s+x\\s+\\d+)?\\s*:))\\b.*$", "name": "comment.line.documentation.naya", "captures": { "1": { "name": "keyword.other.documentation.naya" } } },
+        { "match": "//\\s*(req|test|call(?=\\s+\\w+(\\s+x\\s+\\d+)?(\\s+from\\s+\\S+)?\\s*:))\\b.*$", "name": "comment.line.documentation.naya", "captures": { "1": { "name": "keyword.other.documentation.naya" } } },
         { "match": "//.*$", "name": "comment.line.double-slash.naya" }
       ]
     },
@@ -29,6 +29,7 @@
         { "match": "\\b(if|else|for|in|until|while|break|continue|return|match|throw|catch|import)\\b", "name": "keyword.control.naya" },
         { "match": "\\b(fn|struct|enum|let|var|throws)\\b", "name": "keyword.declaration.naya" },
         { "match": "\\b(serve)(?= *\\(.*\\) *\\{)", "name": "keyword.control.naya" },
+        { "match": "\\b(pages +from)(?= +[^ ])", "captures": { "1": { "name": "keyword.control.naya" } } },
         { "match": "\\b(extern|uses)(?= *\")", "name": "keyword.declaration.naya" },
         { "match": "\\b(reads)(?= +only\\b)|(?<=\\breads )\\b(only)\\b", "name": "keyword.declaration.naya" },
         { "match": "\\b(checked)(?= +by\\b)|(?<=\\bchecked )\\b(by)\\b", "name": "keyword.declaration.naya" },

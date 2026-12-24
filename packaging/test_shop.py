@@ -79,7 +79,7 @@ def test_orders_that_come_together_never_sell_more_than_there_is(shop):
 def test_people_who_stop_halfway_keep_nobody_waiting(shop):
     slow = [socket.create_connection(("127.0.0.1", shop.port)) for _ in range(40)]
     for s in slow:
-        s.sendall(b"POST /orders HTTP/1.1\r\nHost: a\r\nContent-Length: 5000\r\n\r\n{")
+        s.sendall(b"POST /orders HTTP/1.1\r\nHost: localhost\r\nContent-Length: 5000\r\n\r\n{")
     began = time.monotonic()
     assert shop("GET", "/products")[0] == 200 and time.monotonic() - began < 2
     for s in slow:

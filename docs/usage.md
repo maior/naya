@@ -439,7 +439,7 @@ A field that may be left out has a `?` or a default, as in `struct Search(word: 
 1, and `{"word": "pear", "page": null}` is refused. In code, `Search("pear")` is enough. After an agent has verified a program, the result page lists the defaults and marks those
 that differ from the earlier version.
 
-This program is one of 66 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
+This program is one of 67 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
 with their output.
 
 ### A server
@@ -459,6 +459,25 @@ fn main() throws {
 it. An address that is not there gets 404, a wrong method 405, a body over 64 KB 413, and one that takes longer than 10 seconds to arrive
 408. When an answer stops halfway (a division by zero, say) the server answers 500 and goes on, unless that answer may change something:
 then it ends rather than go on with half a change. A Rust function that is declared `reads only` counts as changing nothing.
+
+A web page of another site is refused with 403, and the program does not see its request. Otherwise any page that you open could send
+orders to a server on your own computer. When your page is served from another address than the server, name its site first:
+
+```text
+serve(8080) {
+    pages from ["https://shop.example", "http://localhost:3000"]
+    "GET /orders" -> Response(200, toJson(orders))
+}?
+```
+
+Browsers call this CORS. Naya answers the browser's question before a request (`OPTIONS`) and adds the headers, also to errors. A site is
+written with its scheme, host and port and without a `/` at the end; another port is another site. `pages from args()` takes the list when the
+program starts, and `["*"]` lets every page in. A link or a picture on another site gets an answer only from an address that changes nothing.
+Cookies are not sent along by pages of other sites. This is no login: a program that is no browser can still ask.
+
+A server for this computer alone (`serve(8080)`) answers only when it is called `localhost`, `127.0.0.1` or the like. Another site that makes its
+own name point at your computer does not get in. Behind a proxy that passes the public name on (Caddy, for one), name that site in `pages from`.
+`serve(8080, "0.0.0.0")` cannot know its names and does not check this.
 
 Comments give a checked run its requests. No port is opened, and the second implementation works out every answer by itself:
 
@@ -496,7 +515,26 @@ When an agent has verified the program, the table "Requests that come at the sam
 a square to see the line that causes it and what came of really putting such requests in at once. Slow work that others wait for (`httpSend`,
 `httpGet`, `sleep`) is named with its line.
 
-Eight programs in `examples/server` go on from here. At most 64 requests are worked on at once, the others wait. Bodies are always sent as JSON,
+`// call C2 from https://other.example: POST /orders fig` asks as a web page of that site does. The result page tells which sites may ask.
+
+#### Writing down what happens while it runs
+
+Start the server with a file name in the environment variable `NAYA_EVENTS`. It then writes a line for every refused or failed answer, every stop and
+every answer that took a second or longer.
+
+```text
+NAYA_EVENTS=shop.events ./shop
+
+{"event":"start","version":1,"at":1798078200000}
+{"event":"answer","address":"POST /orders","method":"POST","status":409,"ms":2,"threw":"shop.naya:92","at":1798078260000}
+{"event":"end","answered":312,"at":1798081800000}
+```
+
+`threw` is the line that threw last in that request; for a stop, `rust` is the line of the generated Rust. To keep personal data out, the path as it
+was asked, the body and the words of an error are not written. A file that cannot be opened keeps the server from starting. At 10 MB it writes
+`full` and nothing more; the server goes on.
+
+Nine programs in `examples/server` go on from here. At most 64 requests are worked on at once, the others wait. Bodies are always sent as JSON,
 and there is no HTTPS: put a server such as nginx or Caddy in front of it.
 
 ### Asking other servers

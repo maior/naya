@@ -74,6 +74,7 @@ INDEX = [
         ("posting", "Taking JSON", "JSON 받기", "받은 글을 구조체로 읽고, 틀리면 이유를 답합니다."),
         ("remembering", "Remembering", "기억하기", "앞의 요청이 바꾼 것을 다음 요청이 봅니다. 잠금은 적지 않습니다."),
         ("rush", "Many at once", "한꺼번에 몰릴 때", "보기만 하는 요청은 겹쳐 처리하고, 바꾸는 요청은 하나씩 처리합니다. x 60은 요청 60개를 한꺼번에 넣어 확인합니다."),
+        ("pages", "Which pages may ask", "물을 수 있는 화면", "다른 사이트의 웹페이지는 pages from에 적은 곳만 요청할 수 있습니다. 나머지는 프로그램까지 오지 못합니다."),
         ("refusing", "Refusing", "거절하기", "거절의 종류마다 상태 번호를 한곳에서 정합니다."),
         ("saving", "Keeping it in a file", "파일에 남기기", "서버를 꺼도 남아야 하는 값은 파일에 둡니다."),
         ("stopping", "When an answer breaks off", "답하다 멈추면", "계산이 멈추면 500으로 답합니다. 바꾸던 것이 없으면 서버는 계속 돕니다.")]),

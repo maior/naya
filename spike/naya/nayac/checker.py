@@ -675,7 +675,7 @@ class Checker:
                 result, flds = self.variants[e.name]
                 expected = [t for _, t in flds]
             elif e.name == SERVE:
-                expected, result = ["Int", "String"], "Unit"
+                expected, result = ["Int", "String", "List<String>"], "Unit"
             elif e.name in BUILTINS and e.name not in self.fns:  # a function of the program wins
                 expected, result, _ = BUILTINS[e.name]
             elif e.name in self.fns and getattr(self.fns[e.name], "tparams", []):

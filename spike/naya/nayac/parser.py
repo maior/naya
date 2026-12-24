@@ -8,7 +8,7 @@ from .crates import ADAPTER, CRATE, TAKEN
 from .errors import NayaError, raise_all
 from .lexer import tokenize
 from .nodes import *
-from .web import SERVE, address
+from .web import SERVE, address, not_a_site
 
 # Only these names take a trailing lambda, so `if u.active { ... }` still parses as a field + block.
 LAMBDA_METHODS = {"first", "filter", "map", "any", "count", "sortedBy", "sumOf", "parallelMap"}
@@ -383,15 +383,18 @@ class Parser:
         if len(args) not in (1, 2):
             self.err('serve takes a port and, if others may reach it, an address: serve(8080) or serve(8080, "0.0.0.0")', kw)
         self.eat("LBRACE")
+        pages = self.pages() if self.at("IDENT", "pages") else ListLit([], pos=pos)
         routes, seen = [], {}
         while not self.at("RBRACE"):
+            if self.at("IDENT", "pages") and self.peek(1).value == "from":
+                self.err("'pages from' stands once, before the first address")
             routes.append(self.route(seen))
             if self.at("COMMA"):
                 self.eat("COMMA")
         self.eat("RBRACE")
         if not routes:
             self.err("serve needs at least one address", kw)
-        call = Call(SERVE, args if len(args) == 2 else [*args, StrLit(["127.0.0.1"], pos=pos)], pos=pos)
+        call = Call(SERVE, [*(args if len(args) == 2 else [*args, StrLit(["127.0.0.1"], pos=pos)]), pages], pos=pos)
         if self.at("QUESTION"):
             q = self.eat("QUESTION")
             start = Try(call, pos=(q.line, q.col))
@@ -400,6 +403,20 @@ class Parser:
         else:
             self.err("serve can fail (the port may be taken): end it with '}?' or '} catch e -> ...'", kw)
         return Serve(BoolLit(True, pos=pos), routes, start, pos=pos)
+
+    def pages(self):
+        """`pages from ["https://shop.example"]`: the sites whose web pages may ask this server."""
+        self.eat("IDENT")
+        if not self.at("IDENT", "from"):
+            self.err('the web pages that may ask are written like: pages from ["https://shop.example"]')
+        self.i += 1
+        was, self.in_head = self.in_head, False
+        e = self.expr()
+        self.in_head = was
+        for x in e.items if isinstance(e, ListLit) else []:
+            if isinstance(x, StrLit) and all(isinstance(p, str) for p in x.parts) and (why := not_a_site("".join(x.parts))):
+                raise NayaError(why, *e.pos, self.fn)
+        return e
 
     def route(self, seen):
         """"GET /orders/{id}" -> an expression that gives a Response."""
