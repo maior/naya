@@ -224,6 +224,15 @@ def test_a_checked_run_writes_nothing_and_both_implementations_agree(tmp_path, m
     assert not (tmp_path / "e.jsonl").exists()
 
 
+def test_the_start_tells_which_program_it_is(server, built, tmp_path):
+    f = tmp_path / "e.jsonl"
+    end(server(f))
+    start = events(f)[0]
+    assert (start["program"], start["source"]) == ("shop.naya", built[1]["source_id"]) and re.fullmatch("[0-9a-f]{12}", start["source"])
+    ids = [compile_source(text, "shop.naya").lens["source_id"] for text in (SRC, SRC, "// a line more\n" + SRC)]
+    assert ids[0] == ids[1] == start["source"] != ids[2]
+
+
 def test_a_program_without_a_server_is_as_before():
     text = "fn f(n: Int) -> Int throws {\n    if n < 1 {\n        throw \"no\"\n    }\n    return n\n}\n\nfn main() throws {\n    print(\"${f(1)?}\")\n}\n"
     assert "threw" not in compile_source(text, "p.naya").rust

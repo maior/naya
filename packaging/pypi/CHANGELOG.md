@@ -12,6 +12,7 @@
   nginx does not unless told to), name that site in `pages from`.
 - New: `NAYA_EVENTS=FILE` makes a running server write down refused and failed answers with the line that threw, stops, and answers that took a
   second or longer: one JSON object in a line, without the path, the body or the words of an error.
+  Its first line tells which text of the program ran (`source_id` in `lens.json`).
 - New: `// call C2 from https://other.example: GET /orders` asks as a page of that site. The result page tells which sites may ask.
 
 ## 0.17.0

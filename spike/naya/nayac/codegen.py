@@ -18,7 +18,11 @@ from .stdlib import BITS, FILES, FUNCTIONS, HELPERS, JSON, TIME, WEB, is_map, ru
 
 
 class Codegen:
-    filename = ""  # of the program, for the lines that a server writes down
+    filename = source_id = ""  # of the program, for the lines that a server writes down
+
+    def started(self):
+        return f'"start","version":1,"program":{json.dumps(self.filename)},"source":"{self.source_id}"'
+
     def __init__(self, prog, checker, own, names):
         self.p, self.c, self.o, self.names = prog, checker, own, names
         self.lines: list[str] = []
@@ -252,7 +256,7 @@ class Codegen:
         if ask.asks(self.p):
             self.lines += helper("helper.ask", ask.rust(self.ask_mod))
         if web.serves(self.p):
-            self.lines += helper("helper.web", ["", *web.rust(self.web_mod)])
+            self.lines += helper("helper.web", ["", *web.rust(self.web_mod, rust_str(self.started()))])
         if any(c["callee"] == "toInt" for c in self.o.calls):
             self.lines += helper("helper.to_int", helper_lines(TO_INT, "to_int", self.names))
         while self.lines and self.lines[-1] == "":

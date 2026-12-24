@@ -521,12 +521,12 @@ $ naya run --calls examples/server/remembering.naya | tail -n 6
 ```text
 NAYA_EVENTS=shop.events ./shop
 
-{"event":"start","version":1,"at":1798078200000}
+{"event":"start","version":1,"program":"shop.naya","source":"4f0c1d7be2a9","at":1798078200000}
 {"event":"answer","address":"POST /orders","method":"POST","status":409,"ms":2,"threw":"shop.naya:92","at":1798078260000}
 {"event":"end","answered":312,"at":1798081800000}
 ```
 
-`threw`는 그 요청에서 마지막으로 오류를 던진 줄이고, 멈췄을 때는 `rust`에 만들어진 Rust의 줄이 나옵니다. 개인정보가 남지 않도록 실제 경로, 본문,
+`source`는 프로그램 글의 지문입니다. `lens.json`의 `source_id`와 다르면 그 뒤에 코드가 바뀐 것입니다. `threw`는 그 요청에서 마지막으로 오류를 던진 줄이고, 멈췄을 때는 `rust`에 만들어진 Rust의 줄이 나옵니다. 개인정보가 남지 않도록 실제 경로, 본문,
 오류 문장은 적지 않습니다. 파일을 열 수 없으면 서버가 시작하지 않습니다. 10 MB가 되면 더 적지 않고 `full`이라고 남깁니다. 서버는 계속 돕니다.
 
 `examples/server`의 프로그램 9개가 여기서 이어집니다. 동시에 처리하는 요청은 64개까지이고 나머지는 기다립니다. 본문은 늘 JSON으로 보내며,

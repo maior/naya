@@ -110,7 +110,9 @@ def test_the_words_change_only_the_locks_and_what_a_stop_ends(tmp_path):
     assert with_ != without  # X4-2: a request that only reads shares its locks
     locks = re.compile(r"let _\w+ = \w+\.(read|write)\(\)|let \w+ = std::sync::RwLock::new|&\[\"look\"\], (true|false)\)")
     assert '("GET", &["look"], false),' in "\n".join(with_) and '("GET", &["look"], true),' in "\n".join(without)  # M2: whether a stop there ends the server
-    assert [ln for ln in with_ if not locks.search(ln)] == [ln for ln in without if not locks.search(ln)]
+    with_, without = ([ln for ln in x if not locks.search(ln)] for x in (with_, without))
+    (told, a, b), = [(k, a, b) for k, (a, b) in enumerate(zip(with_, without, strict=True)) if a != b]
+    assert '\\"source\\":' in a and '\\"source\\":' in b, told  # another text is another program
     look, put = (s for s in compile_source(SERVER, f).lens["symbols"] if s["kind"] == "extern_fn")
     assert (look["reads_only"], put["reads_only"]) == (True, False)
 

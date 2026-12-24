@@ -727,6 +727,7 @@ mod naya_web {
         }
         static STOP: Mutex<Option<watch::Sender<bool>>> = Mutex::new(None);
 
+        const START: &str = PROGRAM;
         const SLOW: u128 = 1000; // ms: an answer that took longer is written down
         const FULL: u64 = 10_000_000; // bytes of the file of events
         struct Events {
@@ -762,7 +763,7 @@ mod naya_web {
             let file = std::fs::OpenOptions::new().create(true).append(true).open(&path).map_err(failed)?;
             let size = file.metadata().map_err(failed)?.len();
             let mut events = Events { file, size, answered: 0 };
-            write(&mut events, "\"start\",\"version\":1");
+            write(&mut events, START);
             if EVENTS.lock().unwrap().replace(events).is_none() {
                 let before = std::panic::take_hook();
                 std::panic::set_hook(Box::new(move |why| {
@@ -1150,8 +1151,9 @@ mod naya_at {
 WAY_IN = re.compile(r"(// the way in: connections\n\s*)mod line \{.*?\n(    // the end of the way in\n)", re.DOTALL)
 
 
-def rust(module):
-    return RUST.strip("\n").replace("METHODS", ", ".join(METHODS)).replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
+def rust(module, start):
+    """start: a Rust string, the first line that a running server writes down: which program it is (NAYA_EVENTS)."""
+    return RUST.strip("\n").replace("PROGRAM", start).replace("METHODS", ", ".join(METHODS)).replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
 
 
 def tried(text, given, rust_str, once=False):

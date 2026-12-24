@@ -525,12 +525,12 @@ every answer that took a second or longer.
 ```text
 NAYA_EVENTS=shop.events ./shop
 
-{"event":"start","version":1,"at":1798078200000}
+{"event":"start","version":1,"program":"shop.naya","source":"4f0c1d7be2a9","at":1798078200000}
 {"event":"answer","address":"POST /orders","method":"POST","status":409,"ms":2,"threw":"shop.naya:92","at":1798078260000}
 {"event":"end","answered":312,"at":1798081800000}
 ```
 
-`threw` is the line that threw last in that request; for a stop, `rust` is the line of the generated Rust. To keep personal data out, the path as it
+`source` stands for the text of the program: when it differs from `source_id` in `lens.json`, the code has changed since. `threw` is the line that threw last in that request; for a stop, `rust` is the line of the generated Rust. To keep personal data out, the path as it
 was asked, the body and the words of an error are not written. A file that cannot be opened keeps the server from starting. At 10 MB it writes
 `full` and nothing more; the server goes on.
 
