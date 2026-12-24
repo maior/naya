@@ -393,11 +393,16 @@
 - 무작위 시험이 찾은 전부터 있던 결함: `struct A(b: A?)`처럼 끝없이 자기를 담는 타입을 막지 않아 rustc 오류가 나왔다. 이제 이유를 말하고 거절한다
 - GitHub의 Linux에서 찾은 결함: 여러 프로그램을 동시에 빌드하며 막 만든 것을 실행하면 가끔 "Text file busy"로 시작하지 못했다. 다시 시도하게 고쳤고, 0.18.0에 들어 있다
 - **0.18.0 배포 (2026-12-24)**: PyPI와 VS Code 마켓플레이스. PyPI의 파일 지문이 만든 것과 같고, 빈 환경에 설치해 `hello`를 실행하고 `transfer`를 검증했다. GitHub의 Linux와 Windows 작업은 모두 통과했다. macOS 작업 넷 중 둘은 취소돼 결과가 없다
+- **0.19.0 배포 (2026-12-24)**: PyPI와 VS Code 마켓플레이스. PyPI의 파일 지문이 만든 것과 같고, 빈 환경에 설치해 `Row(..x, rank: 3)`과 `stand`의 시험을 돌렸다. GitHub의 Linux와 Windows 작업은 모두 통과했다. macOS 작업 넷 중 셋은 통과했고 하나(agent)는 취소돼 결과가 없다
 
-### 실행 파일과 라이브러리 (2026-12-24, 설계 초안)
-- `docs/build-design.md`. 지금은 `naya exe`만 있다. `naya.toml`에 이름과 파일만 적고 `naya build`로 실행 파일, Rust 라이브러리, Python 모듈을 만드는 제안
-- `docs/build-scripts.md`와 언어 설명서의 "Building and releasing": 지금 쓸 수 있는 `build.py`, GitHub Actions, AGENTS.md. 스크립트는 시험이 실행한다. 형식은 TOML을 제안(YAML은 `1.10`을 `1.1`로 읽는다)
-- 견본: 구조체를 받는 함수 하나를 손으로 crate로 바꿔 Rust와 Python(`ctypes`, JSON)에서 불렀다. 한 번에 4.4µs, 멈춰도 Python은 계속 돈다
+### 실행 파일과 라이브러리 (2026-12-24, 0.20.0, 구현함. 배포 전)
+- 쓰는 법 `docs/build-scripts.md`, 규칙과 이유 `docs/build-design.md`, 샘플 `samples/till`. 명령: `naya lib`, `naya new`, 파일 없이 `naya check|verify|build|run`
+- `nayac/library.py`(crate와 Python 모듈), `nayac/project.py`(`naya.toml`), `packaging/pypi/naya_lang/new.py`(새 프로젝트)
+- 재 보고 찾은 것: 넘침 검사는 부르는 쪽의 빌드 설정을 따른다. 배포용 빌드에서 라이브러리의 `i64::MAX + 1`이 조용히 음수가 됐다. 그래서 라이브러리의 셈은 `i64::strict_add` 등으로 쓴다
+- 바뀐 규칙: 불러온 파일의 `main`과 그 시험은 그 파일의 것으로 남는다. 전에는 이름이 겹친다는 오류였다. 샘플을 만들다가 라이브러리와 그것을 쓰는 프로그램을 한 프로젝트에 둘 수 없음을 알았다
+- 확인: 저장소의 Naya 프로그램 102개를 라이브러리 방식의 셈으로 빌드해 인터프리터와 같음. 라이브러리로 만들 수 있는 49개에서 193번의 호출이 Python에서도 같음
+- 일부러 깬 21곳 중 17곳을 바로 잡았고, 놓친 넷은 시험을 더해 잡음. 첫 번째 실행은 깨지 않은 사본도 실패해서 버리고 다시 했다
+- 남은 것: 큰 목록을 자주 주고받을 때의 비용, C 라이브러리
 - 문서 정리: `docs/architecture.html`(세 제품의 그림과 문서, 샘플 목록), `samples/README.md`, `spike/agents/README.md`, 샘플 `stand`(실제로 120번 물어 남긴 기록 포함)
 
 ## Naya Agents (2026-12-22, 별도 제품으로 함)

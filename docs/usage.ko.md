@@ -692,6 +692,157 @@ the tool failed: only 3 fig left
 `naya run mcp.naya`를 실행하면 둘이 주고받는 것을 볼 수 있습니다. 둘 다 세션이 필요 없는 MCP 2026-07-28 판을 따릅니다. 옛 판만 아는 서버는
 먼저 인사(`initialize`)를 받아야 하는데, 이 프로그램은 보내지 않습니다. 인자를 머리글로도 보내 달라는 일부 서버(`Mcp-Param-..`)도 다루지 않습니다.
 
+### 실행 파일과 라이브러리를 한 번에
+
+배울 것: `naya.toml`에 만들 것을 적기, Naya 함수를 Python과 Rust에서 부르기.
+
+프로젝트는 무엇을 만들지만 적습니다. 순서는 Naya가 압니다. 새로 시작할 때는 `naya new 이름`이 이런 폴더를 만들어 줍니다.
+
+<!-- file: till/naya.toml -->
+```toml
+name = "till"
+version = "0.1.0"
+
+# naya build makes all of this in dist/, naya verify runs the tests of all of it
+[programs]
+till = "till.naya"
+
+[libraries]
+pricing = { file = "pricing.naya", for = ["rust", "python"] }
+```
+
+라이브러리도 보통의 Naya 파일입니다. 함수가 모두 밖에 보이고, `main`은 시험하는 자리입니다.
+
+<!-- file: till/pricing.naya -->
+```naya
+// What a purchase costs. A library: other programs call `bill`, and `main` is here to try it.
+
+struct Item(name: String, price: Int, count: Int)
+
+struct Bill(goods: Int, shipping: Int, total: Int)
+
+enum Refusal {
+    Nothing,
+    BadCount(name: String, count: Int)
+}
+
+// req R1: Adds up price times count. From 50.00 on nothing is paid for shipping, below that it is 3.00.
+// req R2: Refuses a purchase of nothing, and a count below 1 with the name of the item.
+fn bill(items: List<Item>) -> Bill throws Refusal {
+    if items.isEmpty() {
+        throw Nothing
+    }
+    for i in items {
+        if i.count < 1 {
+            throw BadCount(i.name, i.count)
+        }
+    }
+    let goods = items.sumOf { it.price * it.count }
+    var shipping = 300
+    if goods >= 5000 {
+        shipping = 0
+    }
+    return Bill(goods, shipping, goods + shipping)
+}
+
+// req R3: Writes an amount in cents as people read it.
+fn amount(cents: Int) -> String {
+    let rest = cents % 100
+    if rest < 10 {
+        return "${cents / 100}.0${rest}"
+    }
+    return "${cents / 100}.${rest}"
+}
+
+// test T1 R1: 9.00 + 3.00 = 12.00
+// test T2 R1: 50.00 + 0.00 = 50.00
+// test T3 R2: nothing to buy
+// test T4 R2: cup: 0 is no count
+fn main() {
+    let tea = Item("tea", 450, 2)
+    print(sum([tea]) catch e -> reason(e))
+    print(sum([tea, Item("pot", 4100, 1)]) catch e -> reason(e))
+    print(sum([]) catch e -> reason(e))
+    print(sum([tea, Item("cup", 800, 0)]) catch e -> reason(e))
+}
+
+fn sum(items: List<Item>) -> String throws Refusal {
+    let b = bill(items)?
+    return "${amount(b.goods)} + ${amount(b.shipping)} = ${amount(b.total)}"
+}
+
+fn reason(why: Refusal) -> String {
+    return match why {
+        Nothing -> "nothing to buy",
+        BadCount(name, count) -> "${name}: ${count} is no count"
+    }
+}
+```
+
+같은 프로젝트의 프로그램은 이 파일을 `import`합니다.
+
+<!-- file: till/till.naya -->
+```naya
+import pricing
+
+// req R1: Reads one item from each line, name, price in cents and count, and prints what to pay.
+// req R2: Says which line cannot be read.
+fn main() throws {
+    var items: List<Item> = []
+    for line in readLines() {
+        let parts = line.split(" ")
+        if parts.size != 3 {
+            throw "cannot read '${line}': write name, price and count"
+        }
+        items.add(Item(parts[0], toInt(parts[1])?, toInt(parts[2])?))
+    }
+    print(sum(items) catch e -> reason(e))
+}
+```
+
+```console
+$ cd till && naya verify
+till: ok, it has no test
+pricing: ok, tests 4/4 passed, 16 calls answered the same from Python
+$ cd till && naya build
+ok: wrote out/till/ (tokens, ast, types, ownership, lens.json, build/)
+executable: dist/till
+library: dist/rust/pricing  (in Cargo.toml: pricing = { path = "dist/rust/pricing" })
+library: dist/python/pricing  (put dist/python on the path of Python, then: import pricing)
+$ cd till && printf 'tea 450 2\npot 4100 1\n' | ./dist/till
+50.00 + 0.00 = 50.00
+```
+
+`naya verify`는 `main`이 부른 것을 Python 모듈에도 물어 같은 답인지 봅니다. Python에서는 이렇게 씁니다.
+
+<!-- file: till/use.py -->
+```python
+"""The library in Python, after `naya build`: python use.py"""
+import sys
+
+sys.path.insert(0, "dist/python")
+import pricing
+
+print(pricing.bill([{"name": "tea", "price": 450, "count": 2}]))
+try:
+    pricing.bill([{"name": "cup", "price": 800, "count": 0}])
+except pricing.NayaError as e:
+    print("refused:", e.value)
+try:
+    pricing.bill([{"name": "cup", "price": "8.00", "count": 1}])
+except TypeError as e:
+    print("not an item:", e)
+```
+
+```console
+$ cd till && python3 use.py
+{'goods': 900, 'shipping': 300, 'total': 1200}
+refused: {'BadCount': {'name': 'cup', 'count': 0}}
+not an item: items[0].price must be a whole number, not a text
+```
+
+구조체는 dict, `throw`는 예외입니다. 파일 형식과 GitHub에서 자동으로 빌드하는 방법은 [한 번에 빌드하기](build-scripts.md)에 있습니다.
+
 ### 더 큰 프로그램
 
 길어서 여기에 싣지 않았습니다. 폴더를 열어 읽어 보세요.

@@ -58,7 +58,7 @@ def test_the_wheel_holds_the_program_and_nothing_private(wheel):
 
 def test_the_commands_name_themselves_and_their_version(run):
     p = run("naya", "--version")
-    assert p.returncode == 0 and p.stdout.strip() == "naya-lang 0.19.0"
+    assert p.returncode == 0 and p.stdout.strip() == "naya-lang 0.20.0"
     p = run("naya")
     assert p.returncode == 2 and p.stderr.startswith("usage: naya check|build|run|verify|exe")
 
@@ -121,3 +121,48 @@ def test_the_samples_come_with_it_and_overwrite_nothing(run, tmp_path):
     p = run("naya", "samples", rust=False)
     assert p.returncode == 1 and "is there already" in p.stderr and (tmp_path / "naya-samples/hello/hello.naya").read_text() == "mine"
     assert run("naya", "samples", "other", rust=False).returncode == 0 and (tmp_path / "other/todo/todo.naya").exists()
+
+
+def test_new_begins_a_project_and_overwrites_nothing(run, tmp_path):
+    p = run("naya", "new", "my-shop", rust=False)
+    assert p.returncode == 0 and "cd my-shop" in p.stdout, p.stderr
+    at = tmp_path / "my-shop"
+    assert {str(f.relative_to(at).as_posix()) for f in at.rglob("*") if f.is_file()} == {
+        "naya.toml", "my_shop.naya", ".gitignore", "AGENTS.md", "CLAUDE.md", ".mcp.json", ".github/workflows/build.yml"}
+    ci = (at / ".github/workflows/build.yml").read_text(encoding="utf-8")
+    assert "naya-lang==0.20.0" in ci and "naya verify" in ci and "naya build" in ci and "windows-latest" in ci
+    assert {"dist/", "out/"} <= set((at / ".gitignore").read_text().split())
+    (at / "naya.toml").write_text("mine")
+    p = run("naya", "new", "my-shop", rust=False)
+    assert p.returncode == 1 and "is there already" in p.stderr and (at / "naya.toml").read_text() == "mine"
+    for bad in ("../x", "a b", "", "9a", "rust"):
+        assert run("naya", "new", bad, rust=False).returncode == 1, bad
+    assert run("naya", "new", rust=False).returncode == 2
+
+
+@pytest.mark.skipif(not shutil.which("cargo"), reason="needs the Rust toolchain")
+def test_a_new_project_builds_runs_and_is_verified_as_it_is(run, env, tmp_path):
+    run("naya", "new", "shop")
+    at = tmp_path / "shop"
+    (at / "pricing.naya").write_text("fn twice(n: Int) -> Int = n * 2\nfn main() {\n    print(twice(4))\n}\n", encoding="utf-8")
+    text = (at / "naya.toml").read_text(encoding="utf-8")
+    line = next(ln for ln in text.splitlines() if ln.startswith("# pricing"))  # the line it shows is one that works
+    (at / "naya.toml").write_text(text.replace("# [libraries]", "[libraries]").replace(line, line[2:]), encoding="utf-8")
+
+    def go(*cmd):
+        return subprocess.run([str(env / "naya"), *cmd], cwd=at, env={**os.environ, "CARGO_TARGET_DIR": str(tmp_path / "target")}, capture_output=True, encoding="utf-8", timeout=120)
+    for cmd in ("check", "run", "verify", "build"):
+        p = go(cmd)
+        assert p.returncode == 0, (cmd, p.stdout, p.stderr)
+        if cmd == "verify":
+            assert "shop: ok, tests 1/1 passed" in p.stdout and "pricing: ok" in p.stdout
+    p = subprocess.run([str(at / "dist/shop")], capture_output=True, encoding="utf-8")
+    assert p.returncode == 0 and p.stdout
+    p = subprocess.run([str(env / "python"), "-c", "import pricing; print(pricing.twice(21))"], cwd=at / "dist/python", capture_output=True, text=True)
+    assert p.stdout == "42\n", p.stderr
+    assert go("lib", "pricing.naya", "--for", "rust", "-o", "one").returncode == 0 and (at / "one/rust/pricing/src/lib.rs").exists()
+
+
+def test_without_a_file_or_a_project_it_says_what_to_do(run):
+    p = run("naya", "check", rust=False)
+    assert p.returncode == 1 and "naya new" in p.stderr

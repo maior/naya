@@ -1,0 +1,62 @@
+// What a purchase costs. A library: other programs call `bill`, and `main` is here to try it.
+
+struct Item(name: String, price: Int, count: Int)
+
+struct Bill(goods: Int, shipping: Int, total: Int)
+
+enum Refusal {
+    Nothing,
+    BadCount(name: String, count: Int)
+}
+
+// req R1: Adds up price times count. From 50.00 on nothing is paid for shipping, below that it is 3.00.
+// req R2: Refuses a purchase of nothing, and a count below 1 with the name of the item.
+fn bill(items: List<Item>) -> Bill throws Refusal {
+    if items.isEmpty() {
+        throw Nothing
+    }
+    for i in items {
+        if i.count < 1 {
+            throw BadCount(i.name, i.count)
+        }
+    }
+    let goods = items.sumOf { it.price * it.count }
+    var shipping = 300
+    if goods >= 5000 {
+        shipping = 0
+    }
+    return Bill(goods, shipping, goods + shipping)
+}
+
+// req R3: Writes an amount in cents as people read it.
+fn amount(cents: Int) -> String {
+    let rest = cents % 100
+    if rest < 10 {
+        return "${cents / 100}.0${rest}"
+    }
+    return "${cents / 100}.${rest}"
+}
+
+// test T1 R1: 9.00 + 3.00 = 12.00
+// test T2 R1: 50.00 + 0.00 = 50.00
+// test T3 R2: nothing to buy
+// test T4 R2: cup: 0 is no count
+fn main() {
+    let tea = Item("tea", 450, 2)
+    print(sum([tea]) catch e -> reason(e))
+    print(sum([tea, Item("pot", 4100, 1)]) catch e -> reason(e))
+    print(sum([]) catch e -> reason(e))
+    print(sum([tea, Item("cup", 800, 0)]) catch e -> reason(e))
+}
+
+fn sum(items: List<Item>) -> String throws Refusal {
+    let b = bill(items)?
+    return "${amount(b.goods)} + ${amount(b.shipping)} = ${amount(b.total)}"
+}
+
+fn reason(why: Refusal) -> String {
+    return match why {
+        Nothing -> "nothing to buy",
+        BadCount(name, count) -> "${name}: ${count} is no count"
+    }
+}

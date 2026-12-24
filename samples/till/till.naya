@@ -1,0 +1,15 @@
+import pricing
+
+// req R1: Reads one item from each line, name, price in cents and count, and prints what to pay.
+// req R2: Says which line cannot be read.
+fn main() throws {
+    var items: List<Item> = []
+    for line in readLines() {
+        let parts = line.split(" ")
+        if parts.size != 3 {
+            throw "cannot read '${line}': write name, price and count"
+        }
+        items.add(Item(parts[0], toInt(parts[1])?, toInt(parts[2])?))
+    }
+    print(sum(items) catch e -> reason(e))
+}

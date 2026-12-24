@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.20.0
+
+- New: **libraries.** `naya lib pricing.naya` makes a crate for Rust programs and a module for Python 3.11 and later, with type hints and nothing to
+  install. A struct is a dict, `throw` is the exception `NayaError`, a stop is `NayaStopped`, and the Python program goes on. A value that does not fit
+  is refused with its place: `items[0].price must be a whole number`.
+- New: **`naya.toml`** names the programs and libraries of a project. `naya build` makes all of them in `dist/`, `naya verify` runs the tests of all of
+  them, `naya check` looks for errors, and `naya run NAME` runs one. Commands with a file work as before.
+- New: `naya new NAME` begins a project that builds as it is, with a workflow for GitHub.
+- `naya verify` puts the calls that `main` of a library makes to the Python module too and compares the answers.
+- Changed: a program may import a file that has a `main`. That `main` and its tests stay with their file. It used to be an error.
+- A library stops on an overflow in every build; it needs Rust 1.91 or later.
+
 ## 0.19.0
 
 - New: `Row(..plan, rank: 3)` makes a struct from the fields of another one that have the same name and type. Values that are new or different have

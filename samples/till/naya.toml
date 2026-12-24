@@ -1,0 +1,9 @@
+name = "till"
+version = "0.1.0"
+
+# naya build makes all of this in dist/, naya verify runs the tests of all of it
+[programs]
+till = "till.naya"
+
+[libraries]
+pricing = { file = "pricing.naya", for = ["rust", "python"] }

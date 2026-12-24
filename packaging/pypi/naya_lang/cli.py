@@ -11,7 +11,10 @@ from pathlib import Path
 from . import __version__
 
 HERE = Path(__file__).resolve().parent
-USAGE = ("usage: naya check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]\n       naya run --calls FILE.naya    put in the requests of its // call comments, open no port\n       naya init    set this folder up for coding agents (AGENTS.md, CLAUDE.md, .mcp.json)\n"
+USAGE = ("usage: naya check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]\n       naya run --calls FILE.naya    put in the requests of its // call comments, open no port\n"
+         "       naya new NAME   begin a project: naya.toml, a program with a test, and the files for agents and GitHub\n"
+         "       naya check|verify|build [NAME], naya run [NAME]   what naya.toml names, or one of it\n"
+         "       naya lib FILE.naya [--for rust,python] [-o DIR]   a library for Rust and Python, in dist/\n       naya init    set this folder up for coding agents (AGENTS.md, CLAUDE.md, .mcp.json)\n"
          "       naya samples [DIR]   copy sample programs to DIR (naya-samples)\n"
          "       naya guide   the language, written for coding agents\n"
          "       naya mcp     MCP server for agents, over stdio\n"
@@ -25,6 +28,8 @@ it before. Before you write or change any Naya, read the guide: run `naya guide`
 - Requirements are `// req R1: ..` comments above the functions that implement them; `// test T1 R1: ..` comments say what the
   program must print. Keep both true when you change the code.
 - After every change run `naya check FILE.naya` until it says ok, then `naya verify FILE.naya`.
+- Is there a `naya.toml`? Then `naya verify` runs the tests of everything it names and `naya build` makes it in `dist/`. A new program
+  or library is a new line there. Do not call cargo and do not write another build script.
 - Do not edit the generated Rust in `out/`; change the Naya and build again.
 - Have an agent that did not write the change verify it: MCP server `naya`, tool `review`. It writes a page (`result.html`) for the
   person, who decides.
@@ -79,12 +84,15 @@ def naya():
         return main(args)
     if args == ["init"]:
         return _init()
+    if args[:1] == ["new"] and len(args) == 2:
+        from .new import new
+        return new(args[1], __version__, PROJECT)
     if args[:1] == ["samples"] and len(args) < 3:
         to = Path((args[1:] or ["naya-samples"])[0])
         if to.exists():
             print(f"{to} is there already: name another folder, naya samples DIR", file=sys.stderr)
             return 1
-        shutil.copytree(HERE / "samples", to)
+        shutil.copytree(HERE / "samples", to, ignore=shutil.ignore_patterns("__pycache__"))  # pip compiles the .py among them
         print(f"wrote {to}/. Try: naya run {to}/hello/hello.naya")
         return 0
     if args == ["guide"]:
@@ -93,7 +101,7 @@ def naya():
     if args[:1] == ["mcp"]:
         del sys.argv[1]
         return mcp()
-    if len(args) < 2 or args[0] not in ("check", "build", "run", "verify", "exe"):
+    if args[:1] not in (["check"], ["build"], ["run"], ["verify"]) and (len(args) < 2 or args[0] not in ("exe", "lib")):
         print(USAGE, file=sys.stderr)
         return 2
     if args[0] not in ("check", "build") and _rust_missing(args[0]):

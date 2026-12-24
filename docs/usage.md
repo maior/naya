@@ -699,6 +699,157 @@ and `naya run mcp.naya` in another to see both talk. The two follow the version 
 only older versions want a greeting (`initialize`) first, which the program does not send. Nor does it repeat arguments as headers (`Mcp-Param-..`),
 which a few servers ask for.
 
+### Executables and libraries in one go
+
+You learn: writing down in `naya.toml` what to make, and calling Naya functions from Python and Rust.
+
+A project only says what it makes; Naya knows the order. To begin one, `naya new NAME` writes a folder like this.
+
+<!-- file: till/naya.toml -->
+```toml
+name = "till"
+version = "0.1.0"
+
+# naya build makes all of this in dist/, naya verify runs the tests of all of it
+[programs]
+till = "till.naya"
+
+[libraries]
+pricing = { file = "pricing.naya", for = ["rust", "python"] }
+```
+
+A library is an ordinary Naya file. All its functions can be called from outside, and `main` is there to try them.
+
+<!-- file: till/pricing.naya -->
+```naya
+// What a purchase costs. A library: other programs call `bill`, and `main` is here to try it.
+
+struct Item(name: String, price: Int, count: Int)
+
+struct Bill(goods: Int, shipping: Int, total: Int)
+
+enum Refusal {
+    Nothing,
+    BadCount(name: String, count: Int)
+}
+
+// req R1: Adds up price times count. From 50.00 on nothing is paid for shipping, below that it is 3.00.
+// req R2: Refuses a purchase of nothing, and a count below 1 with the name of the item.
+fn bill(items: List<Item>) -> Bill throws Refusal {
+    if items.isEmpty() {
+        throw Nothing
+    }
+    for i in items {
+        if i.count < 1 {
+            throw BadCount(i.name, i.count)
+        }
+    }
+    let goods = items.sumOf { it.price * it.count }
+    var shipping = 300
+    if goods >= 5000 {
+        shipping = 0
+    }
+    return Bill(goods, shipping, goods + shipping)
+}
+
+// req R3: Writes an amount in cents as people read it.
+fn amount(cents: Int) -> String {
+    let rest = cents % 100
+    if rest < 10 {
+        return "${cents / 100}.0${rest}"
+    }
+    return "${cents / 100}.${rest}"
+}
+
+// test T1 R1: 9.00 + 3.00 = 12.00
+// test T2 R1: 50.00 + 0.00 = 50.00
+// test T3 R2: nothing to buy
+// test T4 R2: cup: 0 is no count
+fn main() {
+    let tea = Item("tea", 450, 2)
+    print(sum([tea]) catch e -> reason(e))
+    print(sum([tea, Item("pot", 4100, 1)]) catch e -> reason(e))
+    print(sum([]) catch e -> reason(e))
+    print(sum([tea, Item("cup", 800, 0)]) catch e -> reason(e))
+}
+
+fn sum(items: List<Item>) -> String throws Refusal {
+    let b = bill(items)?
+    return "${amount(b.goods)} + ${amount(b.shipping)} = ${amount(b.total)}"
+}
+
+fn reason(why: Refusal) -> String {
+    return match why {
+        Nothing -> "nothing to buy",
+        BadCount(name, count) -> "${name}: ${count} is no count"
+    }
+}
+```
+
+A program of the same project imports the file.
+
+<!-- file: till/till.naya -->
+```naya
+import pricing
+
+// req R1: Reads one item from each line, name, price in cents and count, and prints what to pay.
+// req R2: Says which line cannot be read.
+fn main() throws {
+    var items: List<Item> = []
+    for line in readLines() {
+        let parts = line.split(" ")
+        if parts.size != 3 {
+            throw "cannot read '${line}': write name, price and count"
+        }
+        items.add(Item(parts[0], toInt(parts[1])?, toInt(parts[2])?))
+    }
+    print(sum(items) catch e -> reason(e))
+}
+```
+
+```console
+$ cd till && naya verify
+till: ok, it has no test
+pricing: ok, tests 4/4 passed, 16 calls answered the same from Python
+$ cd till && naya build
+ok: wrote out/till/ (tokens, ast, types, ownership, lens.json, build/)
+executable: dist/till
+library: dist/rust/pricing  (in Cargo.toml: pricing = { path = "dist/rust/pricing" })
+library: dist/python/pricing  (put dist/python on the path of Python, then: import pricing)
+$ cd till && printf 'tea 450 2\npot 4100 1\n' | ./dist/till
+50.00 + 0.00 = 50.00
+```
+
+`naya verify` puts every call that `main` makes to the Python module too and compares the answers. In Python it is used like this.
+
+<!-- file: till/use.py -->
+```python
+"""The library in Python, after `naya build`: python use.py"""
+import sys
+
+sys.path.insert(0, "dist/python")
+import pricing
+
+print(pricing.bill([{"name": "tea", "price": 450, "count": 2}]))
+try:
+    pricing.bill([{"name": "cup", "price": 800, "count": 0}])
+except pricing.NayaError as e:
+    print("refused:", e.value)
+try:
+    pricing.bill([{"name": "cup", "price": "8.00", "count": 1}])
+except TypeError as e:
+    print("not an item:", e)
+```
+
+```console
+$ cd till && python3 use.py
+{'goods': 900, 'shipping': 300, 'total': 1200}
+refused: {'BadCount': {'name': 'cup', 'count': 0}}
+not an item: items[0].price must be a whole number, not a text
+```
+
+A struct is a dict and `throw` is an exception. In Rust the library is a crate. The guide for agents (`naya guide`) lists every rule under "Building and releasing".
+
 ### Larger programs
 
 They are too long to be printed here: open the folders and read them.

@@ -835,12 +835,12 @@ def told(prog, calls):
     return out
 
 
-def run_program(prog, args=(), stdin="", fuel=10_000_000, calls=None, ended=None, start=None, clock=None, order=None):
+def run_program(prog, args=(), stdin="", fuel=10_000_000, calls=None, ended=None, start=None, clock=None, order=None, kind=Interp):
     """Run a checked Program (compile_source(...).program) and return what it printed and how it ended."""
     limit = sys.getrecursionlimit()
     sys.setrecursionlimit(max(limit, 20_000))  # one Naya call is several Python frames
     try:
-        it = Interp(prog, args, stdin, fuel, calls, ended, start, clock, order)
+        it = kind(prog, args, stdin, fuel, calls, ended, start, clock, order)
         return replace(it.run(), files=it.files.left(), asked=it.files.asked if prog.externs else None, sent=it.ask.sent if ask.asks(prog) else None, served=it.web.served() if web.serves(prog) else None, took=it.web.took, given=it.web.calls)
     finally:
         sys.setrecursionlimit(limit)

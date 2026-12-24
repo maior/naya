@@ -27,6 +27,8 @@ export RUSTUP_HOME=/Volumes/M.2/dev-tools/rust/rustup CARGO_HOME=/Volumes/M.2/de
 | `nayac/driver.py` | pipeline, rustfmt, file output, CLI |
 | `nayac/lsp.py` | `naya.py lsp`: language server over stdio (errors while typing, hover with decisions and reasons, definition, outline) |
 | `nayac/verify.py` | `naya.py verify`: cargo build + rustc errors attributed to decisions (`rustc_check.json`) |
+| `nayac/library.py` | `naya.py lib`: a file as a crate and as a Python module, and the same calls put to both (0.20.0) |
+| `nayac/project.py` | `naya.toml`: `build`, `verify`, `check` and `run` without a file |
 
 ## Reproduce
 ```bash
@@ -178,7 +180,7 @@ that does not build unmutated is listed in `DIR/skipped.json`, not counted (none
 | `args()`, `readLines()` | `std::env::args().skip(1)…`, `stdin().lines().map_while(Result::ok)…` | |
 | `naya.py exe FILE.naya [-o PATH]` | `cargo build --release`, binary copied to `out/<name>` | the original goal: a native executable that runs without naya or cargo |
 | `naya.py run FILE.naya -- a b` | arguments after `--` go to the program | |
-| `import util` (I4, before any declaration) | `util.naya` from the importing file's folder joins the program; still one `main.rs`, each imported item preceded by `// from util.naya` | transitive, a shared module loads once, cycles allowed; one namespace, so a name defined twice (also within one file) is an error naming both places; errors and every decision carry their file (`naya_file`), lens.json lists `modules` |
+| `import util` (I4, before any declaration) | `util.naya` from the importing file's folder joins the program; still one `main.rs`, each imported item preceded by `// from util.naya` | transitive, a shared module loads once, cycles allowed; one namespace, so a name defined twice (also within one file) is an error naming both places (an imported file keeps its own `main` and its tests to itself, 0.20.0); errors and every decision carry their file (`naya_file`), lens.json lists `modules` |
 | `var out: List<String> = []` | `Vec::new()` (with the Rust type written when needed) | `[]` / `mapOf()` take their type from the annotation; without one it is an error that shows the fix |
 | `fn largest<T>(xs: List<T>, first: T) -> T` (I5) | `fn largest<T: Clone + PartialOrd>(xs: &[T], first: T) -> T` | Rust bounds are inferred from the body (`>` → PartialOrd, `==` → PartialEq, printed → Debug, Clone always) and recorded as decision `bound` with the use that needs each; T is inferred per call from the arguments; a type that lacks a bound (a struct where T is compared) is a Naya error naming the use; a T param that is only read becomes `&T` |
 | `fn parse(s: String) -> Int throws AgeError`, `throw Negative(n)` (I6) | `-> Result<i64, AgeError>`, `return Err(AgeError::Negative { n })` | the error type is an enum, a struct or String (plain `throws`); `throw` must match it; `?` passes an error on only into a fn that throws the same type (else an error that points to `catch`); `fn main() throws E` ends with Rust's `Error: Bad { n: 5 }` (that type gets `#[allow(dead_code)]` with a comment: dead_code ignores the Debug report that reads its fields) |

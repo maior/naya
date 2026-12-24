@@ -17,6 +17,7 @@
 | `stockroom` | 먼저 들어온 것부터 내보내기, 이익 계산 | `naya verify stockroom/stockroom.naya` |
 | `sheet` | 식을 읽어 계산하기 | `naya verify sheet/sheet.naya` |
 | `messages` | 외부 Rust 라이브러리(`regex`) 부르기 | `naya verify messages/messages.naya` |
+| `till` | `naya.toml`: 실행 파일 하나와 Python·Rust 라이브러리 하나 | `cd till`, 그다음 `naya build` |
 | `shop` | HTTP, JSON, SQLite, 온톨로지를 쓰는 백엔드 | `naya verify shop/shop.naya` |
 
 ## Naya Lens: 내보내기 전에 확인하기

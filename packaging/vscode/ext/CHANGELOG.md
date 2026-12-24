@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.20.0
+
+- `naya-lang` 0.20.0 makes libraries for Rust and Python (`naya lib`) and builds everything that a `naya.toml` names (`naya build`). A program may
+  import a file that has a `main` of its own.
+
 ## 0.19.0
 
 - Colours `plain` after an enum. `naya-lang` 0.19.0 takes the fields of one struct over into another, `Row(..plan, rank: 3)`, and sends values of

@@ -187,7 +187,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 
 ## Samples
 
-`naya samples` copies thirteen programs to `naya-samples/`, and 69 short examples that show one thing each:
+`naya samples` copies fourteen programs to `naya-samples/`, and 69 short examples that show one thing each:
 
 | Folder | Shows |
 |---|---|
@@ -204,6 +204,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 | `sheet` | Formulas that are parsed and computed, a program in two files |
 | `shop` | A backend: HTTP, JSON, SQLite and an ontology, with the rules and the server in Naya and SQLite in Rust files |
 | `stand` | A small server, and the record that it wrote while it answered 120 requests (`NAYA_EVENTS`) |
+| `till` | A project with a `naya.toml`: an executable, and a library for Python and Rust. |
 | `transfer` | A program before and after a change, with a defect for a verifying agent to find |
 
 `orders/orders.naya` in full:
@@ -315,6 +316,10 @@ If `naya` lives in a virtual environment, give its full path as the command. In 
 | `naya run --calls FILE.naya` | Runs a program with `serve` on the requests of its `// call` comments, and one that asks other servers on the answers in `FILE.web/`. Opens no connection. |
 | `naya verify FILE.naya [--out DIR]` | Builds, runs the `// test` comments (files: on a copy of `FILE.files/`; time: with a clock that starts at 2026-01-01T00:00:00Z), and links any rustc error to the decision behind it. |
 | `naya exe FILE.naya [-o PATH]` | Makes an optimised native executable. |
+| `naya lib FILE.naya [--for rust,python] [-o DIR]` | Makes a library: a crate in `DIR/rust` and a Python module in `DIR/python` (`dist`). |
+| `naya new NAME` | Begins a project: `naya.toml`, a program with a test, and the files for coding agents and GitHub. |
+| `naya check`, `verify`, `build` `[NAME]` | Without a file: everything that `naya.toml` in this folder names, or one of it. `build` writes to `dist/`. |
+| `naya run [NAME] [-- ARGS]` | Runs a program of `naya.toml`. |
 | `naya samples [DIR]` | Copies the sample programs to a new folder, `naya-samples` unless you name one. |
 | `naya init` | Sets the current folder up for coding agents. |
 | `naya guide` | Prints the language guide for coding agents. |

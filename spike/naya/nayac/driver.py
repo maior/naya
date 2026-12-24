@@ -87,8 +87,9 @@ def source_id(files, modules):
     return hashlib.sha256(json.dumps(sorted((m["file"], text) for m, (_, text) in zip(modules, files))).encode()).hexdigest()[:12]
 
 
-def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=True, read=on_disk) -> Result:
-    """fmt=False skips rustfmt, for callers that only want errors or decisions; read: see modules.load.
+def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=True, read=on_disk, library=False) -> Result:
+    """library: the Rust stops on an overflow by itself, for a crate that others build (library.py).
+    fmt=False skips rustfmt, for callers that only want errors or decisions; read: see modules.load.
     mutate(prog, checker, own, gen), if given, runs between ownership and codegen: the mutation harness uses it
     to flip one decision (ownership state) or set a codegen override (gen.overrides)."""
     prog, toks, files, modules = load(src, filename, read)  # Track I4: imported files join the entry's Program
@@ -99,7 +100,7 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     prog.calls = web.calls(src, prog, filename)
     prog.web = ask.prepared(filename) if ask.asks(prog) else None
     checker = Checker(prog, filename).run()
-    if need_main and "main" not in {f.name for f in prog.fns}:
+    if need_main and not library and "main" not in {f.name for f in prog.fns}:
         raise NayaError("no 'fn main()' found", 1, 1, filename)
     names = Names(prog, checker)
     names.check()  # two names Rust would spell the same must not reach codegen: one would shadow the other (K6)
@@ -107,6 +108,7 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     web.changing(prog, own)
     together.check(prog, own)
     gen = Codegen(prog, checker, own, names)
+    gen.strict = library
     gen.filename, gen.source_id = Path(filename).name, source_id(files, modules)
     if mutate is not None:
         mutate(prog, checker, own, gen)
@@ -180,8 +182,16 @@ def main(argv=None):
         return serve()
     put_in = argv[:1] == ["run"] and "--calls" in argv
     argv = [a for a in argv if not (put_in and a == "--calls")]
+    if argv[:1] == ["lib"] and len(argv) > 1:
+        from .library import main as lib
+        return lib(argv[1:])
+    if argv and argv[0] in ("check", "build", "run", "verify") and not put_in and len(argv) < 3 and not [a for a in argv[1:] if a.endswith(".naya") or a.startswith("-") or Path(a).exists()]:
+        from .project import main as project  # nothing, or a name that naya.toml knows
+        return project(argv[0], argv[1:], prog_args)
     if len(argv) < 2 or argv[0] not in ("check", "build", "run", "verify", "exe"):
         print("usage: naya.py check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]   or: naya.py lsp\n"
+              "       naya.py lib FILE.naya [--for rust,python] [-o DIR]   a library, in DIR/rust and DIR/python (dist)\n"
+              "       naya.py check|build|verify [NAME], naya.py run [NAME]   what naya.toml names\n"
               "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection",
               file=sys.stderr)
         return 2
@@ -204,13 +214,7 @@ def main(argv=None):
         except NayaError as e:
             print(shown(e, on_disk), file=sys.stderr)
             return 1
-        n = len(check["errors"])
-        linked = sum(1 for e in check["errors"] if e["decisions"])
-        tests = (check.get("run") or {}).get("tests", [])
-        status = "ok" if check["ok"] else "rustc errors" if n else "tests failed" if tests else "cargo failed"
-        tail = f", tests {sum(1 for t in tests if t['pass'])}/{len(tests)} passed" if tests else ""
-        print(f"{status}: {n} {'rustc error(s)' if tests else 'error(s)'}, {linked} attributed to decisions{tail} "
-              f"-> {outdir}/rustc_check.json")
+        print(f"{summary(check)} -> {outdir}/rustc_check.json")
         for e in check["errors"]:
             if e["match"] == "extern":
                 print(f"  {e['where']}: {e['message']}")
@@ -243,6 +247,15 @@ def main(argv=None):
     if argv[0] == "exe":
         return exe(r, outdir, Path(argv[argv.index("-o") + 1]) if "-o" in argv else outdir / Path(argv[1]).stem)
     return 0
+
+
+def summary(check):
+    n = len(check["errors"])
+    linked = sum(1 for e in check["errors"] if e["decisions"])
+    tests = (check.get("run") or {}).get("tests", [])
+    status = "ok" if check["ok"] else "rustc errors" if n else "tests failed" if tests else "cargo failed"
+    tail = f", tests {sum(1 for t in tests if t['pass'])}/{len(tests)} passed" if tests else ""
+    return f"{status}: {n} {'rustc error(s)' if tests else 'error(s)'}, {linked} attributed to decisions{tail}"
 
 
 def with_calls(r, path, outdir, prog_args):

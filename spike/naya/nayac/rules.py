@@ -16,6 +16,7 @@ RULES = {
     "type.map": "Naya types -> Rust types: Int i64, Float f64, Bool bool, String String, List Vec, Map BTreeMap, "
                 "T? Option<T>",
     "int.i64": "an Int that only literals pin down gets `: i64` / `_i64` (else Rust falls back to i32)",
+    "int.strict": "a + b, a - b, a * b and -a on Ints in a library -> i64::strict_add(a, b) and the like, which stop on an overflow in every build (N9)",
     "literal.none": "none -> None",
     "list.literal": "[a, b] -> vec![a, b] (or an array when the `list` decision says so)",
     "list.empty": "[] -> Vec::new()",

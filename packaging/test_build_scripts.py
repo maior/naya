@@ -1,60 +1,71 @@
-"""The build script that people and coding agents are told to copy: it is run here, and the guide and the page show the same one."""
+"""What people and coding agents are told about building a project: it is done here as the page and the guide say."""
 import os
 import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "packaging/pypi"), str(ROOT / "spike/naya")]
+from naya_lang import __version__, new
+from nayac import project
+
 PAGE = (ROOT / "docs/build-scripts.md").read_text(encoding="utf-8")
-GUIDE = (ROOT / "spike/agent/guide.md").read_text(encoding="utf-8")
+GUIDE = (ROOT / "spike/agent/guide.md").read_text(encoding="utf-8").split("## Building and releasing")[1]
 SUFFIX = ".exe" if os.name == "nt" else ""
+STAND = '// req R1: it greets\n// test T1 R1: hi\nfn main() {\n    print("hi")\n}\n'
+PRICING = "// req R1: twice is two times\nfn twice(n: Int) -> Int = n * 2\n\n// test T1 R1: 8\nfn main() {\n    print(twice(4))\n}\n"
 
 
-def script(text):
-    found = re.findall(r"```python\n(.*?)```", text, re.DOTALL)
-    assert len(found) == 1
+def block(text, kind):
+    found = re.findall(rf"```{kind}\n(.*?)```", text, re.DOTALL)
+    assert len(found) == 1, kind
     return found[0]
 
 
-def run_in(folder, src, tmp_path):
-    """The script, with `naya` answered by the compiler of this repository."""
-    (folder / "hello.naya").write_text(src, encoding="utf-8")
-    text = script(GUIDE)
-    assert text.count('["naya", ') == 1 and text.count('{"hello": "hello.naya"}') == 1
-    (folder / "build.py").write_text(text.replace('["naya", ', f"[{sys.executable!r}, {str(ROOT / 'spike/naya/naya.py')!r}, "), encoding="utf-8")
-    return subprocess.run([sys.executable, "build.py"], cwd=folder, check=False, capture_output=True, encoding="utf-8", errors="replace",
-                          env={**os.environ, "CARGO_TARGET_DIR": str(tmp_path / "target"), "PYTHONUTF8": "1"})
+def test_the_page_and_the_guide_show_the_same_project():
+    assert tomllib.loads(block(PAGE, "toml")) == tomllib.loads(block(GUIDE, "toml"))
 
 
-def test_the_page_and_the_guide_show_the_same_script():
-    assert script(PAGE) == script(GUIDE)
+def test_the_workflow_shown_is_the_one_that_new_writes():
+    assert block(PAGE, "yaml") == new.BUILD.replace("VERSION", __version__)
 
 
 @pytest.mark.skipif(not shutil.which("cargo"), reason="needs the Rust toolchain")
-def test_the_script_builds_and_stops_at_a_test_that_fails(tmp_path):
-    good = '// req R1: it greets\n// test T1 R1: hi\nfn main() {\n    print("hi")\n}\n'
-    p = run_in(tmp_path, good, tmp_path)
-    assert p.returncode == 0, p.stdout + p.stderr
-    exe = tmp_path / f"dist/hello{SUFFIX}"
-    assert subprocess.run([str(exe)], check=True, capture_output=True, text=True).stdout == "hi\n"
-    exe.unlink()
-    p = run_in(tmp_path, good.replace('print("hi")', 'print("ho")'), tmp_path)
-    assert p.returncode != 0 and not exe.exists()  # nothing is built from a program whose tests fail
+def test_the_project_shown_builds_what_is_told_and_stops_at_a_test_that_fails(tmp_path):
+    def naya(*args):
+        return subprocess.run([sys.executable, str(ROOT / "spike/naya/naya.py"), *args], cwd=tmp_path, check=False, capture_output=True, encoding="utf-8", errors="replace",
+                              env={**os.environ, "CARGO_TARGET_DIR": str(tmp_path / "target"), "PYTHONUTF8": "1"})
+    for name, text in (("naya.toml", block(PAGE, "toml")), ("stand.naya", STAND), ("pricing.naya", PRICING)):
+        (tmp_path / name).write_text(text, encoding="utf-8")
+    told = [c for c in re.findall(r"^\| `naya (.+?)` \|", PAGE, re.MULTILINE)]
+    assert len(told) == 5
+    for cmd in told:
+        p = naya(*cmd.split())
+        assert p.returncode == 0, (cmd, p.stdout, p.stderr)
+    assert subprocess.run([str(tmp_path / f"dist/stand{SUFFIX}")], check=True, capture_output=True, text=True).stdout == "hi\n"
+    for d in re.findall(r"^(dist/\w+/\w+)/", block(PAGE, "text"), re.MULTILINE):
+        assert (tmp_path / d).is_dir(), d
+    (tmp_path / "stand.naya").write_text(STAND.replace('print("hi")', 'print("ho")'), encoding="utf-8")
+    assert naya("verify").returncode != 0
 
 
-def test_what_does_not_exist_yet_is_not_shown_as_if_it_did():
-    """An agent types what it reads. naya.toml is a design: the guide only says that it is not there."""
-    said = GUIDE.split("## Building and releasing")[1]
-    assert "There is no project file" in said and "naya.toml" not in GUIDE and "naya lib" not in GUIDE
-    now, _, later = PAGE.partition("\n## 앞으로")
-    assert later and "naya.toml" in later
-    assert not [c for c in re.findall(r"```(?:python|yaml|markdown|bash)\n(.*?)```", now, re.DOTALL) if re.search(r"naya\.toml|naya (lib|new)\b", c)]
+def test_every_command_that_is_told_exists():
+    """An agent types what it reads."""
+    usage = (ROOT / "packaging/pypi/naya_lang/cli.py").read_text(encoding="utf-8")
+    for word in set(re.findall(r"`naya (\w+)", PAGE + GUIDE)):
+        assert re.search(rf"\b{word}\b", usage), word
 
 
 def test_the_lock_file_has_the_name_that_is_told():
     assert "`NAME.lock`" in GUIDE and "`이름.lock`" in PAGE
     assert (ROOT / "samples/messages/messages.lock").exists()  # beside messages.naya, which uses a Rust library
+
+
+def test_the_sample_project_is_one():
+    p = project.read(ROOT / "samples/till/naya.toml")
+    assert [x.name for x in p.programs] == ["till"] and [x.name for x in p.libraries] == ["pricing"]

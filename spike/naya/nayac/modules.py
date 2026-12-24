@@ -4,7 +4,8 @@
 (imports are transitive; a cycle is fine), and all declarations join the entry file's Program: one namespace, so
 decision ids (`decision:param:area.r`) stay as they were. Each declaration remembers its file (`decl.file`, the path
 errors print; `decl.naya_file`, the path relative to the entry's folder, for lens.json; `decl.module`, set only for
-imported ones, for the `// from util.naya` line in the Rust).
+imported ones, for the `// from util.naya` line in the Rust). The `main` of an imported
+file is left out, with the `// test` comments of that file (reqs.py): they try that file when it is run by itself.
 """
 from __future__ import annotations
 
@@ -48,6 +49,8 @@ def load(src, filename, read=on_disk):
     defined = {}
     for k, (path, _, prog) in enumerate(files):
         rel = os.path.relpath(path, root) if k else Path(filename).name
+        if k:
+            prog.fns = [f for f in prog.fns if f.name != "main"]  # it tries that file, and runs with it alone
         for x in prog.externs:
             x.file = path
             if not (Path(path).parent / x.adapter).is_file():

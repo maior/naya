@@ -140,10 +140,54 @@ def test_a_name_defined_twice_is_an_error_naming_both_places(tmp_path):
     assert "main.naya:2:1: error: 'f' is already defined at" in one  # within one file too
 
 
-def test_only_the_entry_file_may_define_main(tmp_path):
-    msg = err(tmp_path, {"main.naya": "import other\nfn main() {\n    print(1)\n}\n",
-                         "other.naya": "fn main() {\n    print(2)\n}\n"})
-    assert "other.naya:1:1: error: 'main' is already defined at" in msg
+LIB = """// req R1: twice is two times
+fn twice(n: Int) -> Int = n * 2
+
+// req R2: it can be tried
+// test T1 R1: 8
+// test T2 R2 exit: 0
+fn main() {
+    print(twice(4))
+}
+"""
+USES = """import lib
+
+// req R3: it prints ten
+// test T1 R3: 10
+fn main() {
+    print(twice(5))
+}
+"""
+
+
+def test_the_main_of_an_imported_file_is_there_to_try_that_file_and_stays_out(tmp_path):
+    """0.20.0: a library has a main for its tests, and a program of the same project imports it. Until then this was an error."""
+    path = write(tmp_path, {"app.naya": USES, "lib.naya": LIB})
+    r = compile_file(path)
+    assert r.rust.count("fn main()") == 1 and "fn twice" in r.rust and "* 5" not in r.rust and "twice(4)" not in r.rust
+    assert [(t["name"], t["requirement"], t["expect"]) for t in r.lens["tests"]] == [("T1", "req:R3", "10")]
+    assert {q["name"]: q["fns"] for q in r.lens["requirements"]} == {"R3": ["main"], "R1": ["twice"]}
+    alone = compile_file(tmp_path / "lib.naya")
+    assert [t["name"] for t in alone.lens["tests"]] == ["T1", "T2"]
+
+
+def test_a_file_that_imports_the_entry_file_does_not_take_its_main_away(tmp_path):
+    path = write(tmp_path, {"app.naya": USES, "lib.naya": "import app\n" + LIB})
+    assert "twice(5)" in compile_file(path).rust and "twice(4)" in compile_file(tmp_path / "lib.naya").rust
+
+
+def test_two_imported_files_may_each_have_a_main_and_a_library_file_needs_none(tmp_path):
+    path = write(tmp_path, {"app.naya": "import lib\nimport more\nfn main() {\n    print(twice(5) + one())\n}\n", "lib.naya": LIB, "more.naya": "fn one() -> Int = 1\nfn main() {\n    print(one())\n}\n"})
+    assert compile_file(path).rust.count("fn main()") == 1
+    msg = err(tmp_path, {"lonely.naya": "import more\nfn f() -> Int = one()\n", "more.naya": "fn one() -> Int = 1\nfn main() {\n    print(one())\n}\n"})
+    assert "main" in msg  # the main of another file is not taken for its own
+
+
+@needs_rust
+def test_the_tests_of_the_program_are_compared_with_its_own_output(tmp_path, monkeypatch):
+    write(tmp_path, {"app.naya": USES, "lib.naya": LIB})
+    monkeypatch.chdir(tmp_path)
+    assert naya.main(["verify", "app.naya"]) == 0 and naya.main(["verify", "lib.naya"]) == 0
 
 
 def test_imports_come_before_declarations(tmp_path):

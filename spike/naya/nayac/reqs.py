@@ -21,6 +21,7 @@ EXIT = re.compile(r"^\s*//\s*test\s+(\w+)\s+(\w+)\s+exit\s*:\s*(-?\d+)\s*$")
 NO_REQ = re.compile(r"^\s*//\s*test\s+(\w+)\s*:\s?(.*)$")
 NO_COLON = re.compile(r"^\s*//\s*test\s+(\w+)\s+(\w+)\s+(.*)$")
 FN = re.compile(r"^\s*fn\s+(\w+)")
+MAIN = re.compile(r"^\s*fn\s+main\b", re.MULTILINE)
 
 
 def requirements(src, filename):
@@ -30,8 +31,8 @@ def requirements(src, filename):
 def requirements_of(files):
     """Of a whole program, [(path, text)], the entry file first: a requirement may be spread over its files."""
     reqs, tests = {}, []
-    for filename, src in files:
-        _collect(src.split("\n"), filename, reqs, tests)
+    for k, (filename, src) in enumerate(files):
+        _collect(src.split("\n"), filename, reqs, tests, k > 0 and MAIN.search(src))
     for filename, src in files:
         _overlooked(src.split("\n"), filename, reqs)
     for t in tests:
@@ -42,10 +43,13 @@ def requirements_of(files):
     return list(reqs.values()), tests
 
 
-def _collect(lines, filename, reqs, tests):
+def _collect(lines, filename, reqs, tests, tried_alone):
+    """tried_alone: an imported file with a main of its own, whose tests and whose words about main are not of this program."""
     for i, text in enumerate(lines, 1):
         m = REQ.match(text)
         if m:
+            if tried_alone and _next_fn(lines, i) == "main":
+                continue
             name, body = m.group(1), (m.group(2) or "").strip()
             r = reqs.setdefault(name, {"id": f"req:{name}", "name": name, "text": "", "naya_line": i, "fns": [], "file": filename})
             if body and body not in r["text"]:
@@ -53,6 +57,8 @@ def _collect(lines, filename, reqs, tests):
             fn = _next_fn(lines, i)
             if fn and fn not in r["fns"]:
                 r["fns"].append(fn)
+            continue
+        if tried_alone:
             continue
         m = EXIT.match(text)
         if m:

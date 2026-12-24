@@ -544,7 +544,8 @@ body. Generic functions work: `fn largest<T>(xs: List<T>, first: T) -> T`. Names
 letter, those of structs, enums and variants with an upper-case one. Order does not matter, recursion is fine.
 
 `import util` at the top adds everything in `util.naya` from the same folder. There is one namespace: call `helper(1)`, not
-`util.helper(1)`, and define each name once.
+`util.helper(1)`, and define each name once. Only `main` may be in several files: the one of an imported file is there to try that
+file by itself, and stays out together with its `// test` comments.
 
 ## Answering requests
 
@@ -818,30 +819,43 @@ fn main() throws {
 
 ## Building and releasing
 
-`naya exe FILE.naya -o dist/NAME` makes one optimised executable (`NAME.exe` on Windows) that needs neither Naya nor Rust to run.
-There is no project file, no library output and no command that builds several programs. For more than one program write this
-`build.py`; Naya needs Python anyway, and it runs on every system:
+A project says what it makes in `naya.toml`; Naya knows how. `naya new NAME` writes a folder that already builds: `naya.toml`, a
+program with a test, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.mcp.json` and a GitHub workflow.
 
-```python
-"""Checks and builds every program into dist/: python build.py"""
-import subprocess
-import sys
+```toml
+name = "shop"
+version = "0.1.0"
 
-PROGRAMS = {"hello": "hello.naya"}  # name of the executable: file
+[programs]                # an executable each: dist/stand (stand.exe on Windows)
+stand = "stand.naya"
 
-
-def naya(*args):
-    code = subprocess.run(["naya", *args]).returncode
-    if code != 0:
-        sys.exit(code)
-
-
-for name, file in PROGRAMS.items():
-    naya("verify", file)
-    naya("exe", file, "-o", f"dist/{name}")
+[libraries]               # dist/rust/pricing and dist/python/pricing
+pricing = { file = "pricing.naya", for = ["rust", "python"] }
 ```
 
+- `naya verify` runs the tests of everything named there, `naya build` makes all of it in `dist/`, `naya check` looks for errors only.
+  With a name they do so for one: `naya verify pricing`. `naya run NAME -- ARGS` runs a program; the name can be left out when there is one.
+- `for` can be left out: a library is then made for both. A word that `naya.toml` does not know is an error.
+- Without a `naya.toml`: `naya exe FILE.naya -o PATH` makes one executable, `naya lib FILE.naya --for python -o dist` one library.
+- Do not write a Makefile or another build script, and do not call cargo. A new program or library is a new line in `naya.toml`.
 - Every `naya` command ends with 0 when all is well and with another number when not. Never ignore that number.
-- Put the steps into the script only. `AGENTS.md` and the CI file call `python build.py` and repeat none of them.
 - `dist/` and `out/` are generated: list both in `.gitignore`. Commit `NAME.lock` when there is one beside a program.
-- In CI pin the version (`pip install naya-lang==X.Y.Z`).
+- In CI pin the version (`pip install naya-lang==X.Y.Z`), then `naya verify` and `naya build`.
+
+### Libraries
+
+A library is a file whose functions others call. All functions of the file can be called, except `main`; what should stay inside goes
+into a file that it imports. There is no `pub`.
+
+- `main` with `// test` comments is there to try the library: `naya verify` runs it, and puts every call that it makes to the
+  Python module too, to compare the answers. A program may import the file; it does not get that `main` or its tests.
+- In Python (3.11 or later, nothing to install) `import pricing` with `dist/python` on the path. A struct is a dict, `T?` a value or
+  None, an enum `"Nothing"` or `{"BadCount": {"name": "cup", "count": 0}}`, a function named `workOut` is `work_out`. What the function
+  threw is `pricing.NayaError` with the value in `.value`; a stop (overflow, a place outside of a list) is `pricing.NayaStopped`, and
+  the caller goes on; an argument that does not fit is a `TypeError` that names the place, `items[0].price must be a whole number`.
+- The Python module holds native code for the system it was built on. Build on each system that needs it.
+- In Rust (1.91 or later) it is a crate: `pricing = { path = "dist/rust/pricing" }`. `throws E` is `Result<T, E>`. Whether a parameter
+  is `&[T]`, `&str` or taken over follows from what the function does with it.
+- An overflow stops in every build, whatever the settings of the caller.
+- Refused: `serve` in a library. For Python also a function that changes a parameter (return the new value) and one with a type
+  parameter (`fn largest<T>`); both work for Rust.

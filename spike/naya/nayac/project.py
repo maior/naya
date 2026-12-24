@@ -1,0 +1,199 @@
+"""Track N9: naya.toml says what a project makes, and nothing about how.
+
+    name = "shop"
+    version = "0.1.0"
+
+    [programs]
+    stand = "stand.naya"
+
+    [libraries]
+    pricing = { file = "pricing.naya", for = ["rust", "python"] }
+
+Without a file, `naya build` makes all of it in dist/, `naya verify` runs the tests of all, `naya check` looks for errors in all;
+with a name they do so for one of them, and `naya run NAME` runs a program. What naya.toml does not know is an error: a word that
+is passed over looks as if it worked.
+"""
+from __future__ import annotations
+
+import re
+import sys
+import tomllib
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import library
+from .errors import NayaError, meant, shown
+from .modules import on_disk
+
+FILE = Path("naya.toml")
+PROGRAM = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
+VERSION = re.compile(r"\d+\.\d+\.\d+")
+DIST = Path("dist")
+
+
+class ProjectError(Exception):
+    def __init__(self, why):
+        super().__init__(f"{FILE}: {why}")
+
+
+@dataclass(frozen=True)
+class Program:
+    name: str
+    file: Path
+
+
+@dataclass(frozen=True)
+class Library(Program):
+    targets: tuple = library.TARGETS
+
+
+@dataclass(frozen=True)
+class Project:
+    name: str
+    version: str
+    programs: tuple
+    libraries: tuple
+
+
+def known(table, names, where):
+    for k in table:
+        if k not in names:
+            raise ProjectError(f"{where} has no '{k}'{meant(k, names)}. It has {', '.join(names)}")
+
+
+def text(table, key, where):
+    if not isinstance(v := table.get(key), str) or not v:
+        raise ProjectError(f'{where}{key} is {"missing" if v is None else "not a text"}: write {key} = ".."')
+    return v
+
+
+def source(root, name, given):
+    if not isinstance(given, str):
+        raise ProjectError(f"'{name}' needs its file as a text: {name} = \"{name}.naya\"")
+    path = Path(given)
+    if path.is_absolute() or ".." in path.parts:
+        raise ProjectError(f"the file of '{name}' lies outside of the project: {given}")
+    if path.suffix != ".naya" or not (root / path).is_file():
+        raise ProjectError(f"the file of '{name}' is not there: {given}" if path.suffix == ".naya" else f"the file of '{name}' is no .naya file: {given}")
+    return root / path
+
+
+def read(path=FILE):
+    try:
+        table = tomllib.loads(path.read_text(encoding="utf-8"))
+    except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
+        raise ProjectError(f"cannot be read: {e}") from None
+    known(table, ("name", "version", "programs", "libraries"), "the project")
+    name, version, root = text(table, "name", ""), text(table, "version", ""), path.parent
+    if not VERSION.fullmatch(version):
+        raise ProjectError(f'version has three numbers, as in "0.1.0", not "{version}"')
+    for part in ("programs", "libraries"):
+        if not isinstance(table.get(part, {}), dict):
+            raise ProjectError(f"{part} is a table: write [{part}] and the names below it")
+    programs, libraries = [], []
+    for n, given in table.get("programs", {}).items():
+        if not PROGRAM.fullmatch(n) or n in library.TARGETS:
+            raise ProjectError(f"'{n}' cannot be the name of a program: " + (f"dist/{n} holds the libraries for it" if n in library.TARGETS else "letters, digits, _ and -, with a letter first"))
+        programs.append(Program(n, source(root, n, given)))
+    for n, given in table.get("libraries", {}).items():
+        given = {"file": given} if isinstance(given, str) else given
+        if not isinstance(given, dict):
+            raise ProjectError(f"'{n}' needs its file: {n} = \"{n}.naya\"")
+        known(given, ("file", "for"), f"the library '{n}'")
+        targets = given.get("for", list(library.TARGETS))
+        if not isinstance(targets, list) or not targets or [t for t in targets if t not in library.TARGETS]:
+            raise ProjectError(f"for of '{n}' is a list of {', '.join(library.TARGETS)}, not {targets!r}")
+        if why := library.bad_name(n, targets):
+            raise ProjectError(f"'{n}' cannot be the name of a library: {why}")
+        libraries.append(Library(n, source(root, n, given.get("file")), tuple(dict.fromkeys(targets))))
+    if not programs and not libraries:
+        raise ProjectError("there is nothing to make: write [programs] or [libraries] with a name and its file")
+    if twice := {p.name for p in programs} & {p.name for p in libraries}:
+        raise ProjectError(f"'{min(twice)}' is a program and a library: give one of them another name")
+    return Project(name, version, tuple(programs), tuple(libraries))
+
+
+# ---------------------------------------------------------------- the commands
+def check(part, version):
+    from .driver import main
+    return main(["check", str(part.file)])
+
+
+def build(part, version):
+    from .driver import main
+    out = Path("out") / part.name
+    if isinstance(part, Library):
+        return library.told(lambda: library.make(part.file, part.name, part.targets, DIST, out, version))
+    return main(["exe", str(part.file), "--out", str(out), "-o", str(DIST / part.name)])
+
+
+def verify(part, version):
+    """The tests of the file; for a library also whether it builds, and whether Python gets the answers that main got."""
+    from .driver import summary
+    from .verify import verify as tried
+    out, said = Path("out") / part.name, []
+    lib = isinstance(part, Library)
+    try:
+        if not lib or re.search(r"^\s*fn\s+main\b", part.file.read_text(encoding="utf-8"), re.MULTILINE):
+            done, _ = tried(str(part.file), out)
+            if not done["ok"]:
+                print(f"{part.name}: {summary(done)} -> {out}/rustc_check.json")
+                for t in (done.get("run") or {}).get("tests", []):
+                    if not t["pass"]:
+                        print(f"  {t['id'].removeprefix('test:')}: expected {t['expect']!r}, got {t['actual']!r}")
+                return 2
+            tests = (done.get("run") or {}).get("tests", [])
+            said.append(f"tests {len(tests)}/{len(tests)} passed" if tests else "it has no test")
+        else:
+            said.append("it has no test: write a main that calls its functions, with // test comments")
+        if lib:
+            library.make(part.file, part.name, part.targets, out / "dist", out, version)
+            if "python" in part.targets:
+                got = library.compared(part.file, out / "dist/python" / part.name)
+                if got.wrong:
+                    print(f"{part.name}: Python gets other answers")
+                    for w in got.wrong[:10]:
+                        print(f"  {w}")
+                    return 2
+                if got.calls:
+                    said.append(f"{got.calls} call{'s' * (got.calls > 1)} answered the same from Python")
+                if got.left:
+                    said.append(f"not asked from Python, since the answer depends on more than the arguments: {', '.join(got.left)}")
+    except NayaError as e:
+        print(shown(e, on_disk), file=sys.stderr)
+        return 1
+    except RuntimeError as e:
+        print(f"{part.name}: {e}", file=sys.stderr)
+        return 2
+    print(f"{part.name}: ok, {', '.join(said)}")
+    return 0
+
+
+def main(word, names, rest):
+    """word: check, build, run or verify, given without a file. names: at most one, of a program or a library."""
+    from .driver import main as on_file
+    if not FILE.exists():
+        print(f"there is no {FILE} here" + (f", and '{names[0]}' is no .naya file" if names else "") + f". Name a file, naya {word} FILE.naya, or begin a project: naya new NAME", file=sys.stderr)
+        return 1
+    try:
+        p = read()
+    except ProjectError as e:
+        print(e, file=sys.stderr)
+        return 1
+    parts = [*p.programs, *p.libraries]
+    if names:
+        parts = [x for x in parts if x.name == names[0]]
+        if not parts:
+            all_ = [x.name for x in (*p.programs, *p.libraries)]
+            print(f"{FILE} has no '{names[0]}'{meant(names[0], all_)}. It has {', '.join(all_)}", file=sys.stderr)
+            return 1
+    if word == "run":
+        if names and isinstance(parts[0], Library):
+            print(f"'{names[0]}' is a library, and only a program can be run", file=sys.stderr)
+            return 1
+        parts = parts if names else p.programs
+        if len(parts) != 1:
+            print(f"which one? naya run NAME, with one of: {', '.join(x.name for x in p.programs)}" if parts else f"{FILE} has no program to run", file=sys.stderr)
+            return 1
+        return on_file(["run", str(parts[0].file), "--out", str(Path("out") / parts[0].name), "--", *rest])
+    return max([{"check": check, "build": build, "verify": verify}[word](x, p.version) for x in parts])

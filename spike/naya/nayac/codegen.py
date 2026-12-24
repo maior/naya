@@ -24,6 +24,7 @@ class Codegen:
         return f'"start","version":1,"program":{json.dumps(self.filename)},"source":"{self.source_id}"'
 
     def __init__(self, prog, checker, own, names):
+        self.strict = False  # for a library: see STRICT
         self.p, self.c, self.o, self.names = prog, checker, own, names
         self.lines: list[str] = []
         self.uses_numbers: set = set()  # which of stdlib.HELPERS the program calls
@@ -366,7 +367,7 @@ class Codegen:
                 if isinstance(st.target, Var) and st.target.sym.ref == "mutref":
                     t = self.rule("deref.mutref", "*") + t
                 v = st.value
-                if self.places.compound(self.cur_fn.name, st):
+                if self.places.compound(self.cur_fn.name, st) and not (self.strict and v.ty == "Int" and v.op in STRICT):
                     self.emit(f"{t} {v.op}= {self.expr(v.right)};", ind)
                 else:
                     self.emit(f"{t} = {self.expr(v)};", ind)
@@ -623,7 +624,8 @@ class Codegen:
             return self.parallel(e)
         code, t, refs = self.iter_chain(e.obj)
         if e.name == "sumOf":
-            return self.glue("lambda.sumOf", "§.map(§).sum::<i64>()", code, self.closure(e, t))
+            total = "fold(0, i64::strict_add)" if self.strict else "sum::<i64>()"
+            return self.glue("lambda.sumOf", f"§.map(§).{total}", code, self.closure(e, t))
         if e.name in ("filter", "map"):
             code, t, refs = self.iter_chain(e)
             own = (".copied()" if is_copy(t) else ".cloned()") if refs else ""
@@ -872,6 +874,8 @@ class Codegen:
             self.cmp_log[id(e)] = {"fn": self.cur_fn.name, "node": e, "derefs": (0, 0), "shapes": None,
                                    "rust": plain(s), "is_empty": True}
             return self.marked(("cmp", id(e)), s)
+        if self.strict and isinstance(e, Binary) and e.ty == "Int" and e.op in STRICT:
+            return self.glue("int.strict", f"i64::{STRICT[e.op]}(§, §)", self.expr(e.left), self.expr(e.right))
         if isinstance(e, Binary):
             known = derefs_of(e) if self.forms.is_compare(e) else None
             dl, dr = known or (0, 0)
@@ -895,6 +899,8 @@ class Codegen:
                                        "rust": plain(s)}
                 s = self.marked(("cmp", id(e)), s)
             return self.paren(e, parent_prec, s)
+        if self.strict and isinstance(e, Unary) and e.op == "-" and e.ty == "Int" and not isinstance(e.expr, IntLit):
+            return self.glue("int.strict", "i64::strict_neg(§)", self.expr(e.expr))
         if isinstance(e, Unary):
             return f"{e.op}{self.expr(e.expr, OPERAND)}"
         if isinstance(e, LambdaCall):
@@ -975,6 +981,11 @@ class Codegen:
             return self.rule("call.args_first", f"{{ {lets} ") + f"{callee}({call})" + self.rule(
                 "call.args_first", " }")
         raise AssertionError(type(e))
+
+
+# A library is built with the settings of whoever uses it, and cargo leaves the look for overflows out of a release build:
+# there these stop, whatever the settings are (N9)
+STRICT = {"+": "strict_add", "-": "strict_sub", "*": "strict_mul"}
 
 
 def refusal(f):
