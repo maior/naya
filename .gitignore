@@ -8,6 +8,10 @@ node_modules/
 target/
 *.db
 
+# what the samples build
+/samples/*/dist/
+/samples/*/out/
+
 # built packages: packaging/pypi/make.py and packaging/vscode/make.py
 /packaging/*/dist/
 

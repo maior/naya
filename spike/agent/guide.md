@@ -853,6 +853,8 @@ into a file that it imports. There is no `pub`.
   None, an enum `"Nothing"` or `{"BadCount": {"name": "cup", "count": 0}}`, a function named `workOut` is `work_out`. What the function
   threw is `pricing.NayaError` with the value in `.value`; a stop (overflow, a place outside of a list) is `pricing.NayaStopped`, and
   the caller goes on; an argument that does not fit is a `TypeError` that names the place, `items[0].price must be a whole number`.
+- Values cross as JSON. The module pays off where few values start much work; a simple rule over a list of 100,000 dicts is slower than
+  plain Python. For such a list make a program that reads the file itself.
 - The Python module holds native code for the system it was built on. Build on each system that needs it.
 - In Rust (1.91 or later) it is a crate: `pricing = { path = "dist/rust/pricing" }`. `throws E` is `Result<T, E>`. Whether a parameter
   is `&[T]`, `&str` or taken over follows from what the function does with it.

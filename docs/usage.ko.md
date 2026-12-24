@@ -852,6 +852,7 @@ not an item: items[0].price must be a whole number, not a text
 | [`planner`](../samples/planner/planner.naya) | 서로 기다리는 일을 일꾼에게 나누어 시간표를 만든다 | 순환 찾기, 재귀, 만든 답을 스스로 점검하기 |
 | [`stockroom`](../samples/stockroom/stockroom.naya) | 먼저 들어온 물건부터 내보내고 이익을 계산한다 | 잘못된 줄은 이유와 함께 거절하고 나머지는 계속하기 |
 | [`sheet`](../samples/sheet/sheet.naya) | `total = rent + food` 같은 계산식을 읽어 계산한다 | 해석기, 두 파일로 나눈 요구사항 |
+| [`loan`](../samples/loan/loan.naya) | 대출 상환표와 금리 시나리오 | 같은 계산을 Python, 직접 쓴 Rust와 [비교](../samples/loan/README.md) |
 | [`shop`](../samples/shop/shop.naya) | 주문을 받는 백엔드: HTTP, JSON, SQLite, 온톨로지 | 규칙과 서버는 Naya에, SQLite를 부르는 일은 Rust 파일 두 개에 |
 
 ```console

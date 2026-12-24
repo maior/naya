@@ -1,0 +1,123 @@
+// A loan, its schedule and what happens to it when rates move. Amounts are in won, a rate of 400 is 4.00 %.
+
+struct Loan(principal: Int, rate: Int, months: Int)
+
+struct Month(month: Int, payment: Int, interest: Int, left: Int)
+
+struct Stress(average: Int, worst: Int, over: Int)
+
+// req R1: Refuses a loan outside of 1 to 10^12 won, 0 to 20 % and 1 to 480 months, and says which it is.
+fn check(loan: Loan) throws {
+    if loan.principal < 1 || loan.principal > 1000000000000 {
+        throw "the principal must be from 1 to 1000000000000"
+    }
+    if loan.rate < 0 || loan.rate > 2000 {
+        throw "the rate must be from 0 to 2000"
+    }
+    if loan.months < 1 || loan.months > 480 {
+        throw "the months must be from 1 to 480"
+    }
+}
+
+// req R2: Every month the same is paid, so that nothing is left after the last one.
+fn payment(left: Int, rate: Int, months: Int) -> Int {
+    if rate == 0 {
+        return (left + months - 1) / months
+    }
+    let r = rate.toFloat() / 120000.0
+    return (left.toFloat() * r / (1.0 - (1.0 + r).pow(0.0 - months.toFloat())) + 0.5).toInt()
+}
+
+// req R3: The interest of a month is a twelfth of the yearly rate on what is left, rounded to the won.
+fn interest(left: Int, rate: Int) -> Int = (left * rate + 60000) / 120000
+
+// req R4: The last payment is what is left with its interest, so all that was lent comes back to the won.
+fn schedule(loan: Loan) -> List<Month> throws {
+    check(loan)?
+    let pay = payment(loan.principal, loan.rate, loan.months)
+    var left = loan.principal
+    var months: List<Month> = []
+    for m in 1..loan.months {
+        let cost = interest(left, loan.rate)
+        var back = least(pay - cost, left)
+        if m == loan.months {
+            back = left
+        }
+        left = left - back
+        months.add(Month(m, back + cost, cost, left))
+    }
+    return months
+}
+
+// req R5: Once a year the rate moves by chance, by at most half a point, and the payment is worked out anew.
+// req R6: Tells the average and the highest interest, and in how many scenarios a payment goes over the limit.
+fn stress(loan: Loan, limit: Int, scenarios: Int, seed: Int) -> Stress throws {
+    check(loan)?
+    if scenarios < 1 || scenarios > 1000000 {
+        throw "the scenarios must be from 1 to 1000000"
+    }
+    if seed < 0 {
+        throw "the seed must not be negative"
+    }
+    var chance = seed % 2147483646 + 1
+    var total = 0
+    var worst = 0
+    var over = 0
+    for s in 1..scenarios {
+        var left = loan.principal
+        var rate = loan.rate
+        var pay = payment(left, rate, loan.months)
+        var highest = pay
+        var paid = 0
+        for m in 0..loan.months - 1 {
+            if m > 0 && m % 12 == 0 {
+                chance = chance * 48271 % 2147483647
+                rate = most(least(rate + (chance % 5 - 2) * 25, 2000), 0)
+                pay = payment(left, rate, loan.months - m)
+                highest = most(highest, pay)
+            }
+            let cost = interest(left, rate)
+            left = left - least(pay - cost, left)
+            paid = paid + cost
+        }
+        total = total + paid
+        worst = most(worst, paid)
+        if highest > limit {
+            over = over + 1
+        }
+    }
+    return Stress(total / scenarios, worst, over)
+}
+
+fn least(a: Int, b: Int) -> Int {
+    if a < b {
+        return a
+    }
+    return b
+}
+
+fn most(a: Int, b: Int) -> Int = 0 - least(0 - a, 0 - b)
+
+// test T1 R2: 477415 a month
+// test T2 R3: 333333 of it interest in the first
+// test T3 R4: 0 left after 360 months
+// test T4 R1: the rate must be from 0 to 2000
+// test T5 R5: without a year to go nothing moves: true
+// test T6 R6: over 500000 a month in 0 of 100 when it lasts a year
+fn main() throws {
+    let home = Loan(100000000, 400, 360)
+    let months = schedule(home)?
+    print("${months[0].payment} a month")
+    print("${months[0].interest} of it interest in the first")
+    print("${months[359].left} left after ${months.size} months")
+    print(tried(Loan(1000, 2001, 12)) catch why -> why)
+    let short = Loan(1200000, 400, 12)
+    let year = stress(short, 500000, 100, 1)?
+    print("without a year to go nothing moves: ${year.average == schedule(short)?.sumOf { it.interest }}")
+    print("over 500000 a month in ${year.over} of 100 when it lasts a year")
+}
+
+fn tried(loan: Loan) -> String throws {
+    check(loan)?
+    return "accepted"
+}

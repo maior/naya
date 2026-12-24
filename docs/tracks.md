@@ -395,14 +395,15 @@
 - **0.18.0 배포 (2026-12-24)**: PyPI와 VS Code 마켓플레이스. PyPI의 파일 지문이 만든 것과 같고, 빈 환경에 설치해 `hello`를 실행하고 `transfer`를 검증했다. GitHub의 Linux와 Windows 작업은 모두 통과했다. macOS 작업 넷 중 둘은 취소돼 결과가 없다
 - **0.19.0 배포 (2026-12-24)**: PyPI와 VS Code 마켓플레이스. PyPI의 파일 지문이 만든 것과 같고, 빈 환경에 설치해 `Row(..x, rank: 3)`과 `stand`의 시험을 돌렸다. GitHub의 Linux와 Windows 작업은 모두 통과했다. macOS 작업 넷 중 셋은 통과했고 하나(agent)는 취소돼 결과가 없다
 
-### 실행 파일과 라이브러리 (2026-12-24, 0.20.0, 구현함. 배포 전)
+### 실행 파일과 라이브러리 (2026-12-24, 0.20.0)
 - 쓰는 법 `docs/build-scripts.md`, 규칙과 이유 `docs/build-design.md`, 샘플 `samples/till`. 명령: `naya lib`, `naya new`, 파일 없이 `naya check|verify|build|run`
 - `nayac/library.py`(crate와 Python 모듈), `nayac/project.py`(`naya.toml`), `packaging/pypi/naya_lang/new.py`(새 프로젝트)
 - 재 보고 찾은 것: 넘침 검사는 부르는 쪽의 빌드 설정을 따른다. 배포용 빌드에서 라이브러리의 `i64::MAX + 1`이 조용히 음수가 됐다. 그래서 라이브러리의 셈은 `i64::strict_add` 등으로 쓴다
 - 바뀐 규칙: 불러온 파일의 `main`과 그 시험은 그 파일의 것으로 남는다. 전에는 이름이 겹친다는 오류였다. 샘플을 만들다가 라이브러리와 그것을 쓰는 프로그램을 한 프로젝트에 둘 수 없음을 알았다
 - 확인: 저장소의 Naya 프로그램 102개를 라이브러리 방식의 셈으로 빌드해 인터프리터와 같음. 라이브러리로 만들 수 있는 49개에서 193번의 호출이 Python에서도 같음
 - 일부러 깬 21곳 중 17곳을 바로 잡았고, 놓친 넷은 시험을 더해 잡음. 첫 번째 실행은 깨지 않은 사본도 실패해서 버리고 다시 했다
-- 남은 것: 큰 목록을 자주 주고받을 때의 비용, C 라이브러리
+- 재 본 것: 큰 목록을 Python 모듈로 넘기면 순수 Python보다 4배 느리다(10만 건 36ms 대 134ms, JSON 때문). 계산이 많으면 30배 빠르다. `docs/enterprise-samples-design.md`
+- 남은 것: 큰 목록을 JSON 없이 넘기기, C 라이브러리
 - 문서 정리: `docs/architecture.html`(세 제품의 그림과 문서, 샘플 목록), `samples/README.md`, `spike/agents/README.md`, 샘플 `stand`(실제로 120번 물어 남긴 기록 포함)
 
 ## Naya Agents (2026-12-22, 별도 제품으로 함)
@@ -420,3 +421,10 @@
 
 ## 합류 지점 (J4, M1)
 - 두 트랙이 끝나면 README·tracks.md·로드맵·MVP 아티팩트는 메인 세션이 한 번에 갱신한다
+- **0.20.0 배포 (2026-12-24)**: PyPI와 VS Code 마켓플레이스. PyPI의 파일 지문이 만든 것과 같고, 빈 환경에 설치해 `naya new`, `naya verify`, `naya build`와 `till`의 Python 모듈을 돌렸다. GitHub의 Linux와 Windows 작업은 모두 통과했다. macOS 작업 넷 중 하나는 통과했고 셋은 시작하기 전에 취소돼 결과가 없다
+
+## 기업용 비교 샘플 1: 대출 (2026-12-24)
+- 만든 것: `samples/loan` (before.py, rust/, loan.naya, compare.py, README.md), `packaging/test_loan.py`
+- 결과: 시나리오 10,000개 Python 847 ms, 직접 쓴 Rust 19.5 ms, Naya 22.4 ms. 상환표 하나 0.10 / 0.04 / 0.20 ms. 계산 코드 50 / 115 / 82줄. 세 답은 대출 303개에서 같다
+- 알게 된 것: Naya의 `round()`는 정확히 절반일 때 짝수로 간다. Rust의 `round()`와 다르다. 무작위 대출로는 드러나지 않아 규칙을 0.5를 더해 자르는 것으로 맞췄다
+- 남은 것: 거래 정산 배치, 한도 확인 서버, 쓸 곳과 쓰지 말 곳과 바꾸는 순서 문서

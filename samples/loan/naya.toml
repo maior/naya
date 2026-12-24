@@ -1,0 +1,5 @@
+name = "loan"
+version = "0.1.0"
+
+[libraries]
+loan = { file = "loan.naya", for = ["python"] }

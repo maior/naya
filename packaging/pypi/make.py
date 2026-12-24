@@ -33,7 +33,7 @@ def main(out):
                     to = w / "naya_lang" / f.relative_to(SPIKE)
                     to.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy(f, to)
-        shutil.copytree(SPIKE.parent / "samples", w / "naya_lang/samples", ignore=shutil.ignore_patterns("out", ".*"))
+        shutil.copytree(SPIKE.parent / "samples", w / "naya_lang/samples", ignore=shutil.ignore_patterns("out", "dist", "target", "__pycache__", ".*"))
         return subprocess.call([sys.executable, "-m", "pip", "wheel", "--quiet", "--no-deps", "--no-build-isolation",
                                 "--wheel-dir", str(out), str(w)])
 
