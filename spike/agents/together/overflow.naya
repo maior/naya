@@ -1,0 +1,27 @@
+struct Problem(error: String)
+
+// req R1: the price of an order is the number times the price of one, in won
+fn price(count: Int) -> Response throws {
+    if count < 1 {
+        throw "at least 1"
+    }
+    return Response(200, toJson(count * 12500))
+}
+
+// req R2: every order that is taken gets the next number
+fn order(numbers: List<Int>) -> Response {
+    numbers.add(numbers.size + 1)
+    return Response(201, toJson(numbers.size))
+}
+
+// call C1: GET /price/3
+// call C2: POST /order
+// test T1 R1: 200 37500
+// test T2 R2: 201 1
+fn main() throws {
+    var numbers: List<Int> = []
+    serve(0) {
+        "GET /price/{count}" -> price(toInt(count) catch e -> 0) catch e -> Response(409, toJson(Problem(e)))
+        "POST /order" -> order(numbers)
+    }?
+}

@@ -1,0 +1,43 @@
+struct Shop(name: String, stars: List<Int>)
+
+struct Problem(error: String)
+
+// req R1: anybody can ask for the average of the stars of a shop
+fn average(shops: List<Shop>, name: String) -> Response throws {
+    for s in shops {
+        if s.name == name {
+            var sum = 0
+            for n in s.stars {
+                sum = sum + n
+            }
+            return Response(200, toJson(sum / s.stars.size))
+        }
+    }
+    throw "no shop ${name}"
+}
+
+// req R2: a customer gives a shop 1 to 5 stars
+fn rate(shops: List<Shop>, name: String, stars: Int) -> Response throws {
+    if stars < 1 || stars > 5 {
+        throw "1 to 5 stars"
+    }
+    for s in shops {
+        if s.name == name {
+            s.stars.add(stars)
+            return Response(201, toJson(s.stars.size))
+        }
+    }
+    throw "no shop ${name}"
+}
+
+// call C1: POST /rate/oak/4
+// call C2: GET /average/oak
+// test T1 R2: 201 3
+// test T2 R1: 200 4
+fn main() throws {
+    var shops = [Shop("oak", [5, 3]), Shop("elm", [])]
+    serve(0) {
+        "GET /average/{name}" -> average(shops, name) catch e -> Response(409, toJson(Problem(e)))
+        "POST /rate/{name}/{stars}" -> rate(shops, name, toInt(stars) catch e -> 0) catch e -> Response(409, toJson(Problem(e)))
+    }?
+}

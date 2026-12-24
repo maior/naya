@@ -1,0 +1,39 @@
+struct Fruit(name: String, left: Int, perBox: Int)
+
+struct Problem(error: String)
+
+// req R1: a customer can ask how many full boxes of a fruit are left
+fn boxes(fruits: List<Fruit>, name: String) -> Response throws {
+    for f in fruits {
+        if f.name == name {
+            return Response(200, toJson(f.left / f.perBox))
+        }
+    }
+    throw "no ${name} here"
+}
+
+// req R2: a sale takes from what is left, and never more than that
+fn sell(fruits: List<Fruit>, name: String, count: Int) -> Response throws {
+    for f in fruits {
+        if f.name == name {
+            if count < 1 || f.left < count {
+                throw "only ${f.left} left"
+            }
+            f.left = f.left - count
+            return Response(200, toJson(f.left))
+        }
+    }
+    throw "no ${name} here"
+}
+
+// call C1: GET /boxes/fig
+// call C2: POST /sell/fig/5
+// test T1 R1: 200 100
+// test T2 R2: 200 495
+fn main() throws {
+    var fruits = [Fruit("fig", 500, 5), Fruit("pear", 40, 0)]
+    serve(0) {
+        "GET /boxes/{name}" -> boxes(fruits, name) catch e -> Response(409, toJson(Problem(e)))
+        "POST /sell/{name}/{count}" -> sell(fruits, name, toInt(count) catch e -> 0) catch e -> Response(409, toJson(Problem(e)))
+    }?
+}

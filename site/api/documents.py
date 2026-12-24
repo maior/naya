@@ -42,6 +42,7 @@ SHELVES = [
         ("lens-design", "docs/naya-lens.html", "Naya Lens 설계", "처음의 설계"),
         ("agents", "spike/agents/README.md", "Naya Agents 쓰기", "서버의 기록을 묶어 보는 방법"),
         ("agents-design", "docs/agents-design.md", "Naya Agents 설계", "함께 켜지는 그림, 역할, 만드는 순서와 결과"),
+        ("agents-together", "docs/agents-together-design.md", "AI를 컴파일과 실행에 결합하기", "분석, 견본의 결과, 제안하는 순서"),
         ("agents-architecture", "docs/naya-agents.html", "Naya Agents 아키텍처", "실행을 지켜보는 별도 제품의 그림"),
         ("agents-thoughts", "docs/agent-in-language.md", "Naya Agents의 문헌과 생각", "이미 있는 연구와 정한 것"),
         ("storyboard", "docs/naya-video-storyboard.html", "사용법 영상 시안", "장면별 그림"),

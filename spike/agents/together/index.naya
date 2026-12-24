@@ -1,0 +1,27 @@
+struct Problem(error: String)
+
+// req R1: whoever waits can ask who stands at a place of the queue, counted from 1
+fn at(queue: List<String>, place: Int) -> Response {
+    return Response(200, toJson(queue[place - 1]))
+}
+
+// req R2: who comes joins at the end and is told the place
+fn join(queue: List<String>, name: String) -> Response throws {
+    if name.trim() == "" {
+        throw "a name is needed"
+    }
+    queue.add(name)
+    return Response(201, toJson(queue.size))
+}
+
+// call C1: POST /join/ben
+// call C2: GET /queue/2
+// test T1 R2: 201 2
+// test T2 R1: 200 "ben"
+fn main() throws {
+    var queue = ["ann"]
+    serve(0) {
+        "GET /queue/{place}" -> at(queue, toInt(place) catch e -> 1)
+        "POST /join/{name}" -> join(queue, name) catch e -> Response(409, toJson(Problem(e)))
+    }?
+}
