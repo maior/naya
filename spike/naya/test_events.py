@@ -108,6 +108,13 @@ def events(file):
     return [json.loads(ln) for ln in file.read_text(encoding="utf-8").splitlines()]
 
 
+def between(file):
+    return [e for e in events(file) if e["event"] not in ("start", "end")]
+
+
+ENDS = os.name != "nt"  # on Windows a test cannot send Ctrl+C to one program: the server is cut off there and writes no last line
+
+
 def test_refused_answers_are_written_down_with_the_line_that_threw(server, tmp_path):
     f = tmp_path / "e.jsonl"
     before = time.time() * 1000
@@ -120,13 +127,13 @@ def test_refused_answers_are_written_down_with_the_line_that_threw(server, tmp_p
     assert ask(p, "GET", "/goods/private")[0] == 404
     assert ask(p, "GET", "/caught")[:2] == (200, "7")  # what is caught and answered well is no event
     end(p)
-    first, *got, last = events(f)
+    first, got, last = events(f)[0], between(f), events(f)[-1]
     assert first["event"] == "start" and first["version"] == 1 and before - 1000 < first["at"] < time.time() * 1000
     assert [(e["event"], e["address"], e["status"], e.get("threw")) for e in got] == [
         ("answer", "POST /orders", 409, f"shop.naya:{line('throw Few')}"), ("answer", "POST /orders", 400, f"shop.naya:{line('throw Bad(' + chr(34) + 'secret')}"),
         ("answer", "POST /orders", 400, f"shop.naya:{line('throw Bad(e)')}"), ("answer", "GET /goods/{}", 404, None)]
     assert all(0 <= e["ms"] < 1000 and first["at"] <= e["at"] <= last["at"] for e in got)
-    assert last["event"] == "end" and last["answered"] == 7
+    assert not ENDS or (last["event"] == "end" and last["answered"] == 7)
     raw = f.read_text()
     assert "private" not in raw and "secret" not in raw and "409" in raw
 
@@ -137,7 +144,7 @@ def test_a_line_that_threw_is_not_told_of_a_later_request(server, tmp_path):
     for k in range(200):  # more than there are threads that answer
         assert ask(p, "GET", "/caught" if k < 100 else "/goods/x")[0] == (200 if k < 100 else 404)
     end(p)
-    got = events(f)[1:-1]
+    got = between(f)
     assert len(got) == 100 and not any("threw" in e for e in got)
 
 
@@ -151,7 +158,7 @@ def test_what_never_reached_the_program(server, tmp_path):
     assert ask(p, "POST", "/orders", "1", {"Origin": "https://private.example"})[0] == 403
     assert ask(p, "GET", "/left", None, {"Host": "private.example"})[0] == 403
     end(p)
-    assert [(e["address"], e["method"], e["status"]) for e in events(f)[1:-1]] == [(None, "GET", 404), (None, "PUT", 405), (None, "other", 405), (None, "POST", 413), (None, "POST", 403), (None, "GET", 403)]
+    assert [(e["address"], e["method"], e["status"]) for e in between(f)] == [(None, "GET", 404), (None, "PUT", 405), (None, "other", 405), (None, "POST", 413), (None, "POST", 403), (None, "GET", 403)]
     assert "private" not in f.read_text().lower()
 
 
@@ -175,7 +182,7 @@ def test_a_slow_answer_is_written_down_and_a_quick_one_is_not(server, tmp_path):
     p = server(f)
     assert ask(p, "GET", "/slow")[0] == ask(p, "GET", "/left")[0] == 200
     end(p)
-    slow, = events(f)[1:-1]
+    slow, = between(f)
     assert (slow["event"], slow["address"], slow["status"]) == ("slow", "GET /slow", 200) and 1100 <= slow["ms"] < 5000
 
 
@@ -200,12 +207,12 @@ def test_many_at_once_keep_their_lines_whole_and_a_second_start_adds_to_the_file
             assert all(r[0] == 404 for r in ex.map(lambda n, p=p: ask(p, "GET", f"/goods/{n}"), range(200)))
         end(p)
         got = events(f)
-        assert [e["event"] for e in got].count("answer") == 200 * k and [e["event"] for e in got].count("end") == k
+        assert [e["event"] for e in got].count("answer") == 200 * k and [e["event"] for e in got].count("end") == (k if ENDS else 0)
 
 
 def test_a_flood_does_not_fill_the_disk(server, tmp_path):
     f = tmp_path / "e.jsonl"
-    f.write_text("{}\n" * 3_333_300)  # nearly ten million bytes from before
+    f.write_bytes(b"{}\n" * 3_333_300)  # nearly ten million bytes from before
     p = server(f)
     for n in range(5):
         ask(p, "GET", f"/goods/{n}")

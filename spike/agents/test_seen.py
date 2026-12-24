@@ -145,4 +145,4 @@ def test_a_real_server_is_read_from_end_to_end(program, tmp_path):
     assert "stop" in done.stdout and "shop.naya:5" in done.stdout and "R1" in done.stdout
     got = seen.read(program, f)
     assert [(g["event"], g["count"], g["place"] and g["place"]["fn"]) for g in got["groups"]] == [("stop", 1, "half"), ("answer", 2, "order"), ("answer", 1, "count"), ("answer", 1, None)]
-    assert got["answered"] == 6 and page.read_text(encoding="utf-8").startswith("<!DOCTYPE html>") and "kim" not in page.read_text(encoding="utf-8")
+    assert got["answered"] == (None if os.name == "nt" else 6) and page.read_text(encoding="utf-8").startswith("<!DOCTYPE html>") and "kim" not in page.read_text(encoding="utf-8")
