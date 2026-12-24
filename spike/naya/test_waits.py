@@ -187,7 +187,8 @@ def test_a_real_server_waits_exactly_where_the_table_says_so(tmp_path, other):
         server = subprocess.Popen([exe], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, cwd=home)
         try:
             port = int(re.search(r":(\d+)", server.stderr.readline())[1])
-            return all(took(port, pair) >= 0.5 for _ in range(4))  # two that wait are never faster; two that do not may be slow on a busy computer
+            # two that wait are never faster, so one fast answer settles it; two that do not may be slow on a busy computer
+            return all(took(port, pair) >= 0.5 for _ in range(4 if pair in WAITS else 30))
         finally:
             server.kill()
             server.wait()
