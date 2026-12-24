@@ -1,5 +1,5 @@
 {
-  "The Naya compiler was not found. Install it with \"pip install naya-lang\", or set naya.path to the full path of the naya command.": "Naya 컴파일러를 찾을 수 없습니다. \"pip install naya-lang\"으로 설치하거나, 설정 naya.path에 naya 명령의 전체 경로를 적어 주세요.",
+  "The Naya compiler was not found. How to install it: https://github.com/maior/naya#readme. Is it installed? Restart VS Code, or set naya.path to the full path of the naya command.": "Naya 컴파일러를 찾을 수 없습니다. 설치 방법: https://github.com/maior/naya#readme. 이미 설치했다면 VS Code를 다시 시작하거나, 설정 naya.path에 naya 명령의 전체 경로를 적어 주세요.",
   "There is no result page (result.html) in this folder. A verifying agent writes one through naya-mcp.": "이 폴더에 검증 결과 화면(result.html)이 없습니다. 검증 에이전트가 naya-mcp로 만듭니다.",
   "Which result? (newest first)": "어느 결과를 열까요? (최근 것이 위)",
   "This extension needs naya-lang 0.2.0 or newer. Update it with \"pip install -U naya-lang\".": "이 확장에는 naya-lang 0.2.0 이상이 필요합니다. \"pip install -U naya-lang\"으로 업데이트해 주세요.",

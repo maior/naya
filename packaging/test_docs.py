@@ -58,7 +58,7 @@ def test_the_documents_name_every_tool_command_and_setting():
     import server
     text = PYPI.read_text(encoding="utf-8")
     assert not [t for t in {**server.TOOLS, **server.WRITE} if f"`{t}`" not in text]
-    assert not [c for c in ("check", "build", "run", "verify", "exe", "lsp", "init", "guide", "mcp", "samples") if not re.search(rf"naya {c}\b", text)]
+    assert not [c for c in ("check", "build", "run", "verify", "exe", "lsp", "init", "guide", "mcp", "samples", "setup") if not re.search(rf"naya {c}\b", text)]
     p = json.loads((HERE / "vscode/ext/package.json").read_text(encoding="utf-8"))
     names = json.loads((HERE / "vscode/ext/package.nls.json").read_text(encoding="utf-8"))
     text = VSCODE.read_text(encoding="utf-8")

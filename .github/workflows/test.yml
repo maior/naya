@@ -55,6 +55,23 @@ jobs:
         env:
           PYTHONUTF8: "1"  # for the tests themselves; test_package.py runs Naya without it
 
+  install:  # on a computer that has neither Rust nor Naya
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu, windows, macos]
+    runs-on: ${{ matrix.os }}-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - run: python -m pip install "setuptools>=69" wheel
+      - run: python packaging/pypi/make.py wheel
+      - shell: bash
+        run: python .github/try_install.py wheel/*.whl
+
   site:
     runs-on: ubuntu-latest
     timeout-minutes: 20

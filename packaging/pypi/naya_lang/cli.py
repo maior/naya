@@ -8,10 +8,11 @@ import shutil
 import sys
 from pathlib import Path
 
-from . import __version__
+from . import __version__, rust
 
 HERE = Path(__file__).resolve().parent
 USAGE = ("usage: naya check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]\n       naya run --calls FILE.naya    put in the requests of its // call comments, open no port\n"
+         "       naya setup [--yes]   see whether Rust is there and works, and install it when it is not\n"
          "       naya new NAME   begin a project: naya.toml, a program with a test, and the files for agents and GitHub\n"
          "       naya check|verify|build [NAME], naya run [NAME]   what naya.toml names, or one of it\n"
          "       naya lib FILE.naya [--for rust,python] [-o DIR]   a library for Rust and Python, in dist/\n       naya init    set this folder up for coding agents (AGENTS.md, CLAUDE.md, .mcp.json)\n"
@@ -59,13 +60,6 @@ def _use(*parts):
     sys.path[:0] = [str(HERE / p) for p in parts]
 
 
-def _rust_missing(what):
-    if shutil.which("cargo"):
-        return False
-    print(f"cannot {what}: Rust is not installed ('cargo' is not on PATH). Get it from https://rustup.rs and retry.", file=sys.stderr)
-    return True
-
-
 def _utf8():
     """As nayac.driver.utf8, for the commands that need no compiler."""
     for s in (sys.stdin, sys.stdout, sys.stderr):
@@ -84,6 +78,8 @@ def naya():
         return main(args)
     if args == ["init"]:
         return _init()
+    if args[:1] == ["setup"] and args[1:] in ([], ["--yes"]):
+        return rust.setup(yes=len(args) == 2)
     if args[:1] == ["new"] and len(args) == 2:
         from .new import new
         return new(args[1], __version__, PROJECT)
@@ -104,11 +100,15 @@ def naya():
     if args[:1] not in (["check"], ["build"], ["run"], ["verify"]) and (len(args) < 2 or args[0] not in ("exe", "lib")):
         print(USAGE, file=sys.stderr)
         return 2
-    if args[0] not in ("check", "build") and _rust_missing(args[0]):
+    builds = args[0] != "check" and (args[0] != "build" or not any(a.endswith(".naya") for a in args))  # build FILE only translates
+    if builds and rust.missing(args[0]):
         return 3
     _use("naya")
     from nayac import main
-    return main(args)
+    code = main(args)
+    if builds and code in (2, 101):
+        rust.hint()
+    return code
 
 
 def lens():
@@ -119,7 +119,7 @@ def lens():
 
 
 def mcp():
-    _rust_missing("run programs")  # said once on stderr; reading tools still work
+    rust.missing("run programs")  # said once on stderr; reading tools still work
     _use("agent")
     import server
     return server.main()

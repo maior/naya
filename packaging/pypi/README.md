@@ -31,15 +31,38 @@ what actually happens, and what is still theirs to decide.
 
 ## Installation
 
+Naya builds programs by way of Rust, so Rust comes first. One line installs everything, from Rust to Naya.
+
+**macOS, Linux** (a terminal)
+
 ```bash
-pip install naya-lang
+curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
 ```
 
-You need:
+**Windows** (PowerShell)
 
-- **Python 3.11 or newer.** There are no other Python dependencies.
-- **The Rust toolchain**, from [rustup.rs](https://rustup.rs), for everything except `naya check` and `naya build`.
-  The executables you make need neither Naya nor Rust.
+```powershell
+irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
+```
+
+This one line does everything in order. It asks nothing, and says first what it will do.
+
+1. **Rust**: installed with [rustup](https://rustup.rs), its official installer, when there is none. A Rust that is there is used as it is. When it is older than 1.91, you are told to run `rustup update`.
+2. **Python 3.11 or newer**: when there is none, Naya gets one for itself. The Python of your computer is not changed.
+3. **Naya**: goes to `.naya` in your user folder, and the command `naya` is put on your `PATH`.
+4. A small program is built to see that all of it works. Then you read `Naya is ready`.
+
+Without a tool that links programs (Xcode's command line tools on macOS, `build-essential` or the like on Linux, the C++ build tools on Windows) nothing is installed, and you are told how to get it. Run the line again to update. To remove Naya, delete the folder `.naya`. To read before you run: [install.sh](https://github.com/maior/naya/blob/main/install.sh), [install.ps1](https://github.com/maior/naya/blob/main/install.ps1).
+
+**In a Python environment of your own**, get Rust first and then use `pip`. `pip` cannot install Rust, so run `naya setup` after it: it asks before it installs a Rust that is missing, and tries whether programs can be built.
+
+```bash
+pip install naya-lang
+naya setup
+```
+
+`naya check` and `naya build` work without Rust, and the executables you make need neither Naya nor Rust. The package has
+no other Python dependencies.
 
 The package installs three commands: `naya` (the compiler), `naya-lens` (the decision graph) and `naya-mcp` (the MCP
 server for a verifying agent).
@@ -320,6 +343,7 @@ If `naya` lives in a virtual environment, give its full path as the command. In 
 | `naya verify FILE.naya [--out DIR]` | Builds, runs the `// test` comments (files: on a copy of `FILE.files/`; time: with a clock that starts at 2026-01-01T00:00:00Z), and links any rustc error to the decision behind it. |
 | `naya exe FILE.naya [-o PATH]` | Makes an optimised native executable. |
 | `naya lib FILE.naya [--for rust,python] [-o DIR]` | Makes a library: a crate in `DIR/rust` and a Python module in `DIR/python` (`dist`). |
+| `naya setup [--yes]` | Sees whether Rust is there and can build programs. When it is missing it asks, and installs it; `--yes` does not ask. |
 | `naya new NAME` | Begins a project: `naya.toml`, a program with a test, and the files for coding agents and GitHub. |
 | `naya check`, `verify`, `build` `[NAME]` | Without a file: everything that `naya.toml` in this folder names, or one of it. `build` writes to `dist/`. |
 | `naya run [NAME] [-- ARGS]` | Runs a program of `naya.toml`. |

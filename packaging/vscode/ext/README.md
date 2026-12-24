@@ -27,17 +27,27 @@ like a precompiler, as Pro*C does for SQL in C: you and the AI work on a program
 
 ## Getting started
 
-**1. Install the compiler.** It is a Python package and needs Python 3.11 or newer.
+**1. Install Rust and the compiler.** One line does both, in this order, and leaves a Rust alone that is there already.
+
+macOS and Linux:
 
 ```bash
-pip install naya-lang
+curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
 ```
 
-**2. Install Rust** from [rustup.rs](https://rustup.rs) if you want to run programs. Colouring and error checking work
-without it.
+Windows, in PowerShell:
+
+```powershell
+irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
+```
+
+If you would rather use a Python environment of your own: `pip install naya-lang`, then `naya setup`, which looks for Rust
+and asks before it installs it. Colouring and error checking work without Rust.
+
+**2. Restart VS Code**, so that it sees the new `PATH`.
 
 **3. Tell the extension where `naya` is, if it does not find it.** This is usually needed when you installed it in a
-virtual environment. Ask your terminal with `which naya` (`where naya` on Windows), then put the full path in your user settings:
+virtual environment of your own. Ask your terminal with `which naya` (`where naya` on Windows), then put the full path in your user settings:
 
 ```json
 {
@@ -93,8 +103,7 @@ Open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS):
 ## Troubleshooting
 
 - **"The Naya compiler was not found"**: see step 3, then reload the window.
-- **"cannot run: Rust is not installed"**: install it from [rustup.rs](https://rustup.rs), then restart VS Code so that it
-  sees the new `PATH`.
+- **"cannot run: Rust is not installed"**: run `naya setup` in a terminal.
 - **"This extension needs naya-lang 0.2.0 or newer"**: run `pip install -U naya-lang`, then reload the window.
 
 ## Known limitations

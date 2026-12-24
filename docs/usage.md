@@ -14,11 +14,37 @@ Every program here is in [`samples/`](../samples), and every command and output 
 
 ## 1. Install
 
+Naya builds programs by way of Rust, so Rust comes first. One line installs everything, from Rust to Naya.
+
+**macOS, Linux** (a terminal)
+
 ```bash
-pip install naya-lang
+curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
 ```
 
-You need Python 3.11 or newer, and [Rust](https://rustup.rs) to run programs. `naya check` and `naya build` work without Rust.
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
+```
+
+This one line does everything in order. It asks nothing, and says first what it will do.
+
+1. **Rust**: installed with [rustup](https://rustup.rs), its official installer, when there is none. A Rust that is there is used as it is. When it is older than 1.91, you are told to run `rustup update`.
+2. **Python 3.11 or newer**: when there is none, Naya gets one for itself. The Python of your computer is not changed.
+3. **Naya**: goes to `.naya` in your user folder, and the command `naya` is put on your `PATH`.
+4. A small program is built to see that all of it works. Then you read `Naya is ready`.
+
+Without a tool that links programs (Xcode's command line tools on macOS, `build-essential` or the like on Linux, the C++ build tools on Windows) nothing is installed, and you are told how to get it. Run the line again to update. To remove Naya, delete the folder `.naya`. To read before you run: [install.sh](https://github.com/maior/naya/blob/main/install.sh), [install.ps1](https://github.com/maior/naya/blob/main/install.ps1).
+
+**In a Python environment of your own**, get Rust first and then use `pip`. `pip` cannot install Rust, so run `naya setup` after it: it asks before it installs a Rust that is missing, and tries whether programs can be built.
+
+```bash
+pip install naya-lang
+naya setup
+```
+
+`naya check` and `naya build` work without Rust.
 
 ## 2. Run your first program
 
@@ -1053,7 +1079,10 @@ wrong.naya:3:8: error: unexpected token '='
 
 | Message | What to do |
 |---|---|
-| `cannot run: Rust is not installed` | Install Rust from [rustup.rs](https://rustup.rs) and open a new terminal. |
+| `cannot run: Rust is not installed` | Run `naya setup`: it asks, and installs Rust. |
+| `there is a rustup, but no Rust toolchain` | The command `cargo` is there and Rust itself is not. `naya setup` gets it. |
+| `Naya needs 1.91 or newer` | Run `rustup update`. |
+| `linker` or `link.exe` is not found | What links programs is missing. `naya setup` tells how to get it. |
 | `naya: command not found` | The virtual environment is not active, or its `bin` folder is not on `PATH`. |
 | An agent does not see the tools | In `.mcp.json`, give the full path of `naya` as the command. |
 

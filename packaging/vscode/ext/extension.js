@@ -81,7 +81,7 @@ class Server {
     if (server !== this) return; // stopped on purpose
     server = undefined;
     marks.clear(); // no marks without a compiler, and the warning below says why
-    if (error && error.code === "ENOENT") tell(vscode.l10n.t("The Naya compiler was not found. Install it with \"pip install naya-lang\", or set naya.path to the full path of the naya command."));
+    if (error && error.code === "ENOENT") tell(vscode.l10n.t("The Naya compiler was not found. How to install it: https://github.com/maior/naya#readme. Is it installed? Restart VS Code, or set naya.path to the full path of the naya command."));
     else if (!this.ready && /usage: naya/.test(this.last)) tell(vscode.l10n.t("This extension needs naya-lang 0.2.0 or newer. Update it with \"pip install -U naya-lang\"."));
     else if (this.ready && ++crashes <= 3) start();
     else tell(vscode.l10n.t("The Naya compiler stopped: {0}", (error && error.message) || this.last.trim().split("\n").pop()));

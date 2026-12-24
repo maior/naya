@@ -38,11 +38,13 @@ def env(wheel, tmp_path_factory):
 def run(env, tmp_path):
     (tmp_path / "hello.naya").write_text(HELLO, encoding="utf-8")
 
-    def go(*cmd, rust=True, stdin=""):
+    def go(*cmd, rust=True, stdin="", **more):
         e = {**os.environ, "CARGO_TARGET_DIR": str(tmp_path / "target"), **OLD}
         e.pop("PYTHONPATH", None)
         if not rust:
-            e["PATH"] = "/usr/bin:/bin"
+            e |= {"PATH": "/usr/bin:/bin", "HOME": str(tmp_path / "home"), "USERPROFILE": str(tmp_path / "home")}
+            e.pop("CARGO_HOME", None)
+        e |= more
         return subprocess.run([str(env / cmd[0]), *cmd[1:]], cwd=tmp_path, env=e, input=stdin, capture_output=True, encoding="utf-8", timeout=120)
     return go
 
@@ -77,6 +79,97 @@ def test_without_rust_it_still_translates_and_says_what_is_missing(run):
     for cmd in ("run", "verify"):
         p = run("naya", cmd, "hello.naya", rust=False)
         assert p.returncode == 3 and "rustup.rs" in p.stderr and "Traceback" not in p.stderr
+
+
+def put(folder, **files):
+    """Commands that only say something, for a computer that is not this one."""
+    folder.mkdir(parents=True, exist_ok=True)
+    for name, text in files.items():
+        (folder / name).write_text("#!/bin/sh\n" + text)
+        (folder / name).chmod(0o755)
+    return f"{folder}:/usr/bin:/bin"
+
+
+unix = pytest.mark.skipif(os.name == "nt", reason="Windows has other commands")
+NO_TOOLCHAIN = "echo 'error: rustup could not choose a version of it' >&2; exit 1"
+
+
+@unix
+@pytest.mark.parametrize("cmd", [("run", "hello.naya"), ("verify", "hello.naya"), ("exe", "hello.naya", "-o", "h"), ("lib", "hello.naya")])
+def test_a_cargo_without_a_toolchain_is_told_as_that(run, tmp_path, cmd):
+    p = run("naya", *cmd, rust=False, PATH=put(tmp_path / "b", cargo=NO_TOOLCHAIN, rustc=NO_TOOLCHAIN, rustup=""))
+    assert p.returncode == 3 and "no Rust toolchain" in p.stderr and "naya setup" in p.stderr, p.stderr
+    p = run("naya", *cmd, rust=False)
+    assert p.returncode == 3 and "Rust is not installed" in p.stderr and "naya setup" in p.stderr, p.stderr
+
+
+def test_a_project_is_not_built_without_rust(run, tmp_path):
+    """`naya build FILE.naya` only translates; without a file it makes what naya.toml names, and that needs Rust."""
+    (tmp_path / "naya.toml").write_text('name = "h"\nversion = "0.1.0"\n[programs]\nhello = "hello.naya"\n')
+    for cmd in (("build",), ("build", "hello")):
+        p = run("naya", *cmd, rust=False)
+        assert p.returncode == 3 and "naya setup" in p.stderr and p.stdout == "", p.stdout + p.stderr
+    assert run("naya", "check", rust=False).returncode == 0 and run("naya", "build", "hello.naya", rust=False).returncode == 0
+
+
+@unix
+def test_an_old_rust_is_named_when_a_build_fails_and_only_then(run, tmp_path):
+    old = "echo 'rustc 1.70.0 (90c541806 2023-05-31)'"
+    p = run("naya", "verify", "hello.naya", rust=False, PATH=put(tmp_path / "b", cargo="echo 'error: needs a newer rustc' >&2; exit 101", rustc=old))
+    assert p.returncode == 2 and "rustc 1.70.0" in p.stderr and "1.91" in p.stderr and "rustup update" in p.stderr, p.stderr
+    p = run("naya", "check", "hello.naya", rust=False, PATH=str(tmp_path / "b") + ":/usr/bin:/bin")
+    assert p.returncode == 0 and "1.70" not in p.stderr
+
+
+@pytest.mark.skipif(not shutil.which("cargo"), reason="needs the Rust toolchain")
+def test_a_rust_that_was_just_installed_is_found_before_a_new_terminal(run, tmp_path):
+    """~/.cargo/bin is there and not on PATH yet."""
+    env = {k: os.environ[k] for k in ("RUSTUP_HOME", "RUSTUP_TOOLCHAIN") if k in os.environ} or {"RUSTUP_HOME": str(Path.home() / ".rustup")}
+    p = run("naya", "verify", "hello.naya", rust=False, CARGO_HOME=str(Path(shutil.which("cargo")).parents[1]), **env)
+    assert p.returncode == 0 and "tests 1/1 passed" in p.stdout, p.stderr
+
+
+@unix
+@pytest.mark.skipif(not shutil.which("cargo"), reason="needs the Rust toolchain")
+def test_a_missing_linker_is_told(run, tmp_path):
+    (tmp_path / "b").mkdir()
+    for n in ("cargo", "rustc", "rustfmt"):
+        (tmp_path / "b" / n).symlink_to(shutil.which(n))
+    for cmd in (("verify", "hello.naya"), ("setup",)):
+        p = run("naya", *cmd, PATH=str(tmp_path / "b"))
+        assert p.returncode in (2, 3) and "link" in p.stderr and ("xcode-select --install" in p.stderr or "build-essential" in p.stderr), p.stdout + p.stderr
+
+
+@pytest.mark.skipif(not shutil.which("cargo"), reason="needs the Rust toolchain")
+def test_setup_says_that_all_is_there(run):
+    p = run("naya", "setup")
+    assert p.returncode == 0 and "rustc 1." in p.stdout and "ready" in p.stdout, p.stdout + p.stderr
+
+
+@unix
+def test_setup_installs_rust_only_after_a_yes(run, tmp_path):
+    """The download is one that writes a fake Rust: what is tried is who is asked and what is called."""
+    home = tmp_path / "home"
+    init = f"mkdir -p {home}/.cargo/bin; for n in cargo rustc; do printf '#!/bin/sh\\n[ $1 != --version ] || echo rustc 1.100.1\\n' > {home}/.cargo/bin/$n; chmod +x {home}/.cargo/bin/$n; done; echo installed $* >> {tmp_path}/log"
+    path = put(tmp_path / "b", curl=f"while [ $# -gt 0 ]; do [ \"$1\" != -o ] || out=$2; shift; done\ncat > $out <<'X'\n{init}\nX\n")
+    for answer in ("", "n\n", "\n"):
+        p = run("naya", "setup", rust=False, stdin=answer, PATH=path)
+        assert p.returncode == 3 and "https://sh.rustup.rs" in p.stdout and not (tmp_path / "log").exists(), p.stdout + p.stderr
+    for words, answer in ((("setup",), "y\n"), (("setup", "--yes"), "")):
+        shutil.rmtree(home, ignore_errors=True)
+        p = run("naya", *words, rust=False, stdin=answer, PATH=path)
+        assert p.returncode == 0 and "ready" in p.stdout, p.stdout + p.stderr
+    assert (tmp_path / "log").read_text().count("installed -y --profile minimal --component rustfmt") == 2
+
+
+@unix
+def test_setup_uses_the_rustup_that_is_there(run, tmp_path):
+    b = tmp_path / "b"
+    path = put(b, cargo=NO_TOOLCHAIN, rustc=NO_TOOLCHAIN, curl="exit 9",
+               rustup=f"echo $* >> {tmp_path}/log; for n in cargo rustc; do printf '#!/bin/sh\\n[ $1 != --version ] || echo rustc 1.100.1\\n' > {b}/$n; done")
+    p = run("naya", "setup", "--yes", rust=False, PATH=path)
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert (tmp_path / "log").read_text().splitlines() == ["toolchain install stable --profile minimal --component rustfmt", "default stable"]
 
 
 def test_lens_and_the_mcp_server_start(run, tmp_path):

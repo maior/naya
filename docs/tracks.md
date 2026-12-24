@@ -451,4 +451,12 @@
 - 잠금: 확인과 기록을 다른 잠금으로 나눈 Rust는 clippy를 통과하고도 한도를 넘긴다. 잠금을 뺀 Python도 넘긴다. 시험이 둘을 만들어 넘기는 것을 확인한다
 - 빠르기: 이체를 1초에 Python 3,743건, Rust 27,519건, Naya 23,353건. Rust가 파일을 열어 두면 62,507건. 조회는 5,621, 116,503, 79,146건. 처음에는 `http.client`로 쟀는데 재는 쪽이 한계여서 소켓으로 바꾸고 `ab`로 대조했다(조회 Rust 112,724, Naya 83,760)
 - 다르게 답하는 곳: 같은 칸이 두 번이면 FastAPI가 마지막 값을 받고, 이름 없는 목록은 serde가 받고, 다른 사이트의 웹 페이지는 Naya만 거절한다
-- 남은 것: 파일을 열어 두고 덧붙이는 길. `naya verify`가 cargo를 못 찾으면 그렇다고 말하지 않고 모든 시험이 틀린 것처럼 보인다
+- 남은 것: 파일을 열어 두고 덧붙이는 길
+
+## Rust 먼저, 그다음 Naya: 한 줄로 설치 (2026-12-24)
+
+- 까닭: 0.21.0은 `cargo`만 있고 Rust 본체가 없거나 오래됐으면 `cargo failed: 0 error(s)`라고만 했다. 문서는 `pip install`을 먼저 적고 Rust는 뒤에 적었다. `pip`는 Rust를 설치할 수 없다
+- `install.sh`, `install.ps1`: 링커 확인, Rust(없을 때만 rustup), Python(3.11 이상이 없을 때만 uv로 `~/.naya` 안에), Naya(`~/.naya`), 첫 빌드. 묻지 않고 할 일을 먼저 보여 준다. 오래된 Rust는 바꾸지 않고 알려 준다. 받다가 끊긴 스크립트는 아무것도 하지 않는다
+- `naya setup [--yes]`: Rust와 링커를 보고, 없으면 물어본 뒤 설치한다. 막 설치해 PATH에 없는 `~/.cargo/bin`도 찾는다
+- 시험: 가짜 명령으로 만든 컴퓨터에서 22개(`packaging/test_install.py`), 명령 쪽 11개(`packaging/pypi/test_package.py`), 진짜로 받아 설치하는 것(`.github/try_install.py`, macOS에서 33초)
+- 진짜 설치가 찾은 결함: 파일 없이 부르는 `naya build`는 Rust가 필요한데 미리 확인하지 않았다

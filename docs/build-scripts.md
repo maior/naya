@@ -78,7 +78,7 @@ dist/python/pricing/   Python에서 import pricing. 설치할 것이 없다
 
 ## GitHub에서 자동으로 빌드하기
 
-`naya new`가 `.github/workflows/build.yml`을 만듭니다.
+`naya new`가 `.github/workflows/build.yml`을 만듭니다. Rust를 먼저, 그다음 Naya를 설치합니다.
 
 ```yaml
 name: build

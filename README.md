@@ -62,10 +62,39 @@ flowchart LR
 
 ## 설치
 
-Python 3.11 이상이 필요합니다. 실행 파일을 만들려면 [Rust](https://rustup.rs)도 필요합니다.
+Naya는 프로그램을 Rust로 바꿔 빌드합니다. 그래서 Rust가 먼저 있어야 합니다. 아래 한 줄이 Rust부터 Naya까지 설치합니다.
+
+**macOS, Linux** (터미널)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
+```
+
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
+```
+
+이 한 줄이 차례대로 합니다. 중간에 묻지 않고, 무엇을 할지 먼저 보여 줍니다.
+
+1. **Rust**: 없으면 공식 설치 도구 [rustup](https://rustup.rs)으로 설치합니다. 이미 있으면 그대로 씁니다. 1.91보다 오래됐으면 바꾸지 않고 `rustup update`를 하라고 알려 줍니다.
+2. **Python 3.11 이상**: 없으면 Naya만 쓰는 것을 하나 받습니다. 컴퓨터의 Python은 바꾸지 않습니다.
+3. **Naya**: 사용자 폴더의 `.naya`에 설치하고, `naya` 명령을 `PATH`에 넣습니다.
+4. 작은 프로그램을 실제로 빌드해 봅니다. 여기까지 되면 `Naya is ready`가 나옵니다.
+
+링크를 해 주는 도구(macOS는 Xcode 명령줄 도구, Linux는 `build-essential` 같은 것, Windows는 C++ 빌드 도구)가 없으면 아무것도 설치하지 않고 설치 방법을 알려 줍니다. 다시 실행하면 새 버전이 됩니다. 지우려면 `.naya` 폴더를 지웁니다. 받은 것을 먼저 읽어 보려면 [install.sh](https://github.com/maior/naya/blob/main/install.sh)나 [install.ps1](https://github.com/maior/naya/blob/main/install.ps1)을 여세요.
+
+**이미 Python 환경에서 쓰고 있다면** Rust를 먼저 갖추고 `pip`로 설치해도 됩니다. `pip`는 Rust를 설치하지 못하므로, 그다음에 `naya setup`을 실행하세요. Rust가 없으면 물어본 뒤 설치하고, 빌드가 되는지 확인합니다.
 
 ```bash
 pip install naya-lang
+naya setup
+```
+
+VS Code에서 쓰려면 확장도 설치합니다.
+
+```bash
 code --install-extension naya-lang.naya-lang      # 또는 VS Code 확장 탭에서 "Naya" 검색
 ```
 
