@@ -477,4 +477,4 @@
   and is a process of its own. `naya run --alone`, or `watch = false` below `[agents]` in `naya.toml`, leaves it out.
 - New: `naya watch FILE.naya EVENTS` shows the same for a server that was started with `NAYA_EVENTS=EVENTS`.
 - `NAYA_EVENTS`: every event tells the how manieth answer it was (`nth`), and beside the file stands `EVENTS.counts`, the answers of each address.
-- Ctrl+C in `naya run` of a server no longer ends in a Python traceback.
+- Ctrl+C in `naya run` waits until the program has ended. A server that was still making an answer was left behind before, with a Python traceback.

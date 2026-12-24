@@ -7,12 +7,17 @@ import subprocess
 import sys
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 from nayac import alongside, project
 
-pty = pytest.importorskip("pty", reason="needs the terminal of a Mac or of Linux")
+try:
+    import pty
+except ImportError:  # Windows
+    pty = None
+TERMINAL = "needs the terminal of a Mac or of Linux"
 HERE = Path(__file__).resolve().parent
 SHOP = '''// req R1: ten is shared
 fn share(n: Int) -> Int = 10 / n
@@ -67,6 +72,8 @@ class Terminal:
 
 @pytest.fixture
 def run():
+    if pty is None:
+        pytest.skip(TERMINAL)
     ran = []
 
     def go(*a, **k):
@@ -120,12 +127,37 @@ def test_it_can_be_left_out(folder, run, how):
     assert t.stop() == 0
 
 
+@pytest.mark.parametrize("args", [[], ["--alone"]])
+def test_ctrl_c_waits_for_the_answer_that_is_being_made(folder, run, args):
+    (folder / "slow.naya").write_text('''fn slow() -> Response {
+    sleep(1500)
+    return Response(200, "made")
+}
+
+fn main() throws {
+    serve(0) {
+        "GET /slow" -> slow()
+    }?
+    print("over")
+}
+''', encoding="utf-8")
+    t = run(folder, "slow.naya", *args)
+    server = t.until(SERVER)
+    assert server, t.said
+    with ThreadPoolExecutor(1) as ex:
+        answer = ex.submit(body, f"http://127.0.0.1:{server[1]}/slow")
+        time.sleep(0.5)
+        assert t.stop() == 0 and "over" in t.said and "Traceback" not in t.said, t.said
+        assert answer.result() == "made"
+
+
 def test_a_project_starts_it_too(folder, run):
     (folder / "naya.toml").write_text(TOML + "\n[agents]\nwatch = true\n")
     t = run(folder)
     assert t.until(PICTURE), t.said
 
 
+@pytest.mark.skipif(pty is None, reason=TERMINAL)
 def test_without_a_terminal_there_is_no_picture(folder):
     p = subprocess.Popen([sys.executable, str(HERE / "naya.py"), "run", "shop.naya"], cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
     try:

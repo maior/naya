@@ -250,7 +250,7 @@ def main(argv=None):
         from . import alongside
         cmd = [exe_, *prog_args]  # where the command was given: a file it names is looked for there (X2)
         with_picture = not alone and alongside.wanted(web.serves(r.program))
-        code = alongside.run(cmd, argv[1], outdir) if with_picture else subprocess.call(cmd)
+        code = alongside.run(cmd, argv[1], outdir) if with_picture else alongside.finish(subprocess.Popen(cmd))
         return code if code >= 0 else 128 - code  # stopped by a signal, as a shell tells it
     if argv[0] == "exe":
         return exe(r, outdir, Path(argv[argv.index("-o") + 1]) if "-o" in argv else outdir / Path(argv[1]).stem)

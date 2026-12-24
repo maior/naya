@@ -25,6 +25,15 @@ def wanted(serves, settings=project.FILE, at_terminal=None):
         return True
 
 
+def finish(program):
+    """The exit code. Ctrl+C reaches the program too, which ends in its own time: a server first gives the answers it is making."""
+    while True:
+        try:
+            return program.wait()
+        except KeyboardInterrupt:
+            pass
+
+
 def run(cmd, path, out):
     """The program and its keeper; the exit code of the program."""
     record = Path(os.environ.get(web.EVENTS) or out / "events.jsonl").resolve()
@@ -39,14 +48,10 @@ def run(cmd, path, out):
                                   stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, **apart)
     except OSError as e:
         print(f"no picture: {e}", file=sys.stderr)
-        return subprocess.call(cmd)
+        return finish(subprocess.Popen(cmd))
     program = subprocess.Popen(cmd, env={**os.environ, web.EVENTS: str(record)})
     try:
-        while True:
-            try:
-                return program.wait()
-            except KeyboardInterrupt:
-                pass  # the program got it too, and ends in its own time
+        return finish(program)
     finally:
         keeper.stdin.close()
         try:
