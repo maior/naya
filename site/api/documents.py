@@ -13,6 +13,7 @@ SHELVES = [
         ("usage", "docs/usage.ko.md", "사용법", "설치부터 샘플, 시험, AI와 함께 쓰는 방법까지"),
         ("loan", "samples/loan/README.md", "비교 1: 대출 계산", "Python, 직접 쓴 Rust, Naya. 빨라진 것과 느려진 것"),
         ("settle", "samples/settle/README.md", "비교 2: 정산 배치", "Python, 직접 쓴 Rust, Naya. 직접 쓴 Rust가 이기는 일과 그 이유"),
+        ("limit", "samples/limit/README.md", "비교 3: 한도 확인 서버", "Python, 직접 쓴 Rust, Naya. 동시에 온 요청과 잠금, 잘못 쓰면 생기는 일"),
         ("build-scripts", "docs/build-scripts.md", "한 번에 빌드하기", "naya.toml로 실행 파일과 라이브러리를, GitHub에서, AI와 함께"),
         ("language", "spike/agent/guide.md", "언어 설명서 (영어)", "문법과 라이브러리 전부. Naya를 짜는 AI도 이 글을 읽습니다"),
         ("usage-en", "docs/usage.md", "사용법 (영어)", "How to use Naya and Naya Lens"),

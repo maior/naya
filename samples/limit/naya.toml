@@ -1,0 +1,5 @@
+name = "limit"
+version = "0.1.0"
+
+[programs]
+limit = "limit.naya"

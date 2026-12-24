@@ -861,6 +861,7 @@ They are too long to be printed here: open the folders and read them.
 | [`sheet`](../samples/sheet/sheet.naya) | Reads formulas like `total = rent + food` and computes them | a parser, requirements spread over two files |
 | [`loan`](../samples/loan/loan.naya) | A loan, its schedule, and scenarios of moving rates | The same calculation in Python and in Rust by hand, [compared](../samples/loan/README.md) (in Korean) |
 | [`settle`](../samples/settle/settle.naya) | A batch that settles a file of payments | [Compared](../samples/settle/README.md) with Python and Rust by hand (in Korean) |
+| [`limit`](../samples/limit/limit.naya) | A server that keeps accounts within their limit when many ask at once | [Compared](../samples/limit/README.md) with Python and Rust by hand (in Korean) |
 | [`shop`](../samples/shop/shop.naya) | A backend that takes orders: HTTP, JSON, SQLite, an ontology | the rules and the server are in Naya, SQLite is reached through two Rust files |
 
 ```console

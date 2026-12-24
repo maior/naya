@@ -43,9 +43,9 @@ def test_the_programs_shown_are_the_samples(page):
     unseen = {f.relative_to(ROOT / "samples").as_posix() for f in (ROOT / "samples").rglob("*.naya")} - {n for n, _ in shown}
     assert "(examples.md)" in page  # those have a page and a test of their own: test_examples.py
     unseen = {f for f in unseen if not f.startswith("examples/")}
-    long = {f for f in unseen if f.split("/")[0] in ("planner", "stockroom", "sheet", "shop", "loan", "settle")}  # linked, not printed
+    long = {f for f in unseen if f.split("/")[0] in ("planner", "stockroom", "sheet", "shop", "loan", "settle", "limit")}  # linked, not printed
     assert unseen - long == {"transfer/after.naya"}  # shown as a change
-    assert all(f"../samples/{d}/{d}.naya)" in page for d in {f.split("/")[0] for f in long}) and len(long) == 8
+    assert all(f"../samples/{d}/{d}.naya)" in page for d in {f.split("/")[0] for f in long}) and len(long) == 9
     a, b = ((ROOT / "samples/transfer" / n).read_text().split("\n") for n in ("before.naya", "after.naya"))
     change = [x for x in difflib.unified_diff(a, b, lineterm="", n=0) if not x.startswith(("---", "+++", "@@"))]
     assert re.search(r"<!-- diff: .* -->\n```diff\n(.*?)\n```", page, re.DOTALL)[1].split("\n") == change

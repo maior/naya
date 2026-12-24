@@ -1,0 +1,103 @@
+// A server that keeps what an account sends in a day within the limit, however many requests come at once.
+struct Payment(id: String, account: String, amount: Int)
+
+struct Account(account: String, sent: Int, left: Int)
+
+struct Problem(error: String)
+
+struct Book(ledger: String, paid: Map<String, Payment>, sent: Map<String, Int>)
+
+enum Refusal { Unreadable(why: String), Refused(why: String), Broken(why: String) }
+
+// What an account can send in a day
+fn limit() -> Int = 9000000
+
+fn answerTo(e: Refusal) -> Response = match e {
+    Unreadable(why) -> failed(400, why)
+    Refused(why) -> failed(409, why)
+    Broken(why) -> failed(500, why)
+}
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+// req R1: A payment has an id, an account and an amount from 1 to 1000000000000.
+fn read(body: String) -> Payment throws {
+    let p: Payment = fromJson(body)?
+    if p.id.isEmpty() || p.account.isEmpty() {
+        throw "id and account must not be empty"
+    }
+    if p.amount < 1 || p.amount > 1000000000000 {
+        throw "the amount must be a whole number from 1 to 1000000000000"
+    }
+    return p
+}
+
+fn account(book: Book, name: String) -> Account {
+    let sent = book.sent.get(name) ?: 0
+    return Account(name, sent, limit() - sent)
+}
+
+fn count(book: Book, p: Payment) {
+    book.sent.put(p.account, (book.sent.get(p.account) ?: 0) + p.amount)
+    book.paid.put(p.id, p)
+}
+
+// req R2: An account sends at most its limit. What is refused counts for nothing.
+// req R3: A payment that is sent again counts once. Another payment with the same id is refused.
+// req R4: A payment counts only when it is in the ledger.
+fn pay(book: Book, body: String) -> Response throws Refusal {
+    let p = read(body) catch e -> throw Unreadable(e)
+    let before = book.paid.get(p.id)
+    if before != none {
+        if before != p {
+            throw Refused("this id belongs to another payment")
+        }
+        return Response(200, toJson(account(book, p.account)))
+    }
+    if p.amount > account(book, p.account).left {
+        throw Refused("over the limit of the day")
+    }
+    appendFile(book.ledger, "${toJson(p)}\n") catch e -> throw Broken(e)
+    count(book, p)
+    return Response(201, toJson(account(book, p.account)))
+}
+
+// req R5: A server that starts again knows what is in the ledger.
+fn open(ledger: String) -> Book throws {
+    var book = Book(ledger, mapOf(), mapOf())
+    if fileExists(ledger) {
+        for line in readFile(ledger)?.split("\n") {
+            if !line.isEmpty() {
+                count(book, read(line)?)
+            }
+        }
+    }
+    return book
+}
+
+// call C1: GET /accounts/A9
+// call C2: POST /payments {"id": "P1", "account": "A1", "amount": 5000000}
+// call C3: POST /payments {"id": "P1", "account": "A1", "amount": 5000000}
+// call C4: POST /payments {"id": "P1", "account": "A1", "amount": 1}
+// call C5: POST /payments {"id": "P2", "account": "A1", "amount": 4000001}
+// call C6: GET /accounts/A1
+// call C7: POST /payments {"id": "P3", "account": "A1", "amount": 0}
+// call C8 x 60: POST /payments {"id": "P4", "account": "A2", "amount": 1000000}
+// call C9: GET /accounts/A2
+// test T1 R5: 200 {"account":"A9","sent":8999000,"left":1000}
+// test T2 R4: 201 {"account":"A1","sent":5000000,"left":4000000}
+// test T3 R3: 200 {"account":"A1","sent":5000000,"left":4000000}
+// test T4 R3: 409 {"error":"this id belongs to another payment"}
+// test T5 R2: 409 {"error":"over the limit of the day"}
+// test T6 R2: 200 {"account":"A1","sent":5000000,"left":4000000}
+// test T7 R1: 400 {"error":"the amount must be a whole number from 1 to 1000000000000"}
+// test T8 R3: 59 x 200, 1 x 201
+// test T9 R3: 200 {"account":"A2","sent":1000000,"left":8000000}
+fn main() throws {
+    let port = toInt(args().getOrNull(1) ?: "8080")?
+    var book = open(args().getOrNull(0) ?: "ledger.jsonl")?
+    serve(port) {
+        "POST /payments"       -> pay(book, request.body) catch e -> answerTo(e)
+        "GET /accounts/{name}" -> Response(200, toJson(account(book, name)))
+    }?
+}

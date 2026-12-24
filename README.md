@@ -79,7 +79,7 @@ naya exe    hello.naya     # 실행 파일 만들기
 naya lib    pricing.naya   # Python과 Rust에서 부르는 라이브러리 만들기
 naya new    shop           # 프로젝트 시작: naya.toml에 적은 것을 naya build가 한 번에 만듦
 naya lsp                   # 편집기용 언어 서버 (VS Code 확장이 씀)
-naya samples               # 샘플 프로그램 16개와 짧은 예제 69개를 naya-samples/ 에 복사
+naya samples               # 샘플 프로그램 17개와 짧은 예제 69개를 naya-samples/ 에 복사
 ```
 
 샘플을 하나씩 따라 하는 [사용 설명서](docs/usage.ko.md)([영어](docs/usage.md))부터 보면 됩니다.
@@ -95,7 +95,7 @@ naya samples               # 샘플 프로그램 16개와 짧은 예제 69개를
 | `spike/agent/` | MCP 서버(코딩용·검증용 도구), LLM용 언어 설명서 [guide.md](spike/agent/guide.md), 결과 화면 ([README](spike/agent/README.md)) |
 | `spike/review_m1/` | 검증 측정에 쓰는 변경 8개. 정답이 들어 있으니 검증하는 쪽에 보여 주지 않습니다 |
 | `spike/agents/` | Naya Agents: 운영 중 기록을 묶어 보여 주는 도구와 비교 시험 ([README](spike/agents/README.md)) |
-| `samples/` | 샘플 프로그램 16개와 짧은 예제 69개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
+| `samples/` | 샘플 프로그램 17개와 짧은 예제 69개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
 | `site/` | 예제를 고치고 실행해 보는 사이트: Next.js(9038)와 FastAPI(9037) ([README](site/README.md)) |
 | `packaging/` | PyPI 패키지와 VS Code 확장 |
 | `docs/` | 사용 설명서, 작업 기록([tracks.md](docs/tracks.md)), MVP와 로드맵 화면 |
