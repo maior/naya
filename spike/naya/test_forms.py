@@ -12,11 +12,13 @@ re-record it. J4 did for one file, ranking.naya: a literal passed to a type para
 import gzip
 import hashlib
 import json
+import re
 import shutil
 from pathlib import Path
 
 import fuzz
 import pytest
+from nayac import maps, pieces
 from nayac.checker import is_copy
 from nayac.nodes import Binary, walk_exprs
 
@@ -37,11 +39,17 @@ def compile_path(p):
 
 # ---------------------------------------------------------------- the guard
 @needs_rustfmt
-def test_rust_is_byte_identical_to_the_compiler_before_k2():
-    changed = [p for p in CORPUS if hashlib.sha256(compile_path(p).rust.encode()).hexdigest() != SHA[p]]
-    changed += [f"fuzz:{s}" for s, src in FUZZ.items()
-                if hashlib.sha256(naya.compile_source(src, "g.naya").rust.encode()).hexdigest() != SHA[f"fuzz:{s}"]]
-    assert changed == []
+def test_rust_is_byte_identical_to_the_compiler_before_k2(monkeypatch):
+    """But for the two choices of 0.21.0: a program that has neither a hash map nor a lent piece is as it was, and with both choices
+    switched off every program is."""
+    def changed():
+        rust = {p: compile_path(p).rust for p in CORPUS} | {f"fuzz:{s}": naya.compile_source(src, "g.naya").rust for s, src in FUZZ.items()}
+        return {p: text for p, text in rust.items() if hashlib.sha256(text.encode()).hexdigest() != SHA[p]}
+    new = changed()
+    assert new and [p for p, text in new.items() if "HashMap" not in text and not re.search(r"\.trim\(\)(?!\.to_string)|\.split\([^)]*\)(?!\s*\.map)", text)] == []
+    monkeypatch.setattr(maps, "HASH", False)
+    monkeypatch.setattr(pieces, "LEND", False)
+    assert list(changed()) == []
     assert len(CORPUS) == 43 and len(FUZZ) == 200  # control: the guard covers what it claims
 
 

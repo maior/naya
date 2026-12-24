@@ -15,7 +15,7 @@ HERE = Path(__file__).parent
 USERS = HERE / "examples" / "users.naya"
 V02 = HERE / "examples" / "v02"
 EXAMPLES = [USERS] + sorted(V02.glob("*.naya"))
-KINDS = {"param_mode", "return", "clone", "mut_binding", "borrow", "compare", "match_bind", "list", "pass", "loop_iter", "closure_param", "narrow", "collect", "elvis", "safe_nav", "some_wrap"}
+KINDS = {"param_mode", "return", "clone", "mut_binding", "borrow", "compare", "match_bind", "list", "pass", "loop_iter", "closure_param", "narrow", "collect", "elvis", "safe_nav", "some_wrap", "map_kind", "piece"}
 FIELDS = {"id", "kind", "fn", "subject", "value", "reason", "naya_span", "rust_lines"}
 
 

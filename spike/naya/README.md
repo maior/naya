@@ -28,6 +28,9 @@ export RUSTUP_HOME=/Volumes/M.2/dev-tools/rust/rustup CARGO_HOME=/Volumes/M.2/de
 | `nayac/lsp.py` | `naya.py lsp`: language server over stdio (errors while typing, hover with decisions and reasons, definition, outline) |
 | `nayac/verify.py` | `naya.py verify`: cargo build + rustc errors attributed to decisions (`rustc_check.json`) |
 | `nayac/library.py` | `naya.py lib`: a file as a crate and as a Python module, and the same calls put to both (0.20.0) |
+| `nayac/maps.py` | which Rust map stands for each Map type: hashed where nothing shows the order of the keys, else sorted (0.21.0) |
+| `nayac/pieces.py` | whether `split` and `trim` point into the text or copy (0.21.0) |
+| `fuzz_pieces.py` | random programs about cut texts and maps, for the two above |
 | `nayac/project.py` | `naya.toml`: `build`, `verify`, `check` and `run` without a file |
 
 ## Reproduce
@@ -108,7 +111,10 @@ Track G adds the remaining codegen choices, each with `alts` (the values not tak
 `decision:pass:<fn>:<expr>#<k>` (`ref` / `mutref` / `as_ref` / `as_deref` / `to_string` at a call or assignment),
 `loop_iter` `decision:loop:<fn>.<var>` (`for &x in &xs`, `for x in xs.iter_mut()`, ...), `closure_param`
 `decision:closure:<fn>:<lambda>#<k>` (`&&it` / `&it` / `it`), `narrow` `decision:narrow:<fn>.<name>` (`if let Some(x) =
-&x` or `= x`), `collect` `decision:collect:<fn>:<lambda>#<k>` (`.copied()` / `.cloned()`). Decisions that something
+&x` or `= x`), `collect` `decision:collect:<fn>:<lambda>#<k>` (`.copied()` / `.cloned()`).
+0.21.0 adds two that change only the speed: `map_kind` `decision:map:<fn>:mapOf()#<k>` (`HashMap` / `BTreeMap`, one choice
+for each type of map in the program) and `piece` `decision:piece:<fn>:<expr>#<k>` (`lent` / `copied`: whether `split` and
+`trim` point into the text or copy). Decisions that something
 was **not** done are recorded too: every `let`/`var` has a `mut_binding` decision (`let` or `let mut`), and the last
 owned use of a variable is a `clone` decision with value `move`.
 
@@ -176,7 +182,7 @@ that does not build unmutated is listed in `DIR/skipped.json`, not counted (none
 | `for i in 0 until n` / `for i in 1..n` | `0..n` / `1..=n` | Kotlin meaning (until exclusive, `..` inclusive); the loop variable is a read-only Int |
 | `s.length`, `.isEmpty()`, `.trim()`, `.uppercase()`, `.lowercase()`, `.contains(x)`, `.startsWith(x)`, `.endsWith(x)`, `.split(sep)` | `s.chars().count() as i64` (characters, not bytes), `to_uppercase()`, `split(..).map(..).collect()` … | one table, `nayac/stdlib.py`, read by checker, ownership and codegen |
 | `xs.size`, `.isEmpty()`, `.getOrNull(i)`, `.joinToString(sep)`, `.sorted()` | `len() as i64`, `usize::try_from(i).ok().and_then(\|n\| xs.get(n))` (a negative index is out of range), `join`, a sorted copy | read methods borrow their arguments; `add`/`put` store them |
-| `Map<K, V>`, `mapOf()`, `.put(k, v)`, `.get(k)` (→ `V?`), `.containsKey(k)`, `.keys`, `.size` | `BTreeMap<K, V>` | BTreeMap so iteration (and output) is in key order; keys Int/String/Bool; `mapOf()` needs an annotated binding |
+| `Map<K, V>`, `mapOf()`, `.put(k, v)`, `.get(k)` (→ `V?`), `.containsKey(k)`, `.keys`, `.size` | `HashMap<K, V>` or `BTreeMap<K, V>` | a hash map where nothing shows the order of the keys (`.keys` sorts what it hands out), else a BTreeMap: printed, JSON, given to Rust code or by a library, listed in a loop (`nayac/maps.py`); output is always in key order; keys Int/String/Bool; `mapOf()` needs an annotated binding |
 | `args()`, `readLines()` | `std::env::args().skip(1)…`, `stdin().lines().map_while(Result::ok)…` | |
 | `naya.py exe FILE.naya [-o PATH]` | `cargo build --release`, binary copied to `out/<name>` | the original goal: a native executable that runs without naya or cargo |
 | `naya.py run FILE.naya -- a b` | arguments after `--` go to the program | |

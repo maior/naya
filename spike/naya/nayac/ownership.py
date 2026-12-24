@@ -9,6 +9,7 @@ from .codegen_types import rust_param_type, rust_ref_type, rust_type
 from .conflicts import Conflicts
 from .errors import NayaError, raise_all
 from .nodes import *
+from .pieces import Pieces, is_lent
 from .places import Places
 from .stdlib import JSON
 from .together import NAME
@@ -32,6 +33,7 @@ class Ownership:
         self.slices: set = set()   # (fn, param) of List params passed as &mut [T] instead of &mut Vec<T>
         self.lists: list = []      # (sym, "array"|"vec", reason) for every name bound to a list literal
         self.refused: dict = {}    # id(sym) of a changed `let` -> its error: only the param modes tell that a call changes it
+        self.hashed: frozenset = frozenset()  # the Map types that are hash maps (maps.py sets it)
         self.moves: list = []      # (fn, pos, expr, reason, sym): owned uses that move instead of cloning
 
     # ---- phase 1: param modes
@@ -78,6 +80,7 @@ class Ownership:
         # ---- phase 2: coercions at every use site
         for f in self.p.fns:
             self.cur = f
+            Pieces(self).run(f)
             self.stmts(f.body)
         raise_all(list(self.refused.values()))
         self.places = Places(self.p, self).run()  # accesses (Track K3): the borrow check reads their loops
@@ -271,15 +274,15 @@ class Ownership:
         d = self.ret.get(f.name)
         if d and d["kind"] == "ref":
             lt = d["lifetime"] if d["lifetime"] != "elided" else ""
-            ref = rust_ref_type(unopt(f.ret), lt)
+            ref = rust_ref_type(unopt(f.ret), lt, self.hashed)
             return f"Option<{ref}>" if is_opt(f.ret) else ref
-        t = "()" if f.ret == "Unit" else rust_type(f.ret)
-        return f"Result<{t}, {rust_type(getattr(f, 'err', None) or 'String')}>" if f.throws else t
+        t = "()" if f.ret == "Unit" else rust_type(f.ret, self.hashed)
+        return f"Result<{t}, {rust_type(getattr(f, 'err', None) or 'String', self.hashed)}>" if f.throws else t
 
     def param_rust(self, f, q):
         d = self.ret.get(f.name)
         lt = "'a" if d and d["kind"] == "ref" and d["lifetime"] == "'a" and d["source"] == q.name else ""
-        return rust_param_type(q.type, self.modes[(f.name, q.name)], lt, slice=(f.name, q.name) in self.slices)
+        return rust_param_type(q.type, self.modes[(f.name, q.name)], lt, slice=(f.name, q.name) in self.slices, hashed=self.hashed)
 
     def check_borrows(self):
         """Naya-level borrow check: the source of a returned reference must not change while it is in use.
@@ -375,7 +378,7 @@ class Ownership:
                     st.sym.ref = "ref"
                     st.sym.borrow = src
                     self.borrows.append((st.sym, src, st.init.pos, st.init.name))
-                else:
+                elif not st.sym.piece:  # else it points into another text, and that one stays (pieces.py)
                     self.owned(st.init, f"let {st.name}")
                 self.visit(st.init)
             elif isinstance(st, Assign):
@@ -434,7 +437,10 @@ class Ownership:
             a.coerce = "ref"  # even an Int is lent by reference
             return "&"
         unsized = a.ty == "String" or is_list(a.ty) or is_opt(a.ty)
-        held = isinstance(a, Var) and a.sym.ref != "owned" and a.sym.kind not in ("loop", "bind", "lambda")
+        held = is_lent(a) or isinstance(a, Var) and a.sym.ref != "owned" and (a.sym.kind not in ("loop", "bind", "lambda") or a.sym.piece)
+        if isinstance(a, MethodCall):  # a trimmed text: owned() lets it be a new one, which is lent as such
+            held = False
+            self.owned(a, "lent to a type parameter")
         if is_plain_str(a) or unsized and (held or self.ref_expr(a)):
             a.lend = "&"
             return "&" + SUFFIX[self.owned(a, "lent to a type parameter")]
@@ -578,6 +584,14 @@ class Ownership:
         if isinstance(e, StrLit) and len(e.parts) == 1 and isinstance(e.parts[0], str):
             e.coerce = "to_string"
             return "to_string"
+        if isinstance(e, MethodCall):
+            if is_lent(e):
+                e.lent, e.why = False, f"it is kept ({ctx}): a text of its own"
+            return None
+        if is_lent(e):
+            e.coerce = "to_string"
+            self.clones.append((self.cur.name, e.pos, src_of(e), f"a piece of a text that is kept ({ctx})", ".to_string()"))
+            return "to_string"
         if isinstance(e, (FieldGet, Index)):
             e.coerce = "clone"
             what = "element of a list" if isinstance(e, Index) else "field of a value"
@@ -600,7 +614,7 @@ class Ownership:
                 # loop vars and match bindings are &String (clone works); params and returned refs are &str
                 # a let that kept xs.first { } holds Option<&T> of the list's own T: .cloned(), not the &str form
                 held_first = isinstance(s.init, LambdaCall) and s.init.name == "first" and is_opt(e.ty)
-                e.coerce = "clone" if s.ref == "owned" or s.kind in ("loop", "bind") else \
+                e.coerce = "clone" if s.ref == "owned" or s.kind in ("loop", "bind") and not s.piece else \
                     "cloned" if held_first else copy_out(e.ty)
                 self.clones.append((self.cur.name, e.pos, src_of(e), why, SUFFIX[e.coerce]))
                 return e.coerce
@@ -633,7 +647,7 @@ class Ownership:
             inner = unopt(e.ty)
             e.coerce = optional_ref(inner)
             return "." + e.coerce + "()"
-        if isinstance(e, Var) and e.sym.ref != "owned" or self.ref_expr(e):
+        if isinstance(e, Var) and e.sym.ref != "owned" or self.ref_expr(e) or is_lent(e):
             return "as-is (already a reference)"
         if isinstance(e, StrLit) and len(e.parts) == 1 and isinstance(e.parts[0], str):
             return "as-is (&str literal)"

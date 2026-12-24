@@ -104,10 +104,10 @@ def test_verify_links_an_error_in_rule_code_to_the_rule(tmp_path, monkeypatch):
     # main"; with rules it names the rule that produced the code.
     old = stdlib.rust_method
 
-    def buggy(name, recv, args, recv_ty, arg_tys, copy):
+    def buggy(name, recv, args, *rest):
         if name == "getOrNull":
             return f"usize::try_from({args[0]}).ok().and_then(|i| {recv}.get(i)).cloned()"
-        return old(name, recv, args, recv_ty, arg_tys, copy)
+        return old(name, recv, args, *rest)
     monkeypatch.setattr(stdlib, "rust_method", buggy)
     import nayac.codegen as cg
     monkeypatch.setattr(cg, "rust_method", buggy)

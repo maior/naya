@@ -387,8 +387,10 @@ def decisions(prog, checker, own, gen):
            "safe_nav": lambda c: f"decision:safenav:{c['fn']}:{src_of(c['node'])}",
            "some_wrap": lambda c: f"decision:some:{c['fn']}:{src_of(c['node'])}",
            "bound": lambda c: f"decision:bound:{c['fn']}.{c['node'].name}",
-           "catch": lambda c: f"decision:catch:{c['fn']}:{src_of(c['node'])}"}
-    expr_kinds = ("pass", "closure_param", "collect", "elvis", "safe_nav", "some_wrap", "catch")
+           "catch": lambda c: f"decision:catch:{c['fn']}:{src_of(c['node'])}",
+           "map_kind": lambda c: f"decision:map:{c['fn']}:{src_of(c['node'])}",
+           "piece": lambda c: f"decision:piece:{c['fn']}:{src_of(c['node'])}"}
+    expr_kinds = ("pass", "closure_param", "collect", "elvis", "safe_nav", "some_wrap", "catch", "map_kind", "piece")
     # Codegen keeps Naya's order, so within a fn each choice is located at the first match AFTER the previous one
     # (a bare `kim` left by a mutant must not land on `let mut kim` above it); never on a `let` binding name.
     ordinal, nth_text, cursor = {}, {}, {}

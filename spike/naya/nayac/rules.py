@@ -13,14 +13,14 @@ import re
 RULES = {
     # values and types
     # implicit: a type-name token (i64, String, Vec, ...) anywhere is this rule; no snippet is marked for it
-    "type.map": "Naya types -> Rust types: Int i64, Float f64, Bool bool, String String, List Vec, Map BTreeMap, "
+    "type.map": "Naya types -> Rust types: Int i64, Float f64, Bool bool, String String, List Vec, Map HashMap or BTreeMap (the map_kind decision), "
                 "T? Option<T>",
     "int.i64": "an Int that only literals pin down gets `: i64` / `_i64` (else Rust falls back to i32)",
     "int.strict": "a + b, a - b, a * b and -a on Ints in a library -> i64::strict_add(a, b) and the like, which stop on an overflow in every build (N9)",
     "literal.none": "none -> None",
     "list.literal": "[a, b] -> vec![a, b] (or an array when the `list` decision says so)",
     "list.empty": "[] -> Vec::new()",
-    "map.empty": "mapOf() -> BTreeMap::new() (+ use std::collections::BTreeMap)",
+    "map.empty": "use std::collections::.. for the maps that the program has",
     "struct.decl": "struct/enum -> #[derive(Debug, Clone)] with named fields (Clone only when debug.naya_names writes Debug)",
     "struct.head": "a struct literal at the top of an if/while condition, match subject or for source -> (..) (J3)",
     "panic.runtime": "every file: #![allow(arithmetic_overflow, unconditional_panic)], Naya stops at run time (J3)",
@@ -88,7 +88,7 @@ for _t, _names in {"String": ["length", "isEmpty", "trim", "uppercase", "lowerca
         RULES[f"stdlib.{_t}.{_n}"] = f"{_t}.{_n} -> its Rust translation in nayac/stdlib.py"
 
 # type names come from the type.map rule wherever they appear (signatures, annotations, turbofish)
-TYPE_TOKENS = {"i64", "f64", "bool", "String", "Vec", "BTreeMap", "Option", "str", "usize"}
+TYPE_TOKENS = {"i64", "f64", "bool", "String", "Vec", "BTreeMap", "HashMap", "Option", "str", "usize"}
 KEYWORDS = {"fn", "let", "if", "else", "for", "in", "while", "loop", "break", "continue", "return", "match", "struct",
             "enum", "true", "false"}
 PUNCT = {"(", ")", "{", "}", "[", "]", ",", ";", ":", ".", "=", "==", "!=", "<", ">", "<=", ">=", "+", "-", "/", "%",

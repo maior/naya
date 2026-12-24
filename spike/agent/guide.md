@@ -115,7 +115,7 @@ are not in the language either: they are reached through an external function (s
 | `Float` | 64-bit. Prints `2.0` as `2.0`. Never mixed with Int: `n.toFloat()`, `x.toInt()` (drops the fraction), `x.round()` (the nearest Int). |
 | `Bool` | `true`, `false`, `&&`, `\|\|`, `!` |
 | `String` | Compare with `==`, `!=` only (no `<`). |
-| `List<T>`, `Map<K, V>` | A Map keeps its keys sorted; keys are Int, String or Bool. |
+| `List<T>`, `Map<K, V>` | `m.keys` and a printed Map are in the order of the keys; keys are Int, String or Bool. |
 | `T?` | A `T` or `none`. A plain `T` is accepted where `T?` is expected. |
 
 `let` is fixed, `var` can change. Types are inferred; annotate `[]`, `mapOf()` and `none`: `var m: Map<String, Int> = mapOf()`.

@@ -182,8 +182,8 @@ fn main() {
 @needs_rust
 def test_map_counts_words_in_key_order(tmp_path):
     out, r = run_src(WORDS, tmp_path)
-    assert out == "a=2\nb=3\nc=1\n3\nfalse\n"  # BTreeMap: keys come out sorted, so output is deterministic
-    assert "use std::collections::BTreeMap;" in r.rust and "BTreeMap<String, i64>" in r.rust
+    assert out == "a=2\nb=3\nc=1\n3\nfalse\n"  # keys come out sorted, so output is deterministic
+    assert "use std::collections::HashMap;" in r.rust and "HashMap<String, i64>" in r.rust  # sorted when listed (0.21.0)
 
 
 def test_a_map_param_that_is_put_into_is_a_mut_borrow_and_a_read_one_is_shared():
@@ -191,8 +191,8 @@ def test_a_map_param_that_is_put_into_is_a_mut_borrow_and_a_read_one_is_shared()
            "fn has(m: Map<String, Int>, k: String) -> Bool = m.containsKey(k)\n"
            'fn main() {\n    var m: Map<String, Int> = mapOf()\n    add(m, "a")\n    print(has(m, "a"))\n}\n')
     r = naya.compile_source(src, "t.naya")
-    assert "fn add(m: &mut BTreeMap<String, i64>, k: String)" in r.rust
-    assert "fn has(m: &BTreeMap<String, i64>, k: &str) -> bool" in r.rust
+    assert "fn add(m: &mut HashMap<String, i64>, k: String)" in r.rust
+    assert "fn has(m: &HashMap<String, i64>, k: &str) -> bool" in r.rust
 
 
 ARGS = """fn main() {

@@ -78,7 +78,7 @@ def test_every_decision_is_in_the_view_with_its_reason_basis_and_both_positions(
     db = graph(tmp_path, ("r", SPLIT, None))
     m = model(db, "r")
     want = ontology._decisions(db, "r")
-    assert [d["id"] for d in m["decisions"]] == list(want) and len(want) == 25
+    assert [d["id"] for d in m["decisions"]] == list(want) and len(want) == 28
     assert [f["name"] for f in m["files"]] == ["wordfreq.naya", "counting.naya"]
     rust = m["rust"].split("\n")
     for d in m["decisions"]:

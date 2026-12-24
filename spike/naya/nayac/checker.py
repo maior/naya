@@ -65,6 +65,8 @@ class Sym:
     deref: bool = False                        # a Copy match binding held by reference: Rust reads it as *x
     borrow: object = None                      # set by ownership when the binding holds a reference
     bound_by: object = None                    # for match bindings: the Match node (ownership sets it)
+    piece: bool = False                        # a &str that points into another text (pieces.py)
+    pieces: bool = False                       # a list of such
 
 
 class Checker:

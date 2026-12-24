@@ -12,7 +12,7 @@ from .errors import NayaError
 from .nodes import walk_exprs
 
 # types and traits codegen writes unqualified: a program type with one of these names would replace it
-GENERATED_TYPES = frozenset(("Vec", "String", "Option", "Result", "BTreeMap", "Clone", "PartialEq", "PartialOrd", "Ord",
+GENERATED_TYPES = frozenset(("Vec", "String", "Option", "Result", "BTreeMap", "HashMap", "Clone", "PartialEq", "PartialOrd", "Ord",
                              "FnMut", "i64", "f64", "bool", "str", "usize"))
 
 

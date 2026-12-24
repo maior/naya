@@ -9,8 +9,10 @@ from . import ask, clock, files, jsons, prec, together, web
 from .checker import elem, is_copy, is_list, is_opt, unopt
 from .codegen_types import rust_str, rust_type, snake
 from .forms import Forms, depth_of, derefs_of, form_of
+from .maps import HASHED, inside
 from .nodes import *
 from .ownership import SUFFIX
+from .pieces import is_cut
 from .places import Places
 from .prec import OPERAND, Side, is_empty_str, splits_after_block, starts_struct
 from .sourcemap import mark, plain
@@ -82,13 +84,17 @@ class Codegen:
                 lets += self.rule("receiver.last", f"let {at}{k} = ") + a + self.rule("receiver.last", "; ")
             args = [f"{at}{k}" for k in range(len(args))]
         ph = [f"\x01{i}\x01" for i in range(len(args) + 1)]
-        text = rust_method(e.name, ph[0], ph[1:], t, [a.ty for a in e.args], is_copy)
+        text = rust_method(e.name, ph[0], ph[1:], t, [a.ty for a in e.args], is_copy, getattr(e, "lent", False), not getattr(e, "one_by_one", False), t in self.o.hashed)
         if e.name in HELPERS:
             self.uses_numbers.add(e.name)
             text = self.names.fresh(HELPERS[e.name][0]) + text[text.index("("):]
         vals = [recv, *args]
         out = ""
-        for k, piece in enumerate(re.split(r"\x01(\d+)\x01", text)):
+        pieces = re.split(r"\x01(\d+)\x01", text)
+        for k, piece in enumerate(pieces):
+            if is_cut(e) and k == len(pieces) - 1:
+                self.pick("piece", e, "lent" if e.lent else "copied", [], e.why)
+                piece = self.picked("piece", e, piece)
             out += vals[int(piece)] if k % 2 else self.rule(rid, piece)
         return self.rule("receiver.last", "{ ") + lets + out + self.rule("receiver.last", " }") if lets else out
 
@@ -184,7 +190,7 @@ class Codegen:
             self.emit(self.derive(en.name, renamed))
             self.emit(f"enum {en.name} {{")
             for v, flds in en.variants:
-                body = " { " + ", ".join(f"{snake(n)}: {rust_type(t)}" for n, t in flds) + " }" if flds else ""
+                body = " { " + ", ".join(f"{snake(n)}: {self.rust_type(t)}" for n, t in flds) + " }" if flds else ""
                 self.emit(f"{v}{body},", 1)
             self.emit("}")
             self.spans[en.name] = (start, len(self.lines))
@@ -202,7 +208,7 @@ class Codegen:
             self.emit(self.derive(s.name, renamed))
             self.emit(f"struct {s.name} {{")
             for n, t in s.fields:
-                self.emit(f"{snake(n)}: {rust_type(t)},", 1)
+                self.emit(f"{snake(n)}: {self.rust_type(t)},", 1)
             self.emit("}")
             self.spans[s.name] = (start, len(self.lines))
             self.emit("")
@@ -262,8 +268,9 @@ class Codegen:
             self.lines += helper("helper.to_int", helper_lines(TO_INT, "to_int", self.names))
         while self.lines and self.lines[-1] == "":
             self.lines.pop()
-        if self.writes_map():
-            self.lines[:0] = [self.rule("map.empty", "use std::collections::BTreeMap;"), ""]
+        maps = sorted({"HashMap" if t in self.o.hashed else "BTreeMap" for t in self.map_types()})
+        if maps:
+            self.lines[:0] = [self.rule("map.empty", f"use std::collections::{maps[0] if len(maps) == 1 else '{BTreeMap, HashMap}'};"), ""]
         if self.p.externs:
             self.lines[:0] = self.extern_lines()
         # Naya stops at run time on an overflow or a division by zero (Track J2/J3): rustc's deny lints reject the ones
@@ -310,15 +317,18 @@ class Codegen:
             return [*head, "    if let Ok(v) = &r {", *("    " + ln for ln in test), "    }", "    r", "}"]
         return [*head, "    let v = &r;", *test, "    r", "}"]
 
-    def writes_map(self):
-        """Does the generated Rust name BTreeMap: a map in a type it writes, or a mapOf()?"""
+    def rust_type(self, t):
+        return rust_type(t, self.o.hashed)
+
+    def map_types(self):
+        """The Map types that the generated Rust names: in a type it writes, or for a mapOf()."""
         types = [t for s in self.p.structs for _, t in s.fields]
         types += [t for en in self.p.enums for _, flds in en.variants for _, t in flds]
         types += [t for f in self.p.fns + self.c.externs for t in (f.ret, *(q.type for q in f.params))]
         types += [st.ann for f in self.p.fns for st in walk_stmts(f.body) if isinstance(st, Let) and st.ann]
         types += self.json_types["fromJson"] + self.json_types["pickJson"]  # named at the call
-        return any(map(has_map, types)) or any(isinstance(e, Call) and e.name == "mapOf"
-                                               for f in self.p.fns for e in walk_exprs(f.body))
+        types += [e.ty for f in self.p.fns for e in walk_exprs(f.body) if isinstance(e, Call) and e.name == "mapOf"]
+        return {m for t in types for m in inside(t, {})}
 
     def derive(self, name, renamed):
         """#[derive(..)]: Debug unless written by hand (renamed fields), PartialEq when the program compares it."""
@@ -355,7 +365,7 @@ class Codegen:
                 mut = "mut " if st.sym.needs_mut else ""
                 # Rust can only infer `None` from later uses, so keep the declared type there
                 # mapOf() too: a map whose uses never name its types is E0282, and literal values alone make it i32
-                ann = f": {rust_type(st.ann)}" if st.ann and (isinstance(st.init, NoneLit) or isinstance(
+                ann = f": {self.rust_type(st.ann)}" if st.ann and (isinstance(st.init, NoneLit) or isinstance(
                     st.init, ListLit) and not st.init.items or isinstance(st.init, Call) and st.init.name == "mapOf") \
                     else ""
                 ann = self.rule("type.annotation", ann)
@@ -500,7 +510,7 @@ class Codegen:
         fn = self.cur_fn.name
         if isinstance(e, Match) or isinstance(e, Catch) and (e.rethrow or fails(e.body)) or isinstance(e, Elvis) and fails(e.right):
             return True
-        if isinstance(e, MethodCall) and (e.name == "sorted" or e.args and self.places.receiver_last(fn, e)):
+        if isinstance(e, MethodCall) and (e.name == "sorted" or e.name == "keys" and e.obj.ty in self.o.hashed or e.args and self.places.receiver_last(fn, e)):
             return True
         if isinstance(e, Call):
             return e.name in self.c.fns and self.places.args_first(e) is not None
@@ -663,6 +673,9 @@ class Codegen:
             used = any(isinstance(x, Var) and x.sym is st.sym for x in walk_exprs(st.body))
             name = snake(st.var) if used else "_"  # `for i in 0 until 3` that never reads i: rustc unused_variables
             return f"{name} in {self.expr(r.lo)}{'..=' if r.inclusive else '..'}{self.expr(r.hi)}"
+        if is_cut(st.iter, "split") and st.iter.lent:
+            self.pick("loop_iter", st, "for x in pieces", [], "the pieces are read one by one from the text: no list, no copy")
+            return self.picked("loop_iter", st, f"{snake(st.var)} in {self.head(st.iter)}")
         mut = st.sym.ref == "mutref"
         depth = depth_of(st.iter)
         it = "*" * (depth - 1) + self.head(st.iter)  # Rust iterates a & or &mut list, not a && one
@@ -675,9 +688,9 @@ class Codegen:
         else:
             form, forms = ("xs.iter_mut()" if mut else "xs"), ["xs", "xs.iter_mut()", "&xs"]
             why = "already a reference: iterate it " + ("with iter_mut(), the loop changes items" if mut else "as is")
-        amp = is_copy(st.sym.ty) and not mut
+        amp = (is_copy(st.sym.ty) or st.sym.piece) and not mut
         if amp:
-            why += f"; items are Copy {st.sym.ty}: bind them by value (&x)"
+            why += "; items are pieces of a text: bind the &str itself (&x)" if st.sym.piece else f"; items are Copy {st.sym.ty}: bind them by value (&x)"
         pat0 = "&x" if amp else "x"
         value = f"for {pat0} in {form}"
         alts = [f"for {pat0} in {f}" for f in forms if f != form] + [f"for {'x' if amp else '&x'} in {form}"]
@@ -925,7 +938,9 @@ class Codegen:
             if e.name == web.SERVE:
                 return self.glue("serve.loop", f"{self.web_mod}::listen(§, §, §)", self.expr(e.args[0]), self.str_arg(e.args[1], self.expr(e.args[1])), self.rule("serve.loop", "&[]") if e.args[2] == ListLit([], pos=e.args[2].pos) else self.lent(e.args[2], self.expr(e.args[2])))
             if e.name == "mapOf":
-                return self.rule("map.empty", "BTreeMap::new()")
+                kind = "HashMap" if e.ty in self.o.hashed else "BTreeMap"
+                self.pick("map_kind", e, kind, [], self.o.maps[e.ty] or HASHED)
+                return self.picked("map_kind", e, f"{kind}::new()")
             if e.name in FUNCTIONS and e.name not in self.c.fns:
                 return self.rule("fn.builtin", FUNCTIONS[e.name][2])
             if e.name in self.c.variants:
@@ -943,7 +958,7 @@ class Codegen:
                 a, = e.args
                 self.json_types[e.name].append(e.json)
                 if e.name != "toJson":
-                    return self.glue("helper.json", f"{self.json_mod}::{snake(e.name)}::<{rust_type(e.json)}>(§)", self.str_arg(a, self.expr(a)))
+                    return self.glue("helper.json", f"{self.json_mod}::{snake(e.name)}::<{self.rust_type(e.json)}>(§)", self.str_arg(a, self.expr(a)))
                 return self.glue("helper.json", f"{self.json_mod}::to_json(§)", self.lent(a, self.pin(a)))
             if (e.name in FILES or e.name in TIME) and e.name not in self.c.fns:
                 return self.glue("helper.files" if e.name in FILES else "helper.time", f"{self.names.fresh(snake(e.name))}(§)", ", ".join(self.str_arg(a, self.expr(a)) for a in e.args))
@@ -991,13 +1006,6 @@ STRICT = {"+": "strict_add", "-": "strict_sub", "*": "strict_mul"}
 def refusal(f):
     """What a run says when it stops at an answer; the interpreter says the same."""
     return f"{f.checked_by[0]} refuses the answer of {f.name}"
-
-
-def has_map(t):
-    """Does the type mention a Map anywhere?"""
-    if is_map(t):
-        return True
-    return has_map(unopt(t)) if is_opt(t) else has_map(elem(t)) if is_list(t) else False
 
 
 def helper_lines(lines, name, names):

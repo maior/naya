@@ -281,7 +281,7 @@ def test_short_forms_stay_where_the_ir_allows_them():
 @needs_rustc
 def test_map_import_follows_types_not_text():
     assert "use std::collections" not in rust('fn main() {\n    print("BTreeMap")\n}\n')
-    assert "use std::collections::BTreeMap;" in rust(
+    assert "use std::collections::HashMap;" in rust(
         "struct S(m: Map<String, Int>)\n\nfn f(s: S) -> Int {\n    return s.m.size\n}\n\nfn main() {\n    print(1)\n}\n")
 
 

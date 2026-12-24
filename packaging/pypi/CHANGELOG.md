@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.21.0
+
+- Faster, with the same answers: a `Map` becomes a hash map where nothing shows the order of its keys. `.keys` still hands them out in order, and
+  a map that is printed, written as JSON or given to Rust or Python code stays sorted.
+- Faster, with the same answers: what `split` and `trim` give is copied only where it is kept, or where the text may change meanwhile. A batch of a
+  million payments (sample `settle`) takes 0.58 instead of 1.22 seconds.
+- Both are decisions with a reason in `lens.json`: `map_kind` and `piece`. A small map with whole numbers as keys (up to about 100) can be slower.
+- Changed: a struct or an enum may no longer be called `HashMap`.
+- New samples: `loan` and `settle` do the same work in Python, in Rust written by hand and in Naya, and compare the three.
+
 ## 0.20.0
 
 - New: **libraries.** `naya lib pricing.naya` makes a crate for Rust programs and a module for Python 3.11 and later, with type hints and nothing to

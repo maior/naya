@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-MAP_KEYS = ("Int", "String", "Bool")  # Ord + Clone: what a BTreeMap key needs
+MAP_KEYS = ("Int", "String", "Bool")  # Ord, Hash + Clone: what a key of either map needs
 
 
 @dataclass(frozen=True)
@@ -160,9 +160,10 @@ HELPERS = {
 }
 
 
-def rust_method(name, recv, args, recv_ty, arg_tys, copy):
+def rust_method(name, recv, args, recv_ty, arg_tys, copy, lent=False, listed=True, hashed=False):
     """Rust for recv.name(args). `args` are already rendered (borrowed ones carry their & from ownership);
-    `copy(t)` says whether a Naya type is Copy in Rust."""
+    `copy(t)` says whether a Naya type is Copy in Rust. lent, listed: a text is not copied, and the pieces
+    are gathered in a list or handed out one by one (pieces.py); hashed: the map is a hash map (maps.py)."""
     a = args
     own = ".copied()" if copy(recv_elem(recv_ty)) else ".cloned()"
     if name in ("length",):
@@ -172,13 +173,13 @@ def rust_method(name, recv, args, recv_ty, arg_tys, copy):
     if name == "isEmpty":
         return f"{recv}.is_empty()"
     if name == "trim":
-        return f"{recv}.trim().to_string()"
+        return f"{recv}.trim()" + ("" if lent else ".to_string()")
     if name in ("uppercase", "lowercase"):
         return f"{recv}.to_{name}()"
     if name in ("contains", "startsWith", "endsWith"):
         return f"{recv}.{ {'contains': 'contains', 'startsWith': 'starts_with', 'endsWith': 'ends_with'}[name]}({a[0]})"
     if name == "split":
-        return f"{recv}.split({a[0]}).map(|p| p.to_string()).collect::<Vec<_>>()"
+        return f"{recv}.split({a[0]})" + ("" if lent else ".map(|p| p.to_string())") + (".collect::<Vec<_>>()" if listed else "")
     if name == "add":
         return f"{recv}.push({a[0]})"
     if name == "getOrNull":  # a negative index is out of range (usize::MAX), not a wrapped-around usize;
@@ -199,7 +200,8 @@ def rust_method(name, recv, args, recv_ty, arg_tys, copy):
         return f"{recv} as i64"
     key = (lambda i: f"&{a[i]}" if copy(arg_tys[i]) else a[i])  # map lookups take the key by reference
     if name == "keys":
-        return f"{recv}.keys(){'.copied()' if copy(map_kv(recv_ty)[0]) else '.cloned()'}.collect::<Vec<_>>()"
+        keys = f"{recv}.keys(){'.copied()' if copy(map_kv(recv_ty)[0]) else '.cloned()'}.collect::<Vec<_>>()"
+        return f"{{ let mut v = {keys}; v.sort_unstable(); v }}" if hashed else keys
     if name == "put":
         return f"{recv}.insert({a[0]}, {a[1]})"
     if name == "get":

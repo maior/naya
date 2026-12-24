@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import ask, crates, together, web
+from . import ask, crates, maps, together, web
 from .checker import Checker
 from .codegen import Codegen
 from .codegen_types import snake
@@ -105,6 +105,8 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     names = Names(prog, checker)
     names.check()  # two names Rust would spell the same must not reach codegen: one would shadow the other (K6)
     own = Ownership(prog, checker).run()
+    own.maps = maps.chosen(prog, checker, library)
+    own.hashed = frozenset(t for t, why in own.maps.items() if why is None)
     web.changing(prog, own)
     together.check(prog, own)
     gen = Codegen(prog, checker, own, names)

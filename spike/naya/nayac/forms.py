@@ -29,6 +29,7 @@ from .nodes import (
     src_of,
     walk_exprs,
 )
+from .pieces import is_lent
 from .stdlib import is_map, map_kv
 
 OWNED_COERCE = ("clone", "to_string", "cloned", "copied")
@@ -155,6 +156,8 @@ class Forms:
     def bare(self, e):
         """The form before any coercion."""
         t = e.ty
+        if is_lent(e):
+            return ("str", 1)
         if isinstance(e, (*NEW_VALUE, FieldGet, Index)):
             return (owned_base(t), 0)       # a new value, or a place (auto-ref'd where Rust needs it)
         if isinstance(e, StrLit):
@@ -198,6 +201,8 @@ class Forms:
             if s.ref == "mutref" and is_list(e.ty) and (self_fn(s), s.name) not in self.o.slices:
                 b = "Vec"
             return (b, 1) if b else None
+        if s.piece:
+            return ("str", 1)
         if s.kind in ("bind", "loop", "narrow"):
             return (owned_base(e.ty), 1)    # a reference into a value someone else owns
         if s.kind in ("let", "var"):

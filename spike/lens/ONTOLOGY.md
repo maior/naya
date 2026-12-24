@@ -53,7 +53,7 @@ Store: `ontology.py` (SQLite). Verifier: `naya.py verify` → `rustc_check.json`
 | Field | Example | Notes |
 |---|---|---|
 | `id` | `decision:param:rename.name` | stable, semantic (below) |
-| `kind` | `param_mode` \| `return` \| `clone` \| `mut_binding` \| `borrow` \| `compare` \| `match_bind` \| `list` \| `pass` \| `loop_iter` \| `closure_param` \| `narrow` \| `collect` | compare..list: v1.1; pass..collect: Track G |
+| `kind` | `param_mode` \| `return` \| `clone` \| `mut_binding` \| `borrow` \| `compare` \| `match_bind` \| `list` \| `pass` \| `loop_iter` \| `closure_param` \| `narrow` \| `collect` \| `map_kind` \| `piece` | compare..list: v1.1; pass..collect: Track G; map_kind, piece: 0.21.0 |
 | `fn` | `rename` | enclosing Naya fn |
 | `subject` | `param:rename.name`, `fn:find`, `local:main.kim` | Symbol id |
 | `value` | `move`, `ref 'a <- users`, `ref elided <- u`, `owned`, `.clone()`, `let mut`, `ref <- users via find` | what was decided |

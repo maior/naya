@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.21.0
+
+- `naya-lang` 0.21.0 makes faster programs: maps are hashed where nothing shows their order, and pieces of a text are copied only where they are
+  kept. The details behind the result page tell which was chosen, and why.
+
 ## 0.20.0
 
 - `naya-lang` 0.20.0 makes libraries for Rust and Python (`naya lib`) and builds everything that a `naya.toml` names (`naya build`). A program may
