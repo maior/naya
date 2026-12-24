@@ -387,8 +387,12 @@
 
 ## Naya Agents (2026-12-22, 별도 제품으로 함)
 - 방향(사용자): 실행을 지켜보는 에이전트는 언어와 같은 버전에 넣지 않고, Naya Lens처럼 따로 만든다
-- 문헌과 제안: `docs/agent-in-language.md`. 제품은 아직 없고 견본(`spike/agents/onefile.py`)과 그림(`docs/naya-agents.html`)만 있다
+- 문헌과 제안: `docs/agent-in-language.md`. 견본(`spike/agents/onefile.py`)과 그림(`docs/naya-agents.html`)이 있다
 - 비교 시험(2026-12-23, `spike/agents/ab/`): A 72/72, B 71/72. 합격선에 따라 정할 수 없음
+- 첫 도구(2026-12-24): `python3 spike/agents/seen.py PROGRAM.naya EVENTS [--out page.html]`. 서버가 남긴 기록을 같은 일끼리 묶고 함수, 코드 줄, 요구사항에 잇는다. AI는 없다
+  - 요구사항이 없는 함수면 그 주소에서 오는 길에 가장 가까운, 부르는 함수의 요구사항을 보여 주고 누구의 것인지 적는다
+  - 코드 지문이 기록과 다르면 줄과 요구사항에 잇지 않고 그렇게 말한다. 끝난 기록이 없거나, 기록이 가득 찼거나, 잘린 줄이 있어도 말한다
+  - 확인: `samples/shop`에 30초 동안 608번 물었고, 묶인 수(409 73, 404 31, 400 27, 403 7, 405 5)가 받은 답의 수와 모두 같다. 시험 10개
 - logosai와 결합하면 어떤지 코드를 읽고 분석했다(같은 문서). 제안: 작은 핵심은 따로 만들고 logosai는 선택할 수 있는 실행기로 둔다. 사용자가 정할 일
 
 ## 합류 지점 (J4, M1)
