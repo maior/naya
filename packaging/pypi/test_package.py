@@ -60,7 +60,7 @@ def test_the_wheel_holds_the_program_and_nothing_private(wheel):
 
 def test_the_commands_name_themselves_and_their_version(run):
     p = run("naya", "--version")
-    assert p.returncode == 0 and p.stdout.strip() == "naya-lang 0.21.0"
+    assert p.returncode == 0 and p.stdout.strip() == "naya-lang 0.22.0"
     p = run("naya")
     assert p.returncode == 2 and p.stderr.startswith("usage: naya check|build|run|verify|exe")
 
@@ -223,7 +223,7 @@ def test_new_begins_a_project_and_overwrites_nothing(run, tmp_path):
     assert {str(f.relative_to(at).as_posix()) for f in at.rglob("*") if f.is_file()} == {
         "naya.toml", "my_shop.naya", ".gitignore", "AGENTS.md", "CLAUDE.md", ".mcp.json", ".github/workflows/build.yml"}
     ci = (at / ".github/workflows/build.yml").read_text(encoding="utf-8")
-    assert "naya-lang==0.21.0" in ci and "naya verify" in ci and "naya build" in ci and "windows-latest" in ci
+    assert "naya-lang==0.22.0" in ci and "naya verify" in ci and "naya build" in ci and "windows-latest" in ci
     assert {"dist/", "out/"} <= set((at / ".gitignore").read_text().split())
     (at / "naya.toml").write_text("mine")
     p = run("naya", "new", "my-shop", rust=False)

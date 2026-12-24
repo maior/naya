@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.22.0
+
+- The page and the message for a compiler that is not found tell the new way to install: one line gets Rust and then Naya.
+- `naya-lang` 0.22.0 has `naya setup`, which looks for Rust and installs it after asking, and says why a build cannot start.
+
 ## 0.21.0
 
 - `naya-lang` 0.21.0 makes faster programs: maps are hashed where nothing shows their order, and pieces of a text are copied only where they are

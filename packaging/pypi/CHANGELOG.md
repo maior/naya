@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.22.0
+
+- New: **one line installs everything**, Rust first and then Naya, on macOS, Linux and Windows. See
+  [Installation](https://github.com/maior/naya#readme).
+- New: `naya setup` sees whether Rust is there and can build programs. When it is missing it asks, and installs it with rustup.
+- Fixed: a `cargo` without a Rust toolchain and a Rust that is too old ended in `cargo failed: 0 error(s)`. Now the reason is told, and
+  what to do. A linker that is missing is told too.
+- Fixed: `naya build` for a `naya.toml` says at once that Rust is missing. It used to translate first.
+- A Rust that was just installed is found before a new terminal is opened.
+- New sample: `limit`, a server that keeps accounts within their limit when many ask at once, in Python, in Rust written by hand and in Naya.
+
 ## 0.21.0
 
 - Faster, with the same answers: a `Map` becomes a hash map where nothing shows the order of its keys. `.keys` still hands them out in order, and
