@@ -51,12 +51,12 @@ jobs:
           path: rattle
           key: rattle-${{ github.run_id }}-${{ matrix.leg }}
   race:
-    name: race, leg ${{ matrix.leg }}
+    name: race again, ${{ matrix.leg }}
     needs: rattle
     runs-on: ubuntu-24.04
     timeout-minutes: 358
     strategy:
-      max-parallel: 1
+      fail-fast: false
       matrix:
         leg: [1, 2, 3]
     steps:
@@ -65,16 +65,13 @@ jobs:
         with:
           path: proofs
           key: proofs-${{ github.run_id }}-${{ matrix.leg }}
-          restore-keys: proofs-${{ github.run_id }}-
-      - run: "[ ! -e proofs/timed ] || echo TIMED=yes >> $GITHUB_ENV"
+          restore-keys: proofs-
       - uses: actions/cache/restore@v5
-        if: env.TIMED != 'yes'
         with:
           path: rattle
           key: rattle-${{ github.run_id }}-none
           restore-keys: rattle-
       - name: Tools and swap
-        if: env.TIMED != 'yes'
         run: |
           [ -x rattle/rattle/build/rattle ]
           sudo fallocate -l 30G /swap && sudo chmod 600 /swap && sudo mkswap -q /swap && sudo swapon /swap
@@ -84,10 +81,4 @@ jobs:
           git clone -q https://github.com/raid-teyar/rust-vs-rattle-bfs bench && git -C bench checkout -q $MAZE
           bazel --version
       - name: Race
-        if: env.TIMED != 'yes'
         run: bash maze/race.sh 14400
-      - uses: actions/cache/save@v5
-        if: always() && env.TIMED != 'yes'
-        with:
-          path: proofs
-          key: proofs-${{ github.run_id }}-${{ matrix.leg }}
