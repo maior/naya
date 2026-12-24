@@ -187,7 +187,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 
 ## Samples
 
-`naya samples` copies fifteen programs to `naya-samples/`, and 69 short examples that show one thing each:
+`naya samples` copies sixteen programs to `naya-samples/`, and 69 short examples that show one thing each:
 
 | Folder | Shows |
 |---|---|
@@ -205,6 +205,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 | `shop` | A backend: HTTP, JSON, SQLite and an ontology, with the rules and the server in Naya and SQLite in Rust files |
 | `stand` | A small server, and the record that it wrote while it answered 120 requests (`NAYA_EVENTS`) |
 | `loan` | One slow calculation in Python, in Rust by hand (PyO3) and in Naya, compared: answers, speed, code |
+| `settle` | A batch that settles a million payments, in Python, in Rust by hand and in Naya; here Rust by hand wins clearly |
 | `till` | A project with a `naya.toml`: an executable, and a library for Python and Rust. |
 | `transfer` | A program before and after a change, with a defect for a verifying agent to find |
 

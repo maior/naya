@@ -1,0 +1,9 @@
+[package]
+name = "settle"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+
+[profile.release]
+overflow-checks = true # without this a release build goes on with a wrong amount

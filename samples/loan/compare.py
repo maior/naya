@@ -73,4 +73,5 @@ def best(work, tries):
 
 if __name__ == "__main__":
     print(*counted(), sep="\n")
-    main(*((100, 1) if "--quick" in sys.argv else (10_000, 5)))
+    if "--count" not in sys.argv:
+        main(*((100, 1) if "--quick" in sys.argv else (10_000, 5)))

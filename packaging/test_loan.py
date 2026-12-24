@@ -86,12 +86,11 @@ print(a[0], len(a))
 
 
 def test_what_the_page_counts_is_counted_from_the_files():
-    sys.path.insert(0, str(LOAN))
-    import compare
+    """In a process of its own and with -B: a __pycache__ beside the sample would be copied with it."""
+    p = subprocess.run([sys.executable, "-B", "compare.py", "--count"], cwd=LOAN, env={**os.environ, "PYTHONUTF8": "1"}, check=False, capture_output=True, encoding="utf-8")
     page = (LOAN / "README.md").read_text(encoding="utf-8")
-    for row in compare.counted():
-        assert row in page, row
-    assert len(compare.counted()) >= 4
+    assert p.stdout.count("\n") >= 4 and all(row in page for row in p.stdout.splitlines()), p.stdout + p.stderr
+    assert not (LOAN / "__pycache__").exists()
 
 
 def test_what_the_page_shows_is_in_the_files():

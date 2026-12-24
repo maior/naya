@@ -1,0 +1,95 @@
+// Takes the payments of a day, works out the fees and says of every line what became of it.
+//
+//     settle [payments.csv [settled.csv]]
+
+struct Payment(id: String, account: String, amount: Int, country: String)
+
+// what an account can send in a day
+fn limit() -> Int = 9000000
+
+// req R1: A line has four fields and a whole amount from 1 to 10^12. Any other line is refused with the reason.
+fn parse(line: String) -> Payment throws {
+    let fields = line.split(",")
+    if fields.size != 4 {
+        throw "the line must have 4 fields"
+    }
+    let amount = toInt(fields[2]) catch e -> 0
+    let digits = fields[2].trim() == fields[2] && !fields[2].startsWith("+")
+    if !digits || amount < 1 || amount > 1000000000000 {
+        throw "the amount must be a whole number from 1 to 1000000000000"
+    }
+    return Payment(fields[0], fields[1], amount, fields[3])
+}
+
+// req R2: A payment costs 0.25 %, at least 10 and at most 5000. Abroad it is twice as much.
+fn fee(p: Payment) -> Int {
+    var f = (p.amount * 25 + 5000) / 10000
+    if f < 10 {
+        f = 10
+    }
+    if f > 5000 {
+        f = 5000
+    }
+    if p.country != "KR" {
+        return f * 2
+    }
+    return f
+}
+
+struct Day(sent: Map<String, Int>, paid: Map<String, Bool>, refused: Map<String, Int>, amounts: Int, fees: Int)
+
+// req R3: An id is paid once. An account sends at most its limit in a day. What is refused counts for neither.
+fn pay(day: Day, line: String) -> Int throws {
+    let p = parse(line)?
+    if day.paid.containsKey(p.id) {
+        throw "this id is already paid"
+    }
+    let sent = day.sent.get(p.account) ?: 0
+    if sent + p.amount > limit() {
+        throw "over the limit of the day"
+    }
+    let cost = fee(p)
+    day.sent.put(p.account, sent + p.amount)
+    day.paid.put(p.id, true)
+    day.amounts = day.amounts + p.amount
+    day.fees = day.fees + cost
+    return cost
+}
+
+fn refuse(day: Day, why: String) -> String {
+    day.refused.put(why, (day.refused.get(why) ?: 0) + 1)
+    return "0,${why}"
+}
+
+fn answer(day: Day, line: String) -> String throws {
+    let cost = pay(day, line)?
+    return "${cost},paid"
+}
+
+// req R4: Every line that is not empty is in the result, paid or refused. The result is written whole or not at all.
+// test T1 R4: 8 lines: 3 paid, 5 refused
+// test T2 R2: amount 9000500, fees 7520
+// test T3 R3: refused, over the limit of the day: 2
+// test T4 R1: refused, the amount must be a whole number from 1 to 1000000000000: 1
+// test T5 R1: refused, the line must have 4 fields: 1
+// test T6 R3: refused, this id is already paid: 1
+fn main() throws {
+    var day = Day(mapOf(), mapOf(), mapOf(), 0, 0)
+    var out = ["line,id,fee,result"]
+    var number = 0
+    for raw in readFile(args().getOrNull(0) ?: "payments.csv")?.split("\n") {
+        number = number + 1
+        let line = raw.trim()
+        if !line.isEmpty() {
+            let result = answer(day, line) catch why -> refuse(day, why)
+            out.add("${number},${line.split(",")[0]},${result}")
+        }
+    }
+    writeFile(args().getOrNull(1) ?: "settled.csv", "${out.joinToString("\n")}\n")?
+    let refused = out.size - 1 - day.paid.size
+    print("${out.size - 1} lines: ${day.paid.size} paid, ${refused} refused")
+    print("amount ${day.amounts}, fees ${day.fees}")
+    for why in day.refused.keys {
+        print("refused, ${why}: ${day.refused.get(why) ?: 0}")
+    }
+}

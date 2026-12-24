@@ -1,0 +1,5 @@
+name = "settle"
+version = "0.1.0"
+
+[programs]
+settle = "settle.naya"
