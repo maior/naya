@@ -18,6 +18,9 @@ fn main() throws {
         totals.put(sale.region, (totals.get(sale.region) ?: 0) + sale.amount)
     }
     let all = sales.sumOf { it.amount }
+    if all == 0 {
+        throw "the amounts add up to 0: there is nothing to share"
+    }
     for region in totals.keys {
         let total = totals.get(region) ?: 0
         print("${region}: ${total} (${total * 100 / all}%)")

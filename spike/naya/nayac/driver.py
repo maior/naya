@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import ask, crates, maps, together, web
+from . import ask, crates, maps, stops, together, web
 from .checker import Checker
 from .codegen import Codegen
 from .codegen_types import snake
@@ -48,6 +48,7 @@ class Result:
     choices: list = field(default_factory=list)  # every codegen choice (Codegen.pick), for the mutation harness
     places: object = None  # the accesses codegen read (Track K3)
     ownership: object = None  # the Ownership codegen read: the types of external functions (X1)
+    stops: list = field(default_factory=list)  # where it can stop while it runs (stops.py)
 
 
 def rustfmt(text: str):
@@ -109,6 +110,7 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     own.hashed = frozenset(t for t, why in own.maps.items() if why is None)
     web.changing(prog, own)
     together.check(prog, own)
+    can_stop = stops.stops(prog, own)
     gen = Codegen(prog, checker, own, names)
     gen.strict = library
     gen.filename, gen.source_id = Path(filename).name, source_id(files, modules)
@@ -134,11 +136,11 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
         if isinstance(e, (Var, FieldGet, Call, StrLit)))
     return Result(toks, prog, dump_ast(prog), types, dict(own.modes), own.report(), rust, cargo,
                   {**lens_model(prog, checker, own, gen, filename, reqs, modules),
-                   "sha256": checksums(files, modules, rust), "source_id": gen.source_id}, formatted,
+                   "stops": [s.model() for s in can_stop], "sha256": checksums(files, modules, rust), "source_id": gen.source_id}, formatted,
                   [{k: (list(v) if isinstance(v, tuple) else v) for k, v in c.items() if k != "node"}
                    | {"pos": list(c["node"].pos), "alts": [list(a) if isinstance(a, tuple) else a for a in c["alts"]]}
                    for c in sorted(gen.choice_log.values(), key=lambda c: tuple(c["node"].pos))],
-                  gen.places, own)
+                  gen.places, own, can_stop)
 
 
 def build(path, out):
@@ -206,11 +208,11 @@ def main(argv=None):
     out = argv[argv.index("--out") + 1] if "--out" in argv else "out"
     if argv[0] == "check":  # for editors: every compiler step, no files, and a library file needs no main
         try:
-            compile_source(Path(argv[1]).read_text(encoding="utf-8"), argv[1], need_main=False, fmt=False)
+            r = compile_source(Path(argv[1]).read_text(encoding="utf-8"), argv[1], need_main=False, fmt=False)
         except NayaError as e:
             print(shown(e, on_disk), file=sys.stderr)
             return 1
-        print("ok")
+        print("\n".join(["ok", *stops.told(r.stops)]))
         return 0
     if argv[0] == "verify":
         from .verify import verify

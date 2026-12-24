@@ -39,7 +39,7 @@ cd spike/naya
 python3 naya.py build examples/users.naya --out out/                    # all stage dumps for the v0.1 example
 python3 naya.py run   examples/v02/showcase.naya --out /tmp/showcase     # build + cargo run
 python3 naya.py build examples/errors/borrow_conflict.naya --out /tmp/x # Naya error with file:line:col, exit 1
-python3 naya.py check examples/users.naya                              # errors only: writes no files, needs no main 
+python3 naya.py check examples/users.naya                              # errors, and where it can stop while it runs (nayac/stops.py): writes no files, needs no main 
 python3 naya.py lsp                                                      # language server for editors; the VS Code extension starts it
 python3 naya.py verify examples/users.naya --out /tmp/u                 # build + cargo build -> /tmp/u/rustc_check.json (exit 0 ok, 2 rustc errors)
 python3 -m pytest -v                                                     # 207 tests (out/pytest.txt)

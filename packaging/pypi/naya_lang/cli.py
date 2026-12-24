@@ -31,6 +31,7 @@ it before. Before you write or change any Naya, read the guide: run `naya guide`
 - Requirements are `// req R1: ..` comments above the functions that implement them; `// test T1 R1: ..` comments say what the
   program must print. Keep both true when you change the code.
 - After every change run `naya check FILE.naya` until it says ok, then `naya verify FILE.naya`.
+- Below the ok it lists where the program can stop while it runs. Where a request or a file can bring that about, refuse it with a reason first.
 - Is there a `naya.toml`? Then `naya verify` runs the tests of everything it names and `naya build` makes it in `dist/`. A new program
   or library is a new line there. Do not call cargo and do not write another build script.
 - Do not edit the generated Rust in `out/`; change the Naya and build again.

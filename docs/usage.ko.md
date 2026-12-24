@@ -299,6 +299,9 @@ fn main() throws {
         totals.put(sale.region, (totals.get(sale.region) ?: 0) + sale.amount)
     }
     let all = sales.sumOf { it.amount }
+    if all == 0 {
+        throw "the amounts add up to 0: there is nothing to share"
+    }
     for region in totals.keys {
         let total = totals.get(region) ?: 0
         print("${region}: ${total} (${total * 100 / all}%)")
@@ -401,6 +404,9 @@ fn read() -> List<Order> throws {
     var orders: List<Order> = []
     for line in text.split("\n").filter { !it.isEmpty() } {
         let part = line.split(",")
+        if part.size != 3 {
+            throw "expected TIME,ITEM,COUNT but got: ${line}"
+        }
         orders.add(Order(parseTime(part[0])?, part[1], toInt(part[2])?))
     }
     return orders
@@ -1098,6 +1104,25 @@ wrong.naya:3:8: error: unexpected token '='
     |        ^
     = help: write it out: `a = a + 2`
 ```
+
+### 켜기 전에 멈출 수 있는 곳 보기
+
+`naya check`는 오류가 없어도, 도는 동안 멈출 수 있는 곳을 모두 알려 줍니다. AI는 쓰지 않습니다.
+
+```console
+$ printf 'fn perBox(left: Int, size: Int) -> Int {\n    return left / size\n}\n' > boxes.naya
+$ naya check boxes.naya
+ok
+while it runs it can stop at 1 place:
+  boxes.naya:2: left / size   when size is 0
+```
+
+앞에 `if size < 1 { throw "a box holds at least 1" }`처럼 거절을 적으면 목록에서 사라집니다. 멈춤 대신 까닭 있는 거절이 나갑니다.
+
+- 알리는 것: 0으로 나누기, 목록에 없는 자리, `Int`에 담기지 않는 수, 비트를 미는 칸 수, 반올림, 음수인 `take`, `checked by`의 거절, 자기를 부르는 함수, 외부 Rust. 서버면 거기로 이어지는 주소도 적습니다.
+- 빼는 것: 앞에 적힌 검사 때문에 멈출 수 없는 곳뿐입니다. 그래서 실제로는 멈추지 않는 곳도 나올 수 있습니다. 고치라는 오류가 아니라 살펴볼 목록이고, 종료 코드는 0입니다.
+- 알리지 않는 것: 끝나지 않는 프로그램과 메모리가 모자라는 일.
+- 같은 목록이 `lens.json`의 `stops`에 있습니다.
 
 | 메시지 | 할 일 |
 |---|---|

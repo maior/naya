@@ -342,7 +342,7 @@ If `naya` lives in a virtual environment, give its full path as the command. In 
 
 | Command | What it does |
 |---|---|
-| `naya check FILE.naya` | Reports errors only. Writes nothing and needs no `main`. |
+| `naya check FILE.naya` | Reports errors, and every place where the program can stop while it runs: a division by 0, a place that a list does not have, a number too big. Writes nothing and needs no `main`. |
 | `naya build FILE.naya [--out DIR]` | Writes the Rust project, the decisions (`lens.json`) and a dump of each compiler stage. The default folder is `out`. |
 | `naya run FILE.naya [--out DIR] [-- ARGS]` | Builds and runs. Words after `--` go to your program. |
 | `naya run --calls FILE.naya` | Runs a program with `serve` on the requests of its `// call` comments, and one that asks other servers on the answers in `FILE.web/`. Opens no connection. |

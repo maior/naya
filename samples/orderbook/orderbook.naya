@@ -10,6 +10,9 @@ fn read() -> List<Order> throws {
     var orders: List<Order> = []
     for line in text.split("\n").filter { !it.isEmpty() } {
         let part = line.split(",")
+        if part.size != 3 {
+            throw "expected TIME,ITEM,COUNT but got: ${line}"
+        }
         orders.add(Order(parseTime(part[0])?, part[1], toInt(part[2])?))
     }
     return orders

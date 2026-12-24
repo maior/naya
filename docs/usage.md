@@ -299,6 +299,9 @@ fn main() throws {
         totals.put(sale.region, (totals.get(sale.region) ?: 0) + sale.amount)
     }
     let all = sales.sumOf { it.amount }
+    if all == 0 {
+        throw "the amounts add up to 0: there is nothing to share"
+    }
     for region in totals.keys {
         let total = totals.get(region) ?: 0
         print("${region}: ${total} (${total * 100 / all}%)")
@@ -402,6 +405,9 @@ fn read() -> List<Order> throws {
     var orders: List<Order> = []
     for line in text.split("\n").filter { !it.isEmpty() } {
         let part = line.split(",")
+        if part.size != 3 {
+            throw "expected TIME,ITEM,COUNT but got: ${line}"
+        }
         orders.add(Order(parseTime(part[0])?, part[1], toInt(part[2])?))
     }
     return orders
@@ -1106,6 +1112,26 @@ wrong.naya:3:8: error: unexpected token '='
     |        ^
     = help: write it out: `a = a + 2`
 ```
+
+### Where a program can stop, before it runs
+
+`naya check` also tells every place where a program without errors can stop while it runs. It uses no AI.
+
+```console
+$ printf 'fn perBox(left: Int, size: Int) -> Int {\n    return left / size\n}\n' > boxes.naya
+$ naya check boxes.naya
+ok
+while it runs it can stop at 1 place:
+  boxes.naya:2: left / size   when size is 0
+```
+
+Write a refusal before it, such as `if size < 1 { throw "a box holds at least 1" }`, and it leaves the list: a refusal with a reason goes out instead of a stop.
+
+- Told: a division by 0, a place that a list does not have, a number too big for an `Int`, a shift, a rounding, `take` below 0, a refusal by `checked by`,
+  a function that calls itself, Rust from outside. For a server also the addresses that lead there.
+- Left out: only what cannot stop because of what is written before it. So the list can name a place that never stops. It is a list to look at, not an error, and the exit code is 0.
+- Not told: a program that never ends, or that runs out of memory.
+- The same list is `stops` in `lens.json`.
 
 | Message | What to do |
 |---|---|

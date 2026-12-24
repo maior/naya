@@ -83,7 +83,7 @@ def test_check_starts_no_other_program(tmp_path, monkeypatch, capsys):
     f = put(tmp_path, UP.replace("{", 'uses "regex 1.11.1" {', 1) + MAIN, text=SHOUT)
     monkeypatch.setattr(subprocess, "run", lambda *a, **k: pytest.fail("started a program"))
     monkeypatch.setattr(subprocess, "call", lambda *a, **k: pytest.fail("started a program"))
-    assert main(["check", str(f)]) == 0 and capsys.readouterr().out == "ok\n"
+    assert main(["check", str(f)]) == 0 and capsys.readouterr().out == "ok\nwhile it runs it can stop at 1 place:\n  p.naya: Rust from outside, which Naya does not see into: shout (line 2)\n"
 
 
 def test_an_imported_file_may_declare_them(tmp_path):
