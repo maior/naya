@@ -469,3 +469,12 @@
 - `docs/adoption.md`: 쓸 곳과 쓰지 말 곳, 바꾸는 순서, 그만두는 방법. 샘플 셋의 만들어진 Rust를 Naya 없이 빌드해 확인했다
 - `docs/how-naya.html`, `how-lens.html`, `how-agents.html`: 과일 가게 서버 하나로 보는 세 제품의 작동 방식
 - `spike/agents/ab3/`: Sonnet 5.6만으로 한 세 번째 비교. B 35/36, A 30/36, M 36/36. 합격선 셋 중 둘을 넘고 하나(+15%p)는 +13.9%p로 못 넘었다
+
+## 다음 배포의 CHANGELOG 초안 (배포할 때 버전과 함께 옮긴다)
+
+- New: **the picture of a running server.** In a terminal `naya run` of a server also starts a page that shows its addresses, functions and requirements,
+  every request as a dot, and says so when a request stops or when far more is refused or slow than before. It uses no AI, opens on this computer only
+  and is a process of its own. `naya run --alone`, or `watch = false` below `[agents]` in `naya.toml`, leaves it out.
+- New: `naya watch FILE.naya EVENTS` shows the same for a server that was started with `NAYA_EVENTS=EVENTS`.
+- `NAYA_EVENTS`: every event tells the how manieth answer it was (`nth`), and beside the file stands `EVENTS.counts`, the answers of each address.
+- Ctrl+C in `naya run` of a server no longer ends in a Python traceback.

@@ -734,6 +734,10 @@ mod naya_web {
             file: std::fs::File,
             size: u64,
             answered: u64,
+            counts: Vec<(Option<Route>, [u64; 3])>, // of each address: good answers, refused or failed ones, stops
+            beside: std::path::PathBuf,
+            port: u16,
+            told: Option<u64>, // how many answers the counts that were written last hold
         }
         static EVENTS: Mutex<Option<Events>> = Mutex::new(None);
         thread_local!(static STOPPED: std::cell::Cell<Option<(&'static str, u32)>> = const { std::cell::Cell::new(None) });
@@ -762,7 +766,9 @@ mod naya_web {
             let failed = |e: std::io::Error| format!("cannot write what happens to {}: {e}", path.to_string_lossy());
             let file = std::fs::OpenOptions::new().create(true).append(true).open(&path).map_err(failed)?;
             let size = file.metadata().map_err(failed)?.len();
-            let mut events = Events { file, size, answered: 0 };
+            let mut beside = path.clone();
+            beside.push(".counts");
+            let mut events = Events { file, size, answered: 0, counts: Vec::new(), beside: beside.into(), port: 0, told: None };
             write(&mut events, START);
             if EVENTS.lock().unwrap().replace(events).is_none() {
                 let before = std::panic::take_hook();
@@ -775,6 +781,22 @@ mod naya_web {
             }
             Ok(())
         }
+        /// How many answers every address gave, in a file beside the one of events: written over and over, so it does not grow. false: nobody
+        /// wants it any more.
+        fn tally(events: Option<&mut Events>) -> bool {
+            let Some(events) = events else {
+                return false;
+            };
+            if events.told.replace(events.answered) != Some(events.answered) {
+                let one = |(r, n): &(Option<Route>, [u64; 3])| format!("\"{}\":[{},{},{}]", r.map_or(String::new(), |r| address(&r)), n[0], n[1], n[2]);
+                let all = events.counts.iter().map(one).collect::<Vec<_>>().join(",");
+                let _ = std::fs::write(&events.beside, format!("{{\"port\":{},\"answered\":{},\"counts\":{{{all}}}}}", events.port, events.answered));
+            }
+            true
+        }
+        fn address(r: &Route) -> String {
+            format!("{} /{}", r.0, r.1.join("/"))
+        }
         /// An answer goes out. route: the address that took the request; threw: the line of the program that threw last.
         pub fn note(route: Option<&Route>, method: &str, status: u16, since: Instant, threw: Option<&str>, stop: bool) {
             let mut events = EVENTS.lock().unwrap();
@@ -782,6 +804,15 @@ mod naya_web {
                 return;
             };
             events.answered += 1;
+            let kind = if stop { 2 } else { (status >= 400) as usize };
+            match events.counts.iter_mut().find(|(r, _)| r.as_ref() == route) {
+                Some((_, n)) => n[kind] += 1,
+                None => {
+                    let mut n = [0; 3];
+                    n[kind] = 1;
+                    events.counts.push((route.copied(), n));
+                }
+            }
             let ms = since.elapsed().as_millis();
             let what = match status {
                 _ if stop => "stop",
@@ -790,8 +821,8 @@ mod naya_web {
                 _ => return,
             };
             let known = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].into_iter().find(|m| *m == method);
-            let address = route.map_or("null".to_string(), |r| format!("\"{} /{}\"", r.0, r.1.join("/")));
-            let mut text = format!("\"{what}\",\"address\":{address},\"method\":\"{}\",\"status\":{status},\"ms\":{ms}", known.unwrap_or("other"));
+            let address = route.map_or("null".to_string(), |r| format!("\"{}\"", address(r)));
+            let mut text = format!("\"{what}\",\"address\":{address},\"method\":\"{}\",\"status\":{status},\"ms\":{ms},\"nth\":{}", known.unwrap_or("other"), events.answered);
             if let Some(line) = threw.filter(|_| what == "answer") {
                 text.push_str(&format!(",\"threw\":\"{line}\""));
             }
@@ -872,6 +903,18 @@ mod naya_web {
                 let _ = over.send(None).await;
             });
             eprintln!("serving on http://{at}:{port} (Ctrl+C ends it)");
+            if let Some(events) = EVENTS.lock().unwrap().as_mut() {
+                events.port = port;
+                tally(Some(events));
+                rt.spawn(async {
+                    loop {
+                        tokio::time::sleep(Duration::from_secs(1)).await;
+                        if !tally(EVENTS.lock().unwrap().as_mut()) {
+                            break;
+                        }
+                    }
+                });
+            }
             Ok(Line { jobs })
         }
         impl Line {
@@ -903,6 +946,7 @@ mod naya_web {
                     }
                 });
                 if let Some(mut events) = EVENTS.lock().unwrap().take() {
+                    tally(Some(&mut events));
                     let answered = events.answered;
                     write(&mut events, &format!("\"end\",\"answered\":{answered}"));
                 }

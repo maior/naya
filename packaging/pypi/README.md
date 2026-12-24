@@ -1,5 +1,7 @@
 # Naya and Naya Lens
 
+**Rust that an AI wrote, for people who have to read it, see it and decide.**
+
 **Naya** is a small, Kotlin-like language that compiles to readable Rust and from there to a native executable.
 You never write `&`, `&mut`, lifetimes or `.clone()`. The compiler works them out, and it **writes down every decision
 it made together with the reason**.
@@ -14,10 +16,14 @@ Naya stands in between, the way a precompiler does. With Pro*C you write SQL ins
 and the C compiler does the rest. With Naya you and the AI work on the same short, readable program, `naya` turns it into
 Rust, and the Rust compiler does the rest.
 
+It is meant for companies that need the speed and safety of Rust and have few people who read it. The AI may write the code; whether it is right is still for
+a person to say. [Rattle](https://github.com/anthropics/rattle) has another aim: it proves that code is correct, which is stronger than any test. Naya does not prove. It
+makes the program short enough to read, shows what it does when it runs, and leaves ordinary Rust behind if you stop using it.
+
 Three things are built on top of that:
 
 - **Pictures.** A result page shows whether you got what you asked for, how the functions call each other, and which requests of a server
-  wait for each other and why.
+  wait for each other and why. In a terminal `naya run` of a server also opens a live picture of it.
 - **MCP.** An agent gets tools to write, run and verify Naya programs. A Naya program can also be an MCP server or call the tools of one.
 - **An ontology.** The compiler's decisions, their reasons and the facts behind them form a graph that you can follow. The sample `shop`
   answers from knowledge kept in an ontology, and names the source of every fact.

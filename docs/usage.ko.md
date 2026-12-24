@@ -554,12 +554,40 @@ $ naya run --calls examples/server/remembering.naya | tail -n 6
 NAYA_EVENTS=shop.events ./shop
 
 {"event":"start","version":1,"program":"shop.naya","source":"4f0c1d7be2a9","at":1798078200000}
-{"event":"answer","address":"POST /orders","method":"POST","status":409,"ms":2,"threw":"shop.naya:92","at":1798078260000}
+{"event":"answer","address":"POST /orders","method":"POST","status":409,"ms":2,"nth":41,"threw":"shop.naya:92","at":1798078260000}
 {"event":"end","answered":312,"at":1798081800000}
 ```
 
-`source`는 프로그램 글의 지문입니다. `lens.json`의 `source_id`와 다르면 그 뒤에 코드가 바뀐 것입니다. `threw`는 그 요청에서 마지막으로 오류를 던진 줄이고, 멈췄을 때는 `rust`에 만들어진 Rust의 줄이 나옵니다. 개인정보가 남지 않도록 실제 경로, 본문,
+`source`는 프로그램 글의 지문입니다. `lens.json`의 `source_id`와 다르면 그 뒤에 코드가 바뀐 것입니다. `nth`는 몇 번째 답이었는지입니다. `threw`는 그 요청에서 마지막으로 오류를 던진 줄이고, 멈췄을 때는 `rust`에 만들어진 Rust의 줄이 나옵니다. 개인정보가 남지 않도록 실제 경로, 본문,
 오류 문장은 적지 않습니다. 파일을 열 수 없으면 서버가 시작하지 않습니다. 10 MB가 되면 더 적지 않고 `full`이라고 남깁니다. 서버는 계속 돕니다.
+
+그 옆의 `shop.events.counts`에는 주소마다 잘된 답, 거절, 멈춤이 몇 번인지 있습니다. 1초에 한 번까지 덮어쓰므로 커지지 않습니다.
+
+#### 도는 서버의 그림
+
+터미널에서 `naya run shop.naya`로 서버를 켜면 그림이 함께 켜집니다.
+
+```text
+serving on http://127.0.0.1:8080 (Ctrl+C ends it)
+picture    http://127.0.0.1:8081
+```
+
+둘째 주소를 엽니다. 왼쪽은 손님이 하는 일, 가운데는 그 일을 하는 함수, 오른쪽은 지키는 요구사항(`// req`)이고, 요청이 점이 되어 그 위를 흐릅니다.
+상자를 누르면 코드가 나옵니다. 요청이 멈추거나, 거절이나 느린 답이 전보다 훨씬 많아지면 무엇이, 어디서, 어느 요구사항에 닿는지 알려 줍니다.
+견줄 "전"이 있어야 하므로 답이 100번 쌓인 뒤부터입니다. 함수나 주소 바로 위에 적은 주석이 상자의 이름이 됩니다.
+
+- AI를 쓰지 않고, 밖으로 나가는 것이 없습니다. 이 컴퓨터에서만 열립니다.
+- 서버와 다른 프로세스입니다. 꺼져도 서버는 돕니다.
+- 켜지 않으려면 `naya run --alone shop.naya`, 프로젝트라면 `naya.toml`에 적습니다.
+
+```toml
+[agents]
+watch = false
+```
+
+- 보는 사람이 없는 곳에서는 켜지지 않습니다: 터미널이 아닐 때, `naya verify`, `--calls`.
+- 만들어 낸 실행 파일에는 그림이 없습니다. `NAYA_EVENTS=shop.events`로 켜고 `naya watch shop.naya shop.events`로 봅니다.
+- 틀린 답을 잘된 답으로 준 일은 여기서 보이지 않습니다. 켜기 전에 시험과 Naya Lens로 찾습니다.
 
 샘플 `stand`는 작은 서버이고, 요청 120번에 답하며 남긴 기록 `stand/stand.events`가 함께 있습니다.
 

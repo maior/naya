@@ -558,13 +558,43 @@ every answer that took a second or longer.
 NAYA_EVENTS=shop.events ./shop
 
 {"event":"start","version":1,"program":"shop.naya","source":"4f0c1d7be2a9","at":1798078200000}
-{"event":"answer","address":"POST /orders","method":"POST","status":409,"ms":2,"threw":"shop.naya:92","at":1798078260000}
+{"event":"answer","address":"POST /orders","method":"POST","status":409,"ms":2,"nth":41,"threw":"shop.naya:92","at":1798078260000}
 {"event":"end","answered":312,"at":1798081800000}
 ```
 
-`source` stands for the text of the program: when it differs from `source_id` in `lens.json`, the code has changed since. `threw` is the line that threw last in that request; for a stop, `rust` is the line of the generated Rust. To keep personal data out, the path as it
+`source` stands for the text of the program: when it differs from `source_id` in `lens.json`, the code has changed since. `nth` counts the answers: this was the 41st. `threw` is the line that threw last in that request; for a stop, `rust` is the line of the generated Rust. To keep personal data out, the path as it
 was asked, the body and the words of an error are not written. A file that cannot be opened keeps the server from starting. At 10 MB it writes
 `full` and nothing more; the server goes on.
+
+Beside it stands `shop.events.counts`: how many good answers, refusals and stops each address had. It is written anew once a second at most, so it does
+not grow.
+
+#### The picture of a running server
+
+`naya run shop.naya` starts a server, and in a terminal its picture comes with it:
+
+```text
+serving on http://127.0.0.1:8080 (Ctrl+C ends it)
+picture    http://127.0.0.1:8081
+```
+
+Open the second address. On the left is what customers ask, in the middle the functions that do it, on the right the requirements they keep (`// req`), and
+every request runs across it as a dot. A box shows its code when you press it. When a request stops, or when something is refused or slow far more
+often than before, the picture says what, where, and which requirement it touches. "Than before" needs 100 answers to compare with. A comment right
+above a function or an address becomes the name of its box.
+
+- No AI takes part and nothing leaves the computer. The page opens on this computer only.
+- It is a process of its own. When it ends, the server goes on.
+- Without it: `naya run --alone shop.naya`, or for a project in `naya.toml`:
+
+```toml
+[agents]
+watch = false
+```
+
+- It stays away where no person looks: without a terminal, in `naya verify`, with `--calls`.
+- A built server has no picture. Start it with `NAYA_EVENTS=shop.events` and open `naya watch shop.naya shop.events`.
+- A wrong answer that was given as a good one is not seen here. That is for the tests and Naya Lens, before it runs.
 
 The sample `stand` is a small server with such a record, `stand/stand.events`, written while it answered 120 requests:
 

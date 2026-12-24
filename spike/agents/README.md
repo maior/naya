@@ -1,9 +1,24 @@
 # Naya Agents: 도는 프로그램에서 일어난 일
 
-서버가 남긴 기록을 읽어 같은 일끼리 묶고, 코드의 함수와 줄, 요구사항에 잇습니다. AI는 쓰지 않습니다. 언어와 따로 만드는 제품이고 아직 패키지에
-들어 있지 않으므로, 저장소를 받아 실행합니다. 구조 그림은 [`docs/architecture.html`](../../docs/architecture.html)과 [`docs/naya-agents.html`](../../docs/naya-agents.html)에 있습니다.
+서버가 남긴 기록을 읽어 같은 일끼리 묶고, 코드의 함수와 줄, 요구사항에 잇습니다. AI는 쓰지 않습니다. 언어와 따로 만드는 제품입니다.
+살아 있는 그림은 다음 버전부터 `naya-lang`에 들어가고, `seen.py`는 저장소를 받아 실행합니다. 구조 그림은 [`docs/architecture.html`](../../docs/architecture.html)과 [`docs/naya-agents.html`](../../docs/naya-agents.html)에 있습니다.
 
-## 써 보기
+## 도는 서버의 그림
+
+터미널에서 서버를 켜면 함께 켜집니다. 따로 할 일이 없습니다.
+
+```text
+$ python3 spike/naya/naya.py run samples/stand/stand.naya
+serving on http://127.0.0.1:52011 (Ctrl+C ends it)
+picture    http://127.0.0.1:8081
+```
+
+손님이 하는 일, 프로그램이 하는 일, 지키는 약속이 이어진 그림 위로 요청이 흐릅니다. 멈추거나 전보다 훨씬 많이 거절하면 어디인지 알려 줍니다.
+끄는 방법과 자세한 것은 [사용 설명서](../../docs/usage.ko.md)의 "도는 서버의 그림"에 있습니다.
+
+`keeper.py`(지킴이)는 서버가 남기는 기록만 읽습니다. 심은 고장 24가지를 모두 알렸고, 평소 요청 1만 건에서는 한 번도 잘못 울리지 않았습니다(`keeping.py`로 다시 재 볼 수 있습니다).
+
+## 기록을 글로 보기
 
 저장소의 맨 위 폴더에서:
 
@@ -30,7 +45,7 @@ NAYA_EVENTS=my.events ./my-server
 |---|---|
 | 주소의 모양(`POST /orders/{id}/cancel`), 상태, 걸린 시간 | 실제 경로, 본문, 머리글 |
 | 오류를 던진 파일과 줄, 멈춘 줄 | 오류의 글, 값 |
-| 돌던 코드의 지문 | 잘된 답 하나하나. 끝날 때 전체 수만 |
+| 돌던 코드의 지문 | 잘된 답 하나하나. 주소마다 몇 번인지만(`.counts`) |
 
 코드가 기록 뒤에 바뀌었으면 줄이 맞지 않을 수 있어 잇지 않고, 그렇게 말합니다. `fromJson(..)?`처럼 언어가 준 함수의 오류를 `?`로 넘긴 것은 아직 그
 줄이 아니라 주소의 줄을 가리킵니다.
@@ -39,9 +54,12 @@ NAYA_EVENTS=my.events ./my-server
 
 | 위치 | 내용 |
 |---|---|
-| `seen.py`, `test_seen.py` | 위의 도구와 시험 |
+| `keeper.py`, `live.html`, `test_keeper.py` | 지킴이와 그림, 시험 |
+| `keeping.py` | 지킴이가 고장을 알아보는지, 평소에 조용한지 재기 |
+| `seen.py`, `test_seen.py` | 기록을 묶는 도구와 시험 |
 | `onefile.py`, `test_onefile.py` | 견본: 코드, 실행, 지식을 온톨로지 파일 하나에 넣기 |
 | `ab/` | 첫 비교 시험. 결과는 "정할 수 없음" ([README](ab/README.md)) |
 | `ab2/` | 두 번째 비교 시험. 합격선을 넘지 못해 설명하는 AI를 만들지 않음 ([README](ab2/README.md)) |
+| `ab3/` | 세 번째 비교 시험. 모델 하나, 합격선 셋 중 둘 넘음 ([README](ab3/README.md)) |
 
-왜 언어와 따로 만드는지: [`docs/agent-in-language.md`](../../docs/agent-in-language.md)
+설계와 만드는 순서: [`docs/agents-design.md`](../../docs/agents-design.md)

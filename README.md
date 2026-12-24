@@ -2,7 +2,10 @@
 
 [![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
 
-**Naya**는 Kotlin처럼 쓰고 Rust로 번역되어 실행 파일이 되는 작은 언어입니다. 사람과 Rust 사이에서 중간 역할을 합니다.
+**AI가 짠 Rust를, 회사의 사람들이 읽고 보고 정할 수 있게 합니다.**
+
+**Naya**는 Kotlin처럼 쓰고 Rust로 번역되어 실행 파일이 되는 작은 언어입니다. **Naya Lens**는 부탁한 대로 됐는지 실행해서 보여 주고, **Naya Agents**는
+도는 프로그램을 살아 있는 그림으로 보여 줍니다.
 
 ## 왜 만들었나
 
@@ -21,9 +24,31 @@ Rust는 빠르고 안전하지만 어렵습니다. 소유권, 빌림, 수명을 
 `&`, 수명, `.clone()`은 쓰지 않습니다. 컴파일러가 대신 정하고, **정한 것마다 이유를 기록합니다.** AI도 사람도 같은 Naya 코드를 보고,
 실행되는 것은 Rust입니다.
 
-그 위에 세 가지를 더했습니다.
+### 누구를 위한 것인가
 
-- **시각화**: 부탁한 것이 됐는지, 함수가 서로 어떻게 부르는지, 겹쳐서 온 요청 중 무엇이 왜 기다리는지 그림과 표로 보여 줍니다.
+Rust의 속도와 안전은 필요한데 Rust를 읽을 사람이 적은 회사입니다. 코드는 AI가 짜더라도, 맞는지 보고 책임지고 정하는 것은 사람이기 때문입니다.
+목표가 그렇다는 뜻이고, 지금은 프리알파입니다. 어디에 써 볼 만하고 어디에 쓰면 안 되는지는 [도입 안내](docs/adoption.md)에 적었습니다.
+
+### 다른 길과 무엇이 다른가
+
+| | Rust를 AI에게 맡기기 | [Rattle](https://github.com/anthropics/rattle) | Naya |
+|---|---|---|---|
+| 푸는 문제 | 빨리 짜기 | AI가 짠 코드가 맞는지 **증명하기** | AI가 짠 코드를 **사람이 읽고 정하기** |
+| 사람이 보는 것 | Rust | Rust를 따른 문법과 증명용 계약(`requires`, `ensures`) | Kotlin 같은 짧은 코드, 쉬운 말로 적은 약속, 그림 |
+| 맞다는 근거 | 시험, 리뷰 | 기계가 확인한 증명. **셋 중 가장 강함** | 실제로 돌린 시험, 다른 AI의 확인. 증명은 아님 |
+| 도는 동안 | 따로 갖춤 | README에 언급 없음 | 멈춤과 늘어난 거절을 그림에서 코드와 약속에 이음 |
+| 있던 Rust와 함께 | 그대로 | 자체 컴파일러 | 나온 것이 보통의 Rust. Naya를 그만둬도 남음 |
+| 도는 곳 | Rust가 도는 곳 | x86-64 Linux | macOS, Linux, Windows |
+| 상태 | 다 갖춰짐 | 연구용 미리보기 | 프리알파 |
+
+모든 입력에서 틀리지 않음을 증명해야 한다면 Rattle 같은 길이 맞습니다. Naya는 증명 대신 사람이 이해하고 정하는 쪽을 골랐습니다.
+Rattle의 내용은 2026년 12월 24일에 그 저장소의 README에서 확인했습니다.
+
+### 무엇이 더 있나
+
+
+- **시각화**: 부탁한 것이 됐는지, 함수가 서로 어떻게 부르는지, 겹쳐서 온 요청 중 무엇이 왜 기다리는지 그림과 표로 보여 줍니다. 터미널에서
+  `naya run`으로 서버를 켜면 요청이 흐르는 그림이 함께 켜집니다(다음 버전부터).
 - **MCP**: AI가 Naya를 짜고, 실행하고, 검증하는 도구를 MCP 서버로 제공합니다. Naya로 MCP 서버를 만들거나 다른 MCP 서버의 도구를 부를 수도 있습니다.
 - **온톨로지**: 컴파일러의 판단과 이유, 근거를 그래프로 이어 "왜 이렇게 됐는지" 따라갈 수 있습니다. 프로그램이 온톨로지에 적힌 지식으로 답하고
   출처까지 대는 샘플(`samples/shop`)도 있습니다.
@@ -48,7 +73,7 @@ flowchart LR
 |---|---|---|---|
 | **Naya** | 짤 때 | [사용 설명서](docs/usage.ko.md), [언어 설명서(영어)](spike/agent/guide.md), [짧은 예제](docs/examples.md), [빌드 스크립트](docs/build-scripts.md) | [`samples/`](samples/README.md) |
 | **Naya Lens** | 내보내기 전 | [사용 설명서 6장](docs/usage.ko.md), [검증 도구(영어)](spike/agent/README.md) | `samples/transfer` |
-| **Naya Agents** | 내보낸 뒤 | [안내](spike/agents/README.md) | `samples/stand` |
+| **Naya Agents** | 도는 동안 | [안내](spike/agents/README.md) | `samples/stand` |
 
 **Naya Lens**는 컴파일러가 남긴 기록으로 AI와 사람을 잇습니다.
 

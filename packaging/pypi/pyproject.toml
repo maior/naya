@@ -26,4 +26,4 @@ include-package-data = false
 version = {attr = "naya_lang.__version__"}
 
 [tool.setuptools.package-data]
-naya_lang = ["naya/**/*.py", "lens/*", "agent/*", "samples/**/*"]
+naya_lang = ["naya/**/*.py", "lens/*", "agent/*", "agents/*", "samples/**/*"]

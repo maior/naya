@@ -1,0 +1,170 @@
+"""`naya run` of a server in a terminal starts the keeper and its picture along with it (Naya Agents). It can be left out, and the server
+does not depend on it."""
+import os
+import re
+import signal
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+import pytest
+from nayac import alongside, project
+
+pty = pytest.importorskip("pty", reason="needs the terminal of a Mac or of Linux")
+HERE = Path(__file__).resolve().parent
+SHOP = '''// req R1: ten is shared
+fn share(n: Int) -> Int = 10 / n
+
+fn main() throws {
+    serve(0) {
+        "GET /share/{n}" -> Response(200, "${share(toInt(n) catch e -> 1)}")
+    }?
+    print("over")
+}
+'''
+TOML = 'name = "shop"\nversion = "0.1.0"\n\n[programs]\nshop = "shop.naya"\n'
+
+
+@pytest.fixture
+def folder(tmp_path):
+    (tmp_path / "shop.naya").write_text(SHOP, encoding="utf-8")
+    return tmp_path
+
+
+class Terminal:
+    """naya run as a person starts it: in a terminal, which sends Ctrl+C to all that it holds."""
+    def __init__(self, folder, *args, env=None):
+        self.pid, self.fd = pty.fork()
+        if self.pid == 0:
+            os.chdir(folder)
+            os.environ.update(env or {})
+            os.execv(sys.executable, [sys.executable, str(HERE / "naya.py"), "run", *args])
+        self.said = ""
+
+    def until(self, pattern, seconds=120):
+        import select
+        end = time.time() + seconds
+        while time.time() < end:
+            if m := re.search(pattern, self.said):
+                return m
+            if select.select([self.fd], [], [], 0.2)[0]:
+                try:
+                    more = os.read(self.fd, 4096)
+                except OSError:
+                    more = b""
+                if not more:
+                    break
+                self.said += more.decode()
+        return re.search(pattern, self.said)
+
+    def stop(self):
+        os.write(self.fd, b"\x03")
+        self.until("(?!)", 10)
+        return os.waitstatus_to_exitcode(os.waitpid(self.pid, 0)[1])
+
+
+@pytest.fixture
+def run():
+    ran = []
+
+    def go(*a, **k):
+        ran.append(Terminal(*a, **k))
+        return ran[-1]
+    yield go
+    for t in ran:
+        try:
+            os.killpg(t.pid, signal.SIGKILL)
+            os.waitpid(t.pid, 0)
+        except (ProcessLookupError, ChildProcessError, PermissionError):
+            pass
+
+
+def body(url):
+    return urllib.request.urlopen(url, timeout=10).read().decode()
+
+
+SERVER, PICTURE = r"serving on http://127\.0\.0\.1:(\d+)", r"picture\S* +http://127\.0\.0\.1:(\d+)"
+
+
+def test_the_picture_comes_with_the_server_and_goes_with_it(folder, run):
+    t = run(folder, "shop.naya")
+    server, picture = t.until(SERVER), t.until(PICTURE, 20)
+    assert server and picture, t.said
+    assert body(f"http://127.0.0.1:{server[1]}/share/5") == "2"
+    assert "EventSource" in body(f"http://127.0.0.1:{picture[1]}/")
+    assert t.stop() == 0 and "over" in t.said and "Traceback" not in t.said, t.said
+    with pytest.raises(OSError):
+        body(f"http://127.0.0.1:{picture[1]}/")
+
+
+def test_the_server_goes_on_when_the_keeper_is_gone(folder, run):
+    t = run(folder, "shop.naya")
+    server, picture = t.until(SERVER), t.until(PICTURE, 20)
+    all_ = subprocess.run(["ps", "-axwwo", "pid=,command="], capture_output=True, text=True).stdout.splitlines()
+    (pid,) = [int(ln.split()[0]) for ln in all_ if "keeper.py" in ln and str(folder) in ln]
+    os.kill(pid, signal.SIGKILL)
+    with pytest.raises(OSError):
+        body(f"http://127.0.0.1:{picture[1]}/")
+    assert body(f"http://127.0.0.1:{server[1]}/share/2") == "5"
+    assert t.stop() == 0 and "Traceback" not in t.said, t.said
+
+
+@pytest.mark.parametrize("how", ["alone", "settings", "project alone"])
+def test_it_can_be_left_out(folder, run, how):
+    if how != "alone":
+        (folder / "naya.toml").write_text(TOML + ("\n[agents]\nwatch = false\n" if how == "settings" else ""))
+    t = run(folder, *{"alone": ["shop.naya", "--alone"], "settings": ["shop.naya"], "project alone": ["shop", "--alone"]}[how])
+    assert t.until(SERVER) and not t.until(PICTURE, 4), t.said
+    assert t.stop() == 0
+
+
+def test_a_project_starts_it_too(folder, run):
+    (folder / "naya.toml").write_text(TOML + "\n[agents]\nwatch = true\n")
+    t = run(folder)
+    assert t.until(PICTURE), t.said
+
+
+def test_without_a_terminal_there_is_no_picture(folder):
+    p = subprocess.Popen([sys.executable, str(HERE / "naya.py"), "run", "shop.naya"], cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+    try:
+        assert re.search(SERVER, p.stderr.readline())
+        assert not (folder / "out/events.jsonl").exists()
+    finally:
+        os.killpg(p.pid, signal.SIGTERM)
+        assert "picture" not in p.communicate(timeout=20)[1]
+
+
+def test_a_record_the_person_asked_for_is_kept(folder, run):
+    mine = folder / "mine.events"
+    mine.write_text('{"event":"start","version":1,"program":"shop.naya","source":"old","at":1}\n')
+    t = run(folder, "shop.naya", env={"NAYA_EVENTS": str(mine)})
+    assert t.until(PICTURE), t.said
+    lines = mine.read_text().splitlines()
+    assert len(lines) == 2 and '"old"' in lines[0]
+
+
+def test_naya_without_its_agents_runs_as_before(folder, monkeypatch):
+    monkeypatch.setattr(alongside, "KEEPER", folder / "nothing.py")
+    assert alongside.wanted(True, folder / "naya.toml", at_terminal=True) is False
+    monkeypatch.undo()
+    assert alongside.wanted(True, folder / "naya.toml", at_terminal=True) is True
+    assert alongside.wanted(False, folder / "naya.toml", at_terminal=True) is False  # no server
+    assert alongside.wanted(True, folder / "naya.toml", at_terminal=False) is False
+
+
+def test_the_settings_know_only_what_works(folder):
+    f = folder / "naya.toml"
+    f.write_text(TOML)
+    assert project.read(f).watch is True
+    f.write_text(TOML + "\n[agents]\nwatch = false\n")
+    assert project.read(f).watch is False
+    for wrong, words in (('watch = "no"', "true or false"), ('ai = "ask"', "'ai'"), ("wacth = true", "watch")):
+        f.write_text(TOML + f"\n[agents]\n{wrong}\n")
+        with pytest.raises(project.ProjectError) as e:
+            project.read(f)
+        assert words in str(e.value)
+    f.write_text("agents = 3\n" + TOML)
+    with pytest.raises(project.ProjectError):
+        project.read(f)

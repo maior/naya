@@ -86,8 +86,10 @@ class Program:
 
 
 def read(program, file):
-    got, broken = entries(file)
-    p = Program(program)
+    return gathered(Program(program), Path(program).name, *entries(file))
+
+
+def gathered(p, name, got, broken):
     starts = [e for e in got if e["event"] == "start"]
     ends = [e for e in got if e["event"] == "end"]
     changed = {e.get("source") for e in starts} != {p.lens["source_id"]}
@@ -100,9 +102,9 @@ def read(program, file):
         place = None if changed or not address else p.place(es[0])
         out.append({"event": event, "address": p.addresses[address]["address"] if address in p.addresses else address, "method": method, "status": status, "told": threw or rust,
                     "count": len(es), "first": min(e["at"] for e in es), "last": max(e["at"] for e in es), "ms": sorted(e["ms"] for e in es)[len(es) // 2],
-                    "times": [e["at"] for e in es], "place": place, "requirements": p.requirements(place, address) if place else []})
+                    "times": [e["at"] for e in es], "place": place, "requirements": p.requirements(place, address) if place else [], "nths": [e["nth"] for e in es if "nth" in e]})
     out.sort(key=lambda g: (RANK[g["event"]], -g["count"], g["first"]))
-    return {"program": Path(program).name, "changed": changed, "runs": len(starts), "unended": len(starts) - len(ends), "broken": broken,
+    return {"program": name, "changed": changed, "runs": len(starts), "unended": len(starts) - len(ends), "broken": broken,
             "answered": sum(e["answered"] for e in ends) if len(starts) == len(ends) else None, "full": any(e["event"] == "full" for e in got),
             "from": got[0]["at"], "to": got[-1]["at"], "groups": out}
 

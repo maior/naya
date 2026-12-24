@@ -9,6 +9,9 @@
     [libraries]
     pricing = { file = "pricing.naya", for = ["rust", "python"] }
 
+    [agents]
+    watch = false        # the picture of a running server (alongside.py) stays away
+
 Without a file, `naya build` makes all of it in dist/, `naya verify` runs the tests of all, `naya check` looks for errors in all;
 with a name they do so for one of them, and `naya run NAME` runs a program. What naya.toml does not know is an error: a word that
 is passed over looks as if it worked.
@@ -53,6 +56,7 @@ class Project:
     version: str
     programs: tuple
     libraries: tuple
+    watch: bool = True  # may the keeper of Naya Agents start with a server?
 
 
 def known(table, names, where):
@@ -83,13 +87,17 @@ def read(path=FILE):
         table = tomllib.loads(path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
         raise ProjectError(f"cannot be read: {e}") from None
-    known(table, ("name", "version", "programs", "libraries"), "the project")
+    known(table, ("name", "version", "programs", "libraries", "agents"), "the project")
     name, version, root = text(table, "name", ""), text(table, "version", ""), path.parent
     if not VERSION.fullmatch(version):
         raise ProjectError(f'version has three numbers, as in "0.1.0", not "{version}"')
-    for part in ("programs", "libraries"):
+    for part in ("programs", "libraries", "agents"):
         if not isinstance(table.get(part, {}), dict):
             raise ProjectError(f"{part} is a table: write [{part}] and the names below it")
+    agents = table.get("agents", {})
+    known(agents, ("watch",), "agents")
+    if not isinstance(watch := agents.get("watch", True), bool):
+        raise ProjectError(f"watch of agents is true or false, not {watch!r}")
     programs, libraries = [], []
     for n, given in table.get("programs", {}).items():
         if not PROGRAM.fullmatch(n) or n in library.TARGETS:
@@ -110,7 +118,7 @@ def read(path=FILE):
         raise ProjectError("there is nothing to make: write [programs] or [libraries] with a name and its file")
     if twice := {p.name for p in programs} & {p.name for p in libraries}:
         raise ProjectError(f"'{min(twice)}' is a program and a library: give one of them another name")
-    return Project(name, version, tuple(programs), tuple(libraries))
+    return Project(name, version, tuple(programs), tuple(libraries), watch)
 
 
 # ---------------------------------------------------------------- the commands
@@ -169,7 +177,7 @@ def verify(part, version):
     return 0
 
 
-def main(word, names, rest):
+def main(word, names, rest, alone=False):
     """word: check, build, run or verify, given without a file. names: at most one, of a program or a library."""
     from .driver import main as on_file
     if not FILE.exists():
@@ -195,5 +203,5 @@ def main(word, names, rest):
         if len(parts) != 1:
             print(f"which one? naya run NAME, with one of: {', '.join(x.name for x in p.programs)}" if parts else f"{FILE} has no program to run", file=sys.stderr)
             return 1
-        return on_file(["run", str(parts[0].file), "--out", str(Path("out") / parts[0].name), "--", *rest])
+        return on_file(["run", str(parts[0].file), "--out", str(Path("out") / parts[0].name), *["--alone"] * alone, "--", *rest])
     return max([{"check": check, "build": build, "verify": verify}[word](x, p.version) for x in parts])

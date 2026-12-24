@@ -622,6 +622,8 @@ fn main() throws {
   `args()` for one. `["*"]` lets every page ask: only for what anybody may see and change. This is no login: a program that is no browser can still ask.
 - `serve(8080)` answers only under a name of this computer (`localhost`, `127.0.0.1`). Behind a proxy that passes the public name on, name the site in `pages from`.
 - Started with `NAYA_EVENTS=FILE` a server writes refused and failed answers, stops and slow answers to FILE, without any value of a request.
+- In a terminal `naya run` of a server also starts a picture of it for the person; `--alone` leaves it out. You, without a terminal, never get it. A comment
+  right above a function or an address is the name of its box there: write a short one in the language of the person.
 - `// call C2 from https://other.example: POST /orders {...}` asks as a page of that site does. Try one that is named and one that is not.
 - Naya answers by itself: 404 for an unknown address, 405 for a method that an address does not take, 400 for an address or a body that is not
   readable text, 413 for a body over 64 KB, 408 for one that takes longer than 10 seconds.

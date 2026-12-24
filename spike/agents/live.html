@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Naya</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--bg:#fbfaf7;--ink:#13293f;--mute:#566473;--line:#cfd6dd;--soft:#eef3f8;--card:#fff;--wire:#9fb4c8;--sky:#0b6bb0;--stop:#b3123f;--warn:#8a5200;--code:#0a2540;--codeink:#e8f1fa}
+@media(prefers-color-scheme:dark){:root{--bg:#061c33;--ink:#fff;--mute:#a9c1d9;--line:#2a5077;--soft:#113a60;--card:#0a2540;--wire:#3f6c93;--sky:#8fd3ff;--stop:#ff8fae;--warn:#ffc46b;--code:#04172b;--codeink:#e8f1fa}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+main{max-width:1320px;margin:0 auto;padding:28px 24px 60px}h1{font-size:28px;line-height:1.2;margin:0}h2{font-size:20px;line-height:1.3;margin:0 0 6px}p{margin:0}.mute{color:var(--mute)}
+code,pre,small{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}pre{background:var(--code);color:var(--codeink);border-radius:8px;padding:12px 14px;margin:12px 0 0;font-size:13px;line-height:1.5;overflow:auto;max-height:340px}
+#lang{margin-left:auto}header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;margin-bottom:22px}#state.off{color:var(--warn);font-weight:700}
+#live{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr);gap:32px;align-items:start}
+#map{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,5vw,72px)}#map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+path{fill:none;stroke:var(--wire);stroke-width:1.5;opacity:.75}path.on{stroke:var(--sky);stroke-width:2.5;opacity:1}path.warn{stroke:var(--warn);stroke-width:2.5;opacity:1}path.stop{stroke:var(--stop);stroke-width:2.5;opacity:1}
+.col{display:flex;flex-direction:column;gap:12px;position:relative;min-width:0}
+button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.nd{border:1.5px solid var(--line);background:var(--card);border-radius:10px;text-align:left;padding:10px 12px;line-height:1.35;width:100%;font-size:16px;overflow-wrap:anywhere}
+.nd b,.nd small,.nd span{display:block}.nd b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.nd small{color:var(--mute);font-size:12.5px}.nd .ct{font-size:14px;font-variant-numeric:tabular-nums}.nd .ct:empty{display:none}
+.nd[aria-pressed=true]{border-color:var(--sky);background:var(--soft)}.nd.warn{border-color:var(--warn);box-shadow:0 0 0 1.5px var(--warn)}.nd.stop{border-color:var(--stop);box-shadow:0 0 0 1.5px var(--stop)}
+.ct i{font-style:normal;margin-right:.7em}.t-stop{color:var(--stop);font-weight:700}.t-warn{color:var(--warn);font-weight:700}
+.side{display:grid;gap:14px;min-width:0}.box{background:var(--soft);border-radius:12px;padding:16px 18px;min-width:0}.box p+p{margin-top:6px}
+#told{list-style:none;margin:0;padding:0;display:grid;gap:14px}#told li+li{border-top:1px solid var(--line);padding-top:14px}.link{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;text-align:left}
+#rest{margin-top:28px}#rest table{border-collapse:collapse;width:100%}#rest td{border-top:1px solid var(--line);padding:8px 14px 8px 0;vertical-align:top;overflow-wrap:anywhere}#rest td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+@media(max-width:900px){main{padding:20px 16px 48px}#live{grid-template-columns:minmax(0,1fr);gap:18px}.side{display:contents}#news{order:-1}}
+@media(max-width:560px){#map{gap:16px}.nd{padding:8px;font-size:14px}.nd small{font-size:11px}.nd .ct{font-size:12px}.nd b{-webkit-line-clamp:6}#rest td{display:block;border:0;padding:1px 0}#rest tr{display:block;border-top:1px solid var(--line);padding:8px 0}}
+</style></head><body><main>
+<header><h1 id="name"></h1><p id="state" class="mute"></p><button id="lang" class="link"></button></header>
+<div id="live"><div><div id="map"><svg aria-hidden="true"></svg><div class="col" id="c0"></div><div class="col" id="c1"></div><div class="col" id="c2"></div></div><section id="rest"></section></div>
+<div class="side"><section class="box" id="news" aria-live="polite"></section><section class="box" id="info"></section></div></div></main>
+<script>
+const KO={asks:'손님이 하는 일',does:'프로그램이 하는 일',keeps:'지키는 약속',good:'답함',no:'거절',stop:'멈춤',slow:'느림',on:p=>`http://127.0.0.1:${p}에서 도는 중`,answered:n=>`${n.toLocaleString()}번 답함`,
+off:'서버가 꺼졌습니다. 마지막 모습입니다.',lost:'지킴이와 이어지지 않습니다. 마지막 모습입니다.',fine:'잘 돌고 있습니다',fineOff:'문제가 없었습니다',fineText:'점 하나가 요청 하나입니다. 문제가 생기면 여기에 나타납니다.',many:'점이 다 보이기에는 요청이 많아 일부만 그립니다.',
+stopT:(a,n)=>`${a}: 멈춘 요청 ${n}건`,moreT:(a,n)=>`${a}: 거절이 평소보다 훨씬 많습니다 (${n}건)`,slowT:(a,n)=>`${a}: 느린 답이 평소보다 훨씬 많습니다 (${n}건)`,stopP:'요청한 쪽은 답 대신 오류(500)를 받았습니다. 까닭은 서버를 켠 터미널에 적혀 있습니다.',
+where:w=>`${w}에서 일어났습니다.`,from:n=>`${n}번째 줄부터인 함수`,keepsP:'닿은 약속: ',far:'프로그램까지 가지 않은 요청',all:'지금까지 적힌 일',req:'약속',keptBy:'이 약속을 지키는 곳: ',asksP:'요청이 들어오는 주소입니다.',line:n=>`${n}번째 줄`,
+changed:'도는 서버와 지금 파일의 코드가 다릅니다. 그래서 줄과 함수에 잇지 않았습니다.',full:'기록이 10 MB에서 멈췄습니다. 그 뒤의 거절과 멈춤은 여기에 없습니다.',broken:n=>`읽을 수 없는 줄 ${n}개를 뺐습니다.`,fold:n=>`함수 ${n}개. 주소를 누르면 그 길만 펼칩니다.`,pick:'상자를 누르면 코드가 나옵니다.',
+out:{403:'다른 사이트의 화면이거나 다른 이름으로 불렀습니다',404:'그런 주소가 없습니다',405:'그 방법은 받지 않습니다',408:'다 보내지 않고 멈췄습니다',413:'본문이 너무 깁니다'}};
+const EN={asks:'What customers ask',does:'What the program does',keeps:'What it promises',good:'answered',no:'refused',stop:'stopped',slow:'slow',on:p=>`running at http://127.0.0.1:${p}`,answered:n=>`${n.toLocaleString()} answers`,
+off:'The server has ended. This is how it looked last.',lost:'The keeper cannot be reached. This is how it looked last.',fine:'All is well',fineOff:'Nothing went wrong',fineText:'Every dot is a request. What goes wrong shows up here.',many:'There are more requests than dots: only some are drawn.',
+stopT:(a,n)=>`${a}: ${n} stopped`,moreT:(a,n)=>`${a}: refused far more often than usual (${n})`,slowT:(a,n)=>`${a}: slow far more often than usual (${n})`,stopP:'Whoever asked got an error (500) for an answer. The terminal of the server says why.',
+where:w=>`It happened in ${w}.`,from:n=>`the function from line ${n}`,keepsP:'Promise it touches: ',far:'Requests that did not reach the program',all:'All that was written down',req:'promise',keptBy:'Kept by: ',asksP:'An address that takes requests.',line:n=>`line ${n}`,
+changed:'The server runs other code than the file has now, so nothing is tied to lines and functions.',full:'The record ended at 10 MB. Later refusals and stops are not here.',broken:n=>`${n} lines could not be read and are left out.`,fold:n=>`${n} functions. Press an address to see its way.`,pick:'Press a box to see its code.',
+out:{403:'from the page of another site, or by another name',404:'no such address',405:'this method is not taken',408:'the body never arrived whole',413:'the body is too long'}};
+let T;const speak=l=>{T=l=='ko'?KO:EN;document.documentElement.lang=l;$('lang').textContent=l=='ko'?'English':'한국어';$('lang').lang=l=='ko'?'en':'ko'};
+const $=i=>document.getElementById(i),map=$('map'),svg=map.querySelector('svg'),calm=matchMedia('(prefers-reduced-motion:reduce)'),MANY=24,DOTS=30;
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+speak(localStorage.getItem('naya-lang')||((navigator.language||'').startsWith('ko')?'ko':'en'));
+let P,S,links=[],picked=null,lost=false,crowd=false;
+const A=i=>P.addresses.find(a=>a.id===i),F=i=>P.fns.find(f=>f.id===i),R=i=>P.reqs.find(r=>r.id===i),node=k=>map.querySelector(`[data-k="${CSS.escape(k)}"]`);
+const title=x=>x.say||x.name||x.id,where=g=>g.address===null?T.far:A(g.address)?title(A(g.address)):g.address;
+// which functions are drawn: all of them, or in a big program those on the way of the address that was pressed and those in trouble
+const seen=()=>{if(!big())return P.fns;const way=new Set(picked&&picked[0]=='a'?A(picked.slice(1)).fns:[]);if(picked&&picked[0]=='f')way.add(picked.slice(1));if(picked&&picked[0]=='r')P.fns.forEach(f=>f.reqs.includes(picked.slice(1))&&way.add(f.id));S.groups.forEach(g=>g.on&&way.add(g.on));return P.fns.filter(f=>way.has(f.id))};
+const big=()=>P.fns.length>MANY;
+function box(k,b,small){const n=el('button','nd');n.dataset.k=k;n.append(el('b',0,b),el('small',0,small),el('span','ct'));n.setAttribute('aria-pressed',picked===k);return n}
+function build(){
+  const fs=seen(),drawn=new Set(fs.map(f=>f.id)),c=[$('c0'),$('c1'),$('c2')];
+  c[0].replaceChildren(el('p','mute',T.asks),...P.addresses.map(a=>box('a'+a.id,title(a),a.say?a.name:'')));
+  if(S.groups.some(g=>g.address===null))c[0].append(box('x',T.far,''));
+  c[1].replaceChildren(el('p','mute',T.does),...fs.map(f=>box('f'+f.id,title(f),f.say?f.id:'')));
+  if(fs.length<P.fns.length)c[1].append(el('p','mute',T.fold(P.fns.length)));
+  const kept=new Set(big()&&picked&&picked!='x'?[...(picked[0]=='r'?[picked.slice(1)]:[]),...(picked[0]=='a'?A(picked.slice(1)).reqs:[]),...fs.flatMap(f=>f.reqs)]:P.reqs.map(r=>r.id));
+  c[2].replaceChildren(el('p','mute',T.keeps),...P.reqs.filter(r=>kept.has(r.id)).map(r=>box('r'+r.id,r.text,`${T.req} ${r.id}`)));
+  links=[];const seenL=new Set(),link=(a,b)=>{if(!seenL.has(a+'\n'+b)){seenL.add(a+'\n'+b);links.push([a,b])}};
+  // in a big program only the lines of what was pressed or is in trouble: all of them together show nothing
+  const lit=a=>!big()||picked==='a'+a.id||S.groups.some(g=>g.alarm&&g.address===a.id)||picked&&picked[0]!='a'&&picked!='x'&&a.fns.some(f=>drawn.has(f)&&(picked==='f'+f||F(f).reqs.includes(picked.slice(1))));
+  for(const a of P.addresses.filter(lit)){a.fns.forEach(f=>drawn.has(f)&&link('a'+a.id,'f'+f));a.reqs.forEach(r=>link('a'+a.id,'r'+r))}
+  fs.forEach(f=>f.reqs.forEach(r=>link('f'+f.id,'r'+r)));
+  svg.querySelectorAll('path').forEach(p=>p.remove());
+  for(const l of links){const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.dataset.l=l.join('\n');svg.append(p)}
+  wires();
+}
+function wires(){const m=map.getBoundingClientRect(),all=new Map([...map.querySelectorAll('.nd')].map(n=>[n.dataset.k,n.getBoundingClientRect()]));
+  for(const p of svg.querySelectorAll('path')){const [a,b]=p.dataset.l.split('\n'),x=all.get(a),y=all.get(b);if(!x||!y)continue;
+    const x1=x.right-m.left,y1=x.top+x.height/2-m.top,x2=y.left-m.left,y2=y.top+y.height/2-m.top,h=(x2-x1)/2;p.setAttribute('d',`M${x1} ${y1}C${x1+h} ${y1} ${x2-h} ${y2} ${x2} ${y2}`)}}
+const wire=(a,b)=>[...svg.querySelectorAll('path')].find(p=>p.dataset.l===a+'\n'+b);
+function counts(n,good,no,stop){const c=n&&n.querySelector('.ct');if(!c)return;c.replaceChildren(...[[good,T.good,''],[no,T.no,''],[stop,T.stop,'t-stop']].filter(x=>x[0]).map(x=>el('i',x[2],`${x[1]} ${x[0].toLocaleString()}`)))}
+function way(g){const a=g.address===null?'x':'a'+g.address,out=[a];if(g.on&&node('f'+g.on))out.push('f'+g.on);const r=g.reqs.find(r=>wire(out.at(-1),'r'+r));if(r&&g.event!='stop')out.push('r'+r);return out}
+function paint(){
+  $('state').className=lost||S.ended?'off':'mute';
+  $('state').textContent=[lost?T.lost:S.ended?T.off:S.port?T.on(S.port):'',S.answered!=null?T.answered(S.answered):''].filter(Boolean).join('  ·  ');
+  for(const a of P.addresses){const c=(S.counts||{})[a.id];if(c)counts(node('a'+a.id),...c);else{const of=e=>S.groups.filter(g=>g.address===a.id&&g.event===e).reduce((n,g)=>n+g.count,0);counts(node('a'+a.id),0,of('answer'),of('stop'))}}
+  counts(node('x'),0,S.groups.filter(g=>g.address===null).reduce((n,g)=>n+g.count,0),0);
+  for(const f of P.fns){const of=e=>S.groups.filter(g=>g.on===f.id&&g.event===e).reduce((n,g)=>n+g.count,0);counts(node('f'+f.id),0,of('answer'),of('stop'))}
+  map.querySelectorAll('.nd').forEach(n=>{n.classList.remove('warn','stop');n.setAttribute('aria-pressed',n.dataset.k===picked)});svg.querySelectorAll('path').forEach(p=>{p.setAttribute('class',p.dataset.l.split('\n').includes(picked)?'on':'')});
+  const bad=S.groups.filter(g=>g.alarm);
+  for(const g of [...bad].reverse()){const w=way(g),k=g.event=='stop'?'stop':'warn';if(w[1]?.[0]=='f')wire(w[0],w[1])?.setAttribute('class',k);const n=node(w[1]?.[0]=='f'?w[1]:w[0]);if(n){n.classList.remove('warn','stop');n.classList.add(k)}}
+  news(bad);rest();document.title=(bad.length?`(${bad.length}) `:'')+P.name;
+}
+// of a stop only the function is known, not the line in it
+function place(g){return g.file?`${g.file}, ${g.event=='stop'&&g.on?T.from(g.line):T.line(g.line)}`:g.told||''}
+function news(bad){
+  const notes=[S.changed&&T.changed,S.full&&T.full,S.broken&&T.broken(S.broken)].filter(Boolean).map(t=>el('p','t-warn',t)),box=$('news');
+  if(!bad.length){const n=[el('h2',0,S.ended?T.fineOff:T.fine)];if(!S.ended&&links.length)n.push(el('p','mute',T.fineText+(crowd?' '+T.many:'')));put(box,[...n,...notes]);return}
+  const ul=el('ul');ul.id='told';
+  for(const g of bad){const li=el('li'),h=el('h2',g.event=='stop'?'t-stop':'t-warn',(g.event=='stop'?T.stopT:g.event=='slow'?T.slowT:T.moreT)(where(g),g.count));li.append(h);
+    if(g.event=='stop')li.append(el('p',0,T.stopP));else if(g.address===null&&T.out[g.status])li.append(el('p',0,T.out[g.status]));
+    if(place(g)){const b=el('button','link',T.where((g.on?title(F(g.on))+' · ':'')+place(g)));b.dataset.go=g.on?'f'+g.on:'a'+g.address;li.append(b)}
+    if(g.event!='stop'&&g.code)li.append(el('pre',0,g.code));
+    if(g.reqs.length)li.append(el('p',0,T.keepsP+g.reqs.map(r=>R(r)?R(r).text:r).join(', ')));ul.append(li)}
+  put(box,[ul,...notes]);
+}
+// only what changed is written anew: a reader's place and a screen reader are left in peace
+function put(box,nodes){const d=el('div');d.append(...nodes);if(box.dataset.was!==d.innerHTML){box.dataset.was=d.innerHTML;box.replaceChildren(...d.childNodes)}}
+function rest(){const t=el('table'),n=[];
+  for(const g of S.groups){const tr=el('tr');tr.append(el('td',g.event=='stop'?'t-stop':'',`${T[g.event=='answer'?'no':g.event]} ${g.count.toLocaleString()}`),el('td',0,where(g)),el('td'),el('td','mute',place(g)));tr.children[2].append(el('code',0,g.address===null?T.out[g.status]||String(g.status):g.event=='stop'&&g.on?g.on:g.code||String(g.status)));t.append(tr)}
+  if(S.groups.length){const b=el('tbody');b.append(...t.childNodes);t.append(b);n.push(el('h2',0,T.all),t)}put($('rest'),n)}
+function info(){const box=$('info'),k=picked&&picked[0],i=picked&&picked.slice(1);
+  if(!k||k=='x'){put(box,[el('p','mute',T.pick)]);return}
+  if(k=='r'){const by=[...P.fns.filter(f=>f.reqs.includes(i)),...P.addresses.filter(a=>a.reqs.includes(i))];put(box,[el('h2',0,R(i).text),el('p','mute',`${T.req} ${i}`),el('p',0,T.keptBy+by.map(title).join(', '))]);return}
+  const x=k=='a'?A(i):F(i),out=[el('h2',0,title(x)),el('p','mute',`${x.say?(x.name||x.id)+' · ':''}${x.file}, ${T.line(x.line)}`)];if(k=='a')out.splice(1,0,el('p',0,T.asksP));
+  x.reqs.forEach(r=>out.push(el('p',0,`${T.req} ${r}: ${R(r).text}`)));out.push(el('pre',0,x.code));put(box,out);box.querySelector('pre').tabIndex=0}
+// ---- the dots: what came since the last news, spread over the second until the next
+function dot(steps,kind,wait){const ps=[];for(let i=0;i+1<steps.length;i++){const p=wire(steps[i],steps[i+1]);if(p)ps.push(p)}if(!ps.length)return;
+  setTimeout(()=>{const d=document.createElementNS('http://www.w3.org/2000/svg','circle');d.setAttribute('r',kind=='stop'?6:4.5);d.setAttribute('fill',`var(--${kind})`);svg.append(d);let t0;
+    const go=t=>{t0??=t;const q=(t-t0)/600,i=Math.floor(q),p=ps[i];if(!p||!p.isConnected||!p.getAttribute('d')){d.remove();return}const at=p.getPointAtLength((q-i)*p.getTotalLength());d.setAttribute('cx',at.x);d.setAttribute('cy',at.y);requestAnimationFrame(go)};requestAnimationFrame(go)},wait)}
+function flow(old){if(calm.matches||document.hidden||!old||!S.counts)return;const all=[];
+  for(const a of P.addresses){const good=((S.counts[a.id]||[0])[0])-(((old.counts||{})[a.id]||[0])[0]);
+    // a good answer: only its address is known, so the dot goes no further than what this address calls itself, and its promise when it has just one
+    const f=a.first.find(f=>node('f'+f)),to=f?['a'+a.id,'f'+f,...(F(f).reqs.length==1?['r'+F(f).reqs[0]]:[])]:['a'+a.id,...(links.find(l=>l[0]=='a'+a.id)||[]).slice(1)];for(let i=0;i<Math.min(good,DOTS);i++)all.push([to,'sky']);if(good>DOTS)crowd=true}
+  const key=g=>[g.event,g.address,g.status,g.told].join();const was=new Map(old.groups.map(g=>[key(g),g.count]));
+  for(const g of S.groups){const n=g.count-(was.get(key(g))||0);for(let i=0;i<Math.min(n,DOTS);i++)all.push([way(g),g.event=='stop'?'stop':'warn'])}
+  all.sort(()=>Math.random()-.5).slice(0,DOTS*2).forEach((x,i,l)=>dot(...x,i*900/l.length))}
+function look(k){picked=picked===k?null:k;if(big())build();paint();info()}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!P)return;if(b.id=='lang'){const l=T===KO?'en':'ko';localStorage.setItem('naya-lang',l);speak(l);build();paint();info();return}if(b.dataset.k)look(b.dataset.k);else if(b.dataset.go){picked=null;look(b.dataset.go);node(b.dataset.go)?.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})}});
+new ResizeObserver(()=>P&&wires()).observe(map);
+const line=new EventSource('live');
+line.onmessage=e=>{const m=JSON.parse(e.data),old=m.program?null:S,before=S&&!m.program?seen().length+S.groups.some(g=>g.address===null):-1;S=m.state;lost=false;
+  if(m.program){P=m.program;picked=null;crowd=false;$('name').textContent=P.name}
+  if(seen().length+S.groups.some(g=>g.address===null)!==before)build();
+  if(m.program){const bad=S.groups.find(g=>g.alarm&&g.on);picked=bad?'f'+bad.on:null;info()}
+  else if(!picked){const bad=S.groups.find(g=>g.alarm&&g.on);if(bad){picked='f'+bad.on;info()}}
+  paint();wires();flow(old)};
+line.onerror=()=>{if(S&&!S.ended){lost=true;paint()}};
+</script></body></html>

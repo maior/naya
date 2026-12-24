@@ -8,6 +8,7 @@ import signal
 import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import difftest
 import pytest
@@ -253,3 +254,49 @@ def test_clippy_has_nothing_to_say(tmp_path):
     build(f, tmp_path / "out")
     p = subprocess.run(["cargo", "clippy", "--quiet", "--", "-D", "warnings"], cwd=tmp_path / "out/build", capture_output=True, text=True)
     assert p.returncode == 0, p.stderr
+
+
+def counts(file):
+    try:
+        return json.loads(Path(f"{file}.counts").read_text())
+    except ValueError:  # caught while it was written
+        time.sleep(0.05)
+        return json.loads(Path(f"{file}.counts").read_text())
+
+
+def test_beside_the_record_stands_how_many_answers_each_address_gave(server, tmp_path):
+    f = tmp_path / "e.jsonl"
+    p = server(f)
+    time.sleep(0.2)
+    assert counts(f) == {"port": p.port, "answered": 0, "counts": {}}
+    for left in ("2", "9", "private"):
+        ask(p, "POST", "/orders", left)
+    ask(p, "GET", "/left")
+    ask(p, "GET", "/nothing/private")
+    time.sleep(1.3)
+    got = counts(f)
+    assert got == {"port": p.port, "answered": 5, "counts": {"POST /orders": [1, 2, 0], "GET /left": [1, 0, 0], "": [0, 1, 0]}}
+    assert "private" not in Path(f"{f}.counts").read_text()
+    size = Path(f"{f}.counts").stat().st_size
+    for _ in range(9):
+        ask(p, "GET", "/left")
+    end(p)
+    if ENDS:  # the last ones are told too
+        assert counts(f)["counts"]["GET /left"] == [10, 0, 0]
+        assert Path(f"{f}.counts").stat().st_size <= size + 3
+
+
+def test_every_event_tells_the_how_manieth_answer_it_was(server, tmp_path):
+    f = tmp_path / "e.jsonl"
+    p = server(f)
+    for path in ("/left", "/nothing", "/left", "/left", "/nothing"):
+        ask(p, "GET", path)
+    end(p)
+    assert [e["nth"] for e in between(f)] == [2, 5]
+
+
+def test_without_a_record_there_are_no_counts(server, tmp_path):
+    p = server()
+    ask(p, "GET", "/left")
+    end(p)
+    assert not list(tmp_path.iterdir())

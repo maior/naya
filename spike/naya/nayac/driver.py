@@ -184,17 +184,20 @@ def main(argv=None):
         return serve()
     put_in = argv[:1] == ["run"] and "--calls" in argv
     argv = [a for a in argv if not (put_in and a == "--calls")]
+    alone = argv[:1] == ["run"] and "--alone" in argv
+    argv = [a for a in argv if not (alone and a == "--alone")]
     if argv[:1] == ["lib"] and len(argv) > 1:
         from .library import main as lib
         return lib(argv[1:])
     if argv and argv[0] in ("check", "build", "run", "verify") and not put_in and len(argv) < 3 and not [a for a in argv[1:] if a.endswith(".naya") or a.startswith("-") or Path(a).exists()]:
         from .project import main as project  # nothing, or a name that naya.toml knows
-        return project(argv[0], argv[1:], prog_args)
+        return project(argv[0], argv[1:], prog_args, alone)
     if len(argv) < 2 or argv[0] not in ("check", "build", "run", "verify", "exe"):
         print("usage: naya.py check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]   or: naya.py lsp\n"
               "       naya.py lib FILE.naya [--for rust,python] [-o DIR]   a library, in DIR/rust and DIR/python (dist)\n"
               "       naya.py check|build|verify [NAME], naya.py run [NAME]   what naya.toml names\n"
-              "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection",
+              "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection\n"
+              "       naya.py run --alone ..   a server without the picture that comes with it in a terminal",
               file=sys.stderr)
         return 2
     if why := unreadable(Path(argv[1])):
@@ -244,7 +247,10 @@ def main(argv=None):
             return p.returncode
         made = [json.loads(ln) for ln in p.stdout.splitlines() if ln.startswith("{")]
         exe_ = next(m["executable"] for m in reversed(made) if m.get("executable"))
-        code = subprocess.call([exe_, *prog_args])  # where the command was given: a file it names is looked for there (X2)
+        from . import alongside
+        cmd = [exe_, *prog_args]  # where the command was given: a file it names is looked for there (X2)
+        with_picture = not alone and alongside.wanted(web.serves(r.program))
+        code = alongside.run(cmd, argv[1], outdir) if with_picture else subprocess.call(cmd)
         return code if code >= 0 else 128 - code  # stopped by a signal, as a shell tells it
     if argv[0] == "exe":
         return exe(r, outdir, Path(argv[argv.index("-o") + 1]) if "-o" in argv else outdir / Path(argv[1]).stem)
