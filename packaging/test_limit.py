@@ -297,7 +297,11 @@ class TestWhatThePageTells:
         assert not self.over(three["python"], folder(tmp_path, "with"))
 
     def test_a_lock_that_is_let_go_too_early_compiles_and_goes_over_the_limit(self, three, tmp_path):
-        """The check under one guard and the entry under another. Neither the compiler nor clippy says a word."""
+        """The check under one guard and the entry under another. Neither the compiler nor clippy says a word.
+
+        How often another request comes in between is luck, and on a computer with few cores it may be never. So once
+        clippy has seen the code, the gap is made a millisecond long: what is tried is that nothing closes it.
+        """
         shutil.copytree(SAMPLE / "rust", tmp_path / "rust", ignore=shutil.ignore_patterns("target"))
         main = tmp_path / "rust/src/main.rs"
         text = main.read_text(encoding="utf-8")
@@ -311,7 +315,12 @@ class TestWhatThePageTells:
     lock(&book).count(p);
     let (status, account) = (StatusCode::CREATED, lock(&book).account(&name));
 """), encoding="utf-8")
+        entry = "    lock(&book).write(&p)"
         for cmd in (["clippy", "--release", "--locked", "--", "-D", "warnings"], ["build", "--release", "--locked"]):
+            if cmd[0] == "build":
+                text = main.read_text(encoding="utf-8")
+                assert text.count(entry) == 1
+                main.write_text(text.replace(entry, "    std::thread::sleep(std::time::Duration::from_millis(1));\n" + entry), encoding="utf-8")
             p = run(["cargo", *cmd], tmp_path / "rust")
             assert p.returncode == 0, p.stderr[-1500:]
         assert self.over([str(tmp_path / f"rust/target/release/limit{'.exe' if os.name == 'nt' else ''}")], tmp_path)
