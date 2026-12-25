@@ -33,6 +33,7 @@ SHELVES = [
         ("defaults", "docs/json-defaults-design.md", "칸의 기본값", "빠진 칸과 null을 구별하고 기본값은 한 번만 적기"),
         ("taking-over", "docs/copy-json-design.md", "칸 이어받기와 섞인 JSON", "다른 구조체의 칸을 받는 법과 정수·소수가 섞인 값"),
         ("build", "docs/build-design.md", "실행 파일과 라이브러리", "naya.toml로 한 번에 빌드하기. Cargo와 비교"),
+        ("picture", "docs/picture-design.md", "프로그램이 하는 일을 그림으로", "서버의 모든 순서를 해 보고 그리는 방법. 1단계까지 구현"),
         ("by-key", "docs/by-key-design.md", "같은 열쇠만 기다리게 하기", "요청이 밖의 답을 기다리는 동안 다른 계좌는 가게 하는 방법. 구현 전"),
         ("enterprise", "docs/enterprise-samples-design.md", "기업용 비교 샘플", "기업이 Rust에서 막히는 곳과 Naya, 직접 잰 결과"),
         ("compiler-design", "docs/naya-design.html", "컴파일러 설계", "소스가 Rust가 되기까지의 단계"),
