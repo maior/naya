@@ -10,6 +10,7 @@ import sys
 
 import author
 import session
+from nayac import look
 from nayac.driver import utf8
 
 VERSIONS = ("2025-06-18", "2025-03-26", "2024-11-05")
@@ -17,7 +18,7 @@ TEXT, WORDS = {"type": "string"}, {"type": "array", "items": {"type": "string"}}
 WORD_OF = {"type": "object", "additionalProperties": {"type": "string"}}
 INSTRUCTIONS = """You verify a Naya program for a person who will not read code. Someone else wrote it.
 Order: overview, diff, intent for each requirement, check, then try, report for every requirement, show.
-For a server (overview has `addresses`), call rules_form and rules between check and try: they try every order of requests.
+For a server (overview has `addresses`), call rules_form, rules and look between check and try: they try every order of requests, and draw what they found.
 Look for ways the program breaks its promises or surprises its user, not for confirmation: limits, zero and negative
 amounts, names that do not exist, the same name twice, empty lists. In try, derive `expect` from the requirement's words
 before you run, not from the code. If the requirements do not say what should happen, leave `expect` out: the run is then
@@ -77,6 +78,21 @@ TOOLS = {
                      requests={**WORD_OF, "description": "for each of `requests` of the form a sentence with the fields in braces: {owner} pays {amount}"},
                      tries={"type": "array", "items": WORDS, "description": "up to 20 orders of up to 8 requests, at least two for each requirement: limits, the same thing twice, one person or thing after another, undoing and doing again, names with blanks"},
                      because=TEXT), "rules"),
+    "look": (("For a server, after rules: how its things look in the moving picture that the person sees first. The values, the places and the movement are Naya's; you only choose, for each kind of thing that matters to the requirements "
+              "(at most four, the most important first), one of four ways to draw it:\n"
+              "- place: it stands where one of its values says (`by`: a Bool, an enum or a word), e.g. inside or outside, the stages of an order. For a Bool give `places`: two short words, for false and for true. `who`: the value with the name of a person it belongs to\n"
+              "- box: a box that holds people or things (`holds`: a value that may be missing, or a list; at most two). `limit`: how many fit. `amount`: a number written on it\n"
+              "- pile: an amount as a height (`amount`: a whole number, or two that add up; `less`: what is taken off it). `limit`: a line that must not be passed. `by`: one pile for each value of it, made of the things that share it\n"
+              "- time: from `start` to `end`, one line for each value of `by`\n"
+              "In all of them: `of` is the path of the kind of thing (users, or shop.users), `icon` a word of the list, `name` the value that names it, `tag` up to two values written on it, `skip` a Bool that takes it out of the picture (deleted). "
+              "A `limit` is one of its values, or a number that a requirement speaks of. For example: {\"of\": \"washers\", \"draw\": \"box\", \"icon\": \"washer\", \"holds\": \"user\"}, {\"of\": \"members\", \"draw\": \"pile\", \"icon\": \"person\", \"amount\": \"balance\"}. "
+              "A person sees at a glance what goes wrong only if the value in which the promise breaks has a shape. The answer names what some request changes and the picture lacks (`not_drawn`; it is said in words instead), and "
+              "`hidden`: a broken promise whose picture looks just like the right one. Choose again until nothing important is left there. Without this call Naya draws by the shape of the values (`look` in the answer of rules)."),
+             schema(["scene", "asks"],
+                    scene={"type": "array", "items": schema(["of", "draw", "icon"], of=TEXT, draw={"type": "string", "enum": list(look.WANTS)}, icon={"type": "string", "enum": look.ICONS}, name=TEXT,
+                                                            by=TEXT, places=WORDS, who=TEXT, holds={"type": ["string", "array"], "items": TEXT}, amount={"type": ["string", "array"], "items": TEXT}, less=TEXT,
+                                                            limit={"type": ["string", "integer"]}, start=TEXT, end=TEXT, tag={"type": ["string", "array"], "items": TEXT}, skip=TEXT)},
+                    asks={**WORD_OF, "description": "an icon of the same list for each of `requests` of the form: what is done, e.g. enter, take, back"}), "look"),
     "try": (("Run the program as it is with your `stdin` and `args`, or, when `main` is given, your own "
             "`fn main() { .. }` against the program's fns; on this version and the earlier one. State the "
             "exact output lines you expect first (or leave `expect` out when the requirements are silent); the "

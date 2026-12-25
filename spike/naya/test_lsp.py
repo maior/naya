@@ -180,3 +180,44 @@ def test_what_cannot_be_checked_is_said_and_the_server_lives_on(ed):
 
 def test_it_offers_what_it_does(ed):
     assert ed.caps == {"textDocumentSync": 1, "hoverProvider": True, "definitionProvider": True, "documentSymbolProvider": True}
+
+
+SERVES = 'struct Fig(n: Int)\nenum Gone { Late, Lost(why: String) }\nfn figs(n: Int) -> List<Int> throws Gone {\n    if n > 9 {\n        throw Lost("${n}")\n    }\n    return [n]\n}\nfn answer(request: Request) -> Response {\n    let few = figs(3) catch e -> [0]\n    return Response(200, "${few.size}")\n}\nfn main() throws {\n    print(count(2).size)\n    serve(8080) {\n        "GET /figs" -> answer(request)\n    }?\n}\nfn count(n: Int) -> List<Int> = [n]\n'
+
+
+def test_a_server_has_an_outline_too(ed):
+    """Request and Response are declared by the language: they stand nowhere in the file."""
+    ed.open("a.naya", SERVES)
+    assert ed.seen("a.naya") == []
+    out = ed.ask("textDocument/documentSymbol", {"textDocument": {"uri": ed.uri("a.naya")}})
+    assert [s["name"] for s in out] == ["Fig", "Gone", "figs", "answer", "main", "count"]
+    at = ed.at("a.naya", 8, 34)  # Response
+    assert "struct Response(" in ed.ask("textDocument/hover", at)["contents"]["value"] and ed.reply("textDocument/definition", at)["result"] is None
+
+
+@pytest.mark.parametrize("line, char, word, to", [(9, 15, "figs", (2, 3)), (13, 12, "count", (18, 3))])
+def test_a_function_is_found_before_catch_and_before_a_dot(ed, line, char, word, to):
+    ed.open("a.naya", SERVES)
+    at = ed.at("a.naya", line, char)
+    start = ed.ask("textDocument/definition", at)["range"]["start"]
+    assert (start["line"], start["character"]) == to and f"fn {word}(" in ed.ask("textDocument/hover", at)["contents"]["value"]
+
+
+def test_what_stands_after_a_dot_is_not_the_function_of_that_name(ed):
+    ed.open("a.naya", "struct Box(size: Int)\nfn size() -> Int = 1\nfn main() {\n    let b = Box(2)\n    print(b.size + size())\n    print(b\n        .size)\n}\n")
+    assert ed.seen("a.naya") == []
+    assert ed.ask("textDocument/definition", ed.at("a.naya", 4, 13)) is None and ed.ask("textDocument/definition", ed.at("a.naya", 6, 10)) is None
+    assert ed.ask("textDocument/definition", ed.at("a.naya", 4, 20))["range"]["start"] == {"line": 1, "character": 3}
+
+
+def test_a_kind_of_an_enum_leads_to_its_own_place(ed):
+    ed.open("a.naya", SERVES)
+    r = ed.ask("textDocument/definition", ed.at("a.naya", 4, 15))["range"]
+    assert (r["start"], r["end"]) == ({"line": 1, "character": 18}, {"line": 1, "character": 22})
+
+
+def test_a_misspelt_function_before_catch_is_called_unknown(ed):
+    ed.open("a.naya", SERVES.replace("figs(3)", "fogs(3)"))
+    assert "undefined function 'fogs'" in ed.seen("a.naya")[0]["message"]
+    ed.change("a.naya", SERVES.replace("figs(3)", "count(3)"))
+    assert "'catch' can only follow a call to a throwing function" in ed.seen("a.naya")[0]["message"], "the control"

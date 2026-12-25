@@ -118,6 +118,18 @@ a{color:var(--now)}
 #pic .flag{display:inline-block;border-radius:7px;padding:3px 10px;font-weight:800;background:#fff;color:#0b1230}#pic .flag.off{background:none;color:#b3bfec;padding-left:0;font-weight:500}
 #pic .stages{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}#pic .stages span{flex:1 1 auto;text-align:center;font-size:14px;padding:4px 7px;border-radius:7px;background:#24358c;color:#b3bfec}#pic .stages .at{background:#ffd23d;color:#0b1230;font-weight:800}#pic .stages .left{box-shadow:inset 0 0 0 2px #8c9bdc}
 #pic .sp{display:inline-block;width:.62em;height:.95em;vertical-align:-.12em;margin:0 1px;border-radius:2px;background:#ff5a6e}
+#pic .panes{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}#pic .pane{border-radius:18px;background:#0a1550;overflow:hidden;border:3px solid transparent}#pic .pane>svg{display:block;width:100%}#pic .cap,#pic .should{display:none}
+#pic .split .cap{display:flex;gap:8px;align-items:center;padding:9px 16px;font-size:17px;font-weight:800;color:#0b1230}#pic .cap svg{width:22px;height:22px}#pic .real .cap{background:#ff5a6e}#pic .should .cap{background:#5fe0a5}#pic .bad .real{border-color:#ff5a6e;animation:shake .5s}#pic .split .should{display:block;border-color:#5fe0a5;animation:slide .5s}
+@keyframes slide{from{opacity:0;transform:translateX(-30px)}}@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+#pic .show svg text{font-weight:700;text-anchor:middle}#pic .show svg text.l{text-anchor:start}
+#pic .m{transition:transform .75s cubic-bezier(.5,0,.2,1),opacity .4s,x .75s cubic-bezier(.5,0,.2,1),y .75s cubic-bezier(.5,0,.2,1),width .75s,height .75s cubic-bezier(.5,0,.2,1),fill .4s}
+#pic .pop{animation:pop .45s .1s backwards;transform-box:fill-box;transform-origin:50% 100%}@keyframes pop{from{transform:scale(0)}70%{transform:scale(1.15)}}#pic .shy{animation:shy .5s .25s;transform-box:fill-box}@keyframes shy{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
+#pic .line2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:16px;align-items:end;padding:18px 0 6px}#pic .go{display:grid;place-items:center;width:62px;height:62px;border:0;border-radius:50%;background:#ffd23d;color:#0b1230;margin-bottom:12px;padding:0}#pic .go svg{width:30px;height:30px}#pic .go:disabled{opacity:.35}
+#pic .key1{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0;font-weight:700;font-size:15px;color:#aebcf5}#pic .key1 i{display:inline-block;width:26px;border-top:2px dashed #aebcf5;vertical-align:middle;margin-right:7px}#pic .run1{overflow-x:auto;padding:4px 0 6px;scrollbar-width:thin}#pic .chart svg{display:block;width:100%;height:150px;overflow:visible}
+#pic .steps{display:grid}#pic .steps li{display:grid;justify-items:center}#pic .steps button{all:unset;cursor:pointer;display:grid;justify-items:center;gap:3px;padding-top:5px;min-width:44px;max-width:100%;font-weight:700;font-size:14px;color:#aebcf5;white-space:nowrap}#pic .steps svg{width:44px;height:44px;border-radius:50%;opacity:.4;transition:opacity .3s,transform .3s}#pic .steps .done svg{opacity:1}#pic .steps .at svg{transform:scale(1.14)}#pic .steps .at{color:#fff}
+#pic .now{min-height:1.5em;margin:6px 0 2px;font-size:20px;font-weight:700;text-align:center}#pic .rest{text-align:center}#pic .rest small{display:block;font-size:15px;color:#aebcf5}#pic .rest .gap{color:#5fe0a5;font-weight:700}#pic .show+.told{text-align:center;margin:10px auto 0;max-width:64ch}#pic .words{margin:18px 0 0}#pic .words summary{color:#b3bfec;min-height:44px;display:flex;align-items:center}#pic .words summary::before{content:"▸";margin-right:8px}#pic .words[open] summary::before{content:"▾"}#pic .words .two{margin-top:14px}
+@media(min-width:860px){#pic .split .panes{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:600px){#pic .line2{gap:8px}#pic .go{width:50px;height:50px}#pic .steps svg{width:36px;height:36px}#pic .steps button{font-size:13px}#pic .now{font-size:18px}}
+@media(prefers-reduced-motion:reduce){#pic *{animation:none!important;transition:none!important}}
 .fly{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:#ffd23d;color:#0b1230;border-radius:99px;padding:5px 15px;font-weight:800;box-shadow:0 5px 0 #b98e00}
 #pic .kept1 li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 16px;border-top:1px solid var(--line);padding:13px 0}#pic .kept1 b{color:var(--mute)}#pic .kept1 b.is-broken{color:var(--bad)}#pic .kept1 b.is-kept{color:var(--now)}#pic .kept1 small{display:block;color:var(--mute);font-size:15px}
 #pic .press{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}#pic .press button{min-height:50px;border:0;border-radius:10px;background:var(--soft);text-align:left;padding:8px 15px;font-weight:700;line-height:1.35}#pic .press button:disabled{opacity:.4;cursor:default}
@@ -165,13 +177,13 @@ ko:{locale:"ko-KR",word:{met:"지켜짐",broken:"어긋남",unsure:"판단 못 �
  pic:{head:q=>`깨진 약속: “${q}”`,kept:"해 본 순서에서는 약속이 모두 지켜졌습니다",some:(n,k)=>`약속 ${n}개 가운데 ${k}개는 해 본 순서에서 지켜졌고, ${n-k}개는 확인하지 못했습니다`,
   takes:k=>`요청 ${["","하나","둘","셋","넷","다섯","여섯","일곱","여덟"][k]}이면 깨집니다. 어떻게 깨지는지 한 걸음씩 볼 수 있습니다.`,tried:n=>`요청의 순서를 ${n}번 바꿔 가며 해 보았습니다. 모든 경우를 증명한 것은 아닙니다.`,
   which:"깨진 약속 고르기",story:"지금까지 온 요청",next:"다음",again:"처음부터 보기",refusedIt:w=>"서버가 거절: "+(w||"까닭 없음"),gone:"서버가 답하지 못하고 멈췄습니다.",
-  begin:"서버가 막 켜졌을 때입니다.",beginSmall:"‘다음’을 누르면 요청이 하나씩 들어옵니다.",broke:"약속이 깨졌습니다",must:"있어야 했던 일",mustRefuse:"서버가 이 요청을 거절해야 합니다.",mustTake:"서버가 이 요청을 받아들여야 합니다.",mustStay:"거절할 때는 아무것도 바뀌지 않아야 합니다.",mustBe:"아래 초록색처럼 되어야 합니다.",mustSay:s=>"이렇게 답해야 합니다: "+s,
+  begin:"서버가 막 켜졌을 때입니다.",beginSmall:"‘다음’을 누르면 요청이 하나씩 들어옵니다.",broke:"약속이 깨졌습니다",must:"있어야 했던 일",mustRefuse:"서버가 이 요청을 거절해야 합니다.",mustTake:"서버가 이 요청을 받아들여야 합니다.",mustStay:"거절할 때는 아무것도 바뀌지 않아야 합니다.",mustBe:"초록색으로 표시한 것처럼 되어야 합니다.",mustSay:s=>"이렇게 답해야 합니다: "+s,
   byAI:"AI가 제안한 것입니다. Naya는 다른 약속까지 어기지 않는지만 확인했습니다.",blank:" 표시는 눈에 보이지 않는 빈칸입니다.",no:"서버가 거절했습니다.",noSame:"바뀐 것이 없습니다.",noBut:"거절했지만 값이 바뀌었습니다.",yes:"서버가 받아들였습니다.",yesSame:"받아들였지만 바뀐 것이 없습니다.",hit:"노란 테두리가 바뀐 곳입니다.",
   due:"있어야 할 값",want:"있어야 하는데 없습니다",extra:"없어야 합니다",empty:"비어 있음",none:"없음",noneYet:"아직 없습니다",off:w=>w+" 풀림",not:w=>w+" 아님",id:s=>s+"번",more:n=>`그 밖에 ${n}개`,yesNo:["예","아니요"],hour:/^시$/,
   pairs:()=>[[/^\(이\)(?=라)/,"이",""],[/^(을\(를\)|를\(을\)|[을를](?=[\s.,]|$))/,"을","를"],[/^(이\(가\)|가\(이\)|[이가](?=[\s.,]|$))/,"이","가"],[/^(은\(는\)|는\(은\)|[은는](?=[\s.,]|$))/,"은","는"],[/^(과\(와\)|와\(과\)|[과와](?=[\s.,]|$))/,"과","와"],[/^(\(으\)로|으로|로)(?=[\s.,]|$)/,"으로","로"]],
   promises:"부탁한 약속",word:{broken:"깨짐",kept:"지켜짐",unknown:"확인 못 함"},press:"직접 해 보기",pressSmall:"누르면 위의 그림에서 이어집니다. 값은 모두 서버를 실제로 돌려 얻은 것입니다. 누를 수 없는 요청은 거기까지 해 보지 않은 것입니다.",
   anew:"서버를 처음으로",map:"해 본 순서의 지도",mapSmall:n=>`맨 윗줄이 첫 요청이고 아래로 갈수록 이어진 요청입니다. 예시 요청으로 이은 ${n}가지를 그렸습니다. 칸을 누르면 위에서 그 순서대로 움직입니다.`,taken:"받아들임",refused:"거절",broken:"약속이 깨짐",then:" 다음 ",
-  what:s=>`깨진 약속: ${s}`,options:["고쳐 주세요","서버가 맞습니다. 규칙이 제 뜻과 다릅니다"],rest:"검증 에이전트가 따로 확인한 것"},
+  what:s=>`깨진 약속: ${s}`,options:["고쳐 주세요","서버가 맞습니다. 규칙이 제 뜻과 다릅니다"],rest:"검증 에이전트가 따로 확인한 것",real:"실제로 일어난 일",wanted:"있어야 했던 값",words:"값을 글로 보기",first:"처음",limit:"한도",pause:"멈추기",scene:"지금 서버의 모습",beginPlay:"노란 단추를 누르면 요청이 하나씩 들어옵니다.",flagWord:/ ?(여부|표시)$/},
  perRequirement:"요구사항마다 확인한 것",whatChanged:"프로그램의 어디가 바뀌었나",structure:"프로그램의 구조",how:"어떻게 확인했나",details:["코드와 컴파일러의 판단까지 보려면 ","상세 화면","을 여세요. 개발자와 에이전트를 위한 화면입니다."]},
 en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked:"Not checked"},title:p=>p+": result",request:"Request: ",
  noRequirements:"No requirements were written down, so there is nothing to check against",notBuilt:"The program does not build",works:"What you asked for works",decide:n=>`. ${n===1?"One question is":n+" questions are"} left for you`,
@@ -209,7 +221,7 @@ en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked
   due:"Should be",want:"This is missing",extra:"This should not be here",empty:"empty",none:"none",noneYet:"Nothing yet",off:w=>w+": no longer",not:w=>"not "+w,id:s=>"No. "+s,more:n=>`${n} more`,yesNo:["yes","no"],hour:/^( o'clock|:00)$/,pairs:()=>[],
   promises:"What you asked for",word:{broken:"Broken",kept:"Kept",unknown:"Not checked"},press:"Try it yourself",pressSmall:"The picture above goes on from here. All values come from really running the server. A request that cannot be pressed was not tried from there.",
   anew:"Restart the server",map:"Map of the orders",mapSmall:n=>`The top row is the first request, and each row below is the one after it. These are ${n} orders of the example requests. Choose a square to play that order above.`,taken:"Accepted",refused:"Refused",broken:"Promise broken",then:" then ",
-  what:s=>`Broken promise: ${s}`,options:["Please fix it","The server is right, the rule is not what I meant"],rest:"What the verifying agent checked besides"},
+  what:s=>`Broken promise: ${s}`,options:["Please fix it","The server is right, the rule is not what I meant"],rest:"What the verifying agent checked besides",real:"What happened",wanted:"should be",words:"Show the values in words",first:"Start",limit:"Limit",pause:"Pause",scene:"The server as it is now",beginPlay:"The yellow button sends the requests one by one.",flagWord:/ flag$/},
  perRequirement:"What was checked for each requirement",whatChanged:"What changed in the program",structure:"How the program is built up",how:"How it was checked",details:["To see the code and the compiler's decisions, open the ","detail page",". It is meant for developers and agents."]}
 };
 const R=JSON.parse(document.getElementById("model").textContent),S=R.summary,main=document.getElementById("m");
@@ -459,12 +471,149 @@ function picture(P){
    return [c?el("section","",el("h3","",name(p)),el("div","cards",c)):null,...own.flatMap(([k,ft])=>part(p+"."+k,ft,x[k],b?.[k],d?.[k]))]}
   const c=el("div","card"+(eq(x,b)?"":" hit"),el("dl","",field(p,t,x,b,false,d)));if(said&&!eq(x,d))c.classList.add("amiss");
   return [el("section","",el("h3","",name(p)),el("div","cards",c))]}
+ // ---------------- the things of the server as shapes that move. How each kind looks was chosen (nayac/look.py); values, places and movement come from the runs
+ function visual(chosen){
+  const LOOK={...chosen,scene:chosen.scene.map((r,i)=>({...r,key:i+r.of}))};
+  const NS="http://www.w3.org/2000/svg",RED="#ff5a6e",OK="#5fe0a5",SUN="#ffd23d",INK="#0b1230",TINT=[SUN,"#6cc3ff","#d3a4ff","#ffa77a","#8be0c8","#ffa6cf","#c5dc6a","#b7c3ff"],MOST=24;
+  const ICONS={person:'M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8M4 21a8 7 0 0 1 16 0',shop:'M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6',card:'M3 6h18v12H3zM3 10h18M6 15h4',coin:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v8M9.500 10h5M9.500 14h5',bag:'M5 8h14l1 13H4zM9 8a3 3 0 0 1 6 0',gift:'M4 9h16v4H4zM6 13v7h12v-7M12 9v11M12 9c-5 0-5-5-2-5 2 0 2 5 2 5s0-5 2-5c3 0 3 5-2 5',ticket:'M4 7h16v3a2 2 0 0 0 0 4v3H4v-3a2 2 0 0 0 0-4zM14 7v10',box:'M4 8l8-4 8 4v9l-8 4-8-4zM4 8l8 4 8-4M12 12v9',book:'M12 6c-3-2-6-2-8-1v13c2-1 5-1 8 1 3-2 6-2 8-1V5c-2-1-5-1-8 1zM12 6v13',file:'M6 3h8l4 4v14H6zM14 3v4h4',food:'M4 11h16a8 8 0 0 1-16 0zM9 7V4M14 7V4M8 21h8',washer:'M5 3h14v18H5zM12 9a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9M8 6h2',car:'M3 16v-4l3-5h12l3 5v4zM7 19v-3M17 19v-3M4 12h16',truck:'M3 6h11v10H3zM14 10h4l3 3v3h-7M7 16v3M17 16v3',seat:'M7 4v9h10V4M5 13h14v4H5zM7 17v3M17 17v3',room:'M5 21V3h14v18M3 21h18M15 12v.1',clock:'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16M12 8v4l3 2',camera:'M3 8h4l2-3h6l2 3h4v11H3zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7',gavel:'M4 20h9M13 5l6 6M10 8l6 6M11.500 6.500l3-3M17.500 12.500l3-3M12 11l-7 7',jar:'M7 4h10M8 4v3l-2 3v10h12V10l-2-3V4M6 14h12',bike:'M6 13a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7M18 13a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7M6 16.500l3-8h6l3 8M9 8.500l4 8 2-8M7 8h4M15 8.500L14 5h3',pill:'M5 13l8-8a4.200 4.200 0 0 1 6 6l-8 8a4.200 4.200 0 0 1-6-6zM9 9l6 6',lift:'M5 3h14v18H5zM12 3v18M7.500 11l1-2 1 2M14.500 13l1 2 1-2',game:'M4 4h16v16H4zM4 12h16M12 4v16',bolt:'M13 3L6 13h5l-1 8 8-11h-5z',
+   enter:'M13 4h6v16h-6M4 12h10M10 8l4 4-4 4',leave:'M11 4H5v16h6M10 12h10M16 8l4 4-4 4',put:'M12 3v11M7 10l5 5 5-5M4 20h16',take:'M12 15V4M7 8l5-5 5 5M4 20h16',up:'M12 20V5M6 11l6-6 6 6',back:'M5 9h9a5 5 0 0 1 0 10H9M9 5L5 9l4 4',right:'M5 13l5 5L20 7',wrong:'M6 6l12 12M18 6L6 18',play:'M8 5l11 7-11 7z',stop:'M7 7h10v10H7z',flag:'M6 21V4h12l-3 4 3 4H6',tag:'M7 3h10v18l-5-4-5 4z',call:'M4 10v4h3l6 4V6l-6 4zM17 9c1.500 2 1.500 4 0 6',vote:'M5 11h14v9H5zM8 11V4h8v7M10 7l1.500 1.500L14 6',quiz:'M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 18v.1',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',moon:'M19 14A8 8 0 1 1 10 5a6.500 6.500 0 0 0 9 9z',sun:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.500 1.500M17.500 17.500L19 19M5 19l1.500-1.500M17.500 6.500L19 5',warn:'M12 4l9 16H3zM12 10v4M12 17v.1',merge:'M6 4v4c0 4 6 4 6 8v4M18 4v4c0 4-6 4-6 8M9 17l3 3 3-3',again:'M5 12a7 7 0 1 0 2-5M5 4v4h4',pause:'M8 5v14M16 5v14'};
+  // a drawing is data, {tag, attributes, kids}, and becomes elements one by one: no text of the server is ever read as markup
+  const N=(t,a={},...k)=>({t,a,k}),G=(at,...k)=>N("g",{transform:at},...k),make=(x,into)=>{for(const n of [x].flat(9)){if(!n&&n!==0)continue;if(!n.t){into.append(n);continue}const e=document.createElementNS(NS,n.t);for(const k in n.a)if(n.a[k]!==undefined)k==="style"?Object.assign(e.style,n.a[k]):e.setAttribute(k,n.a[k]);make(n.k,e);into.append(e)}return into};
+  const circle=(a,cx=0,cy=0)=>N("circle",{cx,cy,...a}),trace=(d,a)=>N("path",{d,fill:"none","stroke-linecap":"round",...a}),icon=(n,c="currentColor",w=2.4)=>trace(ICONS[n]||ICONS.box,{fill:n==="play"?c:"none",stroke:c,"stroke-width":w,"stroke-linejoin":"round"}),sign=(...k)=>make(N("svg",{viewBox:"0 0 24 24","aria-hidden":"true"},...k),document.createDocumentFragment()).firstChild;
+  const wide=s=>[...String(s)].reduce((a,c)=>a+(c>"\u2fff"||c>="\u1100"&&c<"\u1200"?14:8.5),0),cut=(s,w)=>{s=seenBlank(s);if(wide(s)<=w)return s;let o="";for(const c of s){if(wide(o+c)>w-12)break;o+=c}return o+"…"},seenBlank=s=>String(s).replace(/^\s+|\s+$/g,m=>"␣".repeat(m.length));
+  const tx=(s,x=0,y=0,z=15,f="#fff",c)=>N("text",{x,y,class:c,style:{fontSize:z+"px",fill:f}},String(s));
+  // the same key in the next picture is the same thing, and moves there. gr: a drawing at a place; rc: a block; z: which layer
+  const gr=(k,x,y,h,o={})=>({k,x,y,h,z:1,...o}),rc=(k,x,y,w,hh,f,o={})=>({k,x,y,w,hh:Math.max(0,hh),f,z:0,...o});
+  const pool=new Map(),color=n=>{n=String(n);if(!pool.has(n))pool.set(n,TINT[pool.size%TINT.length]);return pool.get(n)};
+  const typeAt=p=>{let t="";p.split(".").forEach((k,i)=>{t=i?(D.types[bare(t)]||[]).find(([n])=>n===k)?.[1]||"":D.vars.find(([n])=>n===k)?.[1]||""});return bare(t)},of1=t=>bare(list(t)||map(t)?.[2]||t),arr=x=>x==null?[]:[].concat(x);
+  const label=p=>name(p).replace(Q.flagWord,""),at=(L,f)=>f==="value"?L.of:L.of+"."+f,fieldsOf=L=>D.types[of1(typeAt(L.of))]||[["value",map(typeAt(L.of))?.[2]||""]];
+  function things(s,L){
+   const v=L.of.split(".").reduce((a,k)=>a?.[k],s),t=typeAt(L.of),F=fieldsOf(L),idf=F.find(([n])=>/^(id|number|code|name)$/.test(n))||F.find(([,z])=>z==="String");if(v==null)return [];
+   const nmf=L.name||F.find(([n])=>n==="name"||n==="title")?.[0]||idf?.[0],used={};
+   const rows=list(t)?v.map(r=>[null,r]):map(t)?Object.entries(v).map(([k,r])=>[k,isMap(r)&&D.types[of1(t)]?r:{value:r}]):[[null,v]];
+   return rows.map(([k,r],i)=>{let id=String(k??r[idf?.[0]]??i);used[id]=(used[id]||0)+1;if(used[id]>1)id+="#"+used[id];const q=k??r[nmf],u=nmf?unit(at(L,nmf)):"";return {id,label:q==null?label(L.of):isMap(q)?text(word(variant(q))):typeof q==="number"?(u?big(q)+u:Q.id(q)):String(q),r}});
+  }
+  const some=(s,L)=>{const t=things(s,L).filter(x=>!L.skip||!x.r[L.skip]);return t.slice(0,MOST)};
+  const num=x=>typeof x==="number"?x:isMap(x)?Object.values(x).reduce((a,b)=>a+(+b||0),0):0,held=x=>x==null?[]:Array.isArray(x)?x.map(y=>isMap(y)?y.name??y.id??Object.values(y)[0]:y):isMap(x)?Object.keys(x):[x];
+  const flags=(L,t)=>[...fieldsOf(L).filter(([n,z])=>z==="Bool"&&n!==L.by&&n!==L.skip&&t.r[n]&&!arr(L.tag).includes(n)).map(([n])=>label(at(L,n))),...arr(L.tag).flatMap(f=>{const v=t.r[f];if(v==null||v===""||v===false)return [];return [v===true?label(at(L,f)):typeof v==="number"?unit(at(L,f))?big(v)+unit(at(L,f)):label(at(L,f))+" "+big(v):isMap(v)?text(word(variant(v))):text(v)]})];
+  const tile=(n,c,z=1)=>[N("rect",{x:-21*z,y:-42*z,width:42*z,height:42*z,rx:11*z,fill:c}),G(`translate(${-14*z} ${-35*z}) scale(${1.17*z})`,icon(n,INK,2.1))];
+  const pill=(s,y,x=0,most=150)=>{s=cut(s,most);const w=wide(s)*.94+16;return G(`translate(${x} ${y})`,N("rect",{x:-w/2,y:-15,width:w,height:22,rx:11,fill:SUN}),tx(s,0,1,13.5,INK))};
+  const face=n=>[circle({r:11,fill:color(n),stroke:"#06103d","stroke-width":2}),tx([...String(n).trim()][0]||"?",0,4.5,12.5,INK)];
+  const person=(n,sad)=>{const fill=color(n);return [N("ellipse",{cy:2,rx:27,ry:6,fill:"#050c33",opacity:.5}),N("path",{d:"M-22 0v-20a22 20 0 0 1 44 0V0z",fill}),N("path",{d:"M6 0v-39a22 20 0 0 1 16 19V0z",opacity:.12}),circle({r:17,fill:"#fff3e2"},0,-52),N("path",{d:"M-17-53a17 17 0 0 1 34 0c-8-7-24-9-34 0z",fill}),circle({r:2,fill:INK},-6,-49),circle({r:2,fill:INK},6,-49),trace(sad?"M-5-40q5-5 10 0":"M-5-43q5 5 10 0",{stroke:INK,"stroke-width":2})]};
+  const human=L=>L.icon==="person",figure=(L,t,c)=>human(L)?person(t.label,c.sad===t.id||c.sad===t.label):tile(L.icon,color(t.label));
+  const few=D.states.slice(0,60);let near=[]; // the states of the order that is shown: the picture is as high as they need
+  const DRAW={
+   place(L,s,c,W,y0){
+    const ts=some(s,L),f=L.by||"value",ty=fieldsOf(L).find(([n])=>n===f)?.[1],E=D.enums[ty],of=v=>E&&v!=null?variant(v):v,order=(a,b)=>typeof a==="number"&&typeof b==="number"?a-b:String(a).localeCompare(String(b)),vals=E?Object.keys(E):ty==="Bool"?[false,true]:[...new Set([...D.states,...(B?.due?[B.due.after]:[])].flatMap(q=>things(q,L).map(t=>t.r[f])))].sort(order);
+    const g=8,cols=Math.min(vals.length,Math.max(1,Math.floor((W-24+g)/(84+g)))),w=(W-24-g*(cols-1))/cols,out=[],tags=Math.max(0,...[s,...near].flatMap(q=>some(q,L).map(t=>flags(L,t).length)))*23,cell=Math.min(w-6,Math.max(human(L)?60:56,...few.flatMap(q=>some(q,L).map(t=>Math.min(96,wide(seenBlank(t.label))+10))),...[s,...near].flatMap(q=>some(q,L).flatMap(t=>flags(L,t).map(z=>Math.min(130,wide(z)*.94+24)))))),per=Math.max(1,Math.floor((w-6)/cell)),rh0=(human(L)?104:88)+tags,mine=(q,v)=>some(q,L).filter(t=>of(t.r[f])===v),rows=Math.max(1,...[s,...near].flatMap(q=>vals.map(v=>Math.ceil(mine(q,v).length/per)))),rh=rh0+(rows>1?28:0),H=(human(L)?88:104)+rows*rh;
+    vals.forEach((v,i)=>{const x=12+i%cols*(w+g),top=y0+Math.floor(i/cols)*(H+g),here=ts.filter(t=>of(t.r[f])===v);
+     out.push(rc(L.key+"pl"+v,x,top,w,H,i%2?"#1b3fbe":"#172a86",{r:14}),gr(L.key+"pn"+v,x+w/2,top+25,tx(cut(ty==="Bool"?L.places?.[+v]??(v?label(at(L,f)):Q.not(label(at(L,f)))):v==null||v===""?Q.empty:typeof v==="number"?(unit(at(L,f))?big(v)+unit(at(L,f)):label(at(L,f))+" "+big(v)):word(v),w-6),0,0,w<100?14:16,"#cfd8ff")));
+     here.forEach((t,j)=>{const r=Math.floor(j/per),n=Math.min(per,here.length-r*per),px=x+w/2+(j%per-(n-1)/2)*Math.min(cell+10,w/n),py=top+H-28-(rows-1-r)*rh,fl=flags(L,t);c.spot(t,px,py,(human(L)?0:r?-27:0)+fl.length*23,r>0);
+      const inside=isMap(t.r[f])?Object.values(t.r[f][of(t.r[f])]||{}).find(z=>typeof z==="string"):null,who=inside??(L.who&&t.r[L.who]);
+      out.push(gr(L.key+":"+t.id,px,py,[figure(L,t,c),tx(cut(t.label,cell),0,20,14),who&&G(!human(L)&&fl.length?"translate(23 -9)":"translate(20 -42)",face(who)),fl.map((q,k)=>pill(q,(human(L)?-78:-50)-k*23,0,Math.max(50,(n>1?Math.min(cell+10,w/n):w)-20)))]))})});
+    return [Math.ceil(vals.length/cols)*(H+g)-g,out]},
+   box(L,s,c,W,y0){
+    const ts=some(s,L),n=ts.length||1,hs=arr(L.holds),crowd=Math.max(0,...[s,...near].flatMap(q=>some(q,L)).map(t=>Math.max(typeof L.limit==="number"?L.limit:L.limit?t.r[L.limit]:0,...hs.map(h=>held(t.r[h]).length)))),cols=Math.min(n,Math.max(1,Math.floor((W-14)/Math.max(hs.length>1?190:120,Math.min(8,crowd)*40+30)))),g=10,w=Math.min(300,(W-24-g*(cols-1))/cols),left=(W-w*cols-g*(cols-1))/2,out=[],noted=[s,...near].some(q=>some(q,L).some(t=>flags(L,t).length)),bh=hs.length>1?244+(noted?26:0):158;
+    ts.forEach((t,i)=>{const x=left+i%cols*(w+g),y=y0+Math.floor(i/cols)*(bh+g),lim=typeof L.limit==="number"?L.limit:L.limit?t.r[L.limit]:0,fl=flags(L,t),full=held(t.r[hs[0]]).length;c.spot(t,x+w/2,i<cols?y+64:y+147,0,i>=cols);
+     out.push(rc(L.key+"b"+t.id,x,y,w,bh,"#172a86",{r:14,...(full?{st:"#6f86ff",sw:3}:{st:"#3b50b5",sw:2,d:"7 6"})}),gr(L.key+"i"+t.id,x+24,y+38,tile(L.icon,"#cfd8ff",.72)),gr(L.key+"n"+t.id,x+44,y+29,[tx(cut(t.label+(L.amount?`  ${big(num(t.r[arr(L.amount)[0]]))}${unit(at(L,arr(L.amount)[0]))}`:"")+(lim>12?`  ${full} / ${big(lim)}`:""),w-52),0,0,15,"#fff","l"),fl.length&&pill(fl.join(" · "),bh-36,w/2-44,w-16)]));
+     hs.forEach((h,k)=>{const who=held(t.r[h]),one=fieldsOf(L).find(([z])=>z===h)?.[1].endsWith("?"),cap=k||lim>12?0:lim||(one?1:0),slots=Math.min(MOST,Math.max(cap,who.length)),base=y+(k?bh-22-(noted?26:0):hs.length>1?132:bh-18-(fl.length?22:0)),step=Math.min(54,(w-20)/Math.max(slots,1));if(k)out.push(gr(L.key+"w"+t.id,x+12,base-58,tx(cut(label(at(L,h)),w-24),0,0,13,"#aebcf5","l")));
+      for(let j=0;j<slots;j++){const px=x+w/2+(j-(slots-1)/2)*step,o=who[j];if(o===undefined){out.push(gr(`${L.key}o${t.id}|${h}|${j}`,px,base-24,circle({r:17,fill:"none",stroke:"#5a6bc4","stroke-width":2.5,"stroke-dasharray":"5 5"})));continue}
+       const over=cap&&j>=cap,id=/^\d+$/.test(o),thing=id||["box","car","truck","seat","file","shop","jar"].includes(L.icon);
+       out.push(gr(`${L.key}h${t.id}|${h}|${o}${who.indexOf(o)===j?"":j}`,px,base-4,G(`scale(${k?.72:.86})`,over&&circle({r:42,fill:RED,opacity:.55},0,-34),thing?tile(L.icon==="box"?"gift":L.icon==="seat"?"ticket":L.icon==="shop"?"bag":L.icon,color(o)):person(o),tx(cut(id?Q.id(o):o,step/.8),0,18,step>50?15:13)),{from:c.was?.[o]}))}})});
+    return [Math.ceil(n/cols)*(bh+g)-g,out]},
+   pile(L,s,c,W,y0){
+    const ts=some(s,L),fs=arr(L.amount||"value"),by=L.by,key=t=>String(by?t.r[by]:t.id),keys=q=>[...new Set(some(q,L).map(key))],all=keys(s),per=Math.max(1,Math.floor((W-24)/104)),cw=Math.min(210,(W-24)/Math.min(per,Math.max(all.length,1))),val=(t,f,j)=>num(t.r[f])-(j?0:num(t.r[L.less])),sum=(q,k)=>some(q,L).filter(t=>key(t)===k).reduce((a,t)=>a+fs.reduce((z,f,j)=>z+val(t,f,j),0),0),limOf=t=>typeof L.limit==="number"?L.limit:L.limit?t.r[L.limit]:0,u=unit(at(L,fs[0]));
+    const top=Math.max(1,...[...D.states,s].flatMap(q=>keys(q).map(k=>sum(q,k))),...ts.map(limOf))*1.02,late=[],tags=!by&&[s,...few].some(q=>some(q,L).some(t=>flags(L,t).length))?26:0,H=190+tags,h=112,out=[];
+    all.forEach((k,i)=>{const row=Math.floor(i/per),n=Math.min(per,all.length-row*per),x0=(W-cw*n)/2,base=y0+(row+1)*H-26-tags,mine=ts.filter(t=>key(t)===k),one=mine[0],lab=by?text(word(k)):one.label,cx=x0+cw*(i%per+.5),bw=Math.min(74,cw*.44),bx=cx-(cw>105?cw*.02:2),lim=limOf(one),tot=sum(s,k),fl=by?[]:flags(L,one);let y=base;c.spot(by?{id:k,label:lab}:one,cx-cw*.24,base,0);if(fl.length)out.push(gr(L.key+"g"+k,cx,base+43,pill(fl.join(" · "),0,0,cw-6)));
+     out.push(rc(L.key+"bg"+k,bx,base-h*(lim?lim/top:1),bw,h*(lim?lim/top:1),"#16246f",{r:6}),gr(L.key+"f"+k,cx-cw*.24,base,(human(L)?G("scale(.9)",person(lab,c.sad===k||c.sad===lab)):tile(L.icon,color(lab),.9))),gr(L.key+"l"+k,cx,base+20,tx(cut(lab,cw-8),0,0,15)));
+     for(const t of mine)fs.forEach((f,j)=>{const v=val(t,f,j),bh=Math.max(0,v)/top*h;y-=bh;out.push(rc(`${L.key}s${t.id}|${by?k:""}|${f}`,bx,y+1,bw,v>0?Math.max(2,bh-2):0,by?color(t.label):j?"#fff":color(lab),{r:5,z:1}));if(by&&bh>15)late.push(gr(`${L.key}t${t.id}|${k}`,bx+bw/2,y+bh/2+5,tx(cut(t.label===big(v)+u?t.label:t.label+" "+big(v),bw),0,0,13,INK),{z:2}))});
+     if(lim)out.push(gr(L.key+"m"+k,bx-6,base-h*lim/top,N("path",{d:`M0 0H${bw+12}`,stroke:tot>lim?RED:"#fff","stroke-width":3,"stroke-dasharray":"6 5"})));
+     const said=(lim?`${big(tot)} / ${big(lim)}`:big(tot))+(lim&&cw<130?"":u),tight=wide(said)>bw+14&&cw<170,ty=base-Math.max(0,tot,lim)/top*h-8;const vy=tight?Math.min(base-(human(L)?68:46),ty):ty;if(tight||bx+bw/2-wide(said)*.55<cx-cw*.24+28)c.spot(by?{id:k,label:lab}:one,cx-cw*.24,base,Math.max(0,base-vy-50));out.push(gr(L.key+"v"+k,tight?cx:bx+bw/2,vy,tx(said,0,0,wide(said)>cw-6?13:16,lim&&tot>lim?RED:"#fff")))});
+    return [Math.max(1,Math.ceil(all.length/per))*H,out.concat(late)]},
+   time(L,s,c,W,y0){
+    const every=[...D.states,s].flatMap(q=>some(q,L)),lo=Math.min(...every.map(t=>t.r[L.start])),hi=Math.max(...every.map(t=>t.r[L.end])),row=t=>String(L.by?t.r[L.by]??"":""),rows=[...new Set(every.map(row))].sort(),k=W<560?64:86,lanes=q=>{const e=[];return q.map(t=>{const a=t.r[L.start],b=t.r[L.end],i=e.findIndex(z=>z<=a);if(i<0)return e.push(b)-1;e[i]=b;return i})},line=(q,r)=>some(q,L).filter(t=>row(t)===r).sort((a,b)=>a.r[L.start]-b.r[L.start]),deep=Math.max(1,...[s,...near].flatMap(q=>rows.flatMap(r=>lanes(line(q,r)))).map(i=>i+1)),rh=Math.max(78,deep*32+14),x=v=>k+(v-lo)/(hi-lo||1)*(W-k-24),out=[],H=rows.length*(rh+8)+26,late=[],ts=some(s,L);if(!every.length)return [40,[gr(L.key+"none",W/2,y0+24,tx(Q.noneYet,0,0,15,"#aebcf5"))]];
+    rows.forEach((r,i)=>{const y=y0+i*(rh+8),mine=line(s,r),lane=lanes(mine),of=Math.max(1,...lane.map(q=>q+1)),rl=/^\d+$/.test(r)?Q.id(r):r,rz=Math.min(18,Math.max(13,18*(k-18)/(wide(rl)*1.25)));out.push(rc(L.key+"r"+r,12,y,W-24,rh,"#172a86",{r:12}),gr(L.key+"rn"+r,(k+8)/2,y+46,tx(cut(rl,(k-18)*15/rz),0,0,rz)));
+     mine.forEach((t,j)=>{const a=t.r[L.start],b=t.r[L.end],hit=mine.some(z=>z!==t&&z.r[L.start]<b&&a<z.r[L.end]),bh=(rh-14)/(hit?of:1),yy=y+7+(hit?lane[j]*bh:0),w=x(b)-x(a),said=`${big(a)}–${big(b)}`,z=Math.min(15,15*(w-9)/wide(said)),two=z<13&&bh>45,mid=(x(a)+x(b))/2;c.spot(t,mid,yy+77,0,i>0);out.push(rc(L.key+"k"+t.id,x(a),yy,Math.max(6,w-3),bh-3,color(t.label),{r:8,z:1}));late.push(gr(L.key+"kt"+t.id,mid,yy+bh/2+4,two?(z=>z<10?null:[tx(big(a)+"–",0,-9,z,INK),tx(big(b),0,9,z,INK)])(Math.min(15,15*(w-7)/wide(big(b)+"–"))):z<10?null:tx(said,0,0,z,INK),{z:2}))});
+     mine.forEach((t,j)=>mine.slice(j+1).forEach(z=>{const a=Math.max(t.r[L.start],z.r[L.start]),b=Math.min(t.r[L.end],z.r[L.end]);if(a<b)out.push(rc(`${L.key}x${t.id}|${z.id}`,x(a)-2,y+1,x(b)-x(a)+1,rh-2,"transparent",{r:8,st:RED,sw:4,z:1}))}))});
+    for(let v=lo,n=Math.max(1,Math.ceil((hi-lo)/8));v<=hi;v+=n)out.push(gr(L.key+"hour"+v,x(v),y0+H-6,tx(big(v),0,0,14,"#aebcf5")));return [H,out.concat(late)]}
+  };
+  function paint(svg,items,W,H,top,more){
+   if(!svg.seen){svg.replaceChildren(...[0,1,2].map(()=>document.createElementNS(NS,"g")));svg.seen=new Map()}svg.setAttribute("viewBox",`0 ${top} ${W} ${H-top}`);const seen=svg.seen,behind=[null,null,null],now=new Set(items.map(i=>i.k));
+   if(!more)for(const [k,e] of seen)if(!now.has(k)){seen.delete(k);e.style.opacity=0;setTimeout(()=>e.remove(),calm?0:400)}
+   for(const i of items){let e=seen.get(i.k);const block=i.h===undefined,fresh=!e;
+    if(fresh){e=document.createElementNS(NS,block?"rect":"g");e.setAttribute("class","m");seen.set(i.k,e);behind[i.z]?behind[i.z].after(e):svg.children[i.z].prepend(e)}
+    behind[i.z]=e;if(!block){const said=JSON.stringify(i.h);if(e.said!==said){e.said=said;e.replaceChildren();make(i.h,e)}}
+    const set=(x,y,o)=>{e.style.opacity=o;if(!block){e.style.transform=`translate(${x}px,${y}px)`;return}for(const [a,v] of [["x",x],["y",y],["width",i.w],["height",i.hh]]){e.setAttribute(a,v);e.style[a]=v+"px"}e.setAttribute("rx",i.r??6);e.style.fill=i.f;e.setAttribute("stroke",i.st||"none");e.setAttribute("stroke-width",i.sw||0);e.setAttribute("stroke-dasharray",i.d||"none")};
+    if(fresh&&!calm){if(!i.from)e.style.transition="opacity .4s";set(...(i.from||[i.x,i.y]),0);e.getBoundingClientRect();set(i.x,i.y,1);setTimeout(()=>e.style.transition="",450)}else set(i.x,i.y,1)}
+  }
+  // where the words of the drawing will stand when everything has arrived: [left, top, right, bottom]
+  const wordsOf=(svg,items)=>items.flatMap(i=>i.h===undefined?[]:[...svg.seen.get(i.k).querySelectorAll("text")].flatMap(t=>{const g=svg.seen.get(i.k).getCTM(),m=t.getCTM();if(!g||!m||!t.textContent)return [];const {a,d,e,f}=g.inverse().multiply(m),b=t.getBBox();return [[i.x+e+a*b.x,i.y+f+d*b.y,i.x+e+a*(b.x+b.width),i.y+f+d*(b.y+b.height)]]}));
+  // ---- who asks for what
+  const act=k=>{const [method,target,body,address]=D.asks[k],v={},b=target.split("?")[0].split("/");address.split(" ")[1].split("/").forEach((p,i)=>{if(p[0]==="{")try{v[p.slice(1,-1)]=decodeURIComponent(b[i])}catch{v[p.slice(1,-1)]=b[i]}});try{const j=JSON.parse(body);if(isMap(j))Object.assign(v,j)}catch{}
+   const f=/\{(\w+)\}/.exec(D.requests[address]||"")?.[1],who=v[f]==null||typeof v[f]==="object"?"":String(v[f]),t=few.flatMap(q=>LOOK.scene.flatMap(L=>things(q,L))).find(z=>z.id===who);return {who,label:t?t.label:/^\d+$/.test(who)?"":who,icon:LOOK.asks[address]||(method==="DELETE"?"trash":"play")}};
+  const badge=(a,no)=>make(N("svg",{viewBox:"0 0 48 48","aria-hidden":"true"},N("rect",{width:48,height:48,fill:a.icon==="flag0"?"#fff":color(a.who||a.icon)}),G("translate(9 9) scale(1.25)",icon(a.icon==="flag0"?"flag":a.icon,INK,2.3)),no&&N("path",{d:"M6 6L42 42",stroke:RED,"stroke-width":6})),document.createDocumentFragment()).firstChild;
+  function pane(svg,s,was,k,ok,side){
+   const px=svg.clientWidth||600,W=Math.round(Math.min(860,Math.max(430,px))),a=k===undefined?null:act(k),pos={},up={},c={sad:a&&!ok?a.who:null,was:svg.pos,spot:(t,x,y,h,small)=>{for(const n of [t.label,t.id]){pos[n]=[x,y];up[n]=[h,small]}}},items=[];let y=0;
+   for(const L of LOOK.scene){y+=L.draw==="place"?y?0:12:L.draw==="pile"?y?30:12:62;const [h,out]=DRAW[L.draw](L,s,c,W,y);items.push(...out);y+=h+14;const more=things(s,L).filter(x=>!L.skip||!x.r[L.skip]).length-MOST;if(more>0){items.push(gr(L.key+"more",W/2,y+4,tx(Q.more(more),0,0,15,"#aebcf5")));y+=18}}
+   svg.pos=pos;
+   let top=0;
+   if(a){const moved=LOOK.scene.flatMap(L=>things(s,L).filter(t=>{const old=was&&things(was,L).find(z=>z.id===t.id);return old&&!eq(old.r,t.r)})).map(t=>t.label),who=[a.who,...moved].find(n=>n&&pos[n]),p=pos[who]||[W/2,70],[h,little]=up[who]||[0],x=Math.min(W-34,Math.max(34,p[0]));paint(svg,items,W,y,0,true);const words=wordsOf(svg,items),free=([z,q])=>words.every(b=>b[0]>x+31*q||b[2]<x-31*q||b[1]>z+33*q||b[3]<z-31*q),above=q=>[p[1]-71-h-33*q,q],spots=[above(little?.6:1),above(.6),[-33,1]],[z,q]=spots.find(free)||spots[2];top=Math.min(0,z-32);items.push(gr("say"+way.length+side,x,z,G(`scale(${q})`,N("g",{class:ok?"pop":"shy"},N("path",{d:"M-9 20h18l-9 13z",fill:"#fff"}),circle({r:25,fill:"#fff"}),G("translate(-15 -15) scale(1.25)",icon(a.icon,INK,2.5)),ok?null:[circle({r:25,fill:"none",stroke:RED,"stroke-width":6}),N("path",{d:"M-17-17L17 17",stroke:RED,"stroke-width":6})])),{z:2}))}
+   paint(svg,items,W,y,top);
+  }
+  // ---- the line below: one number, the first that differs between what happened and what should have, else the one that moves most
+  function counts(s){const o={},put=(k,v,t,u,w,lim,lt)=>{(o[k]??={v:0,t,u,w,lim,lt}).v+=v};
+   for(const L of LOOK.scene){const lim=t=>typeof L.limit==="number"?L.limit:L.limit?t.r[L.limit]:0,lt=typeof L.limit==="string"?label(at(L,L.limit)):Q.limit;
+    for(const t of some(s,L)){if(L.draw==="pile")arr(L.amount||"value").forEach((f,j)=>{const k=L.by?text(word(String(t.r[L.by]))):t.label;put(`${L.by?k:t.id}|${L.key}|${L.by?"":f}`,num(t.r[f])-(j?0:num(t.r[L.less])),`${k} · ${label(at(L,f))}${!j&&L.less?` − ${label(at(L,L.less))}`:""}`,unit(at(L,f)),3,lim(t),lt)});
+     if(L.draw==="box"){if(L.amount){const f=arr(L.amount)[0];put(`${t.id}|${L.key}|${f}`,num(t.r[f]),`${t.label} · ${label(at(L,f))}`,unit(at(L,f)),2,0,"")}arr(L.holds).forEach((h,j)=>{if(Array.isArray(t.r[h]))put(`${t.id}|${L.key}|${h}`,t.r[h].length,`${t.label} · ${label(at(L,h))}`,"",4,j?0:lim(t),lt)})}
+     for(const f of arr(L.tag))if(typeof t.r[f]==="number")put(`${t.id}|${L.key}|${f}`,t.r[f],`${t.label} · ${label(at(L,f))}`,unit(at(L,f)),1,0,"")}}
+   return o}
+  function metric(line,due){
+   const all=[D.states[0],...run(line).map(s=>D.states[s[0]])].map(counts),end=due&&counts(due),ks=new Set([...all,end||{}].flatMap(Object.keys));let best=null,most=0;
+   for(const k of ks){const v=all.map(o=>o[k]?.v??0),n=v.slice(1).filter((x,i)=>x!==v[i]).length,z=all.at(-1)[k],p=(end&&(end[k]?.v??0)!==v.at(-1)?100:0)+(n?10+n+(all.find(o=>o[k])?.[k].w||0):0)+(z&&z.lim&&z.v>z.lim?50:0);if(p>most)most=p,best=k}
+   return best&&{...all.concat(end||[]).findLast(o=>o[best])[best],v:all.map(o=>o[best]?.v??0),d:end?end[best]?.v??0:null}}
+  function chart(line,end){
+   const M=metric(line,end&&B.due?.after);key.hidden=line1.hidden=!M;if(!M)return;
+   const W=line1.clientWidth||600,H=150,{v,d}=M,low=Math.min(...v,d??Infinity),top=Math.max(M.lim||0,...v,d??0)*1.04||1,floor=low<0?low:Math.max(0,low-(top-low)*.35),x=i=>(i+.5)/v.length*W,y=q=>H-32-(q-floor)/(top-floor||1)*(H-68),n=way.length,small=W<480,fit=(q,X)=>{const w=wide(q)*.6;return Math.min(W-w,Math.max(w,X))};
+   const dot=(i,q,f,dy=-14)=>{const s=big(q)+(i===n||!i?M.u:"");return [circle({r:i===n?8:5.5,fill:f},x(i),y(q)),small&&i%2&&i<n-1?null:tx(s,fit(s,x(i)),y(q)+dy,(small?13:15)+(i===n?3:0),f)]},path=(a,b)=>v.slice(a,b+1).map((q,i)=>`${x(a+i)} ${y(q)}`).join("L"),fork=end&&d!==null&&d!==v[n],until=fork?n-1:n;
+   key.replaceChildren(M.t,...(M.lim?[el("span","",el("i"),M.lt+" "+big(M.lim)+M.u)]:[]));
+   const L=(d,stroke,a)=>trace(d,{stroke,"stroke-width":5,"stroke-linejoin":"round",...a}),h=[M.lim&&L(`M0 ${y(M.lim)}H${W}`,"#aebcf5",{"stroke-width":2,"stroke-dasharray":"6 6"}),L("M"+path(0,v.length-1),"#33459c",{"stroke-width":3,"stroke-dasharray":"2 8"}),L("M"+path(0,until),SUN)];
+   for(let i=0;i<=until;i++)h.push(dot(i,v[i],i===n&&end?RED:SUN));
+   if(fork){const a=[x(n-1),y(v[n-1])],under=v[n]<d;h.push(L(`M${a}L${x(n)} ${y(d)}`,OK),L(`M${a}L${x(n)} ${y(v[n])}`,RED),dot(n,d,OK,under?-14:27),dot(n,v[n],RED,under?27:-14))}
+   line1.replaceChildren();make(N("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":`${M.t}: ${v.slice(0,n+1).map(big).join(", ")}${fork?`. ${Q.due}: ${big(d)}`:""}`},h),line1);
+  }
+  // ---- what differs and has no shape is said in words, so that nothing is left out
+  const drawn=new Set(LOOK.scene.flatMap(L=>[L.of,...["name","tag","by","who","holds","amount","less","limit","start","end","skip"].flatMap(k=>arr(L[k])).filter(f=>typeof f==="string").map(f=>at(L,f)),...fieldsOf(L).filter(([,t])=>t==="Bool").map(([n])=>at(L,n))]));
+  function untold(a,b,arrow){
+   const out=[],tell=(p,t,v)=>v===""?Q.none:say(p,t,v),go=(x,y,t,p,whose)=>{t=bare(t);if(eq(x,y)||drawn.has(p)&&!D.types[of1(t)])return;const F=D.types[t],l=list(t),m=map(t);
+    if(F&&x&&y)return F.forEach(([k,ft])=>go(x[k],y[k],ft,p?p+"."+k:k,whose));
+    if(l&&D.types[l]||m&&D.types[bare(m[2])]){const key=l&&D.types[l].find(([k])=>/^(id|number|name|code)$/.test(k))?.[0],X=l?x||[]:Object.entries(x||{}),Y=l?y||[]:Object.entries(y||{});if(X.length!==Y.length&&!drawn.has(p))out.push(el("small","",name(p)," ",big(X.length),arrow,big(Y.length)));
+     Y.forEach((r,i)=>{const old=l?key?X.find(z=>z[key]===r[key]):X[i]:X.find(z=>z[0]===r[0]);if(old)l?go(old,r,l,p,String(r.name??(r.id!=null?Q.id(r.id):key?r[key]:""))):go(old[1],r[1],bare(m[2]),p,r[0])});return}
+    out.push(el("small","",whose?whose+" ":"",name(p)," ",tell(p,t,x),arrow,tell(p,t,y)))};
+   for(const [v,t] of D.vars)go(a[v],b[v],t,v);return out}
+  // ---- the parts of the page
+  const svg=()=>{const e=document.createElementNS(NS,"svg");e.setAttribute("role","img");return e},one=svg(),two=svg(),mark=n=>sign(icon(n,INK,3.4));
+  const capA=el("div","cap"),capB=el("div","cap"),real=el("div","pane real",capA,one),should=el("div","pane should",capB,two),panes=el("div","panes",real),key=el("p","key1"),line1=el("div","chart"),steps=el("ol","steps"),long=el("div","long",line1,steps),track=el("div","run1",long),go=press("go",()=>{if(timer){stop();draw()}else if(way.length>=goal.length)play(goal);else{resume()}}),now=el("p","now"),rest=el("div","rest"),show=el("div","show",panes,el("div","line2",go,el("div","",key,track)),now,rest);
+  one.setAttribute("aria-label",Q.scene);two.setAttribute("aria-label",Q.must);
+  let last=0;new ResizeObserver(()=>{const w=show.clientWidth;if(w&&w!==last){last=w;draw()}}).observe(show);
+  return {box:show,draw(line,all,state,was,bad){
+   near=[D.states[0],...run(line).map(q=>D.states[q[0]]),...(B?.due?[B.due.after]:[])];const s=all.at(-1),k=way.at(-1),due=bad&&B.due;show.classList.toggle("split",!!due);if(!due)should.remove();else if(!should.parentNode)panes.append(should);capA.replaceChildren(...(due?[mark("wrong"),Q.real]:[]));capB.replaceChildren(...(due?[mark("right"),Q.must]:[]));show.classList.toggle("bad",!!bad);
+   pane(one,state,was,k,!s||!refused(s),"a");if(due)pane(two,due.after,was,k,due.status<400,"b");else{two.seen=null;two.pos=null;two.replaceChildren()}
+   long.style.minWidth=(line.length+1)*46+"px";chart(line,!!bad);
+   steps.style.gridTemplateColumns=`repeat(${line.length+1},minmax(0,1fr))`;const cells=run(line);
+   steps.replaceChildren(...[null,...line].map((q,i)=>{const a=q===null?{icon:"flag0",label:Q.first}:act(q),no=q!==null&&refused(cells[i-1]),b=press((i<=way.length?"done":"")+(i===way.length?" at":""),()=>{stop();way=line.slice(0,i);draw(true)});b.replaceChildren(badge(a,no),el("span","",cut(a.label||"·",62)));b.setAttribute("aria-label",q===null?Q.first:flat(D.asks[q])+(no?". "+Q.refused:""));return el("li","",b)}));
+   if(way.length>5)track.scrollLeft=9999;
+   go.replaceChildren(sign(icon(timer?"pause":way.length>=goal.length?"again":"play")));go.disabled=!line.length;go.setAttribute("aria-label",timer?Q.pause:way.length>=goal.length?Q.again:Q.next);
+   now.replaceChildren(...(k===undefined?[]:sentence(D.asks[k])));
+   const gap=due?untold(state,due.after," / "+Q.wanted+" "):[];gap.forEach(e=>e.className="gap");rest.replaceChildren(...(k===undefined?[]:untold(was,state," → ")),...gap);
+  }}
+ }
  // ---- where we are: an order of requests, by their numbers
  const breaks=D.rules.filter(r=>r.status==="broken");let B=breaks[0]||null,way=[],goal=[],timer=0;
  const run=w=>{let n=0;const out=[];for(const k of w){const s=D.steps[n+"."+k];if(!s||out.at(-1)?.[3])return null;out.push(s);n=s[0]}return out},stateOf=w=>D.states[w.length?run(w).at(-1)[0]:0];
- const refused=s=>s[1]===null||s[1]>399,stop=()=>clearInterval(timer);
+ const refused=s=>s[1]===null||s[1]>399,stop=()=>{clearInterval(timer);timer=0};
  const story=el("ol","story"),told=el("p","told"),scene=el("div","scene"),stage=el("div","stage");
  story.setAttribute("aria-label",Q.story);told.setAttribute("role","status");
+ const V=P.look?.scene?.length?visual(P.look):null,words=el("details","words");
  const next=press("",()=>{stop();way=goal.slice(0,way.length+1);draw(true)},Q.next),again=press("g",()=>play(goal),Q.again);
  function must(s,was,now){ // what should have been, in words, and the values to hold the cards against
   const d=B.due;if(!d)return [null];
@@ -481,12 +630,12 @@ function picture(P){
    return el("li","",press((x?"done":"")+(i===way.length-1?" at":"")+(no?" no":"")+(is?" bad":""),()=>{stop();way=line.slice(0,i+1);draw(true)},el("i","",is?"!":String(i+1)),el("span","",el("b","",sentence(D.asks[k])),no&&!x[3]?el("small","",Q.refusedIt(x[2])):null)))}));
   let odd=false;if(s)try{odd=Object.values(JSON.parse(D.asks[way.at(-1)][2])).some(x=>typeof x==="string"&&x!==x.trim())}catch{}
   const blank=odd?el("em","",el("span","sp"),Q.blank):null;
-  told.replaceChildren(...(!s?[Q.begin,line.length?el("em","",Q.beginSmall):null]:bad?[el("strong","",Q.broke),B.says,due?el("span","must",el("b","",Q.must),due,el("em","",Q.byAI)):null,blank]:
-   s[3]?[Q.gone]:refused(s)?[Q.no,el("em","",same?Q.noSame:Q.noBut),blank]:[same?Q.yesSame:Q.yes,same?null:el("em","",Q.hit),blank]).filter(Boolean));
+  told.replaceChildren(...(!s?[Q.begin,line.length?el("em","",V?Q.beginPlay:Q.beginSmall):null]:bad?[el("strong","",Q.broke),B.says,due?el("span","must",el("b","",Q.must),due,el("em","",Q.byAI)):null,blank]:
+   s[3]?[Q.gone]:refused(s)?[Q.no,el("em","",same?Q.noSame:Q.noBut),blank]:[same?Q.yesSame:Q.yes,same||V?null:el("em","",Q.hit),blank]).filter(Boolean));
   next.hidden=way.length>=line.length;again.disabled=!line.length;
   for(const c of cells)c.classList.toggle("on",c.dataset.w===way.join("."));
   buttons.forEach((b,k)=>b.disabled=!run([...way,k]));
-  if(moves&&!calm)fly();
+  if(V)try{V.draw(line,steps,now,was,bad)}catch(e){console.error(e);V.box.hidden=true;words.open=true}else if(moves&&!calm)fly();
  }
  function fly(){ // what one lost and another got in the same step, by the same amount
   const m=[...scene.querySelectorAll("[data-move]")];
@@ -494,7 +643,8 @@ function picture(P){
    m.splice(m.indexOf(b),1);const p=a.getBoundingClientRect(),q=b.getBoundingClientRect(),f=el("div","fly",big(+b.dataset.move)+b.dataset.unit);document.body.append(f);const y=z=>`translate(${z.left+z.width/2-f.offsetWidth/2}px,${z.top}px)`;
    f.animate([{transform:y(p),opacity:0},{transform:y(p),opacity:1,offset:.15},{transform:y(q),opacity:1,offset:.85},{transform:y(q),opacity:0}],{duration:1100,easing:"ease-in-out"}).onfinish=()=>f.remove()}
  }
- function play(w){stop();goal=w;if(calm){way=w;return draw()}way=[];draw();timer=setInterval(()=>{if(way.length<goal.length){way=goal.slice(0,way.length+1);draw(true)}else stop()},1700)}
+ function resume(){stop();timer=setInterval(()=>{if(way.length<goal.length)way=goal.slice(0,way.length+1);if(way.length>=goal.length)stop();draw(true)},1700);draw()}
+ function play(w){goal=w;if(calm){stop();way=w;return draw()}way=[];resume()}
  // ---- the promises, the requests to press, the map
  const promise=r=>{const rs=D.rules.filter(x=>x.req===r.id),st=rs.some(x=>x.status==="broken")?"broken":!rs.length||rs.some(x=>x.status==="unknown")?"unknown":"kept";return [r,rs,st]},promised=R.requirements.map(promise);
  const kept=el("ol","kept1",promised.map(([r,rs,st])=>el("li","",el("b","is-"+st,Q.word[st]),el("div","",r.text,el("small","",rs.map(x=>x.says.replace(/\.$/,"")).join(" · "))))));
@@ -509,13 +659,14 @@ function picture(P){
  const group=el("div","tabs",tabs);group.setAttribute("role","group");group.setAttribute("aria-label",Q.which);
  const sound=promised.filter(x=>x[2]==="kept").length,open=promised.length-sound;
  const title=B?Q.head(R.requirements.find(r=>r.id===B.req).text):S.broken?headline():open?Q.some(promised.length,sound):Q.kept;
- stage.append(el("div","w",tabs.length?group:null,el("div","two",el("div","",story,el("div","acts",next,again)),el("div","",told,scene))));
+ if(V){words.append(el("summary","",Q.words),el("div","two",el("div","",story),el("div","",scene)));stage.append(el("div","w",tabs.length?group:null,V.box,told,words))}
+ else stage.append(el("div","w",tabs.length?group:null,el("div","two",el("div","",story,el("div","acts",next,again)),el("div","",told,scene))));
  const sw=(c,t)=>{const i=el("i");i.style.background=c;return el("span","",i,t)};
  const box=el("div","",el("header","top",el("div","w",R.request?el("p","ask1",T.request+R.request):null,el("h1","",title),el("p","",B?Q.takes(B.way.length):Q.tried(big(D.tried))))),stage,
   el("div","w",...questions(breaks.map(r=>({requirement:r.req,question:Q.what(r.says),told:`${Q.what(r.says)} (${r.way.map(k=>flat(D.asks[k])).join(Q.then)})`,options:Q.options,attempt:null}))),
    el("section","",el("h2","",Q.promises),kept),el("section","",el("h2","",Q.press),el("p","mute small",Q.pressSmall),el("div","press",buttons),el("div","acts",press("back",()=>{stop();way=[];goal=[];draw()},Q.anew))),
    el("section","",el("h2","",Q.map),el("p","mute small",Q.mapSmall(big(cells.length))),chart,el("div","legend",sw("#2f5be0",Q.taken),sw("var(--start)",Q.refused),chart.querySelector(".bad")?sw("#e0364f",Q.broken):null))));
- box.id='pic';goal=B?B.way:liveliest();way=B?goal:goal.slice(0,1);draw();return box;
+ box.id='pic';goal=B?B.way:liveliest();way=B||V?goal:goal.slice(0,1);draw();return box;
 }
 const legend=all.some(a=>a.picture)?el("p",{className:"small mute"},T.real):null;
 const pic=R.promises&&R.promises.picture&&picture(R.promises);if(pic)main.before(pic);

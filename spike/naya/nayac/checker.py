@@ -850,6 +850,8 @@ class Checker:
         inner = e.call
         if not (isinstance(inner, Call) and self.throws(inner.name)):  # checked first: a.f().x catch.. names the chain
             where = "" if isinstance(inner, Call) else f" (it follows '{src_of(inner)}': bind the call with let first)"
+            if isinstance(inner, Call):
+                self.expr(inner, scopes)  # a name that nobody knows is the better reason
             self.err("'catch' can only follow a call to a throwing function" + where, e.pos)
         inner.tried = True
         t = self.expr(inner, scopes)

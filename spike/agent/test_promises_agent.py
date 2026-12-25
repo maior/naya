@@ -1,5 +1,6 @@
 """Pictures, step 2, in the tools of the agents: rules_form gives what to write with, rules holds what was written against every order."""
 import json
+import re
 import shutil
 
 import pytest
@@ -208,3 +209,195 @@ def test_a_broken_promise_does_not_go_away_by_not_mentioning_it(lens):
 def test_a_program_that_is_no_server_says_so(lens):
     with pytest.raises(session.ToolError, match="no server"):
         lens('// req R1: x\nfn main() {\n    print("hi")\n}\n').rules_form()
+
+
+# ---------------------------------------------------------------- how it looks
+LOOK = {"scene": [{"of": "till.wallet", "draw": "pile", "icon": "person", "amount": "balance"}, {"of": "till.payments", "draw": "pile", "icon": "card", "amount": "refunded", "limit": "amount"}],
+        "asks": {"POST /payments": "card", "POST /payments/{id}/refunds": "back", "POST /payments/{id}/cancel": "wrong"}}
+
+
+def test_the_look_goes_through_the_server_to_the_page(lens):
+    s = lens(SHOP)
+
+    def call(**args):
+        r = server.call_tool(s, {"name": "look", "arguments": args})
+        return r.get("isError"), r["content"][0]["text"]
+    no, why = call(**LOOK)
+    assert no and "rules" in why
+    told(s)
+    assert s.result()["promises"]["look"]["scene"]
+    no, got = call(**LOOK)
+    assert not no and json.loads(got) == {"not_drawn": [], "hidden": {}}
+    assert s.result()["promises"]["look"] == LOOK
+    no, why = call(scene=[{**LOOK["scene"][0], "icon": "dragon"}], asks={})
+    assert no and "dragon" in why and s.result()["promises"]["look"] == LOOK
+
+
+def test_the_rules_say_what_there_is_to_look_at_and_what_naya_chose(lens):
+    s = lens(SHOP)
+    got = told(s)
+    assert {r["of"] for r in got["look"]["scene"]} == {"till.wallet", "till.payments"} and got["look"]["not_drawn"] == []
+
+
+def test_new_rules_keep_a_look_that_was_chosen(lens):
+    s = lens(SHOP)
+    told(s)
+    s.look(**LOOK)
+    told(s, because="anew")
+    assert s.result()["promises"]["look"] == LOOK
+
+
+def test_every_icon_that_may_be_chosen_is_on_the_page():
+    from nayac import look
+    text = (session.HERE / "result.html").read_text(encoding="utf-8")
+    drawn = text.split("const ICONS={")[1].split("};")[0]
+    assert set(look.ICONS) == set(re.findall(r"(\w+):'", drawn)) - {"again", "pause"}
+
+
+@needs_chrome
+def test_the_picture_splits_where_the_promise_breaks(lens):
+    s = lens(KOREAN)
+    told(s, rules=SAYS, code=f"{CODE}\nfn backDue{DUE} {{\n{REFUSED}}}\n")
+    s.look(**LOOK)
+    s.show()
+    dom, text = shown(s.out / "result.html")
+    show = dom.split('class="show')[1].split('class="words"')[0]
+    assert show.count("<svg") > 3 and "split" in dom.split('class="show')[1][:20]
+    assert "실제로 일어난 일" in text and "1,100원" in show and "값을 글로 보기" in text
+    wide = [int(w) for w in re.findall(r'viewBox="0 0 (\d+) 150"', show)]
+    assert wide and min(wide) > 400, "the line below is squeezed: a class of another part of the page has the same name"
+
+
+@needs_chrome
+def test_without_a_due_there_is_one_picture_and_its_order(lens):
+    s = lens(KOREAN)
+    told(s, rules=SAYS)
+    s.show()
+    dom, text = shown(s.out / "result.html")
+    assert 'class="show bad"' in dom and "실제로 일어난 일" not in text
+
+
+@needs_chrome
+def test_what_has_no_shape_is_said_in_words(lens):
+    s = lens(KOREAN)
+    told(s, rules=SAYS, code=f"{CODE}\nfn backDue{DUE} {{\n{REFUSED}}}\n")
+    s.look([{"of": "till.payments", "draw": "place", "icon": "card", "by": "id"}], {})
+    s.show()
+    show = shown(s.out / "result.html")[0].split('class="show')[1].split('class="words"')[0]
+    assert "잔액" in show and "1,100원" in show and "있어야 했던 값" in show
+
+
+@needs_chrome
+def test_a_server_that_has_nothing_to_draw_keeps_the_cards_open(lens):
+    s = lens(KOREAN)
+    told(s, rules=SAYS)
+    head, base, ev = s._open()
+    ev["promises"]["look"] = {"scene": [], "asks": {}}
+    s._save(ev, head, base)
+    s.show()
+    dom, text = shown(s.out / "result.html")
+    assert 'class="show' not in dom and "값을 글로 보기" not in text and "약속이 깨졌습니다" in text
+
+
+@needs_chrome
+def test_one_kind_of_thing_can_be_drawn_in_two_ways_and_both_are_there(lens):
+    s = lens(KOREAN)
+    told(s, rules=SAYS)
+    s.look([{"of": "till.payments", "draw": "place", "icon": "card", "by": "id", "tag": "amount"}, {"of": "till.payments", "draw": "place", "icon": "coin", "by": "amount"}], {})
+    s.show()
+    show = shown(s.out / "result.html")[0].split('class="show')[1].split('class="words"')[0]
+    assert show.count(">1번</text>") == 2 and ">0원</text>" in show, "the thing stands in both rows, and the second has its places"
+
+
+@needs_chrome
+def test_a_number_that_names_nothing_is_not_read_as_a_name(lens):
+    s = lens(KOREAN)
+    told(s, rules=SAYS)
+    s.show()
+    dom, _ = shown(s.out / "result.html")
+    steps = dom.split('class="steps"')[1].split("</ol>")[0]
+    assert "300번" not in steps and "1번" in steps
+
+
+@needs_chrome
+def test_a_picture_that_cannot_be_drawn_leaves_the_values_in_words(lens):
+    s = lens(KOREAN)
+    told(s, rules=SAYS)
+    head, base, ev = s._open()
+    ev["promises"]["look"]["scene"][0]["draw"] = "cake"
+    s._save(ev, head, base)
+    s.show()
+    dom, text = shown(s.out / "result.html")
+    assert '<details class="words" open' in dom and "약속이 깨졌습니다" in text and "1,100원" in text and "직접 해 보기" in text
+
+
+@needs_chrome
+def test_the_text_of_a_value_is_never_markup(lens):
+    s = lens(KOREAN)
+    told(s, rules=SAYS, names={**NAMES, "till.wallet.balance": "<b id=evil>x</b>"}, units={**UNITS, "till.wallet.balance": "<i id=evil>"})
+    s.look(**LOOK)
+    s.show()
+    dom, _ = shown(s.out / "result.html")
+    assert "&lt;i id=evil&gt;" in dom.split('class="show')[1] and "<i id=" not in dom.split('class="show')[1].split("<script")[0]
+
+
+# ---------------------------------------------------------------- nothing lies on a word
+JOB = [["id", "Int"], ["room", "String"], ["who", "String?"], ["done", "Bool"], ["start", "Int"], ["end", "Int"]]
+UNDER = """<script>addEventListener("load",()=>setTimeout(()=>{const o=[];
+for(const e of document.querySelectorAll("#pic .pane>svg text")){if(!e.textContent.trim()||e.closest(".m").style.opacity==="0")continue;e.scrollIntoView({block:"center",behavior:"instant"});const c=e.getBoundingClientRect();
+ for(const [f,g] of [[.2,.55],[.5,.3],[.5,.55],[.5,.75],[.8,.55]]){const t=document.elementsFromPoint(c.left+c.width*f,c.top+c.height*g).find(z=>z.closest(".pane>svg")&&!["none","rgba(0, 0, 0, 0)"].includes(getComputedStyle(z).fill));if(t&&t!==e&&!t.contains(e)&&(e.compareDocumentPosition(t)&4)){o.push("covered: "+e.textContent);break}}
+ if(/^\\d+–/.test(e.textContent)){const r=[...e.ownerSVGElement.querySelectorAll("rect.m")].filter(z=>z.style.fill!=="transparent").map(z=>z.getBoundingClientRect()).filter(z=>z.left<c.left+c.width/2&&z.right>c.left+c.width/2&&z.top<c.top+c.height/2&&z.bottom>c.top+c.height/2).sort((a,b)=>a.width-b.width)[0];if(!r||c.width>r.width+3)o.push("spills: "+e.textContent)}}
+document.body.append(Object.assign(document.createElement("div"),{id:"under",textContent:"LOOKED "+document.querySelectorAll("#pic .pane>svg text").length+" ["+o.join("; ")+"]"}))},900))</script>"""
+
+
+def drawn(s, jobs, last, *scene, extra=""):
+    """The page of a server that has these jobs, after a request that changed the last one of them."""
+    told(s, rules=SAYS)
+    s.show()
+    f = s.out / "result.html"
+    page = f.read_text(encoding="utf-8")
+    old = re.search(r'id="model">(.*?)</script>', page, re.DOTALL)
+    m = json.loads(old[1])
+    job = lambda i, v: dict(zip([n for n, _ in JOB], [i + 1, *v]))
+    P = m["promises"]
+    rows = [job(i, v) for i, v in enumerate(jobs)]
+    P["picture"] |= {"vars": [["jobs", "List<Job>"]], "types": {"Job": JOB}, "enums": {}, "asks": [["POST", f"/jobs/{len(jobs)}", "{}", "POST /jobs/{id}"]],
+                     "states": [{"jobs": rows}, {"jobs": [*rows[:-1], job(len(rows) - 1, last)]}], "steps": {"0.0": [1, 200, ""]}}
+    broken = next(r for r in P["rules"] if r["status"] == "broken")
+    P["rules"] = [{**broken, "way": [0], "due": None}]
+    P |= {"requests": {"POST /jobs/{id}": "{id}번을 바꾸기"}, "look": {"scene": list(scene), "asks": {"POST /jobs/{id}": "clock"}}, "names": {"jobs.done": "모두 마친 것"}, "units": {}}
+    f.write_text((page[:old.start(1)] + json.dumps(m, ensure_ascii=False).replace("</", "<\\/") + page[old.end(1):]).replace("</body>", extra + UNDER + "</body>"), encoding="utf-8")
+    dom, _ = shown(f)
+    return dom, re.search(r'id="under">LOOKED (\d+) \[(.*?)\]<', dom)
+
+
+TIMES = {"of": "jobs", "draw": "time", "icon": "clock", "start": "start", "end": "end"}
+
+
+@needs_chrome
+def test_the_check_of_covered_words_can_find_one(lens):
+    _, got = drawn(lens(KOREAN), [["A", None, False, 0, 60]], ["A", None, False, 60, 120], {**TIMES, "by": "room"},
+                   extra='<script>addEventListener("load",()=>setTimeout(()=>{const s=document.querySelector("#pic .pane>svg"),t=[...s.querySelectorAll("text")].find(e=>e.textContent==="A").closest(".m"),r=document.createElementNS(s.namespaceURI,"rect");for(const [k,v] of Object.entries({x:-30,y:-30,width:60,height:60}))r.setAttribute(k,v);t.append(r)},500))</script>')
+    assert got[2] == "covered: A"
+
+
+@needs_chrome
+def test_three_times_that_overlap_and_the_two_ways_to_draw_them_stay_readable(lens):
+    jobs = [["A", "Kim", False, 540, 600], ["B", "Lee", False, 600, 660], ["A", "Kim", False, 800, 860], ["B", "Lee", False, 810, 870], ["B", "Kim", False, 900, 960]]
+    dom, got = drawn(lens(KOREAN), jobs, ["A", "Kim", False, 820, 880], {**TIMES, "by": "who"}, {**TIMES, "by": "room"}, TIMES)
+    assert int(got[1]) > 30 and not got[2], got[2]
+    assert dom.split('class="show')[1].split('class="words"')[0].count(">820–880</text>") == 3
+
+
+@needs_chrome
+def test_the_sign_of_whom_it_belongs_to_is_not_under_a_tag(lens):
+    jobs = [["A", "민수", True, 1, 2], ["A", "지영", True, 1, 2], ["B", None, True, 1, 2]]
+    dom, got = drawn(lens(KOREAN), jobs, ["B", "민수", True, 1, 2], {"of": "jobs", "draw": "place", "icon": "bag", "by": "room", "who": "who", "tag": "end"})
+    assert int(got[1]) > 5 and not got[2], got[2]
+    assert dom.split('class="show')[1].count(">민</text>") == 2
+
+
+@needs_chrome
+def test_a_place_that_is_a_bare_number_says_of_what(lens):
+    dom, _ = drawn(lens(KOREAN), [["A", None, False, 7, 9]], ["A", None, False, 8, 9], {"of": "jobs", "draw": "place", "icon": "bag", "by": "start"})
+    assert ">start 7</text>" in dom and ">start 8</text>" in dom

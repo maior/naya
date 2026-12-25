@@ -20,7 +20,7 @@ from .driver import compile_source
 from .errors import NayaError, word_at
 from .habits import advice
 from .modules import on_disk
-from .nodes import FieldGet, MethodCall, Var, struct_text, walk_exprs, walk_stmts
+from .nodes import Var, struct_text, walk_exprs, walk_stmts
 
 CAPABILITIES = {"textDocumentSync": 1, "hoverProvider": True, "definitionProvider": True, "documentSymbolProvider": True}
 SYMBOL = {"StructDecl": 23, "EnumDecl": 10, "FnDecl": 12}  # the protocol's numbers for struct, enum, function
@@ -59,7 +59,6 @@ class Doc:
             for e in walk_exprs(f.body):
                 if isinstance(e, Var):
                     self.words.setdefault(e.pos, e.sym)
-        self.members = {e.pos for f in here for e in walk_exprs(f.body) if isinstance(e, (FieldGet, MethodCall))}
         self.decided = {}
         rel = Path(path).name
         for d in result.lens["decisions"]:
@@ -192,7 +191,8 @@ class Server:
 
     @staticmethod
     def member(doc, line, col):
-        return (line, col) in doc.members or doc.line(doc.path, line)[:col - 1].rstrip().endswith(".")
+        before = doc.line(doc.path, line)[:col - 1].rstrip()
+        return before.endswith(".") and not before.endswith("..")  # 0..count(x) is a range, up to what a function says
 
     def definition(self, params):
         at = self.spot(params)
@@ -209,23 +209,30 @@ class Server:
             to, (l, c), n = str(Path(path).parent / f"{word}.naya"), (1, 1), 0
         elif doc.line(path, line)[col - 1:col - 1 + len(word)] == word and word in doc.names and not self.member(doc, line, col):
             d = doc.names[word]
-            to, l = d.file, d.pos[0]
-            c, n = self.name_col(doc, d), len(d.name)
+            if not (at := self.name_at(doc, d, word)):
+                return None
+            to, (l, c), n = d.file, at, len(word)
         else:
             return None
         return {"uri": self.uri(to), "range": self.place(doc.texts.get(to, ""), l, c, n)}
 
     @staticmethod
-    def name_col(doc, d):
-        return re.compile(rf"\b{re.escape(d.name)}\b").search(doc.line(d.file, d.pos[0]), d.pos[1] - 1).start() + 1
+    def name_at(doc, d, name):
+        """Where a declaration says its name, or that of one of its kinds. None: it is one of the language's own (Request, Response), which stand in no file."""
+        for line in range(d.pos[0], d.end[0] + 1 if name != d.name else d.pos[0] + 1):
+            row = doc.line(d.file, line)
+            for m in re.finditer(rf"\b{re.escape(name)}\b", row):
+                if m.start() >= (d.pos[1] - 1 if line == d.pos[0] else 0):
+                    return line, m.start() + 1
+        return None
 
     def symbols(self, params):
         path = path_of(params["textDocument"]["uri"])
         doc, out = self.good.get(path), []
         for d in doc.decls if doc else ():
-            if d.file == path:
+            if d.file == path and (at := self.name_at(doc, d, d.name)):
                 text = doc.texts[path]
-                name = self.place(text, d.pos[0], self.name_col(doc, d), len(d.name))
+                name = self.place(text, *at, len(d.name))
                 out.append({"name": d.name, "kind": SYMBOL[type(d).__name__], "selectionRange": name, "range": {
                     "start": self.place(text, *d.pos, 0)["start"], "end": self.place(text, d.end[0], d.end[1], 1)["end"]}})
         return out

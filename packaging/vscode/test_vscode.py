@@ -34,39 +34,48 @@ def vsix(tmp_path_factory):
     return v
 
 
+def no_secrets():
+    """The environment without keys: the editor needs none, and a failing test prints what it was given."""
+    return {k: v for k, v in os.environ.items() if not re.search(r"KEY|TOKEN|SECRET|PASSW|CREDENTIAL|^ELECTRON_RUN_AS_NODE$", k, re.IGNORECASE)}
+
+
+def in_the_editor(vsix, d, work, suite, seconds, **env):
+    """Opens a real VS Code with nothing but the packed extension and the compiler from its wheel, runs suite/SUITE.js in it -> what that wrote down. d: an empty folder with a short name: VS Code's socket path has a length limit."""
+    subprocess.run([sys.executable, str(HERE.parent / "pypi/make.py"), str(d / "dist")], check=True, capture_output=True)
+    subprocess.run([sys.executable, "-m", "venv", str(d / "venv")], check=True)
+    subprocess.run([str(d / "venv/bin/python"), "-m", "pip", "install", "-q", "--no-index", "--no-deps", *map(str, (d / "dist").glob("*.whl"))], check=True, capture_output=True)
+    user = d / "user/User"
+    user.mkdir(parents=True)
+    (user / "settings.json").write_text(json.dumps({"naya.path": str(d / "venv/bin/naya"), "security.workspace.trust.enabled": False, "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": False, "extensions.autoCheckUpdates": False}))
+    prof = ["--user-data-dir", str(d / "user"), "--extensions-dir", str(d / "ext")]
+    p = subprocess.run([str(CODE), *prof, "--install-extension", str(vsix)], capture_output=True, text=True, timeout=90)
+    assert "successfully installed" in p.stdout, p.stdout + p.stderr
+    (d / "driver").mkdir()  # an empty extension: the tested one is the installed copy
+    (d / "driver/package.json").write_text(json.dumps({"name": "driver", "publisher": "t", "version": "0.0.1", "engines": {"vscode": "*"}}))
+    env = {**no_secrets(), "NAYA_WORK": str(work), "NAYA_SEEN": str(d / "seen.json"), "CARGO_TARGET_DIR": str(d / "target"), **env}
+    p = subprocess.run([str(next((APP / "MacOS").iterdir())), *prof, "--extensionDevelopmentPath=" + str(d / "driver"), "--extensionTestsPath=" + str(HERE / "suite" / suite),
+                        "--skip-welcome", "--skip-release-notes", "--disable-gpu", str(work)], env=env, capture_output=True, text=True, timeout=seconds)
+    assert (d / "seen.json").exists(), (p.stdout + p.stderr)[-1500:]
+    s = json.loads((d / "seen.json").read_text())
+    assert "crash" not in s, s["crash"]
+    return s
+
+
 @pytest.fixture(scope="session")
 def seen(vsix):
     if not CODE.exists():
         pytest.skip("needs VS Code")
-    d = Path(tempfile.mkdtemp(prefix="nv", dir="/tmp"))  # short: VS Code's socket path has a length limit
+    d = Path(tempfile.mkdtemp(prefix="nv", dir="/tmp"))
     try:
-        subprocess.run([sys.executable, str(HERE.parent / "pypi/make.py"), str(d / "dist")], check=True, capture_output=True)
-        subprocess.run([sys.executable, "-m", "venv", str(d / "venv")], check=True)
-        subprocess.run([str(d / "venv/bin/python"), "-m", "pip", "install", "-q", "--no-index", "--no-deps", *map(str, (d / "dist").glob("*.whl"))], check=True, capture_output=True)
         work = d / "work"
         (work / "check1").mkdir(parents=True)
         (work / "check1/result.html").write_text("<p>page</p>")
         for n, text in FILES.items():
             (work / n).write_text(text, encoding="utf-8")
         (work / "bytes.naya").write_bytes(b'fn main() { print("\xff\xfe") }\n')
-        user = d / "user/User"
-        user.mkdir(parents=True)
-        (user / "settings.json").write_text(json.dumps({"naya.path": str(d / "venv/bin/naya"), "security.workspace.trust.enabled": False, "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": False, "extensions.autoCheckUpdates": False}))
-        prof = ["--user-data-dir", str(d / "user"), "--extensions-dir", str(d / "ext")]
-        p = subprocess.run([str(CODE), *prof, "--install-extension", str(vsix)], capture_output=True, text=True, timeout=90)
-        assert "successfully installed" in p.stdout, p.stdout + p.stderr
-        (d / "driver").mkdir()  # an empty extension: the tested one is the installed copy
-        (d / "driver/package.json").write_text(json.dumps({"name": "driver", "publisher": "t", "version": "0.0.1", "engines": {"vscode": "*"}}))
         (d / "old").write_text("#!/bin/sh\necho 'usage: naya check|build|run|verify|exe FILE.naya' >&2\nexit 2\n")
         (d / "old").chmod(0o755)
-        env = {**os.environ, "NAYA_OLD": str(d / "old"), "NAYA_WORK": str(work), "NAYA_SEEN": str(d / "seen.json"), "CARGO_TARGET_DIR": str(d / "target")}
-        env.pop("ELECTRON_RUN_AS_NODE", None)
-        p = subprocess.run([str(next((APP / "MacOS").iterdir())), *prof, "--extensionDevelopmentPath=" + str(d / "driver"), "--extensionTestsPath=" + str(HERE / "suite"),
-                            "--skip-welcome", "--skip-release-notes", "--disable-gpu", str(work)], env=env, capture_output=True, text=True, timeout=150)
-        assert (d / "seen.json").exists(), (p.stdout + p.stderr)[-1500:]
-        s = json.loads((d / "seen.json").read_text())
-        assert "crash" not in s, s["crash"]
-        return s
+        return in_the_editor(vsix, d, work, "index.js", 150, NAYA_OLD=str(d / "old"))
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -77,6 +86,13 @@ def test_the_package_is_complete_and_holds_nothing_private(vsix):
     assert {"[Content_Types].xml", "extension.vsixmanifest", "extension/package.json", "extension/extension.js", "extension/syntaxes/naya.tmLanguage.json"} <= names
     text = b"".join(z.read(n) for n in names)
     assert b"/Users/" not in text and b"naya" in text
+
+
+def test_no_key_reaches_the_editor(monkeypatch):
+    monkeypatch.setenv("SOME_API_KEY", "x")
+    monkeypatch.setenv("a_token", "x")
+    monkeypatch.setenv("PLAIN", "x")
+    assert "PLAIN" in no_secrets() and "PATH" in no_secrets() and not {"SOME_API_KEY", "a_token"} & no_secrets().keys()
 
 
 def test_every_keyword_of_the_compiler_is_coloured():

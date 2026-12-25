@@ -26,6 +26,7 @@ class Server {
     this.ready = false;
     this.last = "";
     this.inbox = Buffer.alloc(0);
+    this.started = new Promise(done => { this.begun = done; }); // it knows the open files, or it is gone
     this.process = spawn(compiler(), ["lsp"], { stdio: "pipe" });
     this.process.on("error", e => this.ended(e));
     this.process.on("exit", () => this.ended());
@@ -37,6 +38,7 @@ class Server {
       this.ready = true;
       this.tell("initialized", {});
       vscode.workspace.textDocuments.filter(ours).forEach(d => this.open(d));
+      this.begun();
     });
   }
   send(m) {
@@ -77,6 +79,7 @@ class Server {
   ended(error) {
     if (this.gone) return;
     this.gone = true;
+    this.begun();
     this.waiting.forEach(done => done(null));
     if (server !== this) return; // stopped on purpose
     server = undefined;
@@ -95,7 +98,8 @@ class Server {
 
 const range = r => new vscode.Range(r.start.line, r.start.character, r.end.line, r.end.character);
 const start = () => { server = new Server(); };
-const ask = async (method, doc, at) => server && server.ready ? server.ask(method, { textDocument: { uri: doc.uri.toString() }, position: at && { line: at.line, character: at.character } }) : null;
+// a question while the compiler is still starting waits for it: VS Code does not ask again for a file that nobody changes
+const ask = async (method, doc, at) => server && (await server.started, server && server.ready) ? server.ask(method, { textDocument: { uri: doc.uri.toString() }, position: at && { line: at.line, character: at.character } }) : null;
 
 const answers = [
   vscode.languages.registerHoverProvider(FILES, { async provideHover(doc, at) {

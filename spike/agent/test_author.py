@@ -23,7 +23,7 @@ fn main() throws {
     print("sum ${sum}")
 }
 """
-VERIFY = {"overview", "impact", "intent", "diff", "check", "rules_form", "rules", "try", "report", "show"}
+VERIFY = {"overview", "impact", "intent", "diff", "check", "rules_form", "rules", "look", "try", "report", "show"}
 
 
 @pytest.fixture

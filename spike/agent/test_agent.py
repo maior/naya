@@ -336,7 +336,7 @@ def test_the_server_speaks_mcp_over_stdio(tmp_path):
     assert p.returncode == 0 and [m["id"] for m in out] == [1, 2, 3, 4]  # a notification gets no answer
     assert out[0]["result"]["protocolVersion"] == "2025-06-18" and "tools" in out[0]["result"]["capabilities"]
     tools = {t["name"]: t for t in out[2]["result"]["tools"]}
-    assert set(tools) == {"overview", "impact", "intent", "diff", "check", "rules_form", "rules", "try", "report", "show"}
+    assert set(tools) == {"overview", "impact", "intent", "diff", "check", "rules_form", "rules", "look", "try", "report", "show"}
     assert all(t["description"] and t["inputSchema"]["type"] == "object" for t in tools.values())
     assert out[3]["error"]["code"] == -32601
 

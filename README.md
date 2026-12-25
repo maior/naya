@@ -49,6 +49,12 @@ ok: 0 rustc error(s), 0 attributed to decisions, tests 2/2 passed -> out/rustc_c
 
 There is no `&`, no lifetime, no `.clone()` and no lock to write. The compiler decides them and **writes down every decision with its reason**.
 
+And this is what a person sees when a server breaks a promise. The server is for booking blood donations, with at most three people in a time slot.
+
+![Two pictures side by side. What happened: Yujin is the fourth person booked at 10:00. What should have happened: Yujin is refused, and three people stay booked.](docs/images/broken-promise.png)
+
+An AI wrote this server and we put the mistake in on purpose. Naya tried the orders in which requests can come, found the shortest one that breaks the promise and drew it. The AI only writes the promise as rules and chooses the shapes. Naya judges, and every value in the picture comes from a real step of the program. (The words were translated from Korean. This picture is newer than version 0.23.0: it is in this repository and comes with the next release.)
+
 ## Why Naya exists
 
 Rust is fast and safe, and it is hard. Without knowing ownership, borrowing and lifetimes it is difficult even to read, and many people never start.
@@ -101,7 +107,7 @@ One Mac with an Apple chip, 8 connections, with the sender on the same computer.
 
 ## What comes with it
 
-- **Pictures.** Whether you got what you asked for, how the functions call each other, and which requests wait for each other and why. In a terminal, `naya run` of a server also opens a live picture of its requests.
+- **Pictures.** Whether you got what you asked for, with people and things that move from request to request, how the functions call each other, and which requests wait for each other and why. In a terminal, `naya run` of a server also opens a live picture of its requests.
 - **Places where a program can stop.** `naya check` lists them before the program runs, without AI: a division by zero, a place that a list does not have, a number that is too big.
 - **MCP.** An AI gets tools to write, run and verify Naya. A Naya program can also be an MCP server or call the tools of another one.
 - **An ontology.** The compiler's decisions, their reasons and the facts behind them form a graph, so you can follow why something is the way it is. The sample `shop` answers from knowledge kept in an ontology and names its sources.
@@ -215,6 +221,8 @@ Start with the [user guide](docs/usage.md), which goes through the samples one b
 After changing an example, `python3 packaging/examples.py` makes `docs/examples.md`, `docs/examples.html` and `site/api/examples.json` again.
 
 GitHub runs these tests on Linux, Windows and macOS at every push ([workflow](.github/workflows/test.yml)). A test that is skipped there because Rust or Chrome is missing counts as failed. The tests that open VS Code do not run there.
+
+On a Mac, 148 programs were opened in the real VS Code, 40 of them servers written by an AI, with 615 mistakes typed in on purpose. Every mistake was underlined on its line, and no correct program had a mark. This found five faults in the editor support, which are repaired here and not yet in 0.23.0.
 
 To run them yourself you need Rust. The VS Code tests open VS Code for a moment with a profile of their own and leave your settings alone.
 

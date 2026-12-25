@@ -25,7 +25,7 @@ import difftest
 import onto_schema
 import ontology
 import view
-from nayac import ask, clock, orders, promises, trial, verify, vfs, web
+from nayac import ask, clock, look, orders, promises, trial, verify, vfs, web
 from nayac.driver import build, compile_source
 from nayac.errors import NayaError
 from nayac.lensmodel import uses_time
@@ -377,13 +377,37 @@ class Session:
             no.append(f"say why the rules are replaced (because): {', '.join(r['name'] for r in was)} was broken")
         if no:
             raise ToolError("\n".join(no))
+        was_there = ev["promises"]
         try:
             held = promises.hold(head.text, str(head.path), rules, code, self.out / "promises", tries=tries)
         except promises.Wrong as e:
             raise ToolError(str(e)) from None
         ev["promises"] = {**held, "code": code, "names": names, "units": units, "requests": requests, "tries": tries, "because": because}
+        out = {k: v for k, v in held.items() if k != "picture"}  # for the page: long, and nothing in it for an agent
+        if p := held["picture"]:
+            mine = earlier if (earlier := (was_there or {}).get("look")) and not look.wrong(earlier, p, _texts(head), requests) else look.guess(p, units)
+            ev["promises"]["look"] = mine
+            out["look"] = {**mine, **self._looks(ev)}
         self._save(ev, head, base)
-        return {k: v for k, v in held.items() if k != "picture"}  # for the page: long, and nothing in it for an agent
+        return out
+
+    @staticmethod
+    def _looks(ev):
+        """What the picture would keep from the person."""
+        p, seen = ev["promises"], ev["promises"]["look"]
+        return {"not_drawn": look.unseen(seen, p["picture"]), "hidden": look.hidden(seen, p["picture"], p["rules"])}
+
+    def look(self, scene, asks):
+        """How each kind of thing looks in the picture of the result page (nayac/look.py)."""
+        head, base, ev = self._open()
+        if not (ev["promises"] or {}).get("picture"):
+            raise ToolError("there is no picture yet: call rules first" if not ev["promises"] else "this server is too big for a picture; go on with try")
+        chosen = {"scene": scene, "asks": asks}
+        if no := look.wrong(chosen, ev["promises"]["picture"], _texts(head), ev["promises"]["requests"]):
+            raise ToolError("\n".join(no))
+        ev["promises"]["look"] = chosen
+        self._save(ev, head, base)
+        return self._looks(ev)
 
     # ------------------------------------------------------------ concluding
     def report(self, requirement, verdict, summary, questions=(), not_checked=()):
@@ -474,6 +498,10 @@ class Session:
         view.write(r, self.out / "result.html", HERE / "result.html")
         out = self.out.resolve()
         return {"page": str(out / "result.html"), "details": str(out / "details.html"), "summary": r["summary"]}
+
+
+def _texts(head):
+    return [q["text"] for q in head.reqs.values()]
 
 
 def _broken(ev):

@@ -60,7 +60,7 @@ def test_the_example_on_the_front_page_does_what_it_says(path, tmp_path):
 def test_both_front_pages_link_to_files_that_exist_and_to_the_same_ones():
     links = [set(re.findall(r"\]\((?!https?:|#)([^)#]+)", f.read_text(encoding="utf-8"))) for f in (FRONT, FRONT_KO)]
     assert len(links[0]) > 15 and not [x for group in links for x in group if not (ROOT / x).exists()]
-    english, korean = ({x.replace(".ko.md", ".md") for x in group} for group in links)
+    english, korean = ({x.replace(".ko.", ".") for x in group} for group in links)
     assert english == korean
 
 
