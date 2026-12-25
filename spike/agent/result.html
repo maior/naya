@@ -87,6 +87,45 @@ pre{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);p
 #answer pre{white-space:pre-wrap;font:inherit;font-size:15px}
 a{color:var(--now)}
 @media(max-width:560px){.addr{grid-template-columns:minmax(0,1fr)}h1{font-size:25px}main{padding-top:22px}.flow{gap:40px}}
+/* the picture: every order of requests to a server (docs/picture-design.md) */
+#pic .w{max-width:1200px;margin:auto;padding:0 max(16px,4vw)}
+#pic h1{font-size:clamp(27px,4.2vw,44px);line-height:1.22;font-weight:800;margin:0}
+#pic h2{font-size:clamp(22px,2.6vw,28px);line-height:1.3;margin:40px 0 12px}
+#pic .top{padding:28px 0 24px}#pic .top p{margin:12px 0 0;font-size:18px;max-width:66ch}#pic .top .ask1{margin:0 0 14px;font-size:16px;color:var(--mute)}
+#pic .stage{background:#06103d;color:#fff;padding:26px 0 30px}#pic .two{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:26px 40px;align-items:start}#pic .two>div{min-width:0}
+#pic ol{list-style:none;margin:0;padding:0}
+#pic .story button{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;width:100%;padding:0 0 18px;position:relative;color:#b3bfec;line-height:1.45}
+#pic .story li:not(:last-child) button::before{content:"";position:absolute;left:12px;top:26px;bottom:0;width:2px;background:#33459c}
+#pic .story i{box-sizing:border-box;width:26px;height:26px;border-radius:50%;border:2px solid #33459c;display:grid;place-items:center;font-size:14px;font-weight:800;line-height:1;font-style:normal;background:#06103d;position:relative}
+#pic .story b{font-weight:inherit}#pic .story small{display:block;font-size:15px;font-weight:500;color:#b3bfec;margin-top:3px}
+#pic .story .done{color:#fff}#pic .story .done i{background:#fff;border-color:#fff;color:#06103d}#pic .story .at{font-size:20px;font-weight:700;line-height:1.35}#pic .story .at i{background:#ffd23d;border-color:#ffd23d;color:#06103d}
+#pic .story .bad i{border-color:#ff5a6e}#pic .story .bad.at i{background:#ff5a6e;border-color:#ff5a6e;color:#2a0008}#pic .story .no>span>b{text-decoration:line-through;text-decoration-thickness:2px}
+#pic .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}#pic .acts button{min-height:46px;border:0;border-radius:10px;padding:6px 18px;font-weight:700;background:#ffd23d;color:#0b1230}#pic .acts .g{background:none;color:#fff;box-shadow:inset 0 0 0 2px #8c9bdc}#pic .acts button:disabled{opacity:.35;cursor:default}
+#pic .acts .back{background:none;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);margin-top:8px}#pic .stage :focus-visible,#pic .map :focus-visible{outline-color:#ffd23d}#pic [hidden]{display:none}
+#pic .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}#pic .tabs button{min-height:44px;border:0;border-radius:10px;background:#262f59;color:#fff;padding:7px 15px;text-align:left;line-height:1.35;font-size:15.5px;font-weight:700}#pic .tabs button[aria-pressed=true]{background:#fff;color:#0b1230}
+#pic .told{min-height:3.2em;margin:0 0 16px;font-size:18px;font-weight:700}#pic .told em{font-style:normal;display:block;font-weight:500;font-size:15.5px;color:#b3bfec}#pic .told strong,#pic .must b{display:inline-block;line-height:1.5;border-radius:6px;padding:1px 9px;margin-right:6px;font-weight:800}#pic .told strong{background:#ff5a6e;color:#2a0008}#pic .must{display:block;margin-top:6px}#pic .must b{background:#5fe0a5;color:#05261a}
+#pic .scene h3{font-size:16px;font-weight:700;color:#b3bfec;margin:0 0 9px}#pic .scene section{margin-bottom:22px}#pic .none{color:#b3bfec;font-weight:500}
+#pic .cards{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,218px),1fr))}#pic .cards>*{min-width:0}
+#pic .card{background:#14226a;border-radius:12px;padding:12px 14px 13px;border:2px solid transparent;transition:opacity .35s,border-color .35s}#pic .card.hit{border-color:#ffd23d}#pic .card.new{border-color:#ffd23d;background:#1c2f8d}#pic .card.amiss{border-color:#ff5a6e}#pic .card.want{background:none;border:2px dashed #5fe0a5}#pic .focus .card:not(.hit):not(.new){opacity:.55}
+#pic .card>b{display:block;font-size:19px;font-weight:800;line-height:1.3}#pic .card dl{margin:0}#pic .card dl>div{margin-top:8px;font-size:15px}#pic .card dt{color:#b3bfec;display:inline}#pic .card dd{margin:0;font-weight:700}
+#pic .line{display:flex;justify-content:space-between;align-items:baseline;gap:4px 10px;flex-wrap:wrap}#pic .num{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}#pic .was{color:#b3bfec;font-weight:500;font-size:15px;text-decoration:line-through;margin-right:6px}
+#pic .bar{height:12px;border-radius:6px;background:#2a3a8c;margin-top:5px;overflow:hidden}#pic .bar u{display:block;height:100%;border-radius:6px;background:#ffd23d;transition:width .7s cubic-bezier(.3,.8,.3,1)}
+#pic .due{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:7px;padding-top:7px;border-top:2px solid #ff5a6e;font-size:15px}#pic .due b{background:#5fe0a5;color:#05261a;border-radius:7px;padding:2px 10px;font-weight:800}
+#pic .span{display:grid;grid-template-columns:150px minmax(0,1fr);gap:4px 14px;align-items:center;padding:7px 12px}#pic .span>b{font-size:17px}#pic .span small{font-weight:500;color:#b3bfec;font-size:15px}#pic .span>div{position:relative;height:34px;border-radius:7px;background:repeating-linear-gradient(90deg,#24358c 0 1px,transparent 1px var(--h))}#pic .span .due{grid-column:1/-1;height:auto;background:none;margin:0;border:0;padding:0}
+#pic .span u{position:absolute;top:3px;bottom:3px;border-radius:6px;background:#fff;color:#0b1230;text-decoration:none;font-weight:800;font-size:15px;display:grid;place-items:center;white-space:nowrap;overflow:hidden;transition:left .7s,width .7s}#pic .span s{position:absolute;top:0;line-height:34px;padding:0 7px;text-decoration:none;font-weight:800;font-size:15px;white-space:nowrap}#pic .span.hit u,#pic .span.new u{background:#ffd23d}#pic .span.amiss u{background:#ff5a6e;color:#2a0008}#pic .span.want u{background:#5fe0a5;color:#05261a}
+#pic .seat{margin-top:4px;min-height:42px;border-radius:9px;border:2px dashed #5a6cc4;display:flex;align-items:center;padding:3px 12px;color:#b3bfec;font-weight:500}#pic .seat.in{border:0;background:#fff;color:#0b1230;font-weight:800;font-size:18px}
+#pic .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}#pic .chips>span{background:#fff;color:#0b1230;border-radius:8px;padding:3px 10px;font-weight:700}#pic .chips>.add{background:#ffd23d}#pic .chips>.none{background:none;color:#b3bfec;padding-left:0;font-weight:500}
+#pic .flag{display:inline-block;border-radius:7px;padding:3px 10px;font-weight:800;background:#fff;color:#0b1230}#pic .flag.off{background:none;color:#b3bfec;padding-left:0;font-weight:500}
+#pic .stages{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px}#pic .stages span{flex:1 1 auto;text-align:center;font-size:14px;padding:4px 7px;border-radius:7px;background:#24358c;color:#b3bfec}#pic .stages .at{background:#ffd23d;color:#0b1230;font-weight:800}#pic .stages .left{box-shadow:inset 0 0 0 2px #8c9bdc}
+#pic .sp{display:inline-block;width:.62em;height:.95em;vertical-align:-.12em;margin:0 1px;border-radius:2px;background:#ff5a6e}
+.fly{position:fixed;left:0;top:0;z-index:9;pointer-events:none;background:#ffd23d;color:#0b1230;border-radius:99px;padding:5px 15px;font-weight:800;box-shadow:0 5px 0 #b98e00}
+#pic .kept1 li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:4px 16px;border-top:1px solid var(--line);padding:13px 0}#pic .kept1 b{color:var(--mute)}#pic .kept1 b.is-broken{color:var(--bad)}#pic .kept1 b.is-kept{color:var(--now)}#pic .kept1 small{display:block;color:var(--mute);font-size:15px}
+#pic .press{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}#pic .press button{min-height:50px;border:0;border-radius:10px;background:var(--soft);text-align:left;padding:8px 15px;font-weight:700;line-height:1.35}#pic .press button:disabled{opacity:.4;cursor:default}
+#pic .map{display:grid;gap:3px;margin:12px 0}#pic .map>div{display:grid}#pic .map button{all:unset;box-sizing:border-box;height:40px;cursor:pointer;background:#2f5be0;border-right:1px solid var(--bg)}#pic .map .no{background:var(--start)}#pic .map .bad{background:#e0364f}#pic .map .on{box-shadow:inset 0 0 0 3px #ffd23d}#pic .map :focus-visible{outline:3px solid #ffd23d;position:relative}
+#pic .legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15.5px}#pic .legend i{display:inline-block;width:15px;height:15px;border-radius:4px;margin-right:7px;vertical-align:-2px}
+@media(max-width:820px){#pic .two{grid-template-columns:minmax(0,1fr);gap:18px}#pic .story button{padding-bottom:12px}}
+@media(max-width:480px){#pic .span{grid-template-columns:62px minmax(0,1fr);padding:6px 9px}#pic .cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#pic .card{padding:10px 11px}#pic .card>b{font-size:17px}#pic .num{font-size:18px}#pic .kept1 li{grid-template-columns:minmax(0,1fr)}#pic .seat.in{font-size:16px}}
+@media(prefers-reduced-motion:reduce){#pic *{transition:none!important}}
 </style>
 </head>
 <body>
@@ -123,6 +162,16 @@ ko:{locale:"ko-KR",word:{met:"지켜짐",broken:"어긋남",unsure:"판단 못 �
  place:(f,l)=>`${f} 함수, ${l}째 줄`,reallyTried:"실제로 한꺼번에 넣어 본 결과",neverTried:"한꺼번에 넣어 보지는 않았습니다.",slowNote:"이 일을 하는 동안 다른 요청이 기다립니다",slowOne:(a,w)=>`${a} 때문에 기다릴 수 있는 요청: ${w}`,
  defaults:"적지 않으면 쓰는 값",defaultsNote:"요청이나 코드에서 이 칸을 빠뜨리면 여기 적힌 값이 됩니다.",wasDefault:v=>`전에는 ${v}`,
  addresses:"서버가 답하는 주소",setsNothing:"바꾸는 것 없음",reads:s=>`${s}를 읽음`,promised:s=>`읽기만 한다고 약속함: ${s}`,brokePromise:(n,f)=>`${n}은(는) 읽기만 한다고 적혀 있는데 ${f} 파일을 바꿨습니다. 프로그램은 거기서 멈췄습니다.`,keptPromise:s=>`읽기만 한다고 적은 함수를 부를 때마다 앞뒤로 파일을 비교했고, 바뀐 것이 없었습니다: ${s}`,byLibrary:s=>`라이브러리에 맡김: ${s}`,libraryNote:" 라이브러리에 맡긴 일은 무엇을 바꾸는지 Naya가 알 수 없습니다.",notTried:"보내 보지 않음",moreAsked:n=>`${n}건 더 보기`,gone:"없어짐",others:"그 밖의 주소",othersWhy:"프로그램에 없는 주소와 방법, 그리고 들이지 않은 사이트의 웹페이지는 Naya가 거절합니다",pagesAre:{none:()=>"다른 사이트의 웹페이지가 보낸 요청은 거절합니다.",list:s=>`다른 사이트의 웹페이지는 ${s}에서만 요청할 수 있습니다.`,later:s=>`요청할 수 있는 다른 사이트는 실행할 때 ${s}(으)로 정해집니다.`,any:()=>"모든 사이트의 웹페이지가 요청하고 답을 읽을 수 있습니다."},pagesWere:s=>`이전: ${s==="[]"?"없음":s}`,tableNote:"확인하면서 실제로 보낸 요청과 돌아온 답입니다. 포트를 열지 않고 프로그램에 바로 넣었습니다.",
+ pic:{head:q=>`깨진 약속: “${q}”`,kept:"해 본 순서에서는 약속이 모두 지켜졌습니다",some:(n,k)=>`약속 ${n}개 가운데 ${k}개는 해 본 순서에서 지켜졌고, ${n-k}개는 확인하지 못했습니다`,
+  takes:k=>`요청 ${["","하나","둘","셋","넷","다섯","여섯","일곱","여덟"][k]}이면 깨집니다. 어떻게 깨지는지 한 걸음씩 볼 수 있습니다.`,tried:n=>`요청의 순서를 ${n}번 바꿔 가며 해 보았습니다. 모든 경우를 증명한 것은 아닙니다.`,
+  which:"깨진 약속 고르기",story:"지금까지 온 요청",next:"다음",again:"처음부터 보기",refusedIt:w=>"서버가 거절: "+(w||"까닭 없음"),gone:"서버가 답하지 못하고 멈췄습니다.",
+  begin:"서버가 막 켜졌을 때입니다.",beginSmall:"‘다음’을 누르면 요청이 하나씩 들어옵니다.",broke:"약속이 깨졌습니다",must:"있어야 했던 일",mustRefuse:"서버가 이 요청을 거절해야 합니다.",mustTake:"서버가 이 요청을 받아들여야 합니다.",mustStay:"거절할 때는 아무것도 바뀌지 않아야 합니다.",mustBe:"아래 초록색처럼 되어야 합니다.",mustSay:s=>"이렇게 답해야 합니다: "+s,
+  byAI:"AI가 제안한 것입니다. Naya는 다른 약속까지 어기지 않는지만 확인했습니다.",blank:" 표시는 눈에 보이지 않는 빈칸입니다.",no:"서버가 거절했습니다.",noSame:"바뀐 것이 없습니다.",noBut:"거절했지만 값이 바뀌었습니다.",yes:"서버가 받아들였습니다.",yesSame:"받아들였지만 바뀐 것이 없습니다.",hit:"노란 테두리가 바뀐 곳입니다.",
+  due:"있어야 할 값",want:"있어야 하는데 없습니다",extra:"없어야 합니다",empty:"비어 있음",none:"없음",noneYet:"아직 없습니다",off:w=>w+" 풀림",not:w=>w+" 아님",id:s=>s+"번",more:n=>`그 밖에 ${n}개`,yesNo:["예","아니요"],hour:/^시$/,
+  pairs:()=>[[/^\(이\)(?=라)/,"이",""],[/^(을\(를\)|를\(을\)|[을를](?=[\s.,]|$))/,"을","를"],[/^(이\(가\)|가\(이\)|[이가](?=[\s.,]|$))/,"이","가"],[/^(은\(는\)|는\(은\)|[은는](?=[\s.,]|$))/,"은","는"],[/^(과\(와\)|와\(과\)|[과와](?=[\s.,]|$))/,"과","와"],[/^(\(으\)로|으로|로)(?=[\s.,]|$)/,"으로","로"]],
+  promises:"부탁한 약속",word:{broken:"깨짐",kept:"지켜짐",unknown:"확인 못 함"},press:"직접 해 보기",pressSmall:"누르면 위의 그림에서 이어집니다. 값은 모두 서버를 실제로 돌려 얻은 것입니다. 누를 수 없는 요청은 거기까지 해 보지 않은 것입니다.",
+  anew:"서버를 처음으로",map:"해 본 순서의 지도",mapSmall:n=>`맨 윗줄이 첫 요청이고 아래로 갈수록 이어진 요청입니다. 예시 요청으로 이은 ${n}가지를 그렸습니다. 칸을 누르면 위에서 그 순서대로 움직입니다.`,taken:"받아들임",refused:"거절",broken:"약속이 깨짐",then:" 다음 ",
+  what:s=>`깨진 약속: ${s}`,options:["고쳐 주세요","서버가 맞습니다. 규칙이 제 뜻과 다릅니다"],rest:"검증 에이전트가 따로 확인한 것"},
  perRequirement:"요구사항마다 확인한 것",whatChanged:"프로그램의 어디가 바뀌었나",structure:"프로그램의 구조",how:"어떻게 확인했나",details:["코드와 컴파일러의 판단까지 보려면 ","상세 화면","을 여세요. 개발자와 에이전트를 위한 화면입니다."]},
 en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked:"Not checked"},title:p=>p+": result",request:"Request: ",
  noRequirements:"No requirements were written down, so there is nothing to check against",notBuilt:"The program does not build",works:"What you asked for works",decide:n=>`. ${n===1?"One question is":n+" questions are"} left for you`,
@@ -152,6 +201,15 @@ en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked
  place:(f,l)=>`function ${f}, line ${l}`,reallyTried:"What came of really putting them in at once",neverTried:"They were not put in at once.",slowNote:"Other requests wait while this is done",slowOne:(a,w)=>`Requests that may wait because of ${a}: ${w}`,
  defaults:"Used when a field is left out",defaultsNote:"A request or a line of code that leaves out one of these fields gets the value written here.",wasDefault:v=>`it was ${v}`,
  addresses:"Addresses the server answers",setsNothing:"changes nothing",reads:s=>`reads ${s}`,promised:s=>`promised to read only: ${s}`,brokePromise:(n,f)=>`${n} is declared to read only, and it changed the file ${f}. The program stopped there.`,keptPromise:s=>`The files were compared before and after every call of the functions declared to read only, and nothing had changed: ${s}`,byLibrary:s=>`leaves it to a library: ${s}`,libraryNote:" What a library changes, Naya cannot tell.",notTried:"not tried",moreAsked:n=>`${n} more`,gone:"Removed",others:"Any other address",othersWhy:"Naya refuses addresses and methods that are not in the program, and web pages of sites that are not let in",pagesAre:{none:()=>"Requests from web pages of other sites are refused.",list:s=>`Of other sites, only web pages of ${s} may ask.`,later:s=>`Which other sites may ask is decided when it runs, by ${s}.`,any:()=>"Web pages of every site may ask and read the answers."},pagesWere:s=>`Before: ${s==="[]"?"none":s}`,tableNote:"The requests that were made while checking, and the answers. They were given to the program directly, without opening a port.",
+ pic:{head:q=>`Broken promise: “${q}”`,kept:"Every promise was kept in the orders that were tried",some:(n,k)=>`${k} of ${n} promises were kept in the orders that were tried, ${n-k} could not be checked`,
+  takes:k=>`${k===1?"One request breaks":k+" requests break"} it. You can watch how, one step at a time.`,tried:n=>`${n} requests were tried in different orders. That is no proof for every case.`,
+  which:"Choose a broken promise",story:"Requests so far",next:"Next",again:"Play from the start",refusedIt:w=>"Refused: "+(w||"no reason given"),gone:"The server stopped without an answer.",
+  begin:"The server has just started.",beginSmall:"“Next” sends the requests one by one.",broke:"The promise is broken",must:"What should have happened",mustRefuse:"The server should refuse this request.",mustTake:"The server should accept this request.",mustStay:"Nothing should change when it refuses.",mustBe:"It should be as shown in green.",mustSay:s=>"It should answer: "+s,
+  byAI:"Proposed by an AI. Naya only checked that it breaks none of the promises.",blank:" marks a blank that cannot be seen.",no:"The server refused.",noSame:"Nothing changed.",noBut:"It refused, but values changed.",yes:"The server accepted it.",yesSame:"It accepted it, and nothing changed.",hit:"A yellow border marks what changed.",
+  due:"Should be",want:"This is missing",extra:"This should not be here",empty:"empty",none:"none",noneYet:"Nothing yet",off:w=>w+": no longer",not:w=>"not "+w,id:s=>"No. "+s,more:n=>`${n} more`,yesNo:["yes","no"],hour:/^( o'clock|:00)$/,pairs:()=>[],
+  promises:"What you asked for",word:{broken:"Broken",kept:"Kept",unknown:"Not checked"},press:"Try it yourself",pressSmall:"The picture above goes on from here. All values come from really running the server. A request that cannot be pressed was not tried from there.",
+  anew:"Restart the server",map:"Map of the orders",mapSmall:n=>`The top row is the first request, and each row below is the one after it. These are ${n} orders of the example requests. Choose a square to play that order above.`,taken:"Accepted",refused:"Refused",broken:"Promise broken",then:" then ",
+  what:s=>`Broken promise: ${s}`,options:["Please fix it","The server is right, the rule is not what I meant"],rest:"What the verifying agent checked besides"},
  perRequirement:"What was checked for each requirement",whatChanged:"What changed in the program",structure:"How the program is built up",how:"How it was checked",details:["To see the code and the compiler's decisions, open the ","detail page",". It is meant for developers and agents."]}
 };
 const R=JSON.parse(document.getElementById("model").textContent),S=R.summary,main=document.getElementById("m");
@@ -226,19 +284,19 @@ function requested(){
  return [el("h2",{},T.asked),...R.requirements.filter(r=>r.new).map(r=>el("div",{className:"head",style:"margin-bottom:10px"},el("span",{className:"tag "+r.status},WORD[r.status]),el("h3",{},r.text))),a?el("div",{className:"shots"},shot(a)):null].filter(Boolean);
 }
 const chosen=new Map();
-function answers(){
- const text=()=>R.questions.filter((q,i)=>chosen.has(i)).map(q=>`- (${q.requirement}) ${q.question} → ${chosen.get(R.questions.indexOf(q))}`).join("\n");
+function answers(all){
+ const text=()=>all.filter((q,i)=>chosen.has(i)).map(q=>`- (${q.requirement}) ${q.told||q.question} → ${chosen.get(all.indexOf(q))}`).join("\n");
  const pre=el("pre",{},T.noneChosen),btn=el("button",{type:"button",disabled:true,async onclick(){const t=`${T.decided(R.program)}\n${text()}`;
   try{await navigator.clipboard.writeText(t);btn.textContent=T.copied}catch(e){const s=getSelection();s.selectAllChildren(pre);btn.textContent=T.copyYourself}}},T.copy);
  const box=el("div",{id:"answer"},el("h3",{},T.tellAI),pre,btn);
  box.update=()=>{pre.textContent=text()||T.noneChosen;btn.disabled=!chosen.size;btn.textContent=T.copy};return box;
 }
-function questions(){
- if(!R.questions.length)return [];
- const out=answers();
- return [el("h2",{},T.questions),...R.questions.map((q,i)=>{const bs=q.options.map(o=>el("button",{type:"button","aria-pressed":"false",onclick(){
+function questions(more=[]){
+ const all=[...more,...R.questions];if(!all.length)return [];
+ const out=answers(all);
+ return [el("h2",{},T.questions),...all.map((q,i)=>{const bs=q.options.map(o=>el("button",{type:"button","aria-pressed":"false",onclick(){
    chosen.get(i)===o?chosen.delete(i):chosen.set(i,o);bs.forEach(b=>b.setAttribute("aria-pressed",String(b.textContent===chosen.get(i))));out.update()}},o));
-  return el("section",{className:"q"},el("h3",{},q.question),q.attempt===R.asked.attempt?null:shot(byId.get(q.attempt)),el("div",{className:"opts",role:"group","aria-label":q.question},bs))}),out];
+  return el("section",{className:"q"},el("h3",{},q.question),!q.attempt||q.attempt===R.asked.attempt?null:shot(byId.get(q.attempt)),el("div",{className:"opts",role:"group","aria-label":q.question},bs))}),out];
 }
 function requirement(r){
  const live=r.attempts.filter(a=>!a.replaced_by),gone=r.attempts.filter(a=>a.replaced_by),asked=new Set([...R.questions.map(q=>q.attempt),R.asked.attempt]),shown=live.filter(a=>!asked.has(a.id)),above=live.filter(a=>asked.has(a.id));
@@ -312,8 +370,156 @@ function atOnce(row){
  if(o.differ.length)return [row(false,T.onceDiffers(o.differ.join(", ")))];
  return [o.unsure.length?el("li",{},el("span",{className:"tag unsure"},T.word.unsure),el("span",{},T.onceUnsure(o.requests))):row(true,T.onceSame(o.requests))];
 }
+// ------------------------------------------------ the picture: the values of a server, moving with the order of its requests
+function picture(P){
+ const D={...P.picture,...P},Q=T.pic,calm=matchMedia("(prefers-reduced-motion:reduce)").matches,FEW=24;
+ const el=(t,c,...k)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...k.flat(3).filter(x=>x!=null&&x!==""));return e},press=(c,f,...k)=>{const e=el("button",c,...k);e.type="button";e.onclick=f;return e};
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b),big=x=>x.toLocaleString(T.locale),isMap=x=>x&&typeof x==="object"&&!Array.isArray(x);
+ const variants=Object.fromEntries(Object.entries(D.enums).flatMap(([t,vs])=>Object.keys(vs).map(v=>[v,D.names[t+"."+v]])));
+ const word=x=>typeof x==="string"&&Object.hasOwn(variants,x)&&variants[x]||x,name=p=>D.names[p]||p.split(".").at(-1),unit=p=>D.units[p]||"";
+ // blanks around a name cannot be seen, and they are what many mistakes hide in
+ const seen=x=>{const s=String(word(x)),m=s.match(/^(\s*)([^]*?)(\s*)$/),box=t=>[...t].map(()=>el("span","sp"));return [...box(m[1]),m[2],...box(m[3])]};
+ const list=t=>t.match(/^List<(.+)>$/)?.[1],map=t=>t.match(/^Map<(\w+), (.+)>$/),bare=t=>t.endsWith("?")?t.slice(0,-1):t,variant=x=>typeof x==="string"?x:Object.keys(x)[0];
+ // Korean words after a name depend on its last sound
+ const last=s=>{const c=s.trim().at(-1)||"",k=c.charCodeAt(0);if(k>=0xac00&&k<=0xd7a3)return (k-0xac00)%28;return /[178]/.test(c)?8:/[036lmn]/i.test(c)?1:/r/i.test(c)?8:0};
+ const text=v=>v==null?Q.none:typeof v==="boolean"?Q.yesNo[v?0:1]:typeof v==="number"?big(v):Array.isArray(v)?v.map(text).join(", "):typeof v==="object"?Object.values(v).map(text).join(" "):String(word(v));
+ function sentence(q){
+  const [,target,body,address]=q,s=D.requests[address]||address,v={},[path,query]=target.split("?"),b=path.split("/");
+  try{Object.assign(v,JSON.parse(body))}catch{}
+  for(const [k,x] of new URLSearchParams(query||""))v[k]=x;
+  address.split(" ")[1].split("/").forEach((p,i)=>{if(p[0]==="{")try{v[p.slice(1,-1)]=decodeURIComponent(b[i])}catch{v[p.slice(1,-1)]=b[i]}});
+  const out=[];let prev="",i=0;
+  const add=t=>{const [,close,rest]=t.match(/^(["'”’]?)([^]*)$/);if(prev)for(const [r,y,z] of Q.pairs())if(r.test(rest)){const f=last(prev);t=close+rest.replace(r,y.length>1&&z?(f&&f!==8?y:z):f?y:z);break}out.push(t);prev=""};
+  for(const m of s.matchAll(/\{(\w+)\}/g)){add(s.slice(i,m.index));prev=text(v[m[1]]);out.push(...seen(prev));i=m.index+m[0].length}
+  add(s.slice(i));return out;
+ }
+ const flat=q=>sentence(q).map(x=>typeof x==="string"?x:"␣").join("");
+ // one value in words, for a chip or for what should have been
+ function say(p,t,x){
+  t=bare(t);if(x==null)return [Q.empty];
+  if(typeof x==="boolean")return [x?name(p):Q.not(name(p))];
+  if(typeof x==="number")return [big(x)+unit(p)];
+  if(D.enums[t]){const v=variant(x);return [word(v),...(isMap(x)?D.enums[t][v].flatMap(([f,ft])=>[" ",...say(`${t}.${v}.${f}`,ft,x[v][f])]):[])]}
+  if(list(t))return x.length?x.flatMap((y,i)=>[i?", ":"",...say(p,list(t),y)]):[Q.none];
+  if(map(t)){const ks=Object.keys(x);return ks.length?ks.flatMap((k,i)=>[i?", ":"",...seen(k)," ",...say(p,map(t)[2],x[k])]):[Q.none]}
+  if(D.types[t])return D.types[t].filter(([k,ft])=>ft!=="Bool"||x[k]).flatMap(([k,ft],i)=>[i?" ":"",...say(p+"."+k,ft,x[k])]);
+  return seen(x);
+ }
+ const top={};
+ (function(){const walk=(p,t,x)=>{if(x==null)return;t=bare(t);if(typeof x==="number"){const u=unit(p);if(u)top[u]=Math.max(top[u]||1,Math.abs(x))}else if(list(t))x.forEach(y=>walk(p,list(t),y));else if(map(t))Object.values(x).forEach(y=>walk(p,map(t)[2],y));else D.types[t]?.forEach(([k,ft])=>walk(p+"."+k,ft,x[k]))};
+  for(const s of D.states)for(const [v,t] of D.vars)walk(v,t,s[v])})();
+ // which card was this one before: by its id, else by its place
+ const key=r=>isMap(r)&&"id" in r?"#"+r.id:null,twin=(r,i,ys)=>{const k=key(r);return k!==null?ys.find(y=>key(y)===k):ys[i]};
+ const titled=f=>f.find(([k,t])=>/name|title|item|menu|student|label/i.test(k)&&t==="String")||f.find(([k,t])=>k==="id"&&t==="String")||f.find(([k,t])=>t==="String")||f[0];
+ const should=(...x)=>el("div","due",Q.due,el("b","",...x));
+ function field(p,t,x,b,isNew,d){const e=plain(p,t,x,b,isNew);if(d===undefined||eq(d,x))return e;const r=should(say(p,t,d));if(e){e.append(r);return e}return el("div","",r)}
+ function plain(p,t,x,b,isNew){ // one value, drawn by its shape
+  const ch=!isNew&&!eq(x,b),u=unit(p),L=()=>el("dt","",name(p)),may=t.endsWith("?");t=bare(t);
+  if(typeof x==="boolean")return x||ch?el("div","",el("span","flag"+(x?"":" off"),x?name(p):Q.off(name(p)))):null;
+  if(D.enums[t]&&x!=null){const vs=Object.keys(D.enums[t]),v=variant(x),was=ch&&b!=null?variant(b):null;
+   return el("div","",L(),vs.length>6?el("dd","",word(v)):el("div","stages",vs.map(k=>el("span",k===v?"at":k===was?"left":"",word(k)))),isMap(x)?D.enums[t][v].map(([f,ft])=>plain(`${t}.${v}.${f}`,ft,x[v][f],undefined,true)):null)}
+  if(may)return el("div","",L(),el("div","seat"+(x==null?"":" in"),el("span","",x==null?Q.empty:say(p,t,x))));
+  if(typeof x==="number"){const e=el("div","",el("div","line",L(),el("span","",ch&&typeof b==="number"?el("span","was",big(b)+u):null,el("span","num",big(x)+u))));
+   if(u&&top[u]>12&&!Q.hour.test(u)){const w=el("u"),at=v=>Math.max(0,v)/top[u]*100+"%";w.style.width=at(ch?b:x);if(ch)requestAnimationFrame(()=>requestAnimationFrame(()=>w.style.width=at(x)));e.append(el("div","bar",w))}
+   if(ch&&u){e.dataset.move=x-b;e.dataset.unit=u}return e}
+  if(list(t)){const old=[...(b||[])];return el("div","",L(),el("div","chips",x.length?x.map(v=>{const i=old.findIndex(o=>eq(o,v));if(i>=0)old.splice(i,1);return el("span",ch&&i<0?"add":"",say(p,list(t),v))}):el("span","none",Q.none)))}
+  if(map(t)){const ks=Object.keys(x);return el("div","",L(),el("div","chips",ks.length?ks.map(k=>el("span",ch&&!eq(x[k],b?.[k])?"add":"",seen(k)," ",say(p,map(t)[2],x[k]))):el("span","none",Q.none)))}
+  if(D.types[t])return el("div","",L(),el("div","chips",el("span",ch?"add":"",say(p,t,x))));
+  return el("div","line",L(),el("dd","",ch?el("span","was",seen(b)):null,seen(x)));
+ }
+ // d: what it should be; null when it should not be there; undefined when nothing is said of it
+ function card(p,t,x,b,title,d){
+  const f=D.types[t],isNew=b===undefined,c=el("div","card"+(isNew?" new":eq(x,b)?"":" hit"));let tk;
+  if(title!=null)c.append(el("b","",seen(title)));
+  else if(f){[tk]=titled(f);const id=f.some(([k])=>k==="id")&&tk!=="id"?x.id:null,no=v=>/^\d+$/.test(v)?Q.id(v):v,of=v=>tk==="id"||typeof v==="number"&&!unit(p+"."+tk)?no(v):say(p+"."+tk,f.find(([k])=>k===tk)[1],v);
+   c.append(el("b","",id!=null?no(id)+" ":"",of(x[tk])));if(d&&!eq(d[tk],x[tk]))c.append(should(of(d[tk])))}
+  c.append(el("dl","",f?f.filter(([k])=>k!==tk&&k!=="id").map(([k,ft])=>field(p+"."+k,ft,x[k],isNew?undefined:b[k],isNew,d?.[k])):field(p,t,x,b,isNew,d??undefined)));
+  if(d!==undefined&&!eq(d,x))c.classList.add("amiss");if(d===null)c.append(el("div","due",el("b","",Q.extra)));return c}
+ const wanted=(p,t,x,title)=>{const c=card(p,t,x,x,title);c.className="card want";c.append(el("div","due",el("b","",Q.want)));return c};
+ // things with a beginning and an end stand on one scale, so that an overlap can be seen
+ const SPAN=t=>{const f=D.types[t],a=f.find(([k,z])=>z==="Int"&&/^(start|begin|from)/i.test(k)),b=f.find(([k,z])=>z==="Int"&&/^(end|until|to$)/i.test(k));return a&&b?[a[0],b[0]]:null};
+ function spans(p,t,rows){
+  const [s,e]=SPAN(t),all=[...D.states.flatMap(z=>{let v=z;for(const k of p.split("."))v=v?.[k];return Array.isArray(v)?v:[]}),...rows.map(r=>r.x)],lo=Math.min(...all.map(r=>r[s])),hi=Math.max(...all.map(r=>r[e])),w=hi-lo||1,by=D.types[t].find(([k,z])=>z==="String"&&k!=="id")?.[0],rest=D.types[t].filter(([k])=>![s,e,by,"id"].includes(k));
+  const at=r=>big(r[s])+"~"+big(r[e]);
+  return el("div","",[...rows].sort((a,b)=>by?String(a.x[by]).localeCompare(b.x[by]):0).map(({x:r,b,d,want})=>{const part=(r[e]-r[s])/w,words=at(r)+unit(p+"."+e),u=el("u","",part>.3?words:""),c=el("div","span"+(want?" want":b?eq(b,r)?"":" hit":" new"),el("b","",by?seen(r[by]):""," ",el("small","","id" in r?Q.id(r.id):"",rest.flatMap(([k,ft])=>ft==="Bool"&&!r[k]?[]:[" ",...say(p+"."+k,ft,r[k])]))),el("div","",u,part>.3?null:el("s","",words)));
+   const beside=c.querySelector("s");if(beside){const left=(r[e]-lo)/w<.7;beside.style[left?"left":"right"]=(left?(r[e]-lo)/w:(hi-r[s])/w)*100+"%"}
+   c.style.setProperty("--h",100/Math.min(w,48)+"%");u.style.left=(r[s]-lo)/w*100+"%";u.style.width=Math.max(r[e]-r[s],0)/w*100+"%";
+   if(want)c.append(el("div","due",el("b","",Q.want)));else if(d!==undefined&&!eq(d,r)){c.classList.add("amiss");c.append(d===null?el("div","due",el("b","",Q.extra)):should(at(d)+unit(p+"."+e)))}return c}))}
+ function part(p,t,x,b,d){
+  t=bare(t);const said=d!==undefined;
+  if(x!=null&&list(t)&&D.types[list(t)]){
+   const of=list(t),rows=x.map((r,i)=>({x:r,b:twin(r,i,b||[]),d:said?twin(r,i,d||[])??null:undefined})),lost=said?(d||[]).filter((r,i)=>twin(r,i,x)===undefined):[];
+   if(SPAN(of)&&rows.length+lost.length)return [el("section","",el("h3","",name(p)),spans(p,of,[...rows,...lost.map(r=>({x:r,want:true}))]))];
+   const show=rows.length<=FEW?rows:rows.filter((r,i)=>i<FEW||!eq(r.x,r.b)||(r.d!==undefined&&!eq(r.d,r.x)));
+   return [el("section","",el("h3","",name(p)),rows.length+lost.length?el("div","cards",show.map(r=>card(p,of,r.x,r.b,null,r.d)),lost.map(r=>wanted(p,of,r))):el("p","none",Q.noneYet),show.length<rows.length?el("p","none",Q.more(rows.length-show.length)):null)]}
+  const m=map(t);if(x!=null&&m){const ks=Object.keys(x),lost=said?Object.keys(d||{}).filter(k=>!(k in x)):[];
+   return [el("section","",el("h3","",name(p)),ks.length+lost.length?el("div","cards",ks.map(k=>card(p,m[2],x[k],b?.[k],k,said?d?.[k]??null:undefined)),lost.map(k=>wanted(p,m[2],d[k],k))):el("p","none",Q.noneYet))]}
+  const f=D.types[t];if(f&&x!=null){const own=f.filter(([k,ft])=>list(ft)&&D.types[list(ft)]||map(ft)&&D.types[map(ft)[2]]||D.types[bare(ft)]&&x[k]!=null),few=f.filter(z=>!own.includes(z)),c=few.length&&el("div","card"+(few.every(([k])=>eq(x[k],b?.[k]))?"":" hit"),el("dl","",few.map(([k,ft])=>field(p+"."+k,ft,x[k],b?.[k],false,d?.[k]))));
+   if(c&&said&&few.some(([k])=>!eq(x[k],d?.[k])))c.classList.add("amiss");
+   return [c?el("section","",el("h3","",name(p)),el("div","cards",c)):null,...own.flatMap(([k,ft])=>part(p+"."+k,ft,x[k],b?.[k],d?.[k]))]}
+  const c=el("div","card"+(eq(x,b)?"":" hit"),el("dl","",field(p,t,x,b,false,d)));if(said&&!eq(x,d))c.classList.add("amiss");
+  return [el("section","",el("h3","",name(p)),el("div","cards",c))]}
+ // ---- where we are: an order of requests, by their numbers
+ const breaks=D.rules.filter(r=>r.status==="broken");let B=breaks[0]||null,way=[],goal=[],timer=0;
+ const run=w=>{let n=0;const out=[];for(const k of w){const s=D.steps[n+"."+k];if(!s||out.at(-1)?.[3])return null;out.push(s);n=s[0]}return out},stateOf=w=>D.states[w.length?run(w).at(-1)[0]:0];
+ const refused=s=>s[1]===null||s[1]>399,stop=()=>clearInterval(timer);
+ const story=el("ol","story"),told=el("p","told"),scene=el("div","scene"),stage=el("div","stage");
+ story.setAttribute("aria-label",Q.story);told.setAttribute("role","status");
+ const next=press("",()=>{stop();way=goal.slice(0,way.length+1);draw(true)},Q.next),again=press("g",()=>play(goal),Q.again);
+ function must(s,was,now){ // what should have been, in words, and the values to hold the cards against
+  const d=B.due;if(!d)return [null];
+  if(d.status>399&&!refused(s))return [Q.mustRefuse];
+  if(d.status>399)return eq(was,now)?[Q.mustSay(d.answer)]:[Q.mustStay];
+  const differ=!eq(d.after,now);return [refused(s)?Q.mustTake:differ?Q.mustBe:Q.mustSay(d.answer),differ?d.after:undefined];
+ }
+ function draw(moves){
+  const steps=run(way),now=stateOf(way),was=way.length?stateOf(way.slice(0,-1)):now,s=steps.at(-1),bad=B&&eq(way,B.way),same=eq(now,was),[due,want]=bad?must(s,was,now):[];
+  scene.replaceChildren(...D.vars.flatMap(([v,t])=>part(v,t,now[v],was[v],want?.[v])).filter(Boolean));scene.classList.toggle("focus",!!way.length&&!same&&!bad);
+  if(bad&&!want)scene.querySelectorAll(".hit,.new").forEach(c=>c.classList.add("amiss"));
+  const line=way.concat(goal.slice(way.length));
+  story.replaceChildren(...line.map((k,i)=>{const x=steps[i],no=x&&refused(x),is=B&&eq(line.slice(0,i+1),B.way);
+   return el("li","",press((x?"done":"")+(i===way.length-1?" at":"")+(no?" no":"")+(is?" bad":""),()=>{stop();way=line.slice(0,i+1);draw(true)},el("i","",is?"!":String(i+1)),el("span","",el("b","",sentence(D.asks[k])),no&&!x[3]?el("small","",Q.refusedIt(x[2])):null)))}));
+  let odd=false;if(s)try{odd=Object.values(JSON.parse(D.asks[way.at(-1)][2])).some(x=>typeof x==="string"&&x!==x.trim())}catch{}
+  const blank=odd?el("em","",el("span","sp"),Q.blank):null;
+  told.replaceChildren(...(!s?[Q.begin,line.length?el("em","",Q.beginSmall):null]:bad?[el("strong","",Q.broke),B.says,due?el("span","must",el("b","",Q.must),due,el("em","",Q.byAI)):null,blank]:
+   s[3]?[Q.gone]:refused(s)?[Q.no,el("em","",same?Q.noSame:Q.noBut),blank]:[same?Q.yesSame:Q.yes,same?null:el("em","",Q.hit),blank]).filter(Boolean));
+  next.hidden=way.length>=line.length;again.disabled=!line.length;
+  for(const c of cells)c.classList.toggle("on",c.dataset.w===way.join("."));
+  buttons.forEach((b,k)=>b.disabled=!run([...way,k]));
+  if(moves&&!calm)fly();
+ }
+ function fly(){ // what one lost and another got in the same step, by the same amount
+  const m=[...scene.querySelectorAll("[data-move]")];
+  for(const a of m.filter(x=>+x.dataset.move<0)){const b=m.find(x=>+x.dataset.move===-a.dataset.move&&x.dataset.unit===a.dataset.unit);if(!b)continue;
+   m.splice(m.indexOf(b),1);const p=a.getBoundingClientRect(),q=b.getBoundingClientRect(),f=el("div","fly",big(+b.dataset.move)+b.dataset.unit);document.body.append(f);const y=z=>`translate(${z.left+z.width/2-f.offsetWidth/2}px,${z.top}px)`;
+   f.animate([{transform:y(p),opacity:0},{transform:y(p),opacity:1,offset:.15},{transform:y(q),opacity:1,offset:.85},{transform:y(q),opacity:0}],{duration:1100,easing:"ease-in-out"}).onfinish=()=>f.remove()}
+ }
+ function play(w){stop();goal=w;if(calm){way=w;return draw()}way=[];draw();timer=setInterval(()=>{if(way.length<goal.length){way=goal.slice(0,way.length+1);draw(true)}else stop()},1700)}
+ // ---- the promises, the requests to press, the map
+ const promise=r=>{const rs=D.rules.filter(x=>x.req===r.id),st=rs.some(x=>x.status==="broken")?"broken":!rs.length||rs.some(x=>x.status==="unknown")?"unknown":"kept";return [r,rs,st]},promised=R.requirements.map(promise);
+ const kept=el("ol","kept1",promised.map(([r,rs,st])=>el("li","",el("b","is-"+st,Q.word[st]),el("div","",r.text,el("small","",rs.map(x=>x.says.replace(/\.$/,"")).join(" · "))))));
+ const buttons=D.asks.map((q,k)=>press("",()=>{stop();way=[...way,k];goal=way;draw(true);if(innerWidth<821)stage.scrollIntoView({behavior:"smooth"})},sentence(q)));
+ const rows=[1,2,3].map(()=>[]),known=new Set(),cell=w=>{const s=w.length<4&&run(w);if(!s||known.has(w.join(".")))return false;known.add(w.join("."));rows[w.length-1].push([w,s.at(-1)]);return true};
+ const grow=w=>{for(let k=0;k<D.examples;k++)if(cell([...w,k]))grow([...w,k])};grow([]);
+ for(const r of breaks)r.way.forEach((_,i)=>cell(r.way.slice(0,i+1)));
+ const cells=[],chart=el("div","map",rows.filter(r=>r.length).map(r=>{const e=el("div","",r.map(([w,s])=>{const b=press(breaks.some(x=>eq(x.way,w))?"bad":refused(s)?"no":"",()=>{stage.scrollIntoView();play(w)});b.dataset.w=w.join(".");b.setAttribute("aria-label",w.map(k=>flat(D.asks[k])).join(Q.then));cells.push(b);return b}));e.style.gridTemplateColumns=`repeat(${r.length},minmax(0,1fr))`;return e}));
+ // for a server with nothing broken: the order of the examples that changes the most
+ function liveliest(){let best=[],most=-1;for(const [w,last] of rows.flat()){const s=run(w);let c=0;s.forEach((x,i)=>{if(!refused(x)&&x[0]!==(i?s[i-1][0]:0))c+=2});c+=new Set(w.map(k=>D.asks[k][3])).size;if(c>most)most=c,best=w}return best}
+ const tabs=breaks.length>1?breaks.map(r=>press("",()=>{stop();B=r;goal=way=r.way;mark();draw()},r.says.replace(/\.$/,""))):[],mark=()=>tabs.forEach((e,i)=>e.setAttribute("aria-pressed",String(breaks[i]===B)));mark();
+ const group=el("div","tabs",tabs);group.setAttribute("role","group");group.setAttribute("aria-label",Q.which);
+ const sound=promised.filter(x=>x[2]==="kept").length,open=promised.length-sound;
+ const title=B?Q.head(R.requirements.find(r=>r.id===B.req).text):S.broken?headline():open?Q.some(promised.length,sound):Q.kept;
+ stage.append(el("div","w",tabs.length?group:null,el("div","two",el("div","",story,el("div","acts",next,again)),el("div","",told,scene))));
+ const sw=(c,t)=>{const i=el("i");i.style.background=c;return el("span","",i,t)};
+ const box=el("div","",el("header","top",el("div","w",R.request?el("p","ask1",T.request+R.request):null,el("h1","",title),el("p","",B?Q.takes(B.way.length):Q.tried(big(D.tried))))),stage,
+  el("div","w",...questions(breaks.map(r=>({requirement:r.req,question:Q.what(r.says),told:`${Q.what(r.says)} (${r.way.map(k=>flat(D.asks[k])).join(Q.then)})`,options:Q.options,attempt:null}))),
+   el("section","",el("h2","",Q.promises),kept),el("section","",el("h2","",Q.press),el("p","mute small",Q.pressSmall),el("div","press",buttons),el("div","acts",press("back",()=>{stop();way=[];goal=[];draw()},Q.anew))),
+   el("section","",el("h2","",Q.map),el("p","mute small",Q.mapSmall(big(cells.length))),chart,el("div","legend",sw("#2f5be0",Q.taken),sw("var(--start)",Q.refused),chart.querySelector(".bad")?sw("#e0364f",Q.broken):null))));
+ box.id='pic';goal=B?B.way:liveliest();way=B?goal:goal.slice(0,1);draw();return box;
+}
 const legend=all.some(a=>a.picture)?el("p",{className:"small mute"},T.real):null;
-main.append(el("header",{},R.request?el("p",{className:"mute"},T.request+R.request):null,el("h1",{},headline()),legend),...requested(),...questions(),
+const pic=R.promises&&R.promises.picture&&picture(R.promises);if(pic)main.before(pic);
+main.append(pic?el("header",{},el("h2",{style:"margin-top:0"},T.pic.rest),el("p",{},headline()),legend):el("header",{},R.request?el("p",{className:"mute"},T.request+R.request):null,el("h1",{},headline()),legend),...requested(),...(pic?[]:questions()),
  el("h2",{},T.perRequirement),...[...R.requirements].sort((a,b)=>["broken","unsure","unchecked","met"].indexOf(a.status)-["broken","unsure","unchecked","met"].indexOf(b.status)||b.new-a.new).map(requirement),
  ...addresses(),...meet(),...defaults(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
  el("p",{className:"small mute",style:"margin-top:16px"},T.details[0],el("a",{href:"details.html"},T.details[1]),T.details[2]));

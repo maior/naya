@@ -24,10 +24,10 @@ Needs the Rust environment of `../naya/README.md`. No other dependency: MCP over
 |---|---|
 | `overview` `impact` `intent` `diff` | what there is, what a change can reach, what was promised, what changed |
 | `check` | build, the author's tests, generated Rust against the reference interpreter, lint of the decision graph |
-| `rules_form` `rules` | for a server: each requirement written once as two Naya functions, held against every order of requests and those the AI proposes (`../naya/nayac/promises.py`) |
+| `rules_form` `rules` | for a server: each requirement written once as two Naya functions, held against every order of requests and those the AI proposes (`../naya/nayac/promises.py`). A third function may say what should have happened; it is shown only if it breaks no rule |
 | `try` | runs the program as it is with an input, or the agent's own `main`, on this version and the earlier one, and compares with the expectation given first |
 | `report` | verdict per requirement, with questions for the person |
-| `show` | writes `result.html` and `details.html` |
+| `show` | writes `result.html` and `details.html`. After `rules`, the result begins with a picture: the broken promise, the requests that break it one by one, and the values as they change |
 
 ## Language of the pages
 

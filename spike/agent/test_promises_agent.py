@@ -4,7 +4,8 @@ import shutil
 
 import pytest
 import session
-from test_promises import CODE, RULES, SHOP, SOUND
+from test_language import CHROME, shown
+from test_promises import CODE, DUE, REFUSED, RULES, SHOP, SOUND
 
 import server
 
@@ -58,6 +59,114 @@ def test_the_proposed_orders_reach_the_judging(lens):
     got = server.call_tool(lens(SHOP), {"name": "rules", "arguments": {"rules": RULES, "code": code, "names": NAMES, "units": UNITS, "requests": ASKS, "tries": [order]}})
     back = json.loads(got["content"][0]["text"])["rules"][1]
     assert back["status"] == "broken" and [s["request"] for s in back["order"]] == order
+
+
+def test_the_picture_is_kept_for_the_page_and_not_sent_to_the_agent(lens):
+    s = lens(SHOP)
+    got = told(s)
+    assert "picture" not in got and s.result()["promises"]["picture"]["steps"]
+
+
+KOREAN = SHOP.replace("a payment takes its amount from the wallet", "결제하면 지갑에서 그만큼 빠진다").replace("what comes back is never more than what was paid", "돌려준 돈은 낸 돈을 넘지 않는다").replace("nobody has a rule for this", "아무도 보지 않은 것")
+SAYS = [{**RULES[0], "says": "결제한 만큼 빠집니다"}, {**RULES[1], "says": "낸 것보다 많이 돌아오지 않습니다"}]
+needs_chrome = pytest.mark.skipif(not CHROME, reason="needs Chrome")
+
+
+def page(s, **more):
+    told(s, **more)
+    s.show()
+    return shown(s.out / "result.html")
+
+
+@needs_chrome
+def test_the_first_thing_on_the_page_is_the_broken_promise_and_the_order_that_breaks_it(lens):
+    dom, text = page(lens(KOREAN), rules=SAYS, code=f"{CODE}\nfn backDue{DUE} {{\n{REFUSED}}}\n")
+    assert "<h1>깨진 약속: “돌려준 돈은 낸 돈을 넘지 않는다”</h1>" in dom
+    for words in ("300원 결제", "1번 100원 환불", "1번 취소", "약속이 깨졌습니다", "낸 것보다 많이 돌아오지 않습니다", "있어야 했던 일", "서버가 이 요청을 거절해야 합니다", "지갑", "잔액", "1,100원", "돌려준 돈"):
+        assert words in text, words
+    assert "POST /payments" not in dom.split('id="pic"')[1].split("</section>")[0]
+
+
+@needs_chrome
+@pytest.mark.parametrize("wording, read", [("{amount}을(를) 결제", "300을 결제"), ("{amount}원으로 결제", "300원으로 결제"), ('"{amount}"(이)라고 결제', '"300"이라고 결제'), ("{amount}(으)로 결제", "300으로 결제")])
+def test_the_ending_of_a_korean_word_follows_the_value(lens, wording, read):
+    _, text = page(lens(KOREAN), rules=SAYS, requests={**ASKS, "POST /payments": wording})
+    assert read in text
+
+
+@needs_chrome
+def test_without_a_due_nothing_is_said_of_what_should_have_been(lens):
+    _, text = page(lens(KOREAN), rules=SAYS)
+    assert "약속이 깨졌습니다" in text and "있어야 했던 일" not in text
+
+
+@needs_chrome
+def test_what_should_be_there_and_what_should_not_are_both_shown(lens):
+    after = "    var after = step.after\n    after.till.wallet.balance = 1000\n    after.till.payments = %s\n    return Step(step.method, step.path, step.body, step.status, step.answer, step.before, after)\n"
+    made = CODE + f"\nfn backDue{DUE} {{\n" + after
+    _, text = page(lens(KOREAN), rules=SAYS, code=made % "[]" + "}\n")
+    assert "있어야 할 값 1,000원" in text and "없어야 합니다" in text and "있어야 하는데 없습니다" not in text
+    _, text = page(lens(KOREAN), rules=SAYS, code=made % "[after.till.payments[0], Payment(77, 5, 0)]" + "}\n", because="다시")
+    assert "77번" in text and "있어야 하는데 없습니다" in text and "없어야 합니다" not in text
+
+
+QUEUE = """// req R1: 같은 번호는 두 번 나가지 않는다
+struct Ticket(number: Int)
+
+struct Desk(tickets: List<Ticket>)
+
+// call C1: POST /tickets
+fn take(desk: Desk) -> Response {
+    desk.tickets.add(Ticket(1))
+    return Response(201, "")
+}
+
+fn main() throws {
+    var desk = Desk([Ticket(1)])
+    serve(8080) {
+        "POST /tickets" -> take(desk)
+    }?
+}
+"""
+
+
+@needs_chrome
+def test_a_wrong_title_of_a_card_is_shown_too(lens):
+    code = """fn onceWhen(step: Step, past: List<Step>, first: Values) -> Bool = true
+
+fn onceKept(step: Step, past: List<Step>, first: Values) -> Bool = step.after.desk.tickets[step.after.desk.tickets.size - 1].number != 1
+
+fn onceDue(step: Step, past: List<Step>, first: Values) -> Step {
+    var after = step.after
+    after.desk.tickets[1].number = 2
+    return Step(step.method, step.path, step.body, step.status, step.answer, step.before, after)
+}
+"""
+    _, text = page(lens(QUEUE), rules=[{"req": "R1", "name": "once", "says": "번호는 한 번만"}], code=code, units={}, requests={"POST /tickets": "번호표 받기"},
+                   names={"desk": "창구", "desk.tickets": "번호표", "desk.tickets.number": "번호"})
+    assert "1번" in text and "있어야 할 값 2번" in text
+
+
+@needs_chrome
+def test_kept_promises_are_no_proof_and_the_page_says_so(lens):
+    dom, text = page(lens(KOREAN.replace("till.wallet.balance + p.amount\n", "till.wallet.balance + p.amount - p.refunded\n")), rules=SAYS)
+    assert "깨진 약속" not in text and "증명한 것은 아닙니다" in text and "300원 결제" in text
+    assert "요구사항 3개가 모두 지켜집니다" not in dom and "약속이 깨짐" not in text and "서버를 처음으로" in text and "약속 3개 가운데 2개는 해 본 순서에서 지켜졌고, 1개는 확인하지 못했습니다" in text
+
+
+@needs_chrome
+def test_the_page_speaks_the_language_of_the_requirements(lens):
+    dom, text = page(lens(SHOP), names={k: k.rsplit(".", 1)[-1] for k in NAMES}, requests={"POST /payments": "pay {amount}", "POST /payments/{id}/refunds": "refund payment {id}", "POST /payments/{id}/cancel": "cancel payment {id}"}, units={"till.wallet.balance": " won"})
+    assert "Broken promise: “what comes back is never more than what was paid”" in text and "cancel payment 1" in text
+    assert not [c for c in dom.split('id="model"')[0].split("<body>")[1] if "가" <= c <= "힣"]
+
+
+@needs_chrome
+def test_a_program_without_rules_has_the_page_as_it_was(lens):
+    s = lens(KOREAN)
+    s.show()
+    dom, _ = shown(s.out / "result.html")
+    assert 'id="pic"' not in dom and "<h1>요구사항 3개" in dom
 
 
 def test_without_rules_the_result_says_nothing_of_them(lens):

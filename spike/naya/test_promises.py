@@ -5,7 +5,7 @@ import re
 import shutil
 
 import pytest
-from nayac import promises, trial
+from nayac import orders, promises, trial
 from nayac.orders import Cannot
 from nayac.promises import Wrong, form, hold
 from test_orders import SAY, TILL, with_calls
@@ -103,6 +103,132 @@ def test_an_order_that_the_writer_proposes_is_judged_too():
     assert one(body, most=300)["status"] == "kept"
     r = one(body, most=300, tries=[['POST /payments {"amount": 10}'] * 5 + ["GET /wallet"]])
     assert r["status"] == "broken" and [s["request"] for s in r["order"]][-1] == "GET /wallet" and len(r["order"]) == 6
+
+
+# ---------------------------------------------------------------- what should have been
+DUE = "(step: Step, past: List<Step>, first: Values) -> Step"
+REFUSED = "    return Step(step.method, step.path, step.body, 409, \"\", step.before, step.before)\n"
+
+
+def due(body, **more):
+    return held(code=f"{CODE}\nfn backDue{DUE} {{\n{body}}}\n", **more)["rules"][1]
+
+
+def test_what_should_have_been_is_told_when_it_breaks_no_promise():
+    r = due(REFUSED)
+    assert r["status"] == "broken" and (r["due"]["status"], r["due"]["after"]) == (409, r["order"][-1]["before"])
+    r = due("    var after = step.after\n    after.till.wallet.balance = 1000\n    return Step(step.method, step.path, step.body, step.status, step.answer, step.before, after)\n")
+    assert r["due"]["after"]["till"]["wallet"]["balance"] == 1000 and r["order"][-1]["after"]["till"]["wallet"]["balance"] == 1100
+
+
+def test_what_breaks_a_promise_itself_is_not_told():
+    r = due("    return step\n")
+    assert r["due"] is None and "back" in r["due_why"]
+    r = due('    return Step("POST", ["payments"], "{\\"amount\\": 5}", 201, "", step.before, step.before)\n')
+    assert r["due"]["after"] == r["order"][-1]["before"]  # it is about this request: another one is not looked at
+
+
+def test_a_refusal_that_changes_something_is_not_told():
+    r = due(REFUSED.replace("step.before, step.before", "step.before, step.after"))
+    assert r["due"] is None and "refuses" in r["due_why"]
+
+
+@pytest.mark.parametrize("body, why", [("    return past[99]\n", "stopped"), ("    while true {\n    }\n    return step\n", "end")])
+def test_a_due_that_does_not_answer_takes_nothing_from_the_rule(body, why):
+    r = due(body)
+    assert r["status"] == "broken" and r["due"] is None and why in r["due_why"]
+
+
+def test_a_rule_needs_no_due():
+    assert [(r["due"], r["due_why"]) for r in held()["rules"]] == [(None, ""), (None, "")]
+
+
+def test_a_due_is_written_like_this():
+    with pytest.raises(Wrong, match="backDue.*-> Step"):
+        held(code=CODE + "\nfn backDue(step: Step) -> Step = step\n")
+    assert f"fn NAMEDue{DUE}" in form(SHOP, "t.naya")["functions"]
+
+
+# ---------------------------------------------------------------- what the picture is drawn from
+def test_the_picture_has_every_short_order_of_the_examples_and_the_broken_one_to_its_end():
+    h = held()
+    p, back = h["picture"], h["rules"][1]
+    assert p["vars"] == [["till", "Till"]] and p["types"]["Wallet"] == [["owner", "String"], ["balance", "Int"]] and not {"Response", "Request", "Ask"} & set(p["types"])
+    assert [a[:3] for a in p["asks"]][:2] == [["POST", "/payments", '{"amount": 300}'], ["POST", "/payments", '{"amount": 200}']] or len(p["asks"]) <= 7
+    assert all(address in form(SHOP, "t.naya")["requests"] for *_, address in p["asks"])
+    near = {0}
+    for _ in range(3):  # whatever is pressed, three times over, there is an answer
+        near |= {p["steps"][f"{n}.{k}"][0] for n in near for k in range(len(p["asks"]))}
+    at = went(p, back["way"])
+    assert [(p["states"][a[0]], a[1]) for a in at] == [(s["after"], s["status"]) for s in back["order"]]
+
+
+def went(p, way):
+    n, out = 0, []
+    for k in way:
+        out.append(p["steps"][f"{n}.{k}"])
+        n = out[-1][0]
+    return out
+
+
+def test_one_can_go_on_from_where_a_promise_broke():
+    h = held()
+    p, end = h["picture"], went(h["picture"], h["rules"][1]["way"])[-1][0]
+    assert all(f"{n}.{k}" in p["steps"] for n in {end, *(p["steps"][f"{end}.{k}"][0] for k in range(len(p["asks"])))} for k in range(len(p["asks"])))
+
+
+def test_a_refusal_in_the_picture_says_what_the_server_said():
+    p = held()["picture"]
+    assert {why for _, status, why in p["steps"].values() if status >= 400} - {""} and all(not why for _, status, why in p["steps"].values() if status < 400)
+
+
+@pytest.mark.parametrize("answer, why", [('{"error":"too much"}', "too much"), ('"too much"', "too much"), ("too much", "too much"), ('{"code":7}', ""), ("7", ""), (None, "")])
+def test_the_reason_of_a_refusal_is_the_text_in_it(answer, why):
+    step = orders.Step((0,), 0, 0, 409, answer)
+    assert promises._refusal(step) == why and promises._refusal(dataclasses.replace(step, status=200)) == ""
+
+
+def test_a_long_proposed_order_is_in_the_picture_whole():
+    h = held(tries=[['POST /payments {"amount": 10}'] * 6], code=CODE.replace("step.after.till.wallet.balance <= first.till.wallet.balance", "past.size < 5").replace("step.path.size == 3", "true"), most=300)
+    way = h["rules"][1]["way"]
+    assert len(way) == 6 and len(went(h["picture"], way)) == 6
+
+
+def test_a_picture_that_would_be_too_big_goes_less_deep(monkeypatch):
+    whole = held()["picture"]
+    monkeypatch.setattr(promises, "BIG", len(json.dumps(whole, ensure_ascii=False)) - 1)
+    small = held()
+    assert len(small["picture"]["steps"]) < len(whole["steps"])
+    assert went(small["picture"], small["rules"][1]["way"])[-1][1] == 200
+
+
+def test_the_steps_of_an_enum_want_words_too():
+    src = """enum State { Open, Shut }
+
+enum Other { One, Two }
+
+struct Door(state: State)
+
+// req R1: x
+// call C1: POST /shut
+fn shut(door: Door) -> Response {
+    door.state = Shut
+    return Response(200, "")
+}
+
+fn main() throws {
+    var door = Door(Open)
+    let o = One
+    print(match o {
+        One -> "1"
+        Two -> "2"
+    })
+    serve(8080) {
+        "POST /shut" -> shut(door)
+    }?
+}
+"""
+    assert form(src, "t.naya")["names"] == ["door", "door.state", "State.Open", "State.Shut"]
 
 
 # ---------------------------------------------------------------- not green

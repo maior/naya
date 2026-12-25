@@ -394,10 +394,10 @@ and tools for the agent that **verifies** it, which should not be the one that w
 | `intent` | What was promised for a requirement, and where it is implemented |
 | `diff` | What changed since the earlier version |
 | `check` | The build, the author's tests, and a comparison with a second implementation of the language |
-| `rules_form`, `rules` | for a server: each requirement written once as two Naya functions and held against every order of requests that is tried, and against orders the AI proposes |
+| `rules_form`, `rules` | for a server: each requirement written once as two Naya functions and held against every order of requests that is tried, and against orders the AI proposes. A third function may say what should have happened |
 | `try` | Runs the program with an input on both versions and compares the output with the expectation stated beforehand |
 | `report` | Records a verdict per requirement, with questions for the person |
-| `show` | Writes `result.html`, the page for the person, and `details.html` for developers |
+| `show` | Writes `result.html`, the page for the person, and `details.html` for developers. After `rules` the page begins with a picture: the broken promise, the requests that break it one by one, and the values as they change |
 
 `review` takes the new version and, if there is one, the version before the change and the words of the request. To fix them
 beforehand and offer only the verifying tools, start the server with

@@ -383,7 +383,7 @@ class Session:
             raise ToolError(str(e)) from None
         ev["promises"] = {**held, "code": code, "names": names, "units": units, "requests": requests, "tries": tries, "because": because}
         self._save(ev, head, base)
-        return held
+        return {k: v for k, v in held.items() if k != "picture"}  # for the page: long, and nothing in it for an agent
 
     # ------------------------------------------------------------ concluding
     def report(self, requirement, verdict, summary, questions=(), not_checked=()):
@@ -421,13 +421,13 @@ class Session:
     def result(self):
         """What the person is shown. Statuses are worked out here from the runs, not taken from a report's word."""
         head, base, ev = self._open()
-        reqs, questions = [], []
+        reqs, questions, against = [], [], {r["req"] for r in _broken(ev)}
         for name, q in head.reqs.items():
             rep = ev["reports"].get(name)
             failed, _ = _runs(ev, name, q, head)
             mine = [a for a in ev["attempts"] if a["requirement"] == name]
             reqs.append({"id": name, "text": q["text"], "fns": q["fns"], "new": bool(base) and name not in base.reqs,
-                         "status": "broken" if failed else rep["verdict"] if rep else "unchecked",
+                         "status": "broken" if failed or name in against else rep["verdict"] if rep else "unchecked",
                          "said": rep["summary"] if rep else "", "not_checked": rep["not_checked"] if rep else [],
                          "attempts": mine,
                          "old_problem": bool(failed) and all(any(a["id"] == f and a["since"] == "before" for a in mine)

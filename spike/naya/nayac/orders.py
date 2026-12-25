@@ -109,6 +109,46 @@ def explore(prog, args=(), start=None, depth=4, most=20_000, tries=()) -> Orders
         return _orders(*_ready(prog, args, start), depth, most, tries)
 
 
+def graph(prog, requests, ways, args=(), start=None, depth=3, most=4000):
+    """For a picture in which every request can be pressed: ({state: its values}, {(state, request): Step}), for every state that
+    `requests` lead to within `depth`, from the beginning and from the end of each of the ways (requests by their numbers)."""
+    with many_frames():
+        hold = _ready(prog, args, start)[0]
+        begin = hold.now()
+        out = Orders(requests, [s.name for s in hold.syms], [hold.plain(begin)], [begin[0]], [], 0, False, [])
+        numbers, held, steps = {hold.key(begin): 0}, {0: begin}, {}
+
+        def go(n, k):
+            if (n, k) not in steps:
+                steps[n, k], now, _ = _step(hold, out, numbers, (k,), held[n], n, FUEL)
+                held.setdefault(steps[n, k].after, now)
+            return steps[n, k]
+        front = [0]
+        for way in ways:
+            n = 0
+            for k in way:
+                s = go(n, k)
+                if s.ends:
+                    break
+                n = s.after
+            else:
+                front.append(n)
+        front = list(dict.fromkeys(front))
+        seen = set(front)
+        for _ in range(depth):
+            after = []
+            for n in front:
+                for k in range(len(requests)):
+                    if len(steps) >= most:
+                        return out.states, steps
+                    s = go(n, k)
+                    if not s.ends and s.after not in seen:
+                        seen.add(s.after)
+                        after.append(s.after)
+            front = after
+        return out.states, steps
+
+
 def variables(prog, args=(), start=None):
     """[(name, type)] of what a state of this server holds, or Cannot, as explore."""
     with many_frames():

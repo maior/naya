@@ -50,7 +50,7 @@ TOOLS = {
     "check": (("Build, run the program's own tests, compare the two implementations, lint the decision graph. "
                "For a server, `addresses_not_asked` names the addresses that no run has asked yet: ask each with a try."),
               schema([]), "check"),
-    "rules_form": (("For a server: the structs and the two functions that rules about it are written with, and what wants a name. Then call rules."),
+    "rules_form": (("For a server: the structs and the functions that rules about it are written with, and what wants a name. Then call rules."),
                    schema([]), "rules_form"),
     "rules": (("For a server: write down each requirement as rules, once; Naya tries every order of requests and holds the rules against every step. "
                "A rule comes from what the REQUIREMENT SAYS, never from what the code does, and you do not judge. It is two Naya fns that only look and compare: "
@@ -62,14 +62,17 @@ TOOLS = {
                "What a requirement leaves open is the server's own choice and is not held against it: whether ` kim ` is `kim` (do as the server does nearly everywhere), what else it refuses. "
                "Where a request was refused for a reason of which the requirements say nothing, NAMEWhen of a rule about what happens when it is done is false, unless something changed. "
                "Whole values compare with ==; helper fns and structs are allowed, the server's own fns are not. A rule comes back `broken` with the shortest order that breaks it, run again in the built program; "
-               "`kept` in the orders that were tried, which is no proof; or `unknown`: never judged, or it stopped, so write it again. If a broken rule says something else than the requirement, replace the rules and say `because`. "
+               "`kept` in the orders that were tried, which is no proof; or `unknown`: never judged, or it stopped, so write it again. "
+               "NAMEDue, a third fn, is optional and wanted: for a step in which the rule was broken, the step as the requirements want it, so that the person sees what should have happened: status, answer and after. "
+               "Refused: Step(step.method, step.path, step.body, 409, \"\", step.before, step.before). Done otherwise: `var after = step.after`, put right in `after` what is wrong, and return the step with it. "
+               "Naya tells the person only what breaks none of your rules (`due`; else `due_why` says why not). If a broken rule says something else than the requirement, replace the rules and say `because`. "
                "`tries`: orders from the start of the server in which a careless programmer's mistake would break a requirement, written as in `// call`; Naya tries them and those near them besides its own. "
                "`names`, `units`, `requests` and `says` are for the person: plain words in the language of the requirements."),
               schema(["rules", "code", "names", "units", "requests"],
-                     rules={"type": "array", "items": schema(["req", "name", "says"], req=TEXT, name={**TEXT, "description": "of its two fns: paid for paidWhen and paidKept"},
+                     rules={"type": "array", "items": schema(["req", "name", "says"], req=TEXT, name={**TEXT, "description": "of its fns: paid for paidWhen, paidKept and paidDue"},
                                                               says={**TEXT, "description": "one short sentence that a customer understands"})},
                      code={**TEXT, "description": "all the fns, as Naya text"},
-                     names={**WORD_OF, "description": "a word for each of `names` of the form"},
+                     names={**WORD_OF, "description": "a word for each of `names` of the form; State.Open is a value that a State can have"},
                      units={**WORD_OF, "description": "for whole numbers that are an amount of something, not ids"},
                      requests={**WORD_OF, "description": "for each of `requests` of the form a sentence with the fields in braces: {owner} pays {amount}"},
                      tries={"type": "array", "items": WORDS, "description": "up to 20 orders of up to 8 requests, at least two for each requirement: limits, the same thing twice, one person or thing after another, undoing and doing again, names with blanks"},
