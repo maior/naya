@@ -473,5 +473,7 @@
 ### 0.23.0 배포 (2026-12-25)
 
 - 들어간 것: `naya run`과 함께 켜지는 살아 있는 그림, `naya watch`, 켜기 전에 멈출 수 있는 곳을 알려 주는 `naya check`
-- 배포 전에 GitHub의 macOS가 찾은 결함: 그림이 20초가 지나도 나오지 않았다. Python의 `HTTPServer`가 켜질 때 127.0.0.1의 이름을 네트워크에 묻는데, 답할 곳이
-  없는 컴퓨터에서는 오래 기다린다고 보고 묻지 않게 했다(`keeper.py`의 `server_bind`, 시험 `test_the_page_does_not_wait_for_a_name_server`)
+- 배포 전에 GitHub의 macOS가 찾은 결함: 그림이 20초가 지나도 나오지 않았다. Python의 `HTTPServer`가 켜질 때 127.0.0.1의 이름을 네트워크에 묻는데,
+  GitHub의 Mac 세 대에서 재 보니 그 답이 35.0초 걸렸다. 묻지 않게 했고, 같은 세 대에서 시험이 통과했다(`keeper.py`의 `server_bind`, 시험 `test_the_page_does_not_wait_for_a_name_server`)
+- GitHub: 커밋 fae3fc2에서 27개 중 23개 통과. macOS 작업 넷은 빈 컴퓨터가 없어 돌지 못했다. 그림의 시험은 Mac 세 대에서 따로 돌렸고, 나머지는 이 컴퓨터(macOS)에서 2,001개가 모두 통과했다
+- PyPI에 올린 파일은 만든 것과 sha256이 같고, 빈 환경에 설치해 `naya check`가 멈출 수 있는 곳을 알려 주는 것까지 확인했다
