@@ -10,6 +10,7 @@ import argparse
 import json
 import math
 import re
+import socketserver
 import sys
 import threading
 import time
@@ -140,6 +141,10 @@ class Page(ThreadingHTTPServer):
     def __init__(self, at, keeper, state):
         super().__init__(at, Answer)
         self.picture, self.state, self.count, self.news = keeper.picture, state, 0, threading.Condition()
+
+    def server_bind(self):
+        socketserver.TCPServer.server_bind(self)  # HTTPServer would ask the network for the name of 127.0.0.1, which can take half a minute
+        self.server_name, self.server_port = self.server_address[:2]
 
     def tell(self, state):
         with self.news:

@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.23.0
+
+- New: **the picture of a running server.** In a terminal `naya run` of a server also starts a page that shows its addresses, functions and requirements,
+  every request as a dot, and says so when a request stops or when far more is refused or slow than before. It uses no AI, opens on this computer only
+  and is a process of its own. `naya run --alone`, or `watch = false` below `[agents]` in `naya.toml`, leaves it out.
+- New: `naya watch FILE.naya EVENTS` shows the same for a server that was started with `NAYA_EVENTS=EVENTS`.
+- `NAYA_EVENTS`: every event tells which answer it was, counted from the start (`nth`), and beside the file stands `EVENTS.counts`, the answers of each address.
+- New: **where a program can stop is told before it runs.** `naya check` lists every place where a program without errors can stop: a division by 0, a place
+  that a list does not have, a number too big for an `Int`, and what else ends a run, with the addresses of a server that lead there. A refusal written before it
+  takes the place from the list. It uses no AI, the exit code stays 0, and `lens.json` has the list as `stops`.
+- Fixed: the samples `report` (amounts that add up to 0) and `orderbook` (a line without its count) stopped; they now refuse with a reason. The new list found both.
+- Ctrl+C in `naya run` waits until the program has ended. A server that was still making an answer was left behind before, with a Python traceback.
+
 ## 0.22.0
 
 - New: **one line installs everything**, Rust first and then Naya, on macOS, Linux and Windows. See

@@ -1,7 +1,7 @@
 # Naya Agents: 도는 프로그램에서 일어난 일
 
 서버가 남긴 기록을 읽어 같은 일끼리 묶고, 코드의 함수와 줄, 요구사항에 잇습니다. AI는 쓰지 않습니다. 언어와 따로 만드는 제품입니다.
-살아 있는 그림은 다음 버전부터 `naya-lang`에 들어가고, `seen.py`는 저장소를 받아 실행합니다. 구조 그림은 [`docs/architecture.html`](../../docs/architecture.html)과 [`docs/naya-agents.html`](../../docs/naya-agents.html)에 있습니다.
+살아 있는 그림은 `naya-lang` 0.23.0부터 들어 있고, `seen.py`는 저장소를 받아 실행합니다. 구조 그림은 [`docs/architecture.html`](../../docs/architecture.html)과 [`docs/naya-agents.html`](../../docs/naya-agents.html)에 있습니다.
 
 ## 도는 서버의 그림
 

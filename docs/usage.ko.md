@@ -668,7 +668,7 @@ ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
 200 [{"name":"fig","left":2},{"name":"pear","left":40}]
 ```
 
-120번의 요청에서 무엇이 몇 번, 어느 줄에서 거절됐고 어느 요구사항을 지킨 것인지는 Naya Agents가 묶어 보여 줍니다. 아직 패키지에 없는 별도
+120번의 요청에서 무엇이 몇 번, 어느 줄에서 거절됐고 어느 요구사항을 지킨 것인지는 Naya Agents가 묶어 보여 줍니다. 저장소를 받아 실행하는
 도구입니다. [안내서](../spike/agents/README.md)를 보세요.
 
 `examples/server`의 프로그램 9개가 여기서 이어집니다. 동시에 처리하는 요청은 64개까지이고 나머지는 기다립니다. 본문은 늘 JSON으로 보내며,

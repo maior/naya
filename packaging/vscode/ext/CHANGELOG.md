@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.23.0
+
+- `naya-lang` 0.23.0 opens a live picture of a server when `naya run` starts it in a terminal, and `naya check` lists the places where a program can stop
+  before it runs. Neither uses AI.
+
 ## 0.22.0
 
 - The page and the message for a compiler that is not found tell the new way to install: one line gets Rust and then Naya.

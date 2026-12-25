@@ -675,7 +675,7 @@ ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
 200 [{"name":"fig","left":2},{"name":"pear","left":40}]
 ```
 
-What came of the 120 requests is put together by Naya Agents, a tool of its own that is not in the package yet: which refusal came how often, from
+What came of the 120 requests is put together by Naya Agents, with a tool that is run from the repository: which refusal came how often, from
 which line, and which requirement it kept. See its [guide (Korean)](../spike/agents/README.md).
 
 Nine programs in `examples/server` go on from here. At most 64 requests are worked on at once, the others wait. Bodies are always sent as JSON,

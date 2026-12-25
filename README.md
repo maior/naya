@@ -101,12 +101,10 @@ One Mac with an Apple chip, 8 connections, with the sender on the same computer.
 
 ## What comes with it
 
-- **Pictures.** Whether you got what you asked for, how the functions call each other, and which requests wait for each other and why. In a terminal, `naya run` of a server also opens a live picture of its requests *(next release)*.
-- **Places where a program can stop.** `naya check` lists them before the program runs, without AI: a division by zero, a place that a list does not have, a number that is too big *(next release)*.
+- **Pictures.** Whether you got what you asked for, how the functions call each other, and which requests wait for each other and why. In a terminal, `naya run` of a server also opens a live picture of its requests.
+- **Places where a program can stop.** `naya check` lists them before the program runs, without AI: a division by zero, a place that a list does not have, a number that is too big.
 - **MCP.** An AI gets tools to write, run and verify Naya. A Naya program can also be an MCP server or call the tools of another one.
 - **An ontology.** The compiler's decisions, their reasons and the facts behind them form a graph, so you can follow why something is the way it is. The sample `shop` answers from knowledge kept in an ontology and names its sources.
-
-*Next release* means that it is on `main` and not in the packages yet.
 
 ## How the three fit together
 

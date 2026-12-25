@@ -470,15 +470,8 @@
 - `docs/how-naya.html`, `how-lens.html`, `how-agents.html`: 과일 가게 서버 하나로 보는 세 제품의 작동 방식
 - `spike/agents/ab3/`: Sonnet 5.6만으로 한 세 번째 비교. B 35/36, A 30/36, M 36/36. 합격선 셋 중 둘을 넘고 하나(+15%p)는 +13.9%p로 못 넘었다
 
-## 다음 배포의 CHANGELOG 초안 (배포할 때 버전과 함께 옮긴다)
+### 0.23.0 배포 (2026-12-25)
 
-- New: **the picture of a running server.** In a terminal `naya run` of a server also starts a page that shows its addresses, functions and requirements,
-  every request as a dot, and says so when a request stops or when far more is refused or slow than before. It uses no AI, opens on this computer only
-  and is a process of its own. `naya run --alone`, or `watch = false` below `[agents]` in `naya.toml`, leaves it out.
-- New: `naya watch FILE.naya EVENTS` shows the same for a server that was started with `NAYA_EVENTS=EVENTS`.
-- `NAYA_EVENTS`: every event tells the how manieth answer it was (`nth`), and beside the file stands `EVENTS.counts`, the answers of each address.
-- New: **where a program can stop is told before it runs.** `naya check` lists every place where a program without errors can stop: a division by 0, a place
-  that a list does not have, a number too big for an `Int`, and what else ends a run, with the addresses of a server that lead there. A refusal written before it
-  takes the place from the list. It uses no AI, the exit code stays 0, and `lens.json` has the list as `stops`.
-- Fixed: the samples `report` (amounts that add up to 0) and `orderbook` (a line without its count) stopped; they now refuse with a reason. The new list found both.
-- Ctrl+C in `naya run` waits until the program has ended. A server that was still making an answer was left behind before, with a Python traceback.
+- 들어간 것: `naya run`과 함께 켜지는 살아 있는 그림, `naya watch`, 켜기 전에 멈출 수 있는 곳을 알려 주는 `naya check`
+- 배포 전에 GitHub의 macOS가 찾은 결함: 그림이 20초가 지나도 나오지 않았다. Python의 `HTTPServer`가 켜질 때 127.0.0.1의 이름을 네트워크에 묻는데, 답할 곳이
+  없는 컴퓨터에서는 오래 기다린다고 보고 묻지 않게 했다(`keeper.py`의 `server_bind`, 시험 `test_the_page_does_not_wait_for_a_name_server`)

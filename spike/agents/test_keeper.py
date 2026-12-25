@@ -4,6 +4,7 @@ import http.client
 import json
 import random
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -231,6 +232,16 @@ def test_the_page_gets_the_picture_and_then_every_change(up):
         pass
     assert last["counts"][ORDERS] == [1, 1, 0]
     assert p.wait(5) == 0
+
+
+def test_the_page_does_not_wait_for_a_name_server(program, tmp_path, monkeypatch):
+    """Python's own server asks for the name of 127.0.0.1. Where nobody answers, the picture came half a minute late."""
+    asked = []
+    monkeypatch.setattr(socket, "getfqdn", lambda *a: asked.append(a) or "")
+    k = keeper.Keeper(program, tmp_path / "none.jsonl")
+    with keeper.page(k, {}) as s:
+        assert s.server_port and s.server_address == ("127.0.0.1", s.server_port)
+    assert asked == []
 
 
 def test_another_site_gets_nothing(up):
