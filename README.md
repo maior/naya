@@ -1,97 +1,148 @@
 # Naya · Naya Lens · Naya Agents
 
 [![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
+[![PyPI](https://img.shields.io/pypi/v/naya-lang)](https://pypi.org/project/naya-lang/)
 
-**AI가 짠 Rust를, 회사의 사람들이 읽고 보고 정할 수 있게 합니다.**
+**Rust that an AI wrote, for people who have to read it, see it and decide.**
 
-**Naya**는 Kotlin처럼 쓰고 Rust로 번역되어 실행 파일이 되는 작은 언어입니다. **Naya Lens**는 부탁한 대로 됐는지 실행해서 보여 주고, **Naya Agents**는
-도는 프로그램을 살아 있는 그림으로 보여 줍니다.
+English | [한국어](README.ko.md)
 
-## 왜 만들었나
+- **Naya** is a small language that reads like Kotlin. It is translated to Rust and becomes a native executable.
+- **Naya Lens** runs the program and shows whether you got what you asked for.
+- **Naya Agents** shows a running program as a live picture.
 
-Rust는 빠르고 안전하지만 어렵습니다. 소유권, 빌림, 수명을 익히기 전에는 읽기도 힘들어서 시작하지 못하는 사람이 많습니다.
+> **Status: pre-alpha.** This is a research project and the language still changes. [Before using Naya in a company](docs/adoption.md) (Korean) says where to try it and where not to.
 
-이제 코드는 AI가 짜 준다고 해도 문제는 남습니다. 사람이 중간중간 들어가 읽고, 고치고, 방향을 잡으려 할 때 그 코드가 Rust면 손대기 어렵습니다.
+## What it looks like
 
-그래서 Naya를 **프리컴파일러**처럼 만들었습니다. Pro*C에서는 C 안에 SQL을 그대로 적으면 프리컴파일러가 C 코드로 바꿔 주고,
-그 뒤는 C 컴파일러가 맡습니다. Naya도 같은 자리에 있습니다.
+A requirement stands next to the code that keeps it, and so do its tests.
 
-| | 사람이 읽고 쓰는 것 | 중간에서 바꾸는 것 | 나오는 것 | 마지막 |
+```naya
+struct Account(limit: Int, spent: Int)
+
+// req R1: a payment within the limit of the day goes out
+// req R2: a payment over the limit is refused
+fn pay(account: Account, amount: Int) throws {
+    if account.spent + amount > account.limit {
+        throw "over the limit"
+    }
+    account.spent = account.spent + amount
+}
+
+// test T1 R1: spent 9000
+// test T2 R2: refused: over the limit
+fn main() {
+    var account = Account(9000, 8900)
+    pay(account, 100) catch e -> print("refused: ${e}")
+    print("spent ${account.spent}")
+    pay(account, 100) catch e -> print("refused: ${e}")
+}
+```
+
+```console
+$ naya run pay.naya
+spent 9000
+refused: over the limit
+$ naya verify pay.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 2/2 passed -> out/rustc_check.json
+```
+
+There is no `&`, no lifetime, no `.clone()` and no lock to write. The compiler decides them and **writes down every decision with its reason**.
+
+## Why Naya exists
+
+Rust is fast and safe, and it is hard. Without knowing ownership, borrowing and lifetimes it is difficult even to read, and many people never start.
+
+That an AI can write the code does not solve this. As soon as a person wants to step in, to read a part, change it or steer it another way, they are looking at Rust again.
+
+So Naya works like a **precompiler**. With Pro*C you write SQL inside a C program, the precompiler turns it into C, and the C compiler does the rest. Naya stands in the same place.
+
+| | People read and write | Translated by | Into | Finished by |
 |---|---|---|---|---|
-| Pro*C | SQL이 든 C | Pro*C 프리컴파일러 | C | C 컴파일러 |
-| Naya | Naya | `naya` | Rust | Rust 컴파일러 |
+| Pro*C | C with SQL in it | the Pro*C precompiler | C | the C compiler |
+| Naya | Naya | `naya` | Rust | the Rust compiler |
 
-`&`, 수명, `.clone()`은 쓰지 않습니다. 컴파일러가 대신 정하고, **정한 것마다 이유를 기록합니다.** AI도 사람도 같은 Naya 코드를 보고,
-실행되는 것은 Rust입니다.
+The AI and the people work on the same short program. What runs is Rust.
 
-### 누구를 위한 것인가
+### Who it is for
 
-Rust의 속도와 안전은 필요한데 Rust를 읽을 사람이 적은 회사입니다. 코드는 AI가 짜더라도, 맞는지 보고 책임지고 정하는 것은 사람이기 때문입니다.
-목표가 그렇다는 뜻이고, 지금은 프리알파입니다. 어디에 써 볼 만하고 어디에 쓰면 안 되는지는 [도입 안내](docs/adoption.md)에 적었습니다.
+Companies that need the speed and safety of Rust and have few people who read it. The AI may write the code, but whether it is right is still for a person to say. That is the goal; today Naya is a pre-alpha.
 
-### 다른 길과 무엇이 다른가
+### How it differs from other ways
 
-| | Rust를 AI에게 맡기기 | [Rattle](https://github.com/anthropics/rattle) | Naya |
+| | Let an AI write Rust | [Rattle](https://github.com/anthropics/rattle) | Naya |
 |---|---|---|---|
-| 푸는 문제 | 빨리 짜기 | AI가 짠 코드가 맞는지 **증명하기** | AI가 짠 코드를 **사람이 읽고 정하기** |
-| 사람이 보는 것 | Rust | Rust를 따른 문법과 증명용 계약(`requires`, `ensures`) | Kotlin 같은 짧은 코드, 쉬운 말로 적은 약속, 그림 |
-| 맞다는 근거 | 시험, 리뷰 | 기계가 확인한 증명. **셋 중 가장 강함** | 실제로 돌린 시험, 다른 AI의 확인. 증명은 아님 |
-| 도는 동안 | 따로 갖춤 | README에 언급 없음 | 멈춤과 늘어난 거절을 그림에서 코드와 약속에 이음 |
-| 있던 Rust와 함께 | 그대로 | 자체 컴파일러 | 나온 것이 보통의 Rust. Naya를 그만둬도 남음 |
-| 도는 곳 | Rust가 도는 곳 | x86-64 Linux | macOS, Linux, Windows |
-| 상태 | 다 갖춰짐 | 연구용 미리보기 | 프리알파 |
+| The aim | write it fast | **prove** that AI-written code is correct | let **people read and decide** about AI-written code |
+| What people see | Rust | a syntax close to Rust, with contracts for the proof (`requires`, `ensures`) | short code like Kotlin, promises in plain words, pictures |
+| Why trust it | tests, review | a proof checked by a machine, **the strongest of the three** | tests that really ran, a check by a second AI; not a proof |
+| While it runs | bring your own | not mentioned in its README | stops and growing refusals, tied to the code and its promises |
+| With existing Rust | as it is | its own compiler | gives ordinary Rust, which stays when you stop using Naya |
+| Runs on | wherever Rust runs | x86-64 Linux | macOS, Linux, Windows |
+| Status | complete | research preview | pre-alpha |
 
-모든 입력에서 틀리지 않음을 증명해야 한다면 Rattle 같은 길이 맞습니다. Naya는 증명 대신 사람이 이해하고 정하는 쪽을 골랐습니다.
-Rattle의 내용은 2026년 12월 24일에 그 저장소의 README에서 확인했습니다.
+If you have to prove that no input can go wrong, a way like Rattle's is the right one. What this table says about Rattle comes from the README of its repository, read on December 24, 2026.
 
-### 무엇이 더 있나
+## What we measured
 
+A server that keeps each account within its daily limit while many requests come at once, written three times ([sample `limit`](samples/limit/README.md), Korean):
 
-- **시각화**: 부탁한 것이 됐는지, 함수가 서로 어떻게 부르는지, 겹쳐서 온 요청 중 무엇이 왜 기다리는지 그림과 표로 보여 줍니다. 터미널에서
-  `naya run`으로 서버를 켜면 요청이 흐르는 그림이 함께 켜집니다(다음 버전부터).
-- **MCP**: AI가 Naya를 짜고, 실행하고, 검증하는 도구를 MCP 서버로 제공합니다. Naya로 MCP 서버를 만들거나 다른 MCP 서버의 도구를 부를 수도 있습니다.
-- **온톨로지**: 컴파일러의 판단과 이유, 근거를 그래프로 이어 "왜 이렇게 됐는지" 따라갈 수 있습니다. 프로그램이 온톨로지에 적힌 지식으로 답하고
-  출처까지 대는 샘플(`samples/shop`)도 있습니다.
+| | Python (FastAPI) | Rust by hand (axum) | Naya |
+|---|---|---|---|
+| Lines of code | 64 | 145 | 65 |
+| Signs of ownership and lifetimes | 0 | 32 | 0 |
+| Words for `async` and locks | 5 | 17 | 0 |
+| Payments per second | about 3,700 | about 27,500 | about 23,400 |
+| Reads per second | about 5,600 | about 116,000 | about 79,000 |
 
-## 세 제품이 이어지는 모습
+One Mac with an Apple chip, 8 connections, with the sender on the same computer. We wrote all three with an AI. The Rust server reaches about 62,500 payments per second when it keeps its file open, which Naya cannot do yet.
+
+- **A lock that is easy to get wrong.** We put a mistake into the Rust server on purpose: it locks once for the check and again for the entry, so another payment can come in between. It compiles, `clippy` says nothing, and it let accounts go over their limit in [five races](spike/race/README.md) (Korean). Correct Rust kept every limit and was a little faster than Naya. Naya has no locks to write, so this mistake cannot be written.
+- **An AI did not make that mistake.** We asked one to write [30 such servers](spike/race/AI.md) (Korean), ten in each language. None leaked money. Naya's were the shortest, with a median of 56 lines against 167 for Rust. They were also slower than most of the Rust ones, because Naya handles requests that change something one after another.
+
+## What comes with it
+
+- **Pictures.** Whether you got what you asked for, how the functions call each other, and which requests wait for each other and why. In a terminal, `naya run` of a server also opens a live picture of its requests *(next release)*.
+- **Places where a program can stop.** `naya check` lists them before the program runs, without AI: a division by zero, a place that a list does not have, a number that is too big *(next release)*.
+- **MCP.** An AI gets tools to write, run and verify Naya. A Naya program can also be an MCP server or call the tools of another one.
+- **An ontology.** The compiler's decisions, their reasons and the facts behind them form a graph, so you can follow why something is the way it is. The sample `shop` answers from knowledge kept in an ontology and names its sources.
+
+*Next release* means that it is on `main` and not in the packages yet.
+
+## How the three fit together
 
 ```mermaid
 flowchart LR
-    P([사람]) -- 말로 부탁 --> C[짜는 AI]
-    C -- .naya --> N[Naya<br/>컴파일러, 두 구현]
-    N --> R[Rust 프로그램]
-    N -- 판단과 이유 --> L[Naya Lens<br/>다른 AI가 실행해 확인]
-    R -- 실행 결과 --> L
-    L -- 결과 화면 --> P
-    R -- 운영 중 기록 --> A[Naya Agents<br/>묶고 요구사항에 이음]
-    A -- 운영 화면 --> P
+    P([Person]) -- asks in words --> C[AI that writes]
+    C -- .naya --> N[Naya<br/>compiler, two implementations]
+    N --> R[Rust program]
+    N -- decisions and reasons --> L[Naya Lens<br/>another AI runs and checks]
+    R -- what happened --> L
+    L -- result page --> P
+    R -- records while running --> A[Naya Agents<br/>groups them, ties them to requirements]
+    A -- live page --> P
 ```
 
-제품마다 안쪽 구조, 문서와 샘플 목록은 [`docs/architecture.html`](docs/architecture.html)에 그림으로 모았습니다(내려받아 브라우저로 엽니다).
-
-| 제품 | 언제 | 문서 | 샘플 |
+| Product | When | Documents | Samples |
 |---|---|---|---|
-| **Naya** | 짤 때 | [사용 설명서](docs/usage.ko.md), [언어 설명서(영어)](spike/agent/guide.md), [짧은 예제](docs/examples.md), [빌드 스크립트](docs/build-scripts.md) | [`samples/`](samples/README.md) |
-| **Naya Lens** | 내보내기 전 | [사용 설명서 6장](docs/usage.ko.md), [검증 도구(영어)](spike/agent/README.md) | `samples/transfer` |
-| **Naya Agents** | 도는 동안 | [안내](spike/agents/README.md) | `samples/stand` |
+| **Naya** | while writing | [user guide](docs/usage.md), [language guide](spike/agent/guide.md), [short examples](docs/examples.md), [build scripts](docs/build-scripts.md) (Korean) | [`samples/`](samples/README.md) (Korean) |
+| **Naya Lens** | before release | [user guide, chapter 6](docs/usage.md#6-let-an-ai-write-and-another-verify), [verifying tools](spike/agent/README.md) | `samples/transfer` |
+| **Naya Agents** | while it runs | [guide](spike/agents/README.md) (Korean) | `samples/stand` |
 
-**Naya Lens**는 컴파일러가 남긴 기록으로 AI와 사람을 잇습니다.
+[`docs/architecture.html`](docs/architecture.html) shows the inside of each product in pictures (Korean; download it and open it in a browser).
 
-| 누가 | 하는 일 | 쓰는 것 |
+**Naya Lens** connects the AI and the people through the record that the compiler keeps.
+
+| Who | Does what | With |
 |---|---|---|
-| 코딩 에이전트 | Naya 프로그램을 쓴다 | `naya` |
-| 검증 에이전트(다른 에이전트) | 요구사항이 지켜지는지 실행해 확인한다 | `naya-mcp` (MCP 서버) |
-| 사람 | 무엇을 부탁했고 실제로 어떻게 되는지 보고, 남은 것을 정한다 | 결과 화면 `result.html` |
+| Coding agent | writes the Naya program | `naya` |
+| Verifying agent, a different one | runs it and checks whether the requirements hold | `naya-mcp` (an MCP server) |
+| Person | sees what was asked for and what really happens, and decides what is left | the result page, `result.html` |
 
-> 상태: 프리알파. 연구용이며 언어는 계속 바뀝니다. [PyPI](https://pypi.org/project/naya-lang/)와 [VS Code 마켓플레이스](https://marketplace.visualstudio.com/items?itemName=naya-lang.naya-lang)에 있습니다.
+## Installation
 
-## 설치
+Naya builds programs by way of Rust, so Rust comes first. One line installs everything, from Rust to Naya.
 
-Naya는 프로그램을 Rust로 바꿔 빌드합니다. 그래서 Rust가 먼저 있어야 합니다. 아래 한 줄이 Rust부터 Naya까지 설치합니다.
-
-회사에서 쓸지 정하는 중이라면 [쓸 곳과 쓰지 말 곳, 바꾸는 순서, 그만두는 방법](docs/adoption.md)을 먼저 읽어 보세요.
-
-**macOS, Linux** (터미널)
+**macOS, Linux** (a terminal)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
@@ -103,60 +154,59 @@ curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
 irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
 ```
 
-이 한 줄이 차례대로 합니다. 중간에 묻지 않고, 무엇을 할지 먼저 보여 줍니다.
+It asks nothing, and says first what it will do.
 
-1. **Rust**: 없으면 공식 설치 도구 [rustup](https://rustup.rs)으로 설치합니다. 이미 있으면 그대로 씁니다. 1.91보다 오래됐으면 바꾸지 않고 `rustup update`를 하라고 알려 줍니다.
-2. **Python 3.11 이상**: 없으면 Naya만 쓰는 것을 하나 받습니다. 컴퓨터의 Python은 바꾸지 않습니다.
-3. **Naya**: 사용자 폴더의 `.naya`에 설치하고, `naya` 명령을 `PATH`에 넣습니다.
-4. 작은 프로그램을 실제로 빌드해 봅니다. 여기까지 되면 `Naya is ready`가 나옵니다.
+1. **Rust**: installed with [rustup](https://rustup.rs), its official installer, when there is none. A Rust that is there is used as it is. When it is older than 1.91, you are told to run `rustup update`.
+2. **Python 3.11 or newer**: when there is none, Naya gets one for itself. The Python of your computer is not changed.
+3. **Naya**: goes to `.naya` in your user folder, and the command `naya` is put on your `PATH`.
+4. A small program is built to see that all of it works. Then you read `Naya is ready`.
 
-링크를 해 주는 도구(macOS는 Xcode 명령줄 도구, Linux는 `build-essential` 같은 것, Windows는 C++ 빌드 도구)가 없으면 아무것도 설치하지 않고 설치 방법을 알려 줍니다. 다시 실행하면 새 버전이 됩니다. 지우려면 `.naya` 폴더를 지웁니다. 받은 것을 먼저 읽어 보려면 [install.sh](https://github.com/maior/naya/blob/main/install.sh)나 [install.ps1](https://github.com/maior/naya/blob/main/install.ps1)을 여세요.
+Without a tool that links programs (Xcode's command line tools on macOS, `build-essential` or the like on Linux, the C++ build tools on Windows) nothing is installed, and you are told how to get it. Run the line again to update. To remove Naya, delete the folder `.naya`. To read before you run: [install.sh](install.sh), [install.ps1](install.ps1).
 
-**이미 Python 환경에서 쓰고 있다면** Rust를 먼저 갖추고 `pip`로 설치해도 됩니다. `pip`는 Rust를 설치하지 못하므로, 그다음에 `naya setup`을 실행하세요. Rust가 없으면 물어본 뒤 설치하고, 빌드가 되는지 확인합니다.
+**In a Python environment of your own**, get Rust first and then use `pip`. `pip` cannot install Rust, so run `naya setup` after it: it asks before it installs a Rust that is missing, and tries whether programs can be built.
 
 ```bash
 pip install naya-lang
 naya setup
 ```
 
-VS Code에서 쓰려면 확장도 설치합니다.
+For VS Code, add [the extension](https://marketplace.visualstudio.com/items?itemName=naya-lang.naya-lang):
 
 ```bash
-code --install-extension naya-lang.naya-lang      # 또는 VS Code 확장 탭에서 "Naya" 검색
+code --install-extension naya-lang.naya-lang      # or search for "Naya" in the Extensions view
 ```
 
-## 써 보기
+## Try it
 
 ```bash
-naya check  hello.naya     # 오류만 검사. 파일을 만들지 않음
-naya run    hello.naya     # 번역, 빌드, 실행
-naya verify hello.naya     # 코드 옆에 적은 시험(// test)까지 확인
-naya exe    hello.naya     # 실행 파일 만들기
-naya lib    pricing.naya   # Python과 Rust에서 부르는 라이브러리 만들기
-naya new    shop           # 프로젝트 시작: naya.toml에 적은 것을 naya build가 한 번에 만듦
-naya lsp                   # 편집기용 언어 서버 (VS Code 확장이 씀)
-naya samples               # 샘플 프로그램 17개와 짧은 예제 69개를 naya-samples/ 에 복사
+naya check  hello.naya     # look for errors only, writes no files
+naya run    hello.naya     # translate, build and run
+naya verify hello.naya     # also check the tests next to the code (// test)
+naya exe    hello.naya     # make an executable
+naya lib    pricing.naya   # make a library for Python and Rust
+naya new    shop           # begin a project: naya build makes all that naya.toml names
+naya lsp                   # language server for editors (the VS Code extension uses it)
+naya samples               # copy the samples to naya-samples/
 ```
 
-샘플을 하나씩 따라 하는 [사용 설명서](docs/usage.ko.md)([영어](docs/usage.md))부터 보면 됩니다.
-언어 소개, 전체 명령, MCP 설정은 [PyPI 설명서(영어)](packaging/pypi/README.md)에,
-편집기 사용법은 [VS Code 설명서(영어)](packaging/vscode/ext/README.md)에 있습니다.
+Start with the [user guide](docs/usage.md), which goes through the samples one by one. The package has 17 sample programs and 69 short examples. The [PyPI page](packaging/pypi/README.md) has the language, all commands and the MCP settings, and the [VS Code page](packaging/vscode/ext/README.md) the editor.
 
-## 폴더
+## Folders
 
-| 위치 | 내용 |
+| Place | What is there |
 |---|---|
-| `spike/naya/` | 컴파일러와 참조 인터프리터 ([README](spike/naya/README.md)) |
-| `spike/lens/` | 판단 온톨로지 그래프, 린트, 상세 화면 ([README](spike/lens/README.md)) |
-| `spike/agent/` | MCP 서버(코딩용·검증용 도구), LLM용 언어 설명서 [guide.md](spike/agent/guide.md), 결과 화면 ([README](spike/agent/README.md)) |
-| `spike/review_m1/` | 검증 측정에 쓰는 변경 8개. 정답이 들어 있으니 검증하는 쪽에 보여 주지 않습니다 |
-| `spike/agents/` | Naya Agents: 운영 중 기록을 묶어 보여 주는 도구와 비교 시험 ([README](spike/agents/README.md)) |
-| `samples/` | 샘플 프로그램 17개와 짧은 예제 69개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
-| `site/` | 예제를 고치고 실행해 보는 사이트: Next.js(9038)와 FastAPI(9037) ([README](site/README.md)) |
-| `packaging/` | PyPI 패키지와 VS Code 확장 |
-| `docs/` | 사용 설명서, 작업 기록([tracks.md](docs/tracks.md)), MVP와 로드맵 화면 |
+| `spike/naya/` | the compiler and the reference interpreter ([README](spike/naya/README.md)) |
+| `spike/lens/` | the ontology graph of decisions, a linter, the detailed page ([README](spike/lens/README.md)) |
+| `spike/agent/` | the MCP server with tools for writing and verifying, the language guide for LLMs, the result page ([README](spike/agent/README.md)) |
+| `spike/agents/` | Naya Agents: groups and shows the records of a running server ([README](spike/agents/README.md), Korean) |
+| `spike/race/` | the races of payments that come at once, and the 30 servers written by an AI ([README](spike/race/README.md), Korean) |
+| `spike/review_m1/` | eight changes used to measure verification. It holds the answers, so do not show it to the one who verifies |
+| `samples/` | the samples, also in the package |
+| `site/` | a site to change and run the examples: Next.js (9038) and FastAPI (9037) ([README](site/README.md), Korean) |
+| `packaging/` | the PyPI package and the VS Code extension |
+| `docs/` | user guides, designs and the work log ([tracks.md](docs/tracks.md), Korean) |
 
-## 시험
+## Tests
 
 ```bash
 (cd spike/naya && python3 -m pytest -q) ; (cd spike/lens && python3 -m pytest -q) ; (cd spike/agent && python3 -m pytest -q)
@@ -164,13 +214,12 @@ naya samples               # 샘플 프로그램 17개와 짧은 예제 69개를
 (cd site/api && ../.venv/bin/python -m pytest -q) ; (cd site/web && npm test && npm run lint)
 ```
 
-예제를 고치면 `python3 packaging/examples.py`로 `docs/examples.md`, `docs/examples.html`, `site/api/examples.json`을 다시 만듭니다.
+After changing an example, `python3 packaging/examples.py` makes `docs/examples.md`, `docs/examples.html` and `site/api/examples.json` again.
 
-GitHub에 올릴 때마다 Linux, Windows, macOS에서 이 시험이 자동으로 돕니다([설정](.github/workflows/test.yml)). 그 기계에 있어야 할 Rust나 Chrome이
-없어 시험을 건너뛰면 성공이 아니라 실패로 칩니다. VS Code를 띄우는 시험은 자동으로 돌지 않습니다.
+GitHub runs these tests on Linux, Windows and macOS at every push ([workflow](.github/workflows/test.yml)). A test that is skipped there because Rust or Chrome is missing counts as failed. The tests that open VS Code do not run there.
 
-직접 돌리려면 Rust가 필요합니다. VS Code 시험은 따로 만든 프로필로 VS Code를 잠깐 띄우며, 평소 설정은 건드리지 않습니다.
+To run them yourself you need Rust. The VS Code tests open VS Code for a moment with a profile of their own and leave your settings alone.
 
-## 라이선스
+## License
 
-[MIT](LICENSE-MIT) 또는 [Apache-2.0](LICENSE-APACHE) 중 원하는 쪽을 고를 수 있습니다.
+[MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), as you prefer.

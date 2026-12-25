@@ -10,6 +10,7 @@ import pytest
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PYPI, VSCODE = HERE / "pypi/README.md", HERE / "vscode/ext/README.md"
+FRONT, FRONT_KO = ROOT / "README.md", ROOT / "README.ko.md"
 NAYA = [sys.executable, str(ROOT / "spike/naya/naya.py")]
 
 
@@ -21,7 +22,7 @@ def naya(tmp_path, *args):
     return subprocess.run([*NAYA, *args], cwd=tmp_path, capture_output=True, text=True, timeout=100)
 
 
-@pytest.mark.parametrize("path", [PYPI, VSCODE], ids=["pypi", "vscode"])
+@pytest.mark.parametrize("path", [PYPI, VSCODE, FRONT, FRONT_KO], ids=["pypi", "vscode", "front", "front_ko"])
 def test_every_naya_example_is_accepted_by_the_compiler(path, tmp_path):
     found = blocks(path, "naya")
     assert found
@@ -44,6 +45,30 @@ def test_the_main_example_gives_the_output_rust_and_decisions_shown(tmp_path):
     assert len(rows) >= 3
     for i, value, reason in rows:
         assert (lens[i]["value"], lens[i]["reason"]) == (value, reason)
+
+
+@pytest.mark.parametrize("path", [FRONT, FRONT_KO], ids=["en", "ko"])
+def test_the_example_on_the_front_page_does_what_it_says(path, tmp_path):
+    (tmp_path / "pay.naya").write_text(blocks(path, "naya")[0], encoding="utf-8")
+    said = dict(re.findall(r"^\$ naya (run|verify) pay\.naya\n(.*?)(?=^\$|\Z)", blocks(path, "console")[0], re.DOTALL | re.MULTILINE))
+    assert said.keys() == {"run", "verify"}
+    for command, shown in said.items():
+        p = naya(tmp_path, command, "pay.naya")
+        assert p.returncode == 0 and shown.strip() and p.stdout.endswith(shown), p.stdout
+
+
+def test_both_front_pages_link_to_files_that_exist_and_to_the_same_ones():
+    links = [set(re.findall(r"\]\((?!https?:|#)([^)#]+)", f.read_text(encoding="utf-8"))) for f in (FRONT, FRONT_KO)]
+    assert len(links[0]) > 15 and not [x for group in links for x in group if not (ROOT / x).exists()]
+    english, korean = ({x.replace(".ko.md", ".md") for x in group} for group in links)
+    assert english == korean
+
+
+def test_the_front_pages_count_the_samples_right():
+    programs = len([d for d in (ROOT / "samples").iterdir() if d.is_dir() and d.name != "examples"])
+    short = len(re.findall("^### ", (ROOT / "docs/examples.md").read_text(encoding="utf-8"), re.MULTILINE))
+    assert f"{programs} sample programs and {short} short examples" in FRONT.read_text(encoding="utf-8")
+    assert f"샘플 프로그램 {programs}개와 짧은 예제 {short}개" in FRONT_KO.read_text(encoding="utf-8")
 
 
 def test_the_error_shown_is_the_error_given(tmp_path):
@@ -69,8 +94,8 @@ def test_the_documents_name_every_tool_command_and_setting():
 
 def test_what_strangers_read_is_english_and_the_korean_is_complete():
     ext = HERE / "vscode/ext"
-    for f in (PYPI, VSCODE, HERE / "pypi/CHANGELOG.md", ROOT / "spike/agent/guide.md", ext / "CHANGELOG.md", ext / "package.json", ext / "package.nls.json", ext / "extension.js"):
-        assert not re.search("[가-힣]", f.read_text(encoding="utf-8")), f
+    for f in (FRONT, PYPI, VSCODE, HERE / "pypi/CHANGELOG.md", ROOT / "spike/agent/guide.md", ext / "CHANGELOG.md", ext / "package.json", ext / "package.nls.json", ext / "extension.js"):
+        assert not re.search("[가-힣]", f.read_text(encoding="utf-8").replace("[한국어](README.ko.md)", "")), f
     en, ko = (json.loads((ext / n).read_text(encoding="utf-8")) for n in ("package.nls.json", "package.nls.ko.json"))
     assert en.keys() == ko.keys()
     said = re.findall(r'l10n\.t\("((?:[^"\\]|\\.)*)"', (ext / "extension.js").read_text(encoding="utf-8"))
