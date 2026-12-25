@@ -53,7 +53,7 @@ And this is what a person sees when a server breaks a promise. The server is for
 
 ![Two pictures side by side. What happened: Yujin is the fourth person booked at 10:00. What should have happened: Yujin is refused, and three people stay booked.](docs/images/broken-promise.png)
 
-An AI wrote this server and we put the mistake in on purpose. Naya tried the orders in which requests can come, found the shortest one that breaks the promise and drew it. The AI only writes the promise as rules and chooses the shapes. Naya judges, and every value in the picture comes from a real step of the program. (The words were translated from Korean. This picture is newer than version 0.23.0: it is in this repository and comes with the next release.)
+An AI wrote this server and we put the mistake in on purpose. Naya tried the orders in which requests can come, found the shortest one that breaks the promise and drew it. The AI only writes the promise as rules and chooses the shapes. Naya judges, and every value in the picture comes from a real step of the program. (The words were translated from Korean.)
 
 ## Why Naya exists
 
@@ -222,7 +222,7 @@ After changing an example, `python3 packaging/examples.py` makes `docs/examples.
 
 GitHub runs these tests on Linux, Windows and macOS at every push ([workflow](.github/workflows/test.yml)). A test that is skipped there because Rust or Chrome is missing counts as failed. The tests that open VS Code do not run there.
 
-On a Mac, 148 programs were opened in the real VS Code, 40 of them servers written by an AI, with 615 mistakes typed in on purpose. Every mistake was underlined on its line, and no correct program had a mark. This found five faults in the editor support, which are repaired here and not yet in 0.23.0.
+On a Mac, 148 programs were opened in the real VS Code, 40 of them servers written by an AI, with 615 mistakes typed in on purpose. Every mistake was underlined on its line, and no correct program had a mark. This found five faults in the editor support, which are repaired in 0.24.0.
 
 To run them yourself you need Rust. The VS Code tests open VS Code for a moment with a profile of their own and leave your settings alone.
 

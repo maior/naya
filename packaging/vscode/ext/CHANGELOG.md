@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.24.0
+
+- Fixed: the first file opened after VS Code starts had no outline, because the compiler was not ready yet. Questions now wait for it.
+- With `naya-lang` 0.24.0 servers have an outline, a kind of an enum leads to its own place, a function before a dot is found, and a misspelt function before
+  `catch` is called unknown.
+- Tried with 148 programs in VS Code on macOS, 40 of them servers written by an AI.
+
 ## 0.23.0
 
 - `naya-lang` 0.23.0 opens a live picture of a server when `naya run` starts it in a terminal, and `naya check` lists the places where a program can stop

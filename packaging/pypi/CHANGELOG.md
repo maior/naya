@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.24.0
+
+- New in Naya Lens: **a server is held against every order of requests that is tried.** An AI writes each requirement once as two Naya functions (tools
+  `rules_form` and `rules`) and proposes orders that could break it. Naya tries them, judges, and gives the shortest order that breaks a promise. It is not a
+  proof: orders that were not tried can still break it.
+- New in Naya Lens: **the result page of such a server begins with a picture.** The things of the server stand as shapes and move from request to request, up to
+  what happened beside what should have happened. An AI may choose the shapes (tool `look`); Naya checks the choice, or chooses itself.
+- Fixed in `naya lsp`: a program with `Request` or `Response`, which every server has, had no outline.
+- Fixed in `naya lsp`: a function called right before a dot, as in `primes(100).size`, led nowhere, and a kind of an enum led to the name of the enum.
+- A misspelt function before `catch` is called unknown. The message blamed `catch` before.
+
 ## 0.23.0
 
 - New: **the picture of a running server.** In a terminal `naya run` of a server also starts a page that shows its addresses, functions and requirements,
