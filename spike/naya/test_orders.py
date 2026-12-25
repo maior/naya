@@ -8,7 +8,7 @@ from pathlib import Path
 
 import difftest
 import pytest
-from nayac import web
+from nayac import orders, web
 from nayac.driver import compile_source
 from nayac.interp import run_program
 from nayac.orders import Cannot, explore
@@ -93,6 +93,24 @@ def test_the_numbers_of_the_examples_are_varied_and_the_examples_come_first():
 
 def test_a_number_is_not_varied_to_nothing_or_less():
     assert [b for *_, b in till(['POST /payments {"amount": 1}', 'POST /payments {"amount": 0}']).requests] == ['{"amount": 1}', '{"amount": 0}', '{"amount": 2}']
+
+
+def test_a_text_is_also_put_in_with_blanks_around_it():
+    """`choi` and ` choi ` are one person to whoever reads, and two to a server that trims in one place and not in the other."""
+    o = till(['POST /payments {"amount": 5, "who": "kim", "note": ""}'])
+    assert {'{"amount": 5, "who": " kim ", "note": ""}'} == {b for *_, b in o.requests if json.loads(b)["who"] != "kim"}
+    assert not [b for *_, b in o.requests if json.loads(b)["note"]]  # there is nothing to put blanks around
+    blanks = [sum(" kim " in b for *_, b in asked(o, s)) for s in o.steps]
+    assert max(blanks) == 1 and any(asked(o, s)[0][2].count(" kim ") and len(s.way) > 1 for s in o.steps)  # once in an order, and orders go on after it
+
+
+def test_a_state_reached_without_blanks_still_gets_a_request_with_blanks():
+    """One request with blanks counts for two here, so it leads to the state of two others: from there its own orders have no blanks left to try."""
+    src = "struct Who(name: String)\n\n" + BOX + small("var box = Box(0)", ('POST /go {"name": "kim"}',), '"POST /go" -> go(box, request.body)',
+        'fn go(box: Box, body: String) -> Response {\n    let ask: Who = fromJson(body) catch e -> Who("")\n    if ask.name == "kim" {\n        box.n = box.n + 1\n    } else {\n        box.n = box.n + 2\n    }\n    return Response(200, "")\n}')
+    o = tried(src, depth=3)
+    assert [o.requests[k][2] for k in (0, 1)] == ['{"name": "kim"}', '{"name": " kim "}']
+    assert {s.way for s in o.steps} >= {(1,), (0, 0), (0, 0, 1)}
 
 
 def test_what_stands_in_one_address_is_put_into_the_others():
@@ -214,6 +232,56 @@ fn take(desk: Desk) -> Response {
     a, b = tried(src, depth=1).states
     assert a == {"desk": {"mode": "Idle", "note": None, "seats": {}, "by": {}}}
     assert b == {"desk": {"mode": {"Busy": {"since": 3}}, "note": "x", "seats": {"a": 1}, "by": {"7": True}}}
+
+
+# ---------------------------------------------------------------- orders that somebody proposed
+LONG = [("POST", "/payments", '{"amount": 10}'), ("POST", "/payments", '{"amount": 20}'), ("POST", "/payments", '{"amount": 30}'), ("POST", "/payments", '{"amount": 40}'),
+        ("POST", "/payments", '{"amount": 550}'), ("POST", "/payments/5/refunds", ""), ("POST", "/payments/5/cancel", ""), ("GET", "/wallet", "")]
+
+
+def asked(o, s):
+    return [o.requests[k] for k in s.way]
+
+
+def test_a_proposed_order_is_tried_to_its_end_however_long_it_is():
+    o = till(tries=[LONG], depth=2)
+    ways = [asked(o, s) for s in o.steps]
+    assert all(LONG[:k] in ways for k in range(1, len(LONG) + 1))
+    last = next(s for s in o.steps if asked(o, s) == LONG)
+    assert last.status == 200 and json.loads(last.answer)["balance"] == 1000 - 100 + 100 and o.deep == 2
+
+
+def test_beside_a_proposed_order_those_that_differ_in_one_place_are_tried():
+    ways = [asked(o, s) for o in [till(tries=[LONG], depth=1)] for s in o.steps]
+    assert [*LONG[:4], ("POST", "/payments", '{"amount": 551}'), *LONG[5:]] in ways  # a number one more
+    assert [*LONG[:7], LONG[6], LONG[7]] in ways  # a request that comes twice
+    assert [*LONG[:2], *LONG[3:]] in ways  # one that does not come
+
+
+def test_the_shortest_order_still_comes_first_and_no_way_twice():
+    o = till(tries=[LONG, LONG[:2]], depth=3)
+    ways = [s.way for s in o.steps]
+    assert [len(w) for w in ways] == sorted(len(w) for w in ways) and len(set(ways)) == len(ways)
+    assert all(w[:-1] in set(ways) for w in ways if len(w) > 1)
+
+
+def test_a_proposed_order_changes_nothing_in_what_the_others_found():
+    plain, more = till(depth=3), till(tries=[LONG], depth=3)
+    said = {tuple(asked(more, s)): (s.status, s.answer, more.states[s.after]) for s in more.steps}
+    assert all(said[tuple(asked(plain, s))] == (s.status, s.answer, plain.states[s.after]) for s in plain.steps)
+    assert (plain.deep, plain.full) == (more.deep, more.full)
+
+
+def test_there_is_an_end_to_the_proposed_orders_too(monkeypatch):
+    plain = len(till(depth=1).steps)
+    monkeypatch.setattr(orders, "PROPOSED", 10)
+    assert plain < len(till(tries=[LONG], depth=1).steps) <= plain + 10
+
+
+def test_a_proposed_order_ends_where_the_server_stops():
+    src = BOX + small("var box = Box(2)", ("POST /down",), '"POST /down" -> down(box)',
+                      'fn down(box: Box) -> Response {\n    box.n = box.n - 1\n    return Response(200, "${10 / box.n}")\n}')
+    assert [len(s.way) for s in tried(src, tries=[[("POST", "/down", "")] * 5], depth=1).steps] == [1, 2]
 
 
 # ---------------------------------------------------------------- where it ends

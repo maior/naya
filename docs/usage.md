@@ -1089,7 +1089,7 @@ The agent said beforehand what should happen (`expect`), and the tool compared: 
 The tests of the author did not show that. `show` writes `naya-review/result.html`, a page for a person who does not read code: what was
 asked for, what holds, what does not, and what is theirs to decide.
 
-`run`, `check` and `try` run the program on your computer with your rights. Use them on code you would run yourself.
+`run`, `check`, `try` and `rules` run the program on your computer with your rights. Use them on code you would run yourself.
 
 ## 7. In VS Code
 

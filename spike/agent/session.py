@@ -25,7 +25,7 @@ import difftest
 import onto_schema
 import ontology
 import view
-from nayac import ask, clock, trial, verify, vfs, web
+from nayac import ask, clock, orders, promises, trial, verify, vfs, web
 from nayac.driver import build, compile_source
 from nayac.errors import NayaError
 from nayac.lensmodel import uses_time
@@ -215,7 +215,7 @@ class Session:
             return head, base, old
         if old:
             path.replace(self.out / "evidence-old.json")
-        return head, base, {"texts": key, "checks": None, "attempts": [], "reports": {}}
+        return head, base, {"texts": key, "checks": None, "attempts": [], "reports": {}, "promises": None}
 
     def _save(self, ev, head, base):
         ev["texts"] = {"head": head.key(), "base": base and base.key()}  # a build in between may have written the lock file
@@ -354,6 +354,37 @@ class Session:
             raise ToolError(f"no attempt {aid!r}; there are: {', '.join(a['id'] for a in ev['attempts']) or '(none)'}")
         return a
 
+    # ------------------------------------------------------------ every order of requests
+    def rules_form(self):
+        """What the rules about this server are written with (nayac/promises.py)."""
+        head, _ = self._versions()
+        try:
+            return promises.form(head.text, str(head.path))
+        except orders.Cannot as e:
+            raise ToolError(f"the orders of its requests cannot be tried: {e}. Go on with try") from None
+
+    def rules(self, rules, code, names, units, requests, tries=(), because=""):
+        """Hold the rules against every order, and keep them with the words for the person."""
+        head, base, ev = self._open()
+        form = self.rules_form()
+        no = [f"{what}: {', '.join(bad)} {why}" for what, bad, why in (
+            ("names", [n for n in form["names"] if not str(names.get(n) or "").strip()], "has no name for the person"),
+            ("names", [n for n in names if n not in form["names"]], "is nothing that the server keeps"),
+            ("units", [n for n in units if n not in form["names"]], "is nothing that the server keeps"),
+            ("requests", [n for n in form["requests"] if not str(requests.get(n) or "").strip()], "has no sentence for the person"),
+            ("requests", [n for n in requests if n not in form["requests"]], "is no address that changes something")) if bad]
+        if (was := _broken(ev)) and not because.strip():
+            no.append(f"say why the rules are replaced (because): {', '.join(r['name'] for r in was)} was broken")
+        if no:
+            raise ToolError("\n".join(no))
+        try:
+            held = promises.hold(head.text, str(head.path), rules, code, self.out / "promises", tries=tries)
+        except promises.Wrong as e:
+            raise ToolError(str(e)) from None
+        ev["promises"] = {**held, "code": code, "names": names, "units": units, "requests": requests, "tries": tries, "because": because}
+        self._save(ev, head, base)
+        return held
+
     # ------------------------------------------------------------ concluding
     def report(self, requirement, verdict, summary, questions=(), not_checked=()):
         head, base, ev = self._open()
@@ -366,9 +397,13 @@ class Session:
         if verdict == "met" and failed:
             raise ToolError(f"{', '.join(failed)} did not give what was expected: report broken, or replace a run whose "
                             "expectation was wrong and say why")
+        against = [r["name"] for r in _broken(ev) if r["req"] == requirement]
+        if verdict == "met" and against:
+            raise ToolError(f"the rule {', '.join(against)} was broken in an order of requests: report broken, or replace the rules if it says something "
+                            "else than the requirement, and say why")
         if verdict == "met" and not passed:
             raise ToolError(f"no attempt for {requirement} has passed: run try with what the requirement promises")
-        if verdict == "broken" and not failed:
+        if verdict == "broken" and not failed and not against:
             raise ToolError(f"nothing for {requirement} has failed: show it with a try, or report unsure")
         asked = {x.get("attempt") for x in questions}
         for a in ev["attempts"]:
@@ -417,7 +452,7 @@ class Session:
                              "answers": sorted(_once(answers), key=lambda a: "refused" not in a)[:SHOWN]})
         lang = view.language([self.request, *(r["text"] for r in reqs)], head.text)
         return {"lang": lang, "asked": asked, "program": head.path.name, "request": self.request, "summary": {**count, "questions": len(questions)},
-                "questions": questions, "requirements": reqs, "checks": ev["checks"], "external": external, "defaults": _defaults(head, base), **({"addresses": _addresses(head, base, ev), "overlap": _overlap(head)} if "addresses" in head.lens else {}),
+                "questions": questions, "requirements": reqs, "checks": ev["checks"], "promises": ev["promises"], "external": external, "defaults": _defaults(head, base), **({"addresses": _addresses(head, base, ev), "overlap": _overlap(head)} if "addresses" in head.lens else {}),
                 **_at_once([ev["checks"] or {}, *(a["now"] for a in ev["attempts"] if "replaced_by" not in a)]), "compared": base is not None,
                 **({"clock": clock.text_of(clock.START)} if uses_time(head.lens) else {}),
                 "flow": {"nodes": [{"name": n, "change": change.get(n), "requirements": head.serves(n), "prints":
@@ -439,6 +474,10 @@ class Session:
         view.write(r, self.out / "result.html", HERE / "result.html")
         out = self.out.resolve()
         return {"page": str(out / "result.html"), "details": str(out / "details.html"), "summary": r["summary"]}
+
+
+def _broken(ev):
+    return [r for r in (ev["promises"] or {"rules": []})["rules"] if r["status"] == "broken"]
 
 
 def _runs(ev, name, q, head):

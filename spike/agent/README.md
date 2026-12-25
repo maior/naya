@@ -24,6 +24,7 @@ Needs the Rust environment of `../naya/README.md`. No other dependency: MCP over
 |---|---|
 | `overview` `impact` `intent` `diff` | what there is, what a change can reach, what was promised, what changed |
 | `check` | build, the author's tests, generated Rust against the reference interpreter, lint of the decision graph |
+| `rules_form` `rules` | for a server: each requirement written once as two Naya functions, held against every order of requests and those the AI proposes (`../naya/nayac/promises.py`) |
 | `try` | runs the program as it is with an input, or the agent's own `main`, on this version and the earlier one, and compares with the expectation given first |
 | `report` | verdict per requirement, with questions for the person |
 | `show` | writes `result.html` and `details.html` |
@@ -38,6 +39,7 @@ pages in Chrome and checks that no Korean is left on an English page.
 
 - The expectation comes before the run, and the tool compares, not the agent.
 - `met` is refused without a passing run or with a failing one; `broken` without a failing one.
+- `met` is also refused while a rule about the requirement is broken in some order. A rule that was never judged is `unknown`, not kept.
 - A run about which the requirements are silent is neither: it must become a question.
 - Numbers in pictures are read from the program's output; the agent only names the line.
 - Replacing a run needs a reason, and the old one stays in the record.

@@ -1,12 +1,14 @@
 """Pictures, step 1 (docs/picture-design.md): every order of requests to a server, tried in the interpreter.
 
-The requests are those of the `// call` comments, with their whole numbers and the names in their addresses varied. From every
+The requests are those of the `// call` comments, with their whole numbers and the names in their addresses varied and blanks put around its texts. From every
 state that an order leads to, every request is tried once more, so the shortest order to anything comes first. A state is what the
 requests can change: the variables of the server that the compiler says they change (web.changing), the files, the clock and the
 prepared answers of other servers (ask.py) that are used up.
+Orders that somebody proposed (`tries`) are tried after that, to their end, together with those that differ from them in one place.
 Nothing is judged here, and nothing is proved: `Orders.deep` says how far it came."""
 from __future__ import annotations
 
+import contextlib
 import copy as shallow
 import json
 import sys
@@ -20,6 +22,7 @@ from .stdlib import TIME
 
 FUEL = 200_000  # steps of the interpreter for one request. Not seconds: the same program gives the same orders on every computer
 IN_ALL = 20_000_000  # and for all of them
+PROPOSED = 10_000  # requests in the orders that were proposed, which come on top of `most`
 
 
 class Cannot(Exception):
@@ -41,8 +44,9 @@ class Orders:
     requests: list  # (method, target, body)
     names: list  # the variables that a state holds
     states: list  # plain values; the first one is the beginning
+    values: list  # the values of each state as the interpreter holds them, in the order of the names
     steps: list
-    deep: int  # every order of this many requests was tried, up to states that are equal
+    deep: int  # every order of this many requests was tried, up to states that are equal and with blanks in one of them at most
     full: bool  # as deep as was asked for
     unprepared: list  # what other servers were asked with no answer prepared: the program saw an error there
 
@@ -87,18 +91,36 @@ class _Server(Interp):
             raise _Ready(st, frame)
 
 
-def explore(prog, args=(), start=None, depth=4, most=20_000) -> Orders:
-    """prog: a Program that compile_source has checked. start: the files it begins with. most: at most this many requests in all."""
+@contextlib.contextmanager
+def many_frames():
+    """One call of Naya is several of Python: as run_program."""
     limit = sys.getrecursionlimit()
-    sys.setrecursionlimit(max(limit, 20_000))  # as run_program
+    sys.setrecursionlimit(max(limit, 20_000))
     try:
-        it, st, frame = _begun(prog, args, start)
-        requests = _requests(prog.calls, st)
-        if not requests:
-            raise Cannot("no request of its // call comments changes anything")
-        return _orders(_Hold(it, st, frame, called(prog, TIME)), requests, depth, most)
+        yield
     finally:
         sys.setrecursionlimit(limit)
+
+
+def explore(prog, args=(), start=None, depth=4, most=20_000, tries=()) -> Orders:
+    """prog: a Program that compile_source has checked. start: the files it begins with. most: at most this many requests in all.
+    tries: orders to try besides, each a list of (method, target, body)."""
+    with many_frames():
+        return _orders(*_ready(prog, args, start), depth, most, tries)
+
+
+def variables(prog, args=(), start=None):
+    """[(name, type)] of what a state of this server holds, or Cannot, as explore."""
+    with many_frames():
+        return [(s.name, s.ty) for s in _ready(prog, args, start)[0].syms]
+
+
+def _ready(prog, args, start):
+    it, st, frame = _begun(prog, args, start)
+    requests = _requests(prog.calls, st)
+    if not requests:
+        raise Cannot("no request of its // call comments changes anything")
+    return _Hold(it, st, frame, called(prog, TIME)), requests
 
 
 def _begun(prog, args, start):
@@ -116,7 +138,7 @@ def _begun(prog, args, start):
 
 # ---------------------------------------------------------------- what is asked
 def _requests(calls, st):
-    """The examples that may change something, then the same with other numbers, then with the names of other addresses."""
+    """The examples that may change something, then the same with other numbers and with blanks, then with the names of other addresses."""
     routes, out = [(r.method, r.steps) for r in st.body], {}
     for method, target, body, _, site in calls:
         got = web.found(routes, method, target)
@@ -142,8 +164,16 @@ def _named(target, steps):
     return [(k, part) for k, (part, step) in enumerate(zip(target.partition("?")[0][1:].split("/"), steps)) if step.startswith("{")]
 
 
+def _has_blanks(body):
+    try:
+        said = json.loads(body)
+    except ValueError:
+        return False
+    return isinstance(said, dict) and any(isinstance(x, str) and x != x.strip() for x in said.values())
+
+
 def _varied(body):
-    """The body with each whole number in it as 1, as one less and as one more."""
+    """The body with each whole number in it as 1, as one less and as one more, and with blanks around each text in it."""
     try:
         said = json.loads(body)
     except ValueError:
@@ -152,6 +182,8 @@ def _varied(body):
         for y in (1, x - 1, x + 1) if type(x) is int else ():
             if y > 0:
                 yield json.dumps({**said, k: y}, ensure_ascii=False)
+        if isinstance(x, str) and x.strip():  # one person to whoever reads, two to a server that trims in one place only
+            yield json.dumps({**said, k: f" {x.strip()} "}, ensure_ascii=False)
 
 
 # ---------------------------------------------------------------- what comes of it
@@ -202,41 +234,86 @@ class _Hold:
         return *got, ends, fuel - self.it.fuel
 
 
-def _orders(hold, requests, depth, most):
+def _orders(hold, requests, depth, most, tries):
     begin = hold.now()
-    out = Orders(requests, [s.name for s in hold.syms], [hold.plain(begin)], [], 0, False, [])
+    out = Orders(requests, [s.name for s in hold.syms], [hold.plain(begin)], [begin[0]], [], 0, False, [])
     numbers = {hold.key(begin): 0}
     try:
-        return _tried(hold, begin, out, numbers, depth, most)
+        _tried(hold, begin, out, numbers, depth, most)
+        _proposed(hold, begin, out, numbers, tries)
+        return out
     finally:
         out.unprepared = list(hold.it.ask.unprepared)
 
 
 def _tried(hold, begin, out, numbers, depth, most):
-    seen, front, left = {(0, frozenset())}, [((), begin, 0, frozenset())], IN_ALL
+    seen, front, left = {(0, frozenset(), False)}, [((), begin, 0, frozenset(), False)], IN_ALL
+    odd = [_has_blanks(body) for *_, body in out.requests]
     for length in range(1, depth + 1):
         after = []
-        for way, state, before, refused in front:
-            for k, request in enumerate(out.requests):
+        for way, state, before, refused, blanks in front:
+            for k in range(len(out.requests)):
+                if blanks and odd[k]:  # once in an order is enough to tell, and twice would cost a whole step of depth
+                    continue
                 if len(out.steps) >= most or left <= 0:
-                    return out
-                hold.put(state)
-                hold.put(hold.now())  # a copy: the state itself is needed again
-                status, answer, ends, took = hold.ask(request, min(FUEL, left))
+                    return
+                s, now, took = _step(hold, out, numbers, (*way, k), state, before, left)
                 left -= took
-                now = hold.now()
-                number = numbers.setdefault(hold.key(now), len(out.states))
-                if number == len(out.states):
-                    out.states.append(hold.plain(now))
-                out.steps.append(Step((*way, k), before, number, status, answer, ends))
+                out.steps.append(s)
                 # a refusal changes no value: joined with the state before it, nobody could ask what follows a refusal
-                no = refused | {k} if status is None or status >= 400 else refused
-                if not ends and (number, no) not in seen:
-                    seen.add((number, no))
-                    after.append(((*way, k), now, number, no))
+                no = refused | {k} if s.status is None or s.status >= 400 else refused
+                if not s.ends and (s.after, no, blanks or odd[k]) not in seen:
+                    seen.add((s.after, no, blanks or odd[k]))
+                    after.append((s.way, now, s.after, no, blanks or odd[k]))
         front, out.deep = after, length
     out.full = True
-    return out
+
+
+def _step(hold, out, numbers, way, state, before, left):
+    """(the step that the last request of the way makes from this state, the state after it, the steps of the interpreter)"""
+    hold.put(state)
+    hold.put(hold.now())  # a copy: the state itself is needed again
+    status, answer, ends, took = hold.ask(out.requests[way[-1]], min(FUEL, left))
+    now = hold.now()
+    number = numbers.setdefault(hold.key(now), len(out.states))
+    if number == len(out.states):
+        out.states.append(hold.plain(now))
+        out.values.append(now[0])
+    return Step(way, before, number, status, answer, ends), now, took
+
+
+def _proposed(hold, begin, out, numbers, tries):
+    """The orders as they were proposed, then those that differ from them in one place."""
+    ways = dict.fromkeys(tuple(q) for q in tries)
+    ways |= dict.fromkeys(near for q in list(ways) for near in _near(q))
+    number = {q: k for k, q in enumerate(out.requests)}
+    there, at, left, room = {s.way for s in out.steps}, {(): (begin, 0)}, IN_ALL, PROPOSED
+    for asked in ways:
+        way = ()
+        for q in asked:
+            if q not in number:
+                number[q] = len(out.requests)
+                out.requests.append(q)
+            way, last = (*way, number[q]), way
+            if way not in at:
+                if room <= 0 or left <= 0:
+                    break
+                s, now, took = _step(hold, out, numbers, way, *at[last], left)
+                left, room = left - took, room - 1
+                at[way] = None if s.ends else (now, s.after)
+                if way not in there:
+                    out.steps.append(s)
+            if at[way] is None:  # the server is gone
+                break
+    out.steps.sort(key=lambda s: len(s.way))
+
+
+def _near(asked):
+    for k, (method, target, body) in enumerate(asked):
+        yield (*asked[:k], *asked[k + 1:])
+        yield (*asked[:k + 1], *asked[k:])
+        for other in _varied(body):
+            yield (*asked[:k], (method, target, other), *asked[k + 1:])
 
 
 def _plain(v):
