@@ -7,7 +7,7 @@
 
 English | [한국어](README.ko.md)
 
-Naya is a small language that reads like Kotlin and is translated to Rust. When you start a server, a picture of what it does opens with it.
+Naya is a small language that reads like Kotlin and is translated to Rust. When you start a server, a live picture of what it does comes with it.
 
 > **Status: pre-alpha.** This is a research project and the language still changes. [Before using Naya in a company](docs/adoption.md) (Korean) says where to try it and where not to.
 
@@ -60,7 +60,7 @@ Naya turns those lines into a Rust program and puts in what you did not write: t
 
 ## Made to be seen
 
-`naya run` in a terminal starts the server and opens this. It is a recording of the server above.
+`naya run` in a terminal starts the server and, with it, this page. The terminal shows its address. This is a recording of the server above.
 
 ![A page that moves. Every dot is a request on its way to the server. First all is well. Then every payment is refused: the page turns red and shows the reason and the line in the program.](docs/images/live.gif)
 
