@@ -2,14 +2,76 @@
 
 [![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
 
-**AI가 짠 Rust가 무엇을 하는지, 회사의 사람들이 눈으로 보고 정할 수 있게 합니다.**
+**쉽게 쓰고, Rust로 돌리고, 눈으로 봅니다.**
 
 [English](README.md) | 한국어
 
-**Naya**는 Kotlin처럼 쓰고 Rust로 번역되어 실행 파일이 되는 작은 언어입니다. **Naya Lens**는 부탁한 대로 됐는지 실행해서 보여 주고, **Naya Agents**는
-도는 프로그램을 살아 있는 그림으로 보여 줍니다.
+Naya는 Kotlin처럼 쓰고 Rust로 번역되는 작은 언어입니다. 서버를 켜면 무슨 일을 하는지 보여 주는 그림이 함께 열립니다.
 
-## 이렇게 생겼습니다
+> **지금은 프리알파입니다.** 연구 중인 프로젝트이고 언어가 아직 바뀝니다. 어디에 써 볼 만하고 어디에 쓰면 안 되는지는 [도입 안내](docs/adoption.md)에 적었습니다.
+
+## 쉽게 쓰고
+
+이체 요청을 받는 서버입니다. Rust로는 그 부분을 이렇게 씁니다.
+
+```rust
+type Shared = Arc<Mutex<Book>>;
+fn lock(book: &Shared) -> MutexGuard<'_, Book> {
+    book.lock().expect("a request ended in the middle")
+}
+async fn pay(
+    State(book): State<Shared>,
+    body: axum::body::Bytes,
+) -> Result<(StatusCode, Json<Account>), Refusal> {
+    let p = Payment::read(&body).map_err(Refusal::Unreadable)?;
+    let (status, account) = lock(&book).pay(p)?;
+    Ok((status, Json(account)))
+}
+let book: Shared = Arc::new(Mutex::new(Book::open(ledger)?));
+let app = Router::new()
+    .route("/payments", post(pay))
+    .with_state(book);
+let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
+axum::serve(listener, app).await?;
+```
+
+Naya로는 이렇게 씁니다.
+
+```kotlin
+serve(port) {
+    "POST /payments" -> pay(book, request.body) catch e -> answerTo(e)
+}
+```
+
+잠금도, 소유권도, `async`도 없습니다. 둘 다 같은 서버를 두 번 만든 것에서 가져왔습니다([샘플 `limit`](samples/limit/README.md)). 실제로 돈을 보내고 거절에 답하는 코드는 양쪽 모두 따로 있습니다. 서버 전체는 Rust 145줄, Naya 65줄입니다.
+
+## 강력하게 돌고
+
+Naya는 이 세 줄을 Rust 프로그램으로 바꾸면서 안 쓴 것을 채워 넣습니다. 잠금, 소유권, `async`, 숫자가 너무 커졌는지 보는 검사입니다. 그리고 **정한 것마다 이유를 기록합니다.**
+
+| 같은 서버 | Python | Naya | Rust 직접 |
+|---|---|---|---|
+| 이체 (1초에) | 약 3,700건 | **약 23,400건** | 약 27,500건 |
+| 1만 건이 한꺼번에 올 때 한도를 넘긴 계좌 | 0 | **0** | 0 |
+| 사람이 틀리지 않게 써야 하는 `async`와 잠금 표시 | 5 | **0** | 17 |
+
+어떻게 쟀고 어디서 더 느린지는 [재 본 것](#재-본-것)에 있습니다.
+
+## 눈으로 봅니다
+
+터미널에서 `naya run`으로 서버를 켜면 이 화면이 함께 열립니다. 위의 서버를 실제로 켜서 녹화한 것입니다.
+
+![움직이는 화면. 점 하나가 서버로 가는 요청 하나입니다. 처음에는 모두 정상입니다. 그러다 이체가 모두 거절되자 화면이 빨갛게 바뀌고 이유와 프로그램의 줄을 보여 줍니다.](docs/images/live.ko.gif)
+
+점 하나가 요청 하나입니다. 거절된 점은 이유가 적힌 통으로 떨어집니다. 문제가 생기면 화면이 빨갛게 바뀌고, 무엇이 언제부터 프로그램의 어디에서 막혔는지 알려 줍니다. 따로 설치할 것은 없습니다. [Slack이나 메일로 알리고](docs/usage.ko.md), 설정에서 켜면 미리 돌려 본 고칠 방법을 보여 주고 단추로 바꾸게 합니다.
+
+그래서 코드를 AI가 써도, 사람은 무슨 일을 하는지 보고 정할 수 있습니다. 세 가지가 함께 일합니다.
+
+- **Naya**: 언어와 컴파일러입니다.
+- **Naya Lens**: 내보내기 전에 돌려 보고, 부탁한 대로 됐는지 보여 줍니다.
+- **Naya Agents**: 위에서 본, 도는 동안의 그림입니다.
+
+## 약속은 코드 옆에
 
 요구사항과 시험이 그것을 지키는 코드 옆에 있습니다.
 
@@ -43,7 +105,7 @@ $ naya verify pay.naya
 ok: 0 rustc error(s), 0 attributed to decisions, tests 2/2 passed -> out/rustc_check.json
 ```
 
-서버가 약속을 어기면 사람은 이런 화면을 봅니다. 헌혈 예약을 받는 서버이고, 한 시간대에 세 사람까지만 예약할 수 있습니다.
+내보내기 전에, 서버가 약속을 어기면 사람은 이런 화면을 봅니다. 헌혈 예약을 받는 서버이고, 한 시간대에 세 사람까지만 예약할 수 있습니다.
 
 ![나란한 그림 두 장. 실제로 일어난 일: 최유진이 10시에 네 번째로 예약됨. 있어야 했던 일: 최유진은 거절되고 세 사람만 예약됨.](docs/images/broken-promise.ko.png)
 

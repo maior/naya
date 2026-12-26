@@ -57,6 +57,15 @@ def test_the_example_on_the_front_page_does_what_it_says(path, tmp_path):
         assert p.returncode == 0 and shown.strip() and p.stdout.endswith(shown), p.stdout
 
 
+@pytest.mark.parametrize("path", [FRONT, FRONT_KO], ids=["en", "ko"])
+def test_the_short_and_the_long_way_on_the_front_page_are_from_the_sample(path):
+    for lang, count, source in (("kotlin", 3, "limit.naya"), ("rust", 18, "rust/src/main.rs")):
+        (shown,) = blocks(path, lang)
+        there = {re.sub(r"\s+", " ", x).strip() for x in (ROOT / "samples/limit" / source).read_text(encoding="utf-8").splitlines()}
+        lines = [re.sub(r"\s+", " ", x).strip() for x in shown.splitlines()]
+        assert len(lines) == count and not [x for x in lines if x not in there], lines
+
+
 def test_both_front_pages_link_to_files_that_exist_and_to_the_same_ones():
     links = [set(re.findall(r"\]\((?!https?:|#)([^)#]+)", f.read_text(encoding="utf-8"))) for f in (FRONT, FRONT_KO)]
     assert len(links[0]) > 15 and not [x for group in links for x in group if not (ROOT / x).exists()]

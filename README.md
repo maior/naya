@@ -3,17 +3,76 @@
 [![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
 [![PyPI](https://img.shields.io/pypi/v/naya-lang)](https://pypi.org/project/naya-lang/)
 
-**Rust that an AI wrote, for people who want to see what it does and decide.**
+**Write it simply. Run it as Rust. See what it does.**
 
 English | [한국어](README.ko.md)
 
-- **Naya** is a small language that reads like Kotlin. It is translated to Rust and becomes a native executable.
-- **Naya Lens** runs the program and shows whether you got what you asked for.
-- **Naya Agents** shows a running program as a live picture. When a server stops, it can offer repairs that were tried, and you put one in with a button.
+Naya is a small language that reads like Kotlin and is translated to Rust. When you start a server, a picture of what it does opens with it.
 
 > **Status: pre-alpha.** This is a research project and the language still changes. [Before using Naya in a company](docs/adoption.md) (Korean) says where to try it and where not to.
 
-## What it looks like
+## Simple to write
+
+A server takes in a request to send money. In Rust, that part looks like this:
+
+```rust
+type Shared = Arc<Mutex<Book>>;
+fn lock(book: &Shared) -> MutexGuard<'_, Book> {
+    book.lock().expect("a request ended in the middle")
+}
+async fn pay(
+    State(book): State<Shared>,
+    body: axum::body::Bytes,
+) -> Result<(StatusCode, Json<Account>), Refusal> {
+    let p = Payment::read(&body).map_err(Refusal::Unreadable)?;
+    let (status, account) = lock(&book).pay(p)?;
+    Ok((status, Json(account)))
+}
+let book: Shared = Arc::new(Mutex::new(Book::open(ledger)?));
+let app = Router::new()
+    .route("/payments", post(pay))
+    .with_state(book);
+let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
+axum::serve(listener, app).await?;
+```
+
+In Naya, it is this:
+
+```kotlin
+serve(port) {
+    "POST /payments" -> pay(book, request.body) catch e -> answerTo(e)
+}
+```
+
+No lock, no ownership, no `async`. Both are taken from the same server, written twice ([sample `limit`](samples/limit/README.md), Korean). The code that does the work and answers a refusal comes on top in both. The whole server is 145 lines in Rust and 65 in Naya.
+
+## Powerful to run
+
+Naya turns those lines into a Rust program and puts in what you did not write: the locks, the ownership, the `async` and a check for numbers that grow too big. It **writes down every decision with its reason**.
+
+| The same server | Python | Naya | Rust by hand |
+|---|---|---|---|
+| Payments per second | about 3,700 | **about 23,400** | about 27,500 |
+| Accounts over their limit, 10,000 payments at once | 0 | **0** | 0 |
+| Words for `async` and locks that somebody had to get right | 5 | **0** | 17 |
+
+[What we measured](#what-we-measured) says how, and where Naya is slower.
+
+## Made to be seen
+
+`naya run` in a terminal starts the server and opens this. It is a recording of the server above.
+
+![A page that moves. Every dot is a request on its way to the server. First all is well. Then every payment is refused: the page turns red and shows the reason and the line in the program.](docs/images/live.gif)
+
+Every dot is a request. A refused one falls into the bin that says why. When something is wrong the page turns red and says what, since when, and where in the program. There is nothing to set up. It can also [tell you in Slack or by mail](docs/usage.md), and, when you turn that on, offer repairs that were tried, which you put in with a button.
+
+So when an AI writes the code, people can still see what it does and decide. Three parts work together:
+
+- **Naya** is the language and its compiler.
+- **Naya Lens** runs the program before release and shows whether you got what you asked for.
+- **Naya Agents** is the live picture above.
+
+## Promises stand next to the code
 
 A requirement stands next to the code that keeps it, and so do its tests.
 
@@ -49,7 +108,7 @@ ok: 0 rustc error(s), 0 attributed to decisions, tests 2/2 passed -> out/rustc_c
 
 There is no `&`, no lifetime, no `.clone()` and no lock to write. The compiler decides them and **writes down every decision with its reason**.
 
-And this is what a person sees when a server breaks a promise. The server is for booking blood donations, with at most three people in a time slot.
+Before release, this is what a person sees when a server breaks a promise. The server is for booking blood donations, with at most three people in a time slot.
 
 ![Two pictures side by side. What happened: Yujin is the fourth person booked at 10:00. What should have happened: Yujin is refused, and three people stay booked.](docs/images/broken-promise.png)
 
