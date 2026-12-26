@@ -588,7 +588,7 @@ def play(r, exe, rounds, start=None, seed=0):
     with tempfile.TemporaryDirectory(prefix="naya-bad-") as tmp, ThreadPoolExecutor(8) as pool:
         def native(k):
             f = Path(tmp) / f"{k}"
-            f.write_text(sets[k].text(), encoding="utf-8")
+            f.write_bytes(sets[k].text().encode())  # as it is: Windows would write \r\n, and the program would hold another conversation
             return difftest.run_recorded(exe, args, stdin, start=start, said=str(f))
         for k, (rust, calls) in enumerate(pool.map(native, range(rounds))):
             now = copy(prog)
