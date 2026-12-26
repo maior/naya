@@ -1,6 +1,6 @@
 # A7 설계: 멈추면 설명하고, 고칠 안을 돌려 본 결과로 보여 준다 (2026-12-26)
 
-상태: **설계.** 만들지 않았다. 앞의 것: [`agents-design.md`](agents-design.md)(지킴이와 화면, 만들었다), [`agents-together-design.md`](agents-together-design.md)(바꿔 끼우기 = A9).
+상태: **만들었다(2026-12-26). 아직 배포하지 않았다.** 잰 값은 아래 "만든 뒤 잰 값". 앞의 것: [`agents-design.md`](agents-design.md)(지킴이와 화면, 만들었다), [`agents-together-design.md`](agents-together-design.md)(바꿔 끼우기 = A9).
 
 ## 한 줄로
 

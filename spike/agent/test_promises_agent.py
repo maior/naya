@@ -346,7 +346,7 @@ JOB = [["id", "Int"], ["room", "String"], ["who", "String?"], ["done", "Bool"], 
 UNDER = """<script>addEventListener("load",()=>setTimeout(()=>{const o=[];
 for(const e of document.querySelectorAll("#pic .pane>svg text")){if(!e.textContent.trim()||e.closest(".m").style.opacity==="0")continue;e.scrollIntoView({block:"center",behavior:"instant"});const c=e.getBoundingClientRect();
  for(const [f,g] of [[.2,.55],[.5,.3],[.5,.55],[.5,.75],[.8,.55]]){const t=document.elementsFromPoint(c.left+c.width*f,c.top+c.height*g).find(z=>z.closest(".pane>svg")&&!["none","rgba(0, 0, 0, 0)"].includes(getComputedStyle(z).fill));if(t&&t!==e&&!t.contains(e)&&(e.compareDocumentPosition(t)&4)){o.push("covered: "+e.textContent);break}}
- if(/^\\d+–/.test(e.textContent)){const r=[...e.ownerSVGElement.querySelectorAll("rect.m")].filter(z=>z.style.fill!=="transparent").map(z=>z.getBoundingClientRect()).filter(z=>z.left<c.left+c.width/2&&z.right>c.left+c.width/2&&z.top<c.top+c.height/2&&z.bottom>c.top+c.height/2).sort((a,b)=>a.width-b.width)[0];if(!r||c.width>r.width+3)o.push("spills: "+e.textContent)}}
+ if(/^\\d+–/.test(e.textContent)){const r=[...e.ownerSVGElement.querySelectorAll("rect.m")].filter(z=>z.style.fill!=="transparent").map(z=>z.getBoundingClientRect()).filter(z=>z.left<c.left+c.width/2&&z.right>c.left+c.width/2&&z.top<c.top+c.height/2&&z.bottom>c.top+c.height/2).sort((a,b)=>a.width-b.width)[0];if(!r||c.width>r.width+3)o.push("spills: "+e.textContent+" "+Math.round(c.width)+" in "+(r?Math.round(r.width):"none"))}}
 document.body.append(Object.assign(document.createElement("div"),{id:"under",textContent:"LOOKED "+document.querySelectorAll("#pic .pane>svg text").length+" ["+o.join("; ")+"]"}))},900))</script>"""
 
 

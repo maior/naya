@@ -541,6 +541,11 @@
 - `spike/agents/`의 `differ.py`, `explain.py`, `mend.py`. `lens.json`의 `stops`에 Rust의 줄(`rust_lines`)이 생겼다
 - 근거와 잰 값: `docs/agents-explain-design.md`
 
+## A9: 사람이 누르면 바꿔 끼우기 (설계, 2026-12-26)
+
+- 설계와 합격선: `docs/agents-swap-design.md`. 만드는 순서: 장부가 온전하면 끝나지 않기 → 장부 넘기기 → 바꾸기와 되돌리기 단추
+- 2026-12-24의 "지난 요청을 다시 넣기" 대신 장부를 통째로 넘긴다. `heal`의 기본은 꺼짐으로 바꾼다
+
 다음 배포의 변경 기록:
 
 - New: **why did the server stop?** With `ai = "ask"` under `[agents]` in `naya.toml`, the picture of a server that stopped has a button. An AI names the
