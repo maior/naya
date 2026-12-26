@@ -200,13 +200,12 @@ def test_someone_who_is_to_be_told_is_a_reason_to_watch_without_a_terminal(folde
     assert "watch = false" in said and "hush" not in said  # they wait for alerts that will not come
 
 
-@pytest.mark.skipif(os.name == "nt", reason="a script that starts by itself")
 def test_the_server_does_not_get_the_addresses_of_the_messengers(folder, monkeypatch):
     monkeypatch.setenv("NAYA_ALERT_WEBHOOK", "http://127.0.0.1:1/hush")
     monkeypatch.chdir(folder)
     out = folder / "env.txt"
-    assert alongside.run(["/bin/sh", "-c", f"env > '{out}'"], "shop.naya", folder) == 0
-    assert "NAYA_EVENTS=" in out.read_text() and "hush" not in out.read_text()
+    assert alongside.run([sys.executable, "-c", "import os, sys; open(sys.argv[1], 'w', encoding='utf-8').write(repr(dict(os.environ)))", str(out)], "shop.naya", folder) == 0
+    assert "NAYA_EVENTS" in out.read_text(encoding="utf-8") and "hush" not in out.read_text(encoding="utf-8")
 
 
 def test_the_settings_know_only_what_works(folder):

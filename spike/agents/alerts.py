@@ -103,8 +103,9 @@ def email(env, alert):
 
 
 def command(env, alert):
+    line = env["NAYA_ALERT_COMMAND"]  # Windows splits it itself: shlex would leave the quotes in the name
     try:
-        done = subprocess.run(shlex.split(env["NAYA_ALERT_COMMAND"], posix=os.name != "nt"), input=json.dumps(alert, ensure_ascii=False).encode(), timeout=SECONDS,
+        done = subprocess.run(line if os.name == "nt" else shlex.split(line), input=json.dumps(alert, ensure_ascii=False).encode(), timeout=SECONDS,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=without(env))
     except (OSError, ValueError, IndexError, subprocess.TimeoutExpired) as e:
         raise NotSent(f"the program did not run ({type(e).__name__})") from None

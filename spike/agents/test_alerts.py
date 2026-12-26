@@ -155,12 +155,10 @@ def test_a_password_is_never_sent_over_an_open_line(program):
     assert "email" in " ".join(said) and SECRET not in " ".join(said)
 
 
-@pytest.mark.skipif(os.name == "nt", reason="a script that starts by itself")
 def test_a_program_of_the_company_gets_the_alert_and_no_secrets(program, tmp_path):
     out, script = tmp_path / "got.json", tmp_path / "send it.py"
-    script.write_text(f"#!{sys.executable}\nimport json, os, sys\njson.dump([json.load(sys.stdin), [k for k in os.environ if k.startswith('NAYA_ALERT')], 'PATH' in os.environ], open({str(out)!r}, 'w'))\n")
-    script.chmod(0o755)
-    env = {**os.environ, "NAYA_ALERT_COMMAND": f"'{script}'", "NAYA_ALERT_SLACK": Messenger().url}
+    script.write_text(f"import json, os, sys\njson.dump([json.load(sys.stdin), [k for k in os.environ if k.startswith('NAYA_ALERT')], 'PATH' in os.environ], open({str(out)!r}, 'w'))\n")
+    env = {**os.environ, "NAYA_ALERT_COMMAND": f'"{sys.executable}" "{script}"', "NAYA_ALERT_SLACK": Messenger().url}
     k, t = teller(program, env)
     write(k.file, start(), stopped(1), counts={ORDERS: [0, 0, 1]})
     t.look(k.look())

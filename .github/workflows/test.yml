@@ -38,7 +38,7 @@ jobs:
           - os: ubuntu
             may_skip: no way to isolate a run here
           - os: windows
-            may_skip: no way to isolate a run here;Windows has;the terminal of a Mac or of Linux
+            may_skip: no way to isolate a run here;Windows has;the terminal of a Mac or of Linux;ends by a signal
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
