@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import ask, crates, jsons
-from .checker import elem, is_list, is_opt, unopt
+from .checker import elem, holds_decimal, is_list, is_opt, unopt
 from .codegen_types import RUST_KEYWORDS, snake
 from .driver import compile_source, unreadable
 from .errors import NayaError
@@ -55,6 +55,9 @@ def exported(prog, path):
     fns = [f for f in prog.fns if not f.module and f.name != "main"]
     if not fns:
         raise NayaError("a library needs a function besides main: there is no function here that others could call", 1, 1, path)
+    for f in fns:
+        if bad := holds_decimal([*(q.type for q in f.params), f.ret], {s.name: s for s in prog.structs}, {e.name: e for e in prog.enums}):
+            raise NayaError(f"'{f.name}' cannot take or give a Decimal ({bad}) in a library yet: pass its text, x.text(places)", *f.pos, getattr(f, "file", None) or path)
     return fns
 
 

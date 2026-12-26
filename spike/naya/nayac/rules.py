@@ -50,6 +50,8 @@ RULES = {
     "lambda.parallelMap": "parallelMap -> the parallel_map helper (several threads, the results in the order of the list); the first error in that order leaves with ?",
     "lambda.unused_param": "a lambda body that never reads `it` binds `|_|` (rustc unused_variables)",
     "lambda.sumOf": "sumOf -> .map(..).sum::<i64>()",
+    "literal.decimal": "0.035 where a Decimal belongs -> Decimal::of(35, 3), its digits and its places",
+    "helper.decimal": "Decimal -> a module of exact numbers of up to 38 digits (nayac/decimals.py)",
     "helper.to_int": "the to_int helper behind toInt(s)",
     "helper.numbers": "the helpers behind x.round(), x.roundTo(n), x.pow(y), n.shl(k), n.shr(k) and xs.take(n)",
     "helper.sorted_by_float": "the sorted_by_float helper behind sortedBy with a Float key",
@@ -83,12 +85,13 @@ for _t, _names in {"String": ["length", "isEmpty", "trim", "uppercase", "lowerca
                               "endsWith", "split"],
                    "List": ["size", "isEmpty", "add", "getOrNull", "take", "joinToString", "sorted"],
                    "Map": ["size", "isEmpty", "keys", "put", "get", "containsKey"],
-                   "Int": ["toFloat", "and", "or", "xor", "shl", "shr"], "Float": ["toInt", "round", "roundTo", "pow"]}.items():
+                   "Decimal": ["round", "roundDown", "roundEven", "divide", "divideDown", "toInt", "text"],
+                   "Int": ["toFloat", "toDecimal", "and", "or", "xor", "shl", "shr"], "Float": ["toInt", "round", "roundTo", "pow"]}.items():
     for _n in _names:
         RULES[f"stdlib.{_t}.{_n}"] = f"{_t}.{_n} -> its Rust translation in nayac/stdlib.py"
 
 # type names come from the type.map rule wherever they appear (signatures, annotations, turbofish)
-TYPE_TOKENS = {"i64", "f64", "bool", "String", "Vec", "BTreeMap", "HashMap", "Option", "str", "usize"}
+TYPE_TOKENS = {"i64", "f64", "bool", "String", "Vec", "BTreeMap", "HashMap", "Option", "str", "usize", "Decimal"}
 KEYWORDS = {"fn", "let", "if", "else", "for", "in", "while", "loop", "break", "continue", "return", "match", "struct",
             "enum", "true", "false"}
 PUNCT = {"(", ")", "{", "}", "[", "]", ",", ";", ":", ".", "=", "==", "!=", "<", ">", "<=", ">=", "+", "-", "/", "%",

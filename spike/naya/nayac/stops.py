@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 
 from . import together, web
 from .nodes import *
-from .stdlib import PLACES
+from .stdlib import DECIMAL_DIGITS, PLACES
 
 LOW, HIGH = -(2 ** 63), 2 ** 63 - 1
 INT = (LOW, HIGH)
@@ -31,7 +31,7 @@ TIMES = {"+": 1, "-": 1, "*": 2, "/": 2, "%": 2}
 
 @dataclass
 class Stop:
-    kind: str       # divide, place, overflow, shift, round, places, take, refused, outside, deep
+    kind: str       # divide, place, overflow, digits, shift, round, places, take, refused, outside, deep
     fn: str
     file: str
     pos: tuple
@@ -54,12 +54,14 @@ def text(e):
         return f"{side(e.left, 0)} {e.op} {side(e.right, 1)}"
     if isinstance(e, Unary):
         return f"{e.op}({text(e.expr)})" if isinstance(e.expr, (Binary, Elvis)) else e.op + text(e.expr)
+    def of(x):
+        return f"({text(x)})" if isinstance(x, (Binary, Unary, Elvis)) else text(x)
     if isinstance(e, Index):
         return f"{text(e.obj)}[{text(e.index)}]"
     if isinstance(e, MethodCall):
-        return f"{text(e.obj)}.{e.name}" + (f"({', '.join(text(a) for a in e.args)})" if not e.method.prop else "")
+        return f"{of(e.obj)}.{e.name}" + (f"({', '.join(text(a) for a in e.args)})" if not e.method.prop else "")
     if isinstance(e, LambdaCall):
-        return f"{text(e.obj)}.{e.name} {{ {text(e.body)} }}"
+        return f"{of(e.obj)}.{e.name} {{ {text(e.body)} }}"
     return src_of(e)
 
 
@@ -623,7 +625,9 @@ class Walk:
                 break
         self.quiet -= 1
         self.expr(e.body, st.copy())
-        if e.name == "sumOf" and e.ty != "Float":
+        if e.name == "sumOf" and e.ty == "Decimal":
+            self.tell("digits", e, "the sum has too many digits")
+        if e.name == "sumOf" and e.ty == "Int":
             lo, hi = self.range(e.body, st)
             most = self.size_range(e.obj, st)[1]
             if max(-lo, hi) * most > HIGH:
@@ -634,8 +638,10 @@ class Walk:
         """Can e itself stop here?"""
         if isinstance(e, Index):
             self.place(e, st)
-        elif isinstance(e, Unary) and e.op == "-" and e.ty != "Float":
+        elif isinstance(e, Unary) and e.op == "-" and e.ty not in ("Float", "Decimal"):
             self.fits(e, st)
+        elif isinstance(e, Binary) and e.op in TIMES and e.ty == "Decimal":
+            self.tell("digits", e, "the result has too many digits")
         elif isinstance(e, Binary) and e.op in TIMES and e.ty != "Float":
             if e.op in "/%":
                 lo, hi = self.range(e.right, st)
@@ -653,6 +659,8 @@ class Walk:
         of = e.obj.ty
         if of == "Int" and e.name in ("shl", "shr"):
             self.within(e, st, "shift", 0, 63)
+        elif of == "Decimal":
+            self.look_at_decimal(e, st)
         elif of == "Float" and e.name == "roundTo":
             self.within(e, st, "places", 0, PLACES)
         elif of == "Float" and e.name == "round" and not (isinstance(e.obj, FloatLit) and float(e.obj.value) < HIGH):
@@ -660,10 +668,23 @@ class Walk:
         elif of.startswith("List<") and e.name == "take" and self.range(e.args[0], st)[0] < 0:
             self.tell("take", e, f"{text(e.args[0])} is below 0")
 
+    def look_at_decimal(self, e, st):
+        if e.name == "toInt":
+            return self.tell("round", e, f"{text(e.obj)} is too big for an Int")
+        if e.name.startswith("divide"):
+            by = e.args[0]
+            by = by.expr if isinstance(by, Unary) else by
+            if not (isinstance(by, FloatLit) and by.decimal[0]):
+                self.tell("divide", e, f"{text(e.args[0])} is 0")
+            self.tell("digits", e, "the result has too many digits")
+        elif e.name != "text" and self.range(e.args[-1], st)[0] < 0:
+            self.tell("digits", e, "the result has too many digits")
+        self.within(e, st, "places", -DECIMAL_DIGITS if e.name.startswith("round") else 0, DECIMAL_DIGITS)
+
     def within(self, e, st, kind, least, most):
-        lo, hi = self.range(e.args[0], st)
+        lo, hi = self.range(e.args[-1], st)
         if lo < least or hi > most:
-            self.tell(kind, e, f"{text(e.args[0])} is not {least} to {most}")
+            self.tell(kind, e, f"{text(e.args[-1])} is not {least} to {most}")
 
     def fits(self, e, st):
         lo, hi = self.unbound(e, st)
@@ -734,7 +755,7 @@ def stops(prog, own):
     return sorted(found, key=lambda s: (s.file, s.pos))
 
 
-TOGETHER = {"overflow": "a number too big for an Int", "deep": "a function that calls itself too many times", "outside": "Rust from outside, which Naya does not see into"}
+TOGETHER = {"digits": f"a Decimal with more than {DECIMAL_DIGITS} digits", "overflow": "a number too big for an Int", "deep": "a function that calls itself too many times", "outside": "Rust from outside, which Naya does not see into"}
 
 
 def told(found):

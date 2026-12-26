@@ -5,7 +5,7 @@ import json
 import re
 from typing import ClassVar
 
-from . import ask, clock, files, jsons, prec, refusing, together, web
+from . import ask, clock, decimals, files, jsons, prec, refusing, together, web
 from .checker import elem, is_copy, is_list, is_opt, unopt
 from .codegen_types import rust_str, rust_type, snake
 from .forms import Forms, depth_of, derefs_of, form_of
@@ -68,7 +68,8 @@ class Codegen:
 
     def stdlib_call(self, e):
         """recv.name(args) through stdlib.rust_method, with placeholders so only the method's own Rust is marked."""
-        recv = self.expr(e.obj, OPERAND) if isinstance(e.obj, IntLit) else self.pin(e.obj, OPERAND)  # 7.toFloat() is 7_f64
+        given = e.name == "toDecimal" or e.name in HELPERS and e.obj.ty != "Decimal"  # the receiver becomes an argument
+        recv = self.expr(e.obj, OPERAND) if isinstance(e.obj, IntLit) else self.pin(e.obj, 0 if given else OPERAND)  # 7.toFloat() is 7_f64
         args = [self.pin(a, OPERAND if e.name in BITS else 0) for a in e.args]  # getOrNull(9223372036854775807): a bare literal would be i32 there
         if e.name in ("contains", "startsWith", "endsWith") or is_map(e.obj.ty) and e.name in ("get", "containsKey") \
                 and e.args[0].ty == "String":
@@ -85,7 +86,7 @@ class Codegen:
             args = [f"{at}{k}" for k in range(len(args))]
         ph = [f"\x01{i}\x01" for i in range(len(args) + 1)]
         text = rust_method(e.name, ph[0], ph[1:], t, [a.ty for a in e.args], is_copy, getattr(e, "lent", False), not getattr(e, "one_by_one", False), t in self.o.hashed)
-        if e.name in HELPERS:
+        if e.name in HELPERS and t != "Decimal":
             self.uses_numbers.add(e.name)
             text = self.names.fresh(HELPERS[e.name][0]) + text[text.index("("):]
         vals = [recv, *args]
@@ -170,7 +171,9 @@ class Codegen:
             self.json_mod += "_"
         while self.web_mod in self.c.structs or self.web_mod in self.c.enums:
             self.web_mod += "_"
-        self.ask_mod = "naya_ask"
+        self.ask_mod, self.decimal_mod = "naya_ask", "naya_decimal"
+        while self.decimal_mod in self.c.structs or self.decimal_mod in self.c.enums:
+            self.decimal_mod += "_"
         while self.ask_mod in self.c.structs or self.ask_mod in self.c.enums:
             self.ask_mod += "_"
         self.json_types = {n: [] for n in JSON}  # the types that the program writes and reads
@@ -256,6 +259,8 @@ class Codegen:
             self.lines += helper("helper.files", [re.sub(r"\bfile_error\b", self.names.fresh("file_error"), ln) for ln in helper_lines(files.RUST[name], name, self.names)])
         for name in clock.needed(called):
             self.lines += helper("helper.time", helper_lines(clock.RUST[name], name, self.names))
+        if self.uses_decimal():
+            self.lines += helper("helper.decimal", decimals.rust(self.decimal_mod))
         if any(self.json_types.values()):
             self.lines += helper("helper.json", jsons.rust(self.json_mod, self.json_types["toJson"], self.json_types["fromJson"], self.c.structs, self.c.enums, self.json_types["pickJson"]))
         if "urlPart" in called:
@@ -319,6 +324,14 @@ class Codegen:
 
     def rust_type(self, t):
         return rust_type(t, self.o.hashed)
+
+    def uses_decimal(self):
+        types = [t for s in self.p.structs for _, t in s.fields]
+        types += [t for en in self.p.enums for _, flds in en.variants for _, t in flds]
+        types += [t for f in self.p.fns for t in (f.ret, *(q.type for q in f.params))]
+        types += [x for f in self.p.fns for e in walk_exprs(f.body) for x in (getattr(e, "ty", None), getattr(e, "json", None)) if x]
+        types += [st.ann for f in self.p.fns for st in walk_stmts(f.body) if isinstance(st, Let) and st.ann]
+        return any(re.search(r"\bDecimal\b", t) for t in types)
 
     def map_types(self):
         """The Map types that the generated Rust names: in a type it writes, or for a mapOf()."""
@@ -636,7 +649,7 @@ class Codegen:
             return self.parallel(e)
         code, t, refs = self.iter_chain(e.obj)
         if e.name == "sumOf":
-            total = "fold(0, i64::strict_add)" if self.strict else "sum::<i64>()"
+            total = "sum::<Decimal>()" if e.ty == "Decimal" else "fold(0, i64::strict_add)" if self.strict else "sum::<i64>()"
             return self.glue("lambda.sumOf", f"§.map(§).{total}", code, self.closure(e, t))
         if e.name in ("filter", "map"):
             code, t, refs = self.iter_chain(e)
@@ -815,7 +828,8 @@ class Codegen:
         if isinstance(e, IntLit):
             return self.rule("int.i64", f"{e.value}_i64") if getattr(self, "i64_lits", False) else str(e.value)
         if isinstance(e, FloatLit):
-            return e.value
+            d = getattr(e, "decimal", None)
+            return self.rule("literal.decimal", f"Decimal::of({d[0]}, {d[1]})") if d else e.value
         if isinstance(e, Index):  # ix() turns a negative Int into a Naya message instead of a wrapped usize
             self.uses_ix = True
             ix = self.names.fresh("ix")
@@ -961,6 +975,8 @@ class Codegen:
                 return self.glue("struct.new", f"{e.name} {{ § }}", ", ".join(inits))
             if e.name == "toInt" and e.name not in self.c.fns:
                 return self.glue("helper.to_int", f"{self.names.fresh('to_int')}(§)", self.str_arg(e.args[0], self.expr(e.args[0])))
+            if e.name == "toDecimal" and e.name not in self.c.fns:
+                return self.glue("helper.decimal", f"{self.decimal_mod}::to_decimal(§)", self.str_arg(e.args[0], self.expr(e.args[0])))
             if e.name in JSON and e.name not in self.c.fns:
                 a, = e.args
                 self.json_types[e.name].append(e.json)

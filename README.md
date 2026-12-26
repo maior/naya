@@ -193,7 +193,7 @@ naya lsp                   # language server for editors (the VS Code extension 
 naya samples               # copy the samples to naya-samples/
 ```
 
-Start with the [user guide](docs/usage.md), which goes through the samples one by one. The package has 17 sample programs and 69 short examples. The [PyPI page](packaging/pypi/README.md) has the language, all commands and the MCP settings, and the [VS Code page](packaging/vscode/ext/README.md) the editor.
+Start with the [user guide](docs/usage.md), which goes through the samples one by one. The package has 17 sample programs and 70 short examples. The [PyPI page](packaging/pypi/README.md) has the language, all commands and the MCP settings, and the [VS Code page](packaging/vscode/ext/README.md) the editor.
 
 ## Folders
 

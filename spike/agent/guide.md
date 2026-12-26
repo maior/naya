@@ -113,6 +113,7 @@ are not in the language either: they are reached through an external function (s
 |---|---|
 | `Int` | 64-bit. Overflow and division by zero stop the program. `7 / 2` is 3, `-7 / 2` is -3, `-7 % 3` is -1. |
 | `Float` | 64-bit. Prints `2.0` as `2.0`. Never mixed with Int: `n.toFloat()`, `x.toInt()` (drops the fraction), `x.round()` (the nearest Int). |
+| `Decimal` | For money: exact, up to 38 digits. `0.035` is a Decimal where one is expected (`let r: Decimal = 0.035`, a field, a parameter, beside another Decimal), else a Float. More digits stop the program. No `/`: `a.divide(b, 4)`. Never mixed with Int or Float: `n.toDecimal()`, `2.0`. Prints `1.10` as `1.1`. |
 | `Bool` | `true`, `false`, `&&`, `\|\|`, `!` |
 | `String` | Compare with `==`, `!=` only (no `<`). |
 | `List<T>`, `Map<K, V>` | `m.keys` and a printed Map are in the order of the keys; keys are Int, String or Bool. |
@@ -364,23 +365,42 @@ What follows `catch e ->` is one expression of the same type as the call's resul
 a result it may be `print(..)`. `fn main() throws`: an error that reaches `main` prints `Error: ".."` to standard error and exits
 with code 1. There is no other way to choose the exit code.
 
+Amounts of money are Int (won, cents); rates, exchange and fees are Decimal, never Float:
+
+```naya
+fn interest(amount: Int, rate: Decimal) -> Int = (amount.toDecimal() * rate).roundDown(0).toInt()
+
+fn main() {
+    print(interest(53180000, 0.1455))
+    let each: Decimal = 10.0
+    print("${each.divide(3.0, 2)} ${each.text(2)}")
+}
+```
+```text
+7737690
+3.33 10.00
+```
+
+A Decimal cannot go to an external Rust function or out of a library yet: pass `x.text(places)`.
+
 ## Lists, maps and texts: the whole library
 
 | On | Available |
 |---|---|
-| `List<T>` | `xs.size`, `xs[i]`, `xs[i] = v`, `.add(x)`, `.isEmpty()`, `.getOrNull(i)` (`T?`), `.take(n)` (the first n, or all when there are fewer; stops the program below 0), `.first { }` (`T?`), `.filter { }`, `.map { }`, `.any { }`, `.count { }`, `.sortedBy { }`, `.sumOf { }` (Int), `.parallelMap { }` (many items at once); `.sorted()` for Int, String and Float; `.joinToString(sep)` for String |
+| `List<T>` | `xs.size`, `xs[i]`, `xs[i] = v`, `.add(x)`, `.isEmpty()`, `.getOrNull(i)` (`T?`), `.take(n)` (the first n, or all when there are fewer; stops the program below 0), `.first { }` (`T?`), `.filter { }`, `.map { }`, `.any { }`, `.count { }`, `.sortedBy { }`, `.sumOf { }` (Int or Decimal), `.parallelMap { }` (many items at once); `.sorted()` for Int, String, Float and Decimal; `.joinToString(sep)` for String |
 | `Map<K, V>` | `m.size`, `m.keys` (a sorted List), `.put(k, v)`, `.get(k)` (`V?`), `.containsKey(k)`, `.isEmpty()` |
 | `String` | `s.length` (characters), `.isEmpty()`, `.trim()`, `.uppercase()`, `.lowercase()`, `.contains(x)`, `.startsWith(x)`, `.endsWith(x)`, `.split(sep)` |
-| `Int` | `n.toFloat()`; the bits: `a.and(b)`, `a.or(b)`, `a.xor(b)`, `n.shl(k)`, `n.shr(k)` (keeps the sign). Bits that leave on the left are gone, which is no overflow; a shift by fewer than 0 or more than 63 places stops the program |
+| `Int` | `n.toFloat()`, `n.toDecimal()`; the bits: `a.and(b)`, `a.or(b)`, `a.xor(b)`, `n.shl(k)`, `n.shr(k)` (keeps the sign). Bits that leave on the left are gone, which is no overflow; a shift by fewer than 0 or more than 63 places stops the program |
 | `Float` | `x.toInt()`, `x.round()` (Int; a half goes to the even number: `2.5` gives 2, `3.5` gives 4; stops the program when it fits no Int), `x.roundTo(2)` (Float, to two places), `x.pow(y)` (`y` is a Float: `x.pow(2.0)`; a root is `x.pow(0.5)`) |
-| free | `print(x)`, `toInt(s)` (throws), `args()`, `readLines()`, `mapOf()` |
+| `Decimal` | `x.round(2)` (a half goes away from 0), `x.roundDown(2)` (cuts off), `x.roundEven(2)`; below 0 for tens: `x.roundDown(-1)`; `a.divide(b, 4)`, `a.divideDown(b, 4)` (cuts off); `x.toInt()` (drops the fraction); `x.text(2)` (`"1.10"`). A result that does not fit and a division by 0 stop the program |
+| free | `print(x)`, `toInt(s)`, `toDecimal(s)` (both throw), `args()`, `readLines()`, `mapOf()` |
 | files | `readFile(path)` (String), `writeFile(path, text)`, `appendFile(path, text)`, `removeFile(path)`, `listFiles(folder)` (`List<String>`, sorted): all throw; `fileExists(path)` (Bool, false for a folder) |
 | JSON | `toJson(value)` (String), `fromJson(text)` (throws; reads the type that the place asks for), `pickJson(text)` (the same, but passes over fields that the type does not name) |
 | other servers | `httpGet(url)`, `httpSend(method, url, headers, body)` (both throw and give a `Response`), `urlPart(text)` (String) |
 | time | `now()` (Int, milliseconds since 1970, UTC), `timeText(ms)` (`2026-01-01T00:00:00Z`), `parseTime(text)` (Int, throws), `ticks()` (Int, milliseconds since its first call; never goes back), `sleep(ms)` |
 
 `toJson` writes any value: a struct as an object under its Naya names, a Map as an object (its keys as text), `none` as `null`, an enum value
-as `"Open"`, or as `{"Paid": {"at": 3}}` when it holds data, and a Float that is infinite or not a number as `null`. `fromJson` needs a
+as `"Open"`, or as `{"Paid": {"at": 3}}` when it holds data, a Decimal as a number (also read from a text such as `"0.035"`), and a Float that is infinite or not a number as `null`. `fromJson` needs a
 place with a type: a `let` with its type, a parameter, a field, a `return`. A type parameter `T` is no such type.
 
 ```naya
@@ -487,7 +507,7 @@ When a program uses files or time, `run` shows the real run, and `tests` are jud
 
 `size`, `length` and `keys` have no parentheses. A block `{ .. }` is one expression in which `it` is the element. `xs[i]` out of range
 stops the program. The expression may use variables from outside and call functions that do not throw (or `catch` with a value); it
-may not change anything. A result may go back into the list it came from: `xs = xs.filter { it > low }`. `sortedBy` needs an Int, Float, String or Bool key and sorts upwards, equal keys staying in order; for the largest
+may not change anything. A result may go back into the list it came from: `xs = xs.filter { it > low }`. `sortedBy` needs an Int, Float, Decimal, String or Bool key and sorts upwards, equal keys staying in order; for the largest
 first use `{ -it.n }`, for the three largest `xs.sortedBy { -it.n }.take(3)`. `.sorted()`, `.filter` and the rest return a new list.
 
 `xs.parallelMap { fetch(it)? }` is `map` with up to 16 items worked on at once: for asking several servers, or for long calculations. The

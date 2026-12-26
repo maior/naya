@@ -471,13 +471,17 @@ A field that may be left out has a `?` or a default, as in `struct Search(word: 
 1, and `{"word": "pear", "page": null}` is refused. In code, `Search("pear")` is enough. After an agent has verified a program, the result page lists the defaults and marks those
 that differ from the earlier version.
 
+Money with a rate, an exchange or a fee: `Decimal`. A `Float` is a little off (`0.1 + 0.2` is 0.30000000000000004), and an interest cut to whole
+won is then sometimes 1 too low. A `Decimal` is exact up to 38 digits, and where it is rounded stands in the code: `round`, `roundDown`, `roundEven`,
+`divide(by, places)`. What does not fit stops the program instead of being rounded in silence (`examples/basics/decimals.naya`).
+
 Numbers with and without a fraction in one place, or texts among them: `enum Value { Whole(n: Int), Part(x: Float) } plain` goes out as `3` or
 `2.5` and is read back the same (`examples/json/mixed.naya`).
 
 A struct that is like another but for a field or two takes the rest over: `Row(..plan, rank: 3)`. What is missing or of another type is an
 error, so nothing is forgotten in silence (`examples/data/takingover.naya`).
 
-`mistakes.naya` is one of 69 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
+`mistakes.naya` is one of 70 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
 with their output.
 
 ### A server
@@ -1192,7 +1196,7 @@ while it runs it can stop at 1 place:
 
 Write a refusal before it, such as `if size < 1 { throw "a box holds at least 1" }`, and it leaves the list: a refusal with a reason goes out instead of a stop.
 
-- Told: a division by 0, a place that a list does not have, a number too big for an `Int`, a shift, a rounding, `take` below 0, a refusal by `checked by`,
+- Told: a division by 0, a place that a list does not have, a number too big for an `Int` or a `Decimal`, a shift, a rounding, `take` below 0, a refusal by `checked by`,
   a function that calls itself, Rust from outside. For a server also the addresses that lead there.
 - Left out: only what cannot stop because of what is written before it. So the list can name a place that never stops. It is a list to look at, not an error, and the exit code is 0.
 - Not told: a program that never ends, or that runs out of memory.

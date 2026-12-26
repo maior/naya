@@ -24,6 +24,7 @@ INDEX = [
         ("hello", "Hello", "첫 프로그램", "프로그램은 main에서 시작합니다."),
         ("values", "Values", "값과 변수", "let은 바뀌지 않는 값, var는 바뀔 수 있는 값입니다."),
         ("numbers", "Numbers", "숫자", "Int는 정수, Float는 소수입니다. 둘은 저절로 섞이지 않습니다."),
+        ("decimals", "Exact numbers for money", "돈 계산용 소수", "Decimal은 1원도 틀리지 않습니다. 어디서 반올림하는지는 코드에 적습니다."),
         ("bits", "Bits", "비트", "정수의 비트를 다룹니다. 여기서는 비트 하나가 권한 하나입니다."),
         ("overflow", "Too large a number", "너무 큰 수", "수가 범위를 넘으면 틀린 값이 되지 않고 프로그램이 멈춥니다."),
         ("text", "Text", "글자", "글자를 자르고, 찾고, 바꿉니다. 원래 글자는 그대로 남습니다."),

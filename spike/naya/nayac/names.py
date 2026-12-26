@@ -13,7 +13,7 @@ from .nodes import walk_exprs
 
 # types and traits codegen writes unqualified: a program type with one of these names would replace it
 GENERATED_TYPES = frozenset(("Vec", "String", "Option", "Result", "BTreeMap", "HashMap", "Clone", "PartialEq", "PartialOrd", "Ord",
-                             "FnMut", "i64", "f64", "bool", "str", "usize"))
+                             "FnMut", "Decimal", "i64", "f64", "bool", "str", "usize"))
 
 
 class Names:

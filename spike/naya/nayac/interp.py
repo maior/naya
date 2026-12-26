@@ -20,6 +20,7 @@ The meaning it implements, where a careless translation could differ:
 from __future__ import annotations
 
 import math
+import operator
 import re
 import struct
 import sys
@@ -27,7 +28,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
-from . import ask, jsons, together, web
+from . import ask, decimals, jsons, together, web
 from .checker import elem, is_list, is_opt, unopt
 from .clock import LAST, BadTime, Clock
 from .nodes import *
@@ -120,6 +121,14 @@ def power(x, y):
         if x < 0 and y != math.floor(y):
             return math.nan
         return -math.inf if math.copysign(1, x) < 0 and y % 2 == 1 else math.inf
+
+
+def exact(step, *a):
+    """A calculation with Decimals, which can stop the program."""
+    try:
+        return step(*a)
+    except decimals.Stop as s:
+        raise Panic(str(s)) from None
 
 
 def i64(v, what):
@@ -248,6 +257,8 @@ class Interp:
             return "None" if v is None else f"Some({self.debug(v, unopt(t))})"
         if t == "Bool" or isinstance(v, bool):
             return "true" if v else "false"
+        if isinstance(v, decimals.Dec):
+            return str(v)
         if t == "Int" or (isinstance(v, int) and t not in self.structs):
             return str(v)
         if t == "Float" or isinstance(v, float):
@@ -480,7 +491,7 @@ class Interp:
         if isinstance(e, IntLit):
             return e.value
         if isinstance(e, FloatLit):
-            return float(e.value)
+            return decimals.Dec(*e.decimal) if getattr(e, "decimal", None) else float(e.value)
         if isinstance(e, BoolLit):
             return e.value
         if isinstance(e, NoneLit):
@@ -506,7 +517,7 @@ class Interp:
             v = self.expr(e.expr, frame)
             if e.op == "!":
                 return not v
-            return -v if isinstance(v, float) else i64(-v, "negate")
+            return -v if isinstance(v, (float, decimals.Dec)) else i64(-v, "negate")
         if isinstance(e, Binary):
             return self.binary(e, frame)
         if isinstance(e, Match):
@@ -541,6 +552,8 @@ class Interp:
             return (a == b) == (op == "==")
         if op in ("<", ">", "<=", ">="):
             return {"<": a < b, ">": a > b, "<=": a <= b, ">=": a >= b}[op]
+        if isinstance(a, decimals.Dec):
+            return exact({"+": operator.add, "-": operator.sub, "*": operator.mul}[op], a, b)
         if isinstance(a, float):
             if op == "/":
                 if b == 0:
@@ -656,6 +669,11 @@ class Interp:
             if why:
                 raise Thrown(f"cannot convert {str_debug(argv[0])} to Int: {why}")
             return v
+        if name == "toDecimal":
+            d = decimals.read(argv[0])
+            if isinstance(d, bool):
+                raise Thrown(f"cannot convert {str_debug(argv[0])} to Decimal: {decimals.UNREAD if d else decimals.LIKE}")
+            return d
         raise AssertionError(f"unknown function {name}")
 
     def it_sym(self, e):
@@ -686,6 +704,11 @@ class Interp:
             return sum(1 for x in xs if f(x))
         if e.name == "sumOf":
             total = 0
+            if e.ty == "Decimal":
+                total = decimals.Dec(0)
+                for x in xs:
+                    total = exact(operator.add, total, f(x))
+                return total
             for x in xs:
                 total = i64(total + f(x), "add")
             return total
@@ -755,6 +778,10 @@ class Interp:
                 return recv.endswith(a[0])
             if n == "split":
                 return ["", *recv, ""] if a[0] == "" else recv.split(a[0])
+        if t == "Decimal":
+            return exact(decimals.METHODS[n], recv, *a)
+        if t == "Int" and n == "toDecimal":
+            return decimals.Dec(recv)
         if t == "Int" and n == "toFloat":
             return float(recv)
         if t == "Int" and n in ("shl", "shr"):

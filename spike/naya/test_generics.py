@@ -133,7 +133,7 @@ def test_sorted_by_and_sum_of(tmp_path):
 
 
 def test_lambda_misuse():
-    assert "the key of 'sortedBy' must be Int, Float, String or Bool, found U" in err(
+    assert "the key of 'sortedBy' must be Int, Float, Decimal, String or Bool, found U" in err(
         "struct U(a: Int)\nfn main() {\n    let us = [U(1)]\n    print(us.sortedBy { it }.size)\n}\n")
-    assert "the lambda of 'sumOf' must return Int, found String" in err(
+    assert "the lambda of 'sumOf' must return Int or Decimal, found String" in err(
         'fn main() {\n    print(["a"].sumOf { it })\n}\n')

@@ -524,3 +524,20 @@
 - 중단 신호 결함은 설치한 패키지로 서버를 켜고 꺼 보다가 찾았다. 신호가 `naya run`에만 가면 서버가 남았다
 - GitHub: 커밋 95d7d00에서 27개 모두 통과(macOS의 메일 알림 시험 포함)
 - PyPI에 올린 파일은 만든 것과 sha256이 같고, 빈 환경에 설치했다
+
+## N3: 돈 계산용 소수 Decimal (2026-12-26, 아직 배포하지 않음)
+
+- 까닭: `Float`로 이자를 20만 번 셈해 원 단위로 버리면 462번이 1원씩 틀린다
+- `nayac/decimals.py`: 정수와 소수점 자리로 셈한다. 38자리를 넘으면 멈춘다. 새 외부 라이브러리는 없다. 쓰지 않는 프로그램에는 들어가지 않는다
+- 나누기는 자릿수를 꼭 적는다. `Int`, `Float`와 섞으면 오류이고, 고칠 글을 알려 준다
+- Python 모듈과 외부 Rust 함수로는 아직 넘기지 못한다. `x.text(자릿수)`로 넘긴다
+- 만들다 찾은 것: `naya check`가 `(a * b).toInt()`를 괄호 없이 보여 뜻이 달라 보였다. `(a + b).shl(1)`의 Rust에는 필요 없는 괄호가 있었다. 둘 다 고침
+- 근거와 잰 값: `docs/decimal-design.md`
+
+다음 배포의 변경 기록:
+
+- New: **`Decimal`, exact numbers for money.** `let rate: Decimal = 0.1455` keeps what is written; `+ - *` and comparisons are exact up to 38 digits, and more
+  stops the program. Rounding stands in the code: `round`, `roundDown`, `roundEven`, `divide(by, places)`, `divideDown`. JSON is read from its digits, never
+  through a Float. The type name `Decimal` now belongs to the language.
+- `sumOf`, `sorted` and `sortedBy` take Decimals.
+- Fixed: `naya check` named `(a * b).toInt()` without its parentheses.

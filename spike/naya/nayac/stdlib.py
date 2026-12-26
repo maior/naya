@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+DECIMAL_DIGITS = 38  # what a Decimal holds (decimals.py)
 MAP_KEYS = ("Int", "String", "Bool")  # Ord, Hash + Clone: what a key of either map needs
 
 
@@ -53,6 +54,7 @@ def method(t, name):
     if t == "Int":
         return {
             "toFloat": Method((), "Float"),
+            "toDecimal": Method((), "Decimal"),
             **dict.fromkeys(BITS, Method(("Int",), "Int")),
             "shl": Method(("Int",), "Int"),  # the bits that leave on the left are gone, this is no overflow
             "shr": Method(("Int",), "Int"),  # keeps the sign
@@ -63,6 +65,13 @@ def method(t, name):
             "round": Method((), "Int"),  # a half to the even one, as Python's round(); stops when it fits no Int
             "roundTo": Method(("Int",), "Float"),
             "pow": Method(("Float",), "Float"),
+        }.get(name)
+    if t == "Decimal":
+        return {
+            **dict.fromkeys(("round", "roundDown", "roundEven"), Method(("Int",), "Decimal")),
+            **dict.fromkeys(("divide", "divideDown"), Method(("Decimal", "Int"), "Decimal")),
+            "toInt": Method((), "Int"),  # cuts off what is behind the point; stops when it fits no Int
+            "text": Method(("Int",), "String"),
         }.get(name)
     if t.startswith("List<") and t.endswith(">"):
         e = t[5:-1]
@@ -75,7 +84,7 @@ def method(t, name):
         }
         if e == "String":
             table["joinToString"] = Method(("String",), "String")
-        if e in ("Int", "String", "Float"):
+        if e in ("Int", "String", "Float", "Decimal"):
             table["sorted"] = Method((), t)
         return table.get(name)
     if is_map(t):
@@ -165,6 +174,10 @@ def rust_method(name, recv, args, recv_ty, arg_tys, copy, lent=False, listed=Tru
     `copy(t)` says whether a Naya type is Copy in Rust. lent, listed: a text is not copied, and the pieces
     are gathered in a list or handed out one by one (pieces.py); hashed: the map is a hash map (maps.py)."""
     a = args
+    if recv_ty == "Decimal":
+        return f"{recv}.{ {'roundDown': 'round_down', 'roundEven': 'round_even', 'divideDown': 'divide_down', 'toInt': 'to_int'}.get(name, name)}({', '.join(a)})"
+    if name == "toDecimal":
+        return f"Decimal::from_int({recv})"
     own = ".copied()" if copy(recv_elem(recv_ty)) else ".cloned()"
     if name in ("length",):
         return f"{recv}.chars().count() as i64"  # characters, not UTF-8 bytes: "한글".length is 2

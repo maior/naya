@@ -56,6 +56,23 @@
     "checked_clock": false
    },
    {
+    "key": "basics/decimals",
+    "title": "Exact numbers for money",
+    "ko": "돈 계산용 소수",
+    "says": "Decimal은 1원도 틀리지 않습니다. 어디서 반올림하는지는 코드에 적습니다.",
+    "command": "naya run decimals.naya",
+    "output": "0.30000000000000004\n0.3\nFloat 7737689, Decimal 7737690\n0.3333 0.33\n3.5 3.50 true\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "decimals.naya",
+      "text": "// Money with a rate. A Float is a little off, a Decimal is exact: where it is rounded stands in the code.\nstruct Loan(amount: Int, rate: Decimal)\n\nfn interest(loan: Loan) -> Int = (loan.amount.toDecimal() * loan.rate).roundDown(0).toInt()\n\nfn main() throws {\n    print(0.1 + 0.2)\n    let sum: Decimal = 0.1 + 0.2\n    print(sum)\n    print(\"Float ${(53180000.toFloat() * 0.1455).toInt()}, Decimal ${interest(Loan(53180000, 0.1455))}\")\n    let third = sum.divide(0.9, 4)\n    print(\"${third} ${third.text(2)}\")\n    let rate = toDecimal(\"3.50\")?\n    print(\"${rate} ${rate.text(2)} ${rate > 3.45}\")\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
     "key": "basics/bits",
     "title": "Bits",
     "ko": "비트",

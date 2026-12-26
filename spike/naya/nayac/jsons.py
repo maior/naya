@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import math
 
+from . import decimals
 from .checker import elem, is_list, is_opt, kind_of, unopt
 from .codegen_types import rust_str, snake
 from .nodes import Call, ListLit, NoneLit, StrLit, src_of
@@ -577,6 +578,8 @@ def _default(e, t, enums):
         return "None" if isinstance(e, NoneLit) else f"Some({_default(e, unopt(t), enums)})"
     if isinstance(e, StrLit):
         return f"{rust_str(''.join(e.parts))}.to_string()" if any(e.parts) else "String::new()"
+    if unopt(t) == "Decimal":
+        return decimals.rust_literal(e)
     return "Vec::new()" if isinstance(e, ListLit) else f"crate::{t}::{e.name}" if isinstance(e, Call) else src_of(e)
 
 
@@ -657,12 +660,16 @@ def rust(name, written, read, structs, enums, picked=()):
         out.extend([*([""] if len(out) > 1 else []), *text.strip("\n").split("\n")])
     if written:
         add(WRITE)
+        if any("Decimal" in t for t in [*written, *(x for n in reached(written, structs, enums) for x in _held(n, structs, enums))]):
+            add(decimals.JSON_WRITE)
         for n in reached(written, structs, enums):
             out.extend(_writes(n, structs, enums))
     read = [*read, *picked]
     if read:
         add(READ)
         types = reached(read, structs, enums)
+        if any("Decimal" in t for t in [*read, *(x for n in types for x in _held(n, structs, enums))]):
+            add(decimals.JSON_READ)
         if picked:
             add(PICK)
         if types:
@@ -730,7 +737,7 @@ def write(v, t, enums, structs, float_text):
             return f"{{{quoted(v.variant)}:{fields(v, fs)}}}" if fs else quoted(v.variant)
         if t == "Float":
             return float_text(v) if math.isfinite(v) else "null"
-        return {"Bool": lambda: "true" if v else "false", "Int": lambda: str(v), "String": lambda: quoted(v)}[t]()
+        return {"Bool": lambda: "true" if v else "false", "Int": lambda: str(v), "Decimal": lambda: str(v), "String": lambda: quoted(v)}[t]()
     return w(v, t)
 
 
@@ -871,6 +878,13 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
         if t == "String":
             need(isinstance(j, str) and not isinstance(j, _Number), "a text", j)
             return j
+        if t == "Decimal":
+            need(isinstance(j, str), "a number", j)
+            d = decimals.read(j, isinstance(j, _Number))
+            need(d is not False, "a number", j)
+            if d is True:
+                raise Bad(f"is a number that does not fit a Decimal: {decimals.UNREAD}")
+            return d
         need(isinstance(j, _Number), WHOLE if t == "Int" else "a number", j)
         if t == "Float":
             if math.isinf(x := float(j)):

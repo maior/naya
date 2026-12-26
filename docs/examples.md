@@ -1,13 +1,13 @@
 # Naya by example
 
 <!-- made by packaging/examples.py: do not edit -->
-69 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
+70 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
 look for what you need. The files are in [`samples/examples`](../samples/examples); `naya samples` copies them to your computer.
 
 Every output here comes from running the program twice, once as Rust and once in a second implementation that shares no code with
 the first. A test runs them again and compares. `naya run` prints one more line before it, `ok: wrote out/ ..`, which is left out here.
 
-- **Basics**: [Hello](#hello), [Values](#values), [Numbers](#numbers), [Bits](#bits), [Too large a number](#too-large-a-number), [Text](#text), [Conditions](#conditions), [Loops](#loops), [Functions](#functions), [Requirements and tests](#requirements-and-tests)
+- **Basics**: [Hello](#hello), [Values](#values), [Numbers](#numbers), [Exact numbers for money](#exact-numbers-for-money), [Bits](#bits), [Too large a number](#too-large-a-number), [Text](#text), [Conditions](#conditions), [Loops](#loops), [Functions](#functions), [Requirements and tests](#requirements-and-tests)
 - **Data**: [Lists](#lists), [Asking a list](#asking-a-list), [Sorting](#sorting), [Maps](#maps), [Structs](#structs), [Changing and copying](#changing-and-copying), [Taking fields over](#taking-fields-over), [A value or none](#a-value-or-none), [Enums and match](#enums-and-match), [States](#states), [Any type](#any-type)
 - **Errors**: [Throwing and catching](#throwing-and-catching), [Passing an error on](#passing-an-error-on), [Kinds of errors](#kinds-of-errors), [Translating errors](#translating-errors), [When main fails](#when-main-fails)
 - **Programs**: [Arguments](#arguments), [Reading input](#reading-input), [Several files](#several-files), [Recursion](#recursion)
@@ -83,6 +83,36 @@ $ naya run numbers.naya
 3.14
 1024.0
 -3
+```
+
+### Exact numbers for money
+
+<!-- example: basics/decimals -->
+```naya
+// Money with a rate. A Float is a little off, a Decimal is exact: where it is rounded stands in the code.
+struct Loan(amount: Int, rate: Decimal)
+
+fn interest(loan: Loan) -> Int = (loan.amount.toDecimal() * loan.rate).roundDown(0).toInt()
+
+fn main() throws {
+    print(0.1 + 0.2)
+    let sum: Decimal = 0.1 + 0.2
+    print(sum)
+    print("Float ${(53180000.toFloat() * 0.1455).toInt()}, Decimal ${interest(Loan(53180000, 0.1455))}")
+    let third = sum.divide(0.9, 4)
+    print("${third} ${third.text(2)}")
+    let rate = toDecimal("3.50")?
+    print("${rate} ${rate.text(2)} ${rate > 3.45}")
+}
+```
+
+```console
+$ naya run decimals.naya
+0.30000000000000004
+0.3
+Float 7737689, Decimal 7737690
+0.3333 0.33
+3.5 3.50 true
 ```
 
 ### Bits

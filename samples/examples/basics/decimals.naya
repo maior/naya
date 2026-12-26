@@ -1,0 +1,15 @@
+// Money with a rate. A Float is a little off, a Decimal is exact: where it is rounded stands in the code.
+struct Loan(amount: Int, rate: Decimal)
+
+fn interest(loan: Loan) -> Int = (loan.amount.toDecimal() * loan.rate).roundDown(0).toInt()
+
+fn main() throws {
+    print(0.1 + 0.2)
+    let sum: Decimal = 0.1 + 0.2
+    print(sum)
+    print("Float ${(53180000.toFloat() * 0.1455).toInt()}, Decimal ${interest(Loan(53180000, 0.1455))}")
+    let third = sum.divide(0.9, 4)
+    print("${third} ${third.text(2)}")
+    let rate = toDecimal("3.50")?
+    print("${rate} ${rate.text(2)} ${rate > 3.45}")
+}

@@ -9,15 +9,16 @@ import re
 from copy import deepcopy
 from dataclasses import dataclass, field
 
+from . import decimals
 from .errors import Known, NayaError, meant, raise_all
 from .nodes import *
 from .stdlib import FILES, FUNCTIONS, JSON, MAP_KEYS, TIME, WEB, is_map, map_kv, method
 from .together import NAME
 from .web import SERVE
 
-COPY = {"Int", "Bool", "Float"}
+COPY = {"Int", "Bool", "Float", "Decimal"}
 # built-in fns: name -> (param types, return type, throws)
-BUILTINS = {"toInt": (["String"], "Int", True), **{n: f[:3] for n, f in (FILES | TIME | WEB).items()}}
+BUILTINS = {"toInt": (["String"], "Int", True), "toDecimal": (["String"], "Decimal", True), **{n: f[:3] for n, f in (FILES | TIME | WEB).items()}}
 HELD = {"EmptyList": "an empty list", "EmptyMap": "'mapOf()'", "None": "'none'"}  # values whose type comes from where they go
 
 
@@ -39,7 +40,7 @@ def unopt(t):
 
 def kind_of(t):
     """Which kind of JSON a type of the program is (not for T? and enums, which can be of several)."""
-    return {"Int": "a number", "Float": "a number", "String": "a text", "Bool": "true or false"}.get(t, "a list" if is_list(t) else "an object")
+    return {"Int": "a number", "Float": "a number", "Decimal": "a number", "String": "a text", "Bool": "true or false"}.get(t, "a list" if is_list(t) else "an object")
 
 
 def is_copy(t):
@@ -114,7 +115,7 @@ class Checker:
         t = unopt(t)
         if t in self.tvars:  # a type parameter of the fn being checked
             return
-        if t in ("Int", "String", "Bool", "Unit", "Float") or t in self.structs or t in self.enums:
+        if t in ("Int", "String", "Bool", "Unit", "Float", "Decimal") or t in self.structs or t in self.enums:
             return
         if is_list(t):
             return self.check_type(elem(t), pos)
@@ -123,7 +124,7 @@ class Checker:
             if k not in MAP_KEYS:
                 self.err(f"map keys must be Int, String or Bool, found {k}", pos)
             return self.check_type(v, pos)
-        self.err(f"unknown type '{t}'" + meant(t, ["Int", "String", "Bool", "Unit", "Float", "List", "Map", *self.tvars,
+        self.err(f"unknown type '{t}'" + meant(t, ["Int", "String", "Bool", "Unit", "Float", "Decimal", "List", "Map", *self.tvars,
                                                    *self.structs, *self.enums]), pos)
 
     def attempt(self, step):
@@ -305,6 +306,8 @@ class Checker:
         if f.ret != "Unit":
             self.check_type(f.ret, f.pos)
         f.err = self.error_type(f) if f.throws else None
+        if getattr(f, "extern", None) and (bad := holds_decimal([*(q.type for q in f.params), f.ret], self.structs, self.enums)):
+            self.err(f"the external function '{f.name}' cannot take or give a Decimal ({bad}): pass its text, x.text(places)", f.pos)
 
     # ---- generics (Track I5)
     def need(self, t, bound, why, op):
@@ -351,7 +354,7 @@ class Checker:
     def supports(self, t, bound, tvars=()):
         if t in ("Int", "Bool", "String") or t in tvars or bound in ("Clone", "std::fmt::Debug", "Send", "Sync"):
             return True
-        if t == "Float" and bound in ("PartialEq", "PartialOrd"):
+        if t in ("Float", "Decimal") and bound in ("PartialEq", "PartialOrd"):
             return True
         if is_list(t) or is_opt(t):
             return self.supports(unopt(t) if is_opt(t) else elem(t), bound, tvars)
@@ -417,7 +420,7 @@ class Checker:
             e.some = True
             return got
         hint = " (it may be none: unwrap it with 'if x != none { ... }' or 'x ?: default')" \
-            if is_opt(got) and unopt(got) == want else ""
+            if is_opt(got) and unopt(got) == want else self.exact_hint(e, unopt(want), unopt(got))
         self.err(mismatch.format(want=want, got=opt_name(got)) + hint, e.pos)
 
     def expects(self, e, want):
@@ -425,6 +428,36 @@ class Checker:
         inner = e.expr if isinstance(e, Try) else e.call if isinstance(e, Catch) else e
         if isinstance(inner, Call) and inner.name in ("fromJson", "pickJson"):
             inner.want = want
+        if unopt(want) == "Decimal":
+            self.as_decimal(e)
+        elif is_list(unopt(want)) and isinstance(e, ListLit):
+            for x in e.items:
+                self.expects(x, elem(unopt(want)))
+
+    def as_decimal(self, e):
+        """0.035 where a Decimal belongs is that number exactly; anywhere else it is a Float."""
+        if isinstance(e, FloatLit):
+            e.decimal = decimals.literal(e.value)
+            if e.decimal is None:
+                self.err(decimals.WIDE, e.pos)
+        elif isinstance(e, Unary) and e.op == "-":
+            self.as_decimal(e.expr)
+        elif isinstance(e, Binary) and e.op in "+-*/%":
+            self.as_decimal(e.left)
+            self.as_decimal(e.right)
+        elif isinstance(e, Match):
+            for arm in e.arms:
+                if arm.body and isinstance(arm.body[-1], ExprStmt):
+                    self.as_decimal(arm.body[-1].expr)
+
+    @staticmethod
+    def exact_hint(e, want, got):
+        """How to get a Decimal from what is there."""
+        if want == "Decimal" and got == "Int":
+            return f" (write {e.value}.0)" if isinstance(e, IntLit) else f" (write {receiver(e)}.toDecimal())"
+        if want == "Decimal" and got == "Float":
+            return " (a Float is not exact: name the type where the number is written, e.g. let x: Decimal = 0.1)"
+        return ""
 
     def json(self, e, scopes):
         """The type of toJson(value), fromJson(text) or pickJson(text)."""
@@ -597,7 +630,7 @@ class Checker:
         if isinstance(e, IntLit):
             return "Int"
         if isinstance(e, FloatLit):
-            return "Float"
+            return "Decimal" if getattr(e, "decimal", None) else "Float"
         if isinstance(e, Index):
             t = self.expr(e.obj, scopes)
             if is_map(t):
@@ -661,7 +694,13 @@ class Checker:
                     self.err(f"list elements must share a type: {ts[0]} vs {t}", x.pos)
             return f"List<{ts[0]}>"
         if isinstance(e, Binary):
-            lt, rt = self.expr(e.left, scopes), self.expr(e.right, scopes)
+            lt = self.expr(e.left, scopes)
+            if lt == "Decimal":
+                self.as_decimal(e.right)
+            rt = self.expr(e.right, scopes)
+            if rt == "Decimal" and lt == "Float" and numbers_only(e.left):  # 0.5 < x
+                self.as_decimal(e.left)
+                lt = self.expr(e.left, scopes)
             if e.op in ("&&", "||"):
                 want, res = "Bool", "Bool"
             elif e.op in ("==", "!="):
@@ -677,15 +716,19 @@ class Checker:
                 self.use_tvar(lt, "PartialOrd", f"compared with {e.op} at {fmt_pos(e.pos)}", e.op)
             elif lt == rt == "Float":  # Float arithmetic and ordering; never mixed with Int implicitly
                 want, res = "Float", ("Bool" if e.op in "<><=>=" else "Float")
+            elif lt == rt == "Decimal":
+                if e.op in "/%":
+                    self.err(f"operator '{e.op}' does not know how many places to keep: write {receiver(e.left)}.divide({src_of(e.right)}, places)", e.pos)
+                want, res = "Decimal", ("Bool" if e.op in "<><=>=" else "Decimal")
             else:
                 want, res = "Int", ("Bool" if e.op in "<><=>=" else "Int")
             if lt != want or rt != want:
-                hint = " (convert one side: toFloat() / toInt())" if {lt, rt} == {"Int", "Float"} else ""
+                hint = " (convert one side: toFloat() / toInt())" if {lt, rt} == {"Int", "Float"} else self.mixed(e, lt, rt)
                 self.err(f"operator '{e.op}' cannot be applied to {lt} and {rt}{hint}", e.pos)
             return res
         if isinstance(e, Unary):
             t = self.expr(e.expr, scopes)
-            want = ("Float" if t == "Float" else "Int") if e.op == "-" else "Bool"
+            want = (t if t in ("Float", "Decimal") else "Int") if e.op == "-" else "Bool"
             if t != want:
                 self.err(f"operator '{e.op}' cannot be applied to {t}", e.pos)
             return t
@@ -727,14 +770,14 @@ class Checker:
                 self.depth -= 1
             if e.name == NAME:
                 self.at_once(e, elem(t), bt)
-            if e.name == "sortedBy" and bt not in ("Int", "Float", "String", "Bool"):
-                self.err(f"the key of 'sortedBy' must be Int, Float, String or Bool, found {bt}", e.pos)
-            if e.name == "sumOf" and bt != "Int":
-                self.err(f"the lambda of 'sumOf' must return Int, found {bt}", e.pos)
+            if e.name == "sortedBy" and bt not in ("Int", "Float", "Decimal", "String", "Bool"):
+                self.err(f"the key of 'sortedBy' must be Int, Float, Decimal, String or Bool, found {bt}", e.pos)
+            if e.name == "sumOf" and bt not in ("Int", "Decimal"):
+                self.err(f"the lambda of 'sumOf' must return Int or Decimal, found {bt}", e.pos)
             if e.name not in ("map", NAME, "sortedBy", "sumOf") and bt != "Bool":
                 self.err(f"the lambda of '{e.name}' must return Bool, found {bt}", e.pos)
             return {"first": f"{elem(t)}?", "filter": t, "map": f"List<{bt}>", NAME: f"List<{bt}>", "any": "Bool", "count": "Int",
-                    "sortedBy": t, "sumOf": "Int"}[e.name]
+                    "sortedBy": t, "sumOf": bt}[e.name]
         if isinstance(e, MethodCall):
             t = self.expr(e.obj, scopes)
             m = method(t, e.name)
@@ -803,6 +846,16 @@ class Checker:
                 self.err(f"call to throwing function '{e.name}' must be handled with '?' or 'catch': {e.name}(...)?", e.pos)
             return result
         self.err("unsupported expression", e.pos)
+
+    @staticmethod
+    def mixed(e, lt, rt):
+        """The way out for a Decimal and another kind of number."""
+        if "Decimal" not in (lt, rt):
+            return ""
+        other = e.right if lt == "Decimal" else e.left
+        if "Int" in (lt, rt):
+            return f" (write {other.value}.0)" if isinstance(other, IntLit) else f" (write {receiver(other)}.toDecimal())"
+        return f" (a Float is not exact: declare it as {src_of(other)}: Decimal where its number is written)" if "Float" in (lt, rt) else ""
 
     def at_once(self, e, item, result):
         """The block of parallelMap runs on several threads: what it reads is shared, what it gives is sent (X4-3)."""
@@ -912,6 +965,25 @@ class Checker:
             if ty != types[0][0]:
                 self.err(f"match arms have different types: {types[0][0]} vs {ty}", pos)
         return types[0][0]
+
+
+def receiver(e):
+    """e as it is written before a dot."""
+    return f"({src_of(e)})" if isinstance(e, (Binary, Unary, Elvis)) else src_of(e)
+
+
+def numbers_only(e):
+    return isinstance(e, FloatLit) or isinstance(e, Unary) and numbers_only(e.expr) or isinstance(e, Binary) and numbers_only(e.left) and numbers_only(e.right)
+
+
+def holds_decimal(types, structs, enums):
+    """The first of these types that is a Decimal or has one inside, or None."""
+    from .jsons import reached  # it needs this module
+    for t in types:
+        inside = [t, *(x for n in reached([t], structs, enums) for x in ([y for _, y in structs[n].fields] if n in structs else [y for _, fs in enums[n].variants for _, y in fs]))]
+        if any(re.search(r"\bDecimal\b", x) for x in inside):
+            return t
+    return None
 
 
 def opt_name(t):

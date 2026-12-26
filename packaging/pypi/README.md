@@ -208,7 +208,7 @@ fn main() {
 }
 ```
 
-Also there: optionals (`T?`, `none`, `?.`, `?:`), `Float`, generic functions (`fn largest<T>(xs: List<T>, first: T) -> T`),
+Also there: optionals (`T?`, `none`, `?.`, `?:`), `Float`, `Decimal` for exact money, generic functions (`fn largest<T>(xs: List<T>, first: T) -> T`),
 error types of your own (`throws ParseError`), list indexing, `while`, ranges (`0 until n`, `1..n`), `args()`, and
 programs in several files (`import util`).
 
@@ -216,7 +216,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 
 ## Samples
 
-`naya samples` copies sixteen programs to `naya-samples/`, and 69 short examples that show one thing each:
+`naya samples` copies sixteen programs to `naya-samples/`, and 70 short examples that show one thing each:
 
 | Folder | Shows |
 |---|---|

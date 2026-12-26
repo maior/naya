@@ -35,7 +35,7 @@ class Side:
 
 def ends_in_cast(e):
     if isinstance(e, MethodCall):
-        return e.name in CAST_METHODS and not (e.name == "toFloat" and isinstance(e.obj, IntLit))
+        return e.name in CAST_METHODS and getattr(e.obj, "ty", None) != "Decimal" and not (e.name == "toFloat" and isinstance(e.obj, IntLit))
     return isinstance(e, LambdaCall) and e.name == "count"  # `.filter(..).count() as i64`
 
 

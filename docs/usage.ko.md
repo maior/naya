@@ -470,13 +470,17 @@ cannot read JSON: this is not JSON (or it is nested more than 128 deep)
 읽고, `{"word": "pear", "page": null}`은 거절합니다. 코드에서는 `Search("pear")`라고만 써도 됩니다. 에이전트가 검증한 결과 화면은
 기본값을 모아 보여 주고, 이전 버전과 다른 것을 표시합니다.
 
+이율, 환율, 수수료가 붙는 돈 계산에는 `Decimal`을 씁니다. `Float`는 조금씩 어긋나서(`0.1 + 0.2`가 0.30000000000000004) 원 단위로 버린 이자가 가끔 1원
+적게 나옵니다. `Decimal`은 38자리까지 정확하고, 어디서 반올림하는지 코드에 적습니다: `round`, `roundDown`, `roundEven`, `divide(나눌 수, 자릿수)`.
+담을 수 없으면 조용히 반올림하지 않고 프로그램이 멈춥니다(`examples/basics/decimals.naya`).
+
 정수와 소수, 또는 문자열이 한자리에 섞이면 `enum Value { Whole(n: Int), Part(x: Float) } plain`처럼 적습니다. `3`과 `2.5`로 나가고 그대로
 다시 읽힙니다(`examples/json/mixed.naya`).
 
 칸 한두 개만 다른 구조체는 나머지 칸을 이어받습니다: `Row(..plan, rank: 3)`. 빠진 칸이나 타입이 다른 칸은 오류라서 조용히 빠지는 것이
 없습니다(`examples/data/takingover.naya`).
 
-`mistakes.naya`는 `examples` 폴더에 있는 69개 중 하나입니다. 10~40줄짜리로 한 번에 한 가지씩 다룹니다. 출력까지 모두 보려면
+`mistakes.naya`는 `examples` 폴더에 있는 70개 중 하나입니다. 10~40줄짜리로 한 번에 한 가지씩 다룹니다. 출력까지 모두 보려면
 [예제로 배우는 Naya(영어)](examples.md)를 여세요.
 
 ### 서버

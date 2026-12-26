@@ -46,7 +46,7 @@ figure pre{padding:2px 16px 16px}code{font:inherit}
 </head>
 <body>
 <header><div class="first"><div><h1>예제로 배우는 Naya</h1>
-<p>짧은 프로그램 69개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
+<p>짧은 프로그램 70개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
 <p>출력은 모두 실제로 실행한 결과입니다. 프로그램마다 서로 다른 두 구현으로 돌려 같은지 확인했습니다. naya run은 그 앞에 ok: wrote out/ 줄을 하나 더 찍습니다.</p></div>
 <pre>$ naya samples
 $ cd naya-samples/examples/json
@@ -89,6 +89,25 @@ fn main() {
 3.14
 1024.0
 -3</pre></div></div></article>
+<article id="basics-decimals"><h3>돈 계산용 소수</h3><p>Decimal은 1원도 틀리지 않습니다. 어디서 반올림하는지는 코드에 적습니다.</p><div class="pair"><div><figure><figcaption>decimals.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Money with a rate. A Float is a little off, a Decimal is exact: where it is rounded stands in the code.
+struct Loan(amount: Int, rate: Decimal)
+
+fn interest(loan: Loan) -&gt; Int = (loan.amount.toDecimal() * loan.rate).roundDown(0).toInt()
+
+fn main() throws {
+    print(0.1 + 0.2)
+    let sum: Decimal = 0.1 + 0.2
+    print(sum)
+    print(&quot;Float ${(53180000.toFloat() * 0.1455).toInt()}, Decimal ${interest(Loan(53180000, 0.1455))}&quot;)
+    let third = sum.divide(0.9, 4)
+    print(&quot;${third} ${third.text(2)}&quot;)
+    let rate = toDecimal(&quot;3.50&quot;)?
+    print(&quot;${rate} ${rate.text(2)} ${rate &gt; 3.45}&quot;)
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run decimals.naya</p><pre>0.30000000000000004
+0.3
+Float 7737689, Decimal 7737690
+0.3333 0.33
+3.5 3.50 true</pre></div></div></article>
 <article id="basics-bits"><h3>비트</h3><p>정수의 비트를 다룹니다. 여기서는 비트 하나가 권한 하나입니다.</p><div class="pair"><div><figure><figcaption>bits.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// and, or, xor, shl and shr work on the bits of an Int. Here each bit is one permission.
 fn show(rights: Int) -&gt; String {
     var parts: List&lt;String&gt; = []
