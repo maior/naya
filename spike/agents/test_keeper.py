@@ -94,28 +94,94 @@ def test_the_picture_is_what_the_compiler_knows(program):
 
 
 # ---- when it speaks up
-def steady(n, share, r):
-    return [k for k in range(1, n + 1) if r.random() < share]
+def steady(n, share, r, after=0):
+    return [k for k in range(after + 1, after + n + 1) if r.random() < share]
+
+
+def told_at(nths, total, **more):
+    return [t.told for t in keeper.troubles(nths, total, **more)]
 
 
 def test_what_happens_as_often_as_ever_is_nothing_new():
     r = random.Random(5)
     for share in (0.001, 0.01, 0.05, 0.3):
         for _ in range(20):
-            assert keeper.unusual(steady(10_000, share, r)) is None, share
+            assert keeper.troubles(steady(10_000, share, r), 10_000) == [], share
 
 
 def test_much_more_than_before_is_told_soon_after_it_begins():
     r = random.Random(6)
     for share in (0, 0.01, 0.05):
         before = steady(1000, share, r)
-        at = keeper.unusual(before + [k for k in range(1001, 1200) if k % 2])
-        assert at is not None and 1000 < at < 1050, share
+        (at, *_) = told_at(before + [k for k in range(1001, 1200) if k % 2], 1200)
+        assert 1000 < at < 1050, share
 
 
-def test_with_no_usual_yet_nothing_is_called_unusual():
-    assert keeper.unusual(list(range(1, 60))) is None
-    assert keeper.unusual(list(range(120, 180))) is not None  # the same after a while without it
+def test_a_run_that_begins_with_refusals_is_told_at_the_tenth():
+    assert told_at(list(range(1, 10)), 9) == []
+    assert told_at(list(range(1, 60)), 59) == [10]
+    assert told_at(list(range(21, 60)), 59) == [30]  # twenty went well, which is too few to know what is usual
+    assert told_at([k for k in range(1, 60) if k % 6], 59) == []  # one in six goes well: not all that ask are refused
+
+
+def test_little_is_enough_to_compare_with_when_the_difference_is_great():
+    r = random.Random(9)
+    for before in (20, 50, 100):
+        at = told_at([k for k in range(before + 1, before + 80) if k % 3], before + 80)
+        assert len(at) == 1 and at[0] <= before + 60, before
+    alarms = sum(bool(told_at(steady(300, 0.15, r), 300)) for _ in range(500))  # and what was so from the start is no news
+    assert alarms == 0
+
+
+def test_where_much_is_refused_anyway_it_takes_more_in_a_row():
+    r = random.Random(7)
+    before = steady(2000, 0.5, r)
+    (at,) = told_at(before + list(range(2001, 2100)), 2099)
+    assert 2010 < at < 2040
+
+
+def test_requests_for_no_address_are_not_told_for_being_refused_in_a_row():
+    """They are all refused, always: whoever tries the doors of a server in the net is no trouble of the program."""
+    assert told_at(list(range(1, 60)), 59, row=False) == []
+    assert told_at(list(range(1, 60)), 59) == [10]
+    assert len(told_at(list(range(501, 560)), 559, row=False)) == 1  # but far more of them than before is told
+
+
+def test_a_trouble_ends_when_it_goes_well_again():
+    bad = list(range(501, 541))
+    (t,) = keeper.troubles(bad, 545)
+    assert (t.begin, t.end) == (501, None)
+    (t,) = keeper.troubles(bad, 700)
+    assert t.begin == 501 and 545 < t.end < 570
+    (t,) = keeper.troubles(steady(500, 0.05, random.Random(1)) + bad + steady(400, 0.05, random.Random(2), after=540), 940)
+    assert 545 < t.end < 640  # as many as usual are refused again
+
+
+def test_the_next_trouble_is_told_too_even_after_a_long_one():
+    bad = list(range(501, 5000)) + list(range(6001, 6040))
+    first, second = keeper.troubles(bad, 6040)
+    assert first.end and 6001 <= second.told < 6015 and second.end is None
+
+
+def test_what_was_usual_before_a_trouble_is_usual_after_it():
+    r = random.Random(4)
+    before, after = steady(1000, 0.2, r), steady(2000, 0.2, r, after=9000)
+    (t,) = keeper.troubles(before + list(range(1001, 9001)) + after, 11_000)
+    assert 9000 < t.end < 9200
+
+
+def test_a_trouble_of_some_is_told_once_while_it_lasts():
+    r = random.Random(8)
+    for share in (0.15, 0.3, 0.6):
+        for _ in range(10):
+            before = steady(2000, 0.01, r)
+            found = keeper.troubles(before + steady(3000, share, r, after=2000), 5000)
+            assert len(found) == 1 and found[0].end is None, (share, found)
+
+
+def test_it_is_known_whether_all_are_refused():
+    assert [t.all for t in keeper.troubles(list(range(501, 540)), 540)] == [True]
+    assert [t.all for t in keeper.troubles([k for k in range(501, 700) if k % 3], 700)] == [False]
 
 
 # ---- what the page gets
@@ -132,6 +198,35 @@ def test_a_stop_is_told_at_once_and_a_refusal_only_counted(program, tmp_path):
     write(f, *[refused(n) for n in range(200, 260)], counts={ORDERS: [140, 62, 0], HALF: [57, 0, 1]})
     s = k.look()
     assert [(g["event"], g["count"], g["alarm"]) for g in s["groups"]] == [("stop", 1, True), ("answer", 62, True)]
+
+
+def test_one_address_is_compared_with_itself_and_not_with_the_rest(program, tmp_path):
+    """One in a hundred requests is an order. All orders are refused, and among all the answers that is next to nothing."""
+    f = tmp_path / "e.jsonl"
+    write(f, start(), *[refused(5000 + 100 * k, own=50 + k) for k in range(1, 16)], counts={ORDERS: [50, 15, 0], LOOK: [6435, 0, 0]})
+    (g,) = keeper.Keeper(program, f).look()["groups"]
+    assert g["alarm"] and g["all"]
+    old = tmp_path / "old.jsonl"  # a record of an earlier version does not say which answer of its address it was
+    write(old, start(), *[refused(5000 + 100 * k) for k in range(1, 16)], counts={ORDERS: [50, 15, 0], LOOK: [6435, 0, 0]})
+    assert not keeper.Keeper(program, old).look()["groups"][0]["alarm"]
+
+
+def test_what_is_over_is_no_alarm_any_more(program, tmp_path):
+    f = tmp_path / "e.jsonl"
+    write(f, start(), *[refused(200 + k, own=200 + k) for k in range(1, 31)], counts={ORDERS: [200, 30, 0]})
+    k = keeper.Keeper(program, f)
+    (g,) = k.look()["groups"]
+    assert g["alarm"]
+    write(f, counts={ORDERS: [400, 30, 0]})
+    (g,) = k.look()["groups"]
+    assert not g["alarm"] and g["over"] and g["count"] == 30
+
+
+def test_visitors_who_ask_for_what_is_not_there_are_no_trouble(program, tmp_path):
+    f = tmp_path / "e.jsonl"
+    write(f, start(), *[refused(k, None, None, status=404, own=k) for k in range(1, 60)], counts={"": [0, 59, 0]})
+    (g,) = keeper.Keeper(program, f).look()["groups"]
+    assert g["count"] == 59 and not g["alarm"]
 
 
 def test_what_no_function_refused_stands_at_its_address(program, tmp_path):

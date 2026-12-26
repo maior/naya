@@ -54,7 +54,7 @@ dist/python/pricing/   Python에서 import pricing. 설치할 것이 없다
 
 `naya.toml` 없이 하나만 만들 때는 `naya exe stand.naya -o stand`와 `naya lib pricing.naya --for python`을 씁니다. 모르는 낱말이 적혀 있으면 넘어가지 않고 오류를 냅니다.
 
-`naya run`으로 켠 서버의 그림을 원하지 않으면 `[agents]` 아래에 `watch = false`를 적습니다.
+`naya run`으로 켠 서버의 그림을 원하지 않으면 `[agents]` 아래에 `watch = false`를 적습니다. 문제가 생겼을 때 누구에게 알릴지는 `[agents.alerts]`에 적습니다([사용 설명서](usage.ko.md)의 "알림").
 
 ## Cargo와 비교
 

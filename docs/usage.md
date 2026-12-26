@@ -586,10 +586,10 @@ picture    http://127.0.0.1:8081
 
 Open the second address. On the left is what customers ask, in the middle the functions that do it, on the right the requirements they keep (`// req`), and
 every request runs across it as a dot. A box shows its code when you press it. When a request stops, or when something is refused or slow far more
-often than before, the picture says what, where, and which requirement it touches. "Than before" needs 100 answers to compare with. A comment right
-above a function or an address becomes the name of its box.
+often than before, the picture says what, where, and which requirement it touches. Every address
+is compared with itself, and right after the start ten refusals in a row, with nothing answered between them, are told too. A comment right above a function or an address becomes the name of its box.
 
-- No AI takes part and nothing leaves the computer. The page opens on this computer only.
+- No AI takes part. The page opens on this computer only, and nothing leaves it unless you set up the alerts below.
 - It is a process of its own. When it ends, the server goes on.
 - Without it: `naya run --alone shop.naya`, or for a project in `naya.toml`:
 
@@ -598,9 +598,57 @@ above a function or an address becomes the name of its box.
 watch = false
 ```
 
-- It stays away where no person looks: without a terminal, in `naya verify`, with `--calls`.
+- It stays away where no person looks: without a terminal (unless alerts are set up), in `naya verify`, with `--calls`.
 - A built server has no picture. Start it with `NAYA_EVENTS=shop.events` and open `naya watch shop.naya shop.events`.
 - A wrong answer that was given as a good one is not seen here. That is for the tests and Naya Lens, before it runs.
+
+### Alerts: Slack, mail, your own systems
+
+It can tell people who do not look at the picture. One address is enough to turn it on. The addresses are secrets, so they stand in the environment
+and not in `naya.toml`.
+
+| Variable | Where to |
+|---|---|
+| `NAYA_ALERT_SLACK` | the address of an incoming webhook of Slack |
+| `NAYA_ALERT_EMAIL` | the mail server: `smtps://name:password@host:465` or `smtp://host:587`. `NAYA_ALERT_EMAIL_FROM` and `NAYA_ALERT_EMAIL_TO` (several with commas) are needed too |
+| `NAYA_ALERT_WEBHOOK` | a system of your own that takes a POST with JSON |
+| `NAYA_ALERT_COMMAND` | a program of your own that gets the same JSON on its stdin: the way to any other messenger |
+
+The second line sends a test alert. The third is watched without a terminal too, as a service.
+
+```bash
+export NAYA_ALERT_SLACK="https://hooks.slack.com/services/..."
+naya watch --try
+naya run shop.naya
+```
+
+> [URGENT] limit.naya: transfer: all that come in are refused (17)<br>
+> in pay, limit.naya line 49<br>
+> since 2026-12-26 02:29:54
+
+| Level | When |
+|---|---|
+| `urgent` | all requests of an address are refused, the program stopped while it answered, the server is gone without a word |
+| `warning` | far more refusals or slow answers than usual, the record is full |
+| `info` | watching began, all goes well again, the server was ended |
+
+Unless you say otherwise, everybody gets everything, in the language of the computer. To divide it, write in `naya.toml` (`language = "en"` or `"ko"` belongs there too):
+
+```toml
+[agents.alerts]
+urgent = ["slack", "email"]
+warning = ["slack"]
+info = ["slack"]
+```
+
+- The same trouble is told once, and once more when it is over. Stops that go on are told once an hour. After 20 alerts in an hour it says so and is quiet.
+- What cannot be sent is tried again, and then goes another way that is set (not `info`).
+- Sent: the comment above the address (or its shape), how many, since when, file, line and function. Not sent: names, accounts, amounts, what was in a
+  request, code.
+- The server never waits for a messenger, and does not know the addresses of the alerts.
+- With `watch = false` there are no alerts. A built server tells while `naya watch shop.naya shop.events` runs beside it.
+
+### The sample stand
 
 The sample `stand` is a small server with such a record, `stand/stand.events`, written while it answered 120 requests:
 

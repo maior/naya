@@ -12,6 +12,12 @@
     [agents]
     watch = false        # the picture of a running server (alongside.py) stays away
 
+    [agents.alerts]      # who is told what (agents/alerts.py). The addresses are secrets, and stand in the environment
+    urgent = ["slack", "email"]
+    warning = ["slack"]
+    info = []
+    language = "ko"
+
 Without a file, `naya build` makes all of it in dist/, `naya verify` runs the tests of all, `naya check` looks for errors in all;
 with a name they do so for one of them, and `naya run NAME` runs a program. What naya.toml does not know is an error: a word that
 is passed over looks as if it worked.
@@ -21,7 +27,7 @@ from __future__ import annotations
 import re
 import sys
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import library
@@ -32,6 +38,7 @@ FILE = Path("naya.toml")
 PROGRAM = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 DIST = Path("dist")
+LEVELS, WAYS = ("urgent", "warning", "info"), ("slack", "email", "webhook", "command")  # of an alert
 
 
 class ProjectError(Exception):
@@ -57,6 +64,7 @@ class Project:
     programs: tuple
     libraries: tuple
     watch: bool = True  # may the keeper of Naya Agents start with a server?
+    alerts: dict = field(default_factory=dict)  # {level: ways, "language": ..} of what is said
 
 
 def known(table, names, where):
@@ -82,6 +90,20 @@ def source(root, name, given):
     return root / path
 
 
+def told(table):
+    """Who is told what."""
+    if not isinstance(table, dict):
+        raise ProjectError("alerts of agents is a table: write [agents.alerts] and the levels below it")
+    known(table, (*LEVELS, "language"), "agents.alerts")
+    if (language := table.get("language", "en")) not in ("en", "ko"):
+        raise ProjectError(f'language of agents.alerts is "en" or "ko", not {language!r}')
+    for level in LEVELS:
+        ways = table.get(level, [])
+        if not isinstance(ways, list) or [w for w in ways if w not in WAYS]:
+            raise ProjectError(f"{level} of agents.alerts is a list of {', '.join(WAYS)}, not {ways!r}")
+    return {k: tuple(v) if k in LEVELS else v for k, v in table.items()}
+
+
 def read(path=FILE):
     try:
         table = tomllib.loads(path.read_text(encoding="utf-8"))
@@ -95,7 +117,7 @@ def read(path=FILE):
         if not isinstance(table.get(part, {}), dict):
             raise ProjectError(f"{part} is a table: write [{part}] and the names below it")
     agents = table.get("agents", {})
-    known(agents, ("watch",), "agents")
+    known(agents, ("watch", "alerts"), "agents")
     if not isinstance(watch := agents.get("watch", True), bool):
         raise ProjectError(f"watch of agents is true or false, not {watch!r}")
     programs, libraries = [], []
@@ -118,7 +140,7 @@ def read(path=FILE):
         raise ProjectError("there is nothing to make: write [programs] or [libraries] with a name and its file")
     if twice := {p.name for p in programs} & {p.name for p in libraries}:
         raise ProjectError(f"'{min(twice)}' is a program and a library: give one of them another name")
-    return Project(name, version, tuple(programs), tuple(libraries), watch)
+    return Project(name, version, tuple(programs), tuple(libraries), watch, told(agents.get("alerts", {})))
 
 
 # ---------------------------------------------------------------- the commands

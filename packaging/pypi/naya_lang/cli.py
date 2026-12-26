@@ -14,6 +14,7 @@ HERE = Path(__file__).resolve().parent
 USAGE = ("usage: naya check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]\n       naya run --calls FILE.naya    put in the requests of its // call comments, open no port\n"
          "       naya run --alone ..   a server without the picture that comes with it in a terminal\n"
          "       naya watch FILE.naya EVENTS   the picture of a server that writes down what happens (NAYA_EVENTS=EVENTS)\n"
+         "       naya watch --try   a test alert to all who are to be told: NAYA_ALERT_SLACK, _EMAIL, _WEBHOOK, _COMMAND\n"
          "       naya setup [--yes]   see whether Rust is there and works, and install it when it is not\n"
          "       naya new NAME   begin a project: naya.toml, a program with a test, and the files for agents and GitHub\n"
          "       naya check|verify|build [NAME], naya run [NAME]   what naya.toml names, or one of it\n"
@@ -97,7 +98,7 @@ def naya():
     if args == ["guide"]:
         sys.stdout.write((HERE / "agent/guide.md").read_text(encoding="utf-8"))
         return 0
-    if args[:1] == ["watch"] and len(args) == 3:  # needs no Rust: it only reads
+    if args == ["watch", "--try"] or (args[:1] == ["watch"] and len(args) == 3):  # needs no Rust: it only reads
         _use("agents")
         import keeper
         return keeper.main(args[1:])

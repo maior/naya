@@ -186,6 +186,29 @@ def test_naya_without_its_agents_runs_as_before(folder, monkeypatch):
     assert alongside.wanted(True, folder / "naya.toml", at_terminal=False) is False
 
 
+def test_someone_who_is_to_be_told_is_a_reason_to_watch_without_a_terminal(folder, monkeypatch, capsys):
+    for name in [n for n in os.environ if n.startswith("NAYA_ALERT_")]:
+        monkeypatch.delenv(name)
+    f = folder / "naya.toml"
+    assert alongside.wanted(True, f, at_terminal=False) is False
+    monkeypatch.setenv("NAYA_ALERT_SLACK", "https://hooks.slack.com/hush")
+    assert alongside.wanted(True, f, at_terminal=False) is True
+    assert alongside.wanted(False, f, at_terminal=False) is False
+    f.write_text(TOML + "\n[agents]\nwatch = false\n")
+    assert alongside.wanted(True, f, at_terminal=False) is False
+    said = capsys.readouterr().err
+    assert "watch = false" in said and "hush" not in said  # they wait for alerts that will not come
+
+
+@pytest.mark.skipif(os.name == "nt", reason="a script that starts by itself")
+def test_the_server_does_not_get_the_addresses_of_the_messengers(folder, monkeypatch):
+    monkeypatch.setenv("NAYA_ALERT_WEBHOOK", "http://127.0.0.1:1/hush")
+    monkeypatch.chdir(folder)
+    out = folder / "env.txt"
+    assert alongside.run(["/bin/sh", "-c", f"env > '{out}'"], "shop.naya", folder) == 0
+    assert "NAYA_EVENTS=" in out.read_text() and "hush" not in out.read_text()
+
+
 def test_the_settings_know_only_what_works(folder):
     f = folder / "naya.toml"
     f.write_text(TOML)

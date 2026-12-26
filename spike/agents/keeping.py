@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import keeper
 
-BEFORE, FAULTS, USUAL = 100, 45, 2500
+BEFORE, FAULTS, USUAL, EVERY = 100, 45, 2500, 100
 
 
 def cases(folder):
@@ -68,6 +68,22 @@ def fault(exes, out, folder, case):
     return f"{folder} {case}: {'told' if top['alarm'] else 'shown' if top['count'] >= 10 else 'MISSED'}, {top['count']} x {top['event']} {top['status']} {top['address']} {top['line']} {top['code']}, alarms {sum(g['alarm'] for g in groups)}"
 
 
+def early(exes, out, how):
+    """All that is ordered is refused: from the first request of a server on, or as one request in EVERY among others that go well."""
+    file, asked = out / f"early-{how}.events", EVERY if how == "rare" else 1
+    file.unlink(missing_ok=True)
+
+    def requests(send):
+        m, r = cases("ab2"), random.Random(3)
+        for k in range(40 if how == "rare" else 0):  # some orders go well before
+            send(*m.usual("parcels", k, r))
+        for k in range(20 * asked):
+            send("POST", "/parcels", "{") if k % asked == 0 else send("GET", "/parcels")
+    run(exes["parcels"], file, requests)
+    (g,) = [g for g in keeper.Keeper(HERE / "ab2" / "parcels.naya", file).look()["groups"] if g["address"] == "POST /parcels" and g["all"]] or [None]
+    return f"early {how}: " + (f"told, {g['count']} x {g['address']}" if g else "MISSED")
+
+
 def usual(exes, out, server, seed):
     m, r, file = cases("ab2"), random.Random(seed), out / f"{server}-usual-{seed}.events"
     file.unlink(missing_ok=True)
@@ -88,6 +104,6 @@ if __name__ == "__main__":
         subprocess.run([sys.executable, str(HERE.parent / "naya/naya.py"), "exe", str(HERE / "ab2" / f"{name}.naya"), "--out", str(out / name)], check=True, capture_output=True)
         exes[name] = (out / name / name).resolve()
     with ThreadPoolExecutor(4) as ex:
-        jobs = [ex.submit(fault, exes, out, f, c) for f in ("ab2", "ab3") for c in cases(f).CASES] + [ex.submit(usual, exes, out, s, seed) for s in exes for seed in (1, 2)]
+        jobs = [ex.submit(fault, exes, out, f, c) for f in ("ab2", "ab3") for c in cases(f).CASES] + [ex.submit(usual, exes, out, s, seed) for s in exes for seed in (1, 2)] + [ex.submit(early, exes, out, how) for how in ("start", "rare")]
         for j in jobs:
             print(j.result(), flush=True)

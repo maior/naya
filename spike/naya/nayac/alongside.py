@@ -4,25 +4,32 @@ does lies in agents/, beside this compiler: Naya knows where it is, and nothing 
 from __future__ import annotations
 
 import os
+import signal
 import subprocess
 import sys
+import threading
 from pathlib import Path
 
 from . import project, web
 
 KEEPER = Path(__file__).resolve().parents[2] / "agents/keeper.py"
+ALERTS = "NAYA_ALERT_"  # who is to be told when something goes wrong: only the keeper needs to know
 
 
 def wanted(serves, settings=project.FILE, at_terminal=None):
-    """Is there a person who could look, and has nobody turned it off? A naya.toml that cannot be read is told where it is used."""
+    """Is there a person who could look or wants to be told, and has nobody turned it off? A naya.toml that cannot be read is told where it is used."""
     if at_terminal is None:
         at_terminal = sys.stderr is not None and sys.stderr.isatty()
-    if not (serves and at_terminal and KEEPER.is_file()):
+    told = any(k.startswith(ALERTS) and v for k, v in os.environ.items())
+    if not (serves and (at_terminal or told) and KEEPER.is_file()):
         return False
     try:
-        return project.read(settings).watch if settings.exists() else True
+        watch = project.read(settings).watch if settings.exists() else True
     except (project.ProjectError, OSError):
         return True
+    if told and not watch:
+        print(f"alerts     nobody will be told anything: {settings.name} says watch = false", file=sys.stderr)
+    return watch
 
 
 def finish(program):
@@ -49,12 +56,14 @@ def run(cmd, path, out):
     except OSError as e:
         print(f"no picture: {e}", file=sys.stderr)
         return finish(subprocess.Popen(cmd))
-    program = subprocess.Popen(cmd, env={**os.environ, web.EVENTS: str(record)})
+    program = subprocess.Popen(cmd, env={**{k: v for k, v in os.environ.items() if not k.startswith(ALERTS)}, web.EVENTS: str(record)})
+    if os.name != "nt" and threading.current_thread() is threading.main_thread():  # a service is ended this way: it ends as with Ctrl+C
+        signal.signal(signal.SIGTERM, lambda *_: program.terminate())
     try:
         return finish(program)
     finally:
         keeper.stdin.close()
         try:
-            keeper.wait(3)
+            keeper.wait(20)  # it ends at once, unless its last alert finds nobody
         except subprocess.TimeoutExpired:
             keeper.kill()

@@ -499,3 +499,19 @@
 - 편집기 결함은 진짜 VS Code에서 프로그램 148개를 열어 찾았다(`packaging/vscode/test_vscode_wide.py`). 전에는 3~5줄짜리 파일 7개로만 시험했다. 가장 큰 것은 `Request`나 `Response`를 쓰는 프로그램의 목차가 비던 것이다(148개 중 59개)
 - GitHub: 커밋 39c3dd3에서 27개 중 25개 통과. macOS 작업 둘은 빈 컴퓨터가 없어 시작하지 못했다. 그 둘의 시험 1,081개는 이 컴퓨터(macOS)에서 모두 통과했다
 - PyPI에 올린 파일은 만든 것과 sha256이 같고, 빈 환경에 설치해 `naya check`까지 확인했다
+
+## Naya Agents: 알림과 알아보는 법 (2026-12-26, 아직 배포하지 않음)
+
+- `spike/agents/alerts.py`: Slack, 이메일, 사내 시스템(webhook), 회사의 프로그램. 주소는 환경 변수 `NAYA_ALERT_*`, 누가 무엇을 받을지는 `[agents.alerts]`. 문자(SMS)는 보낼 회사를 정한 뒤
+- 주소마다 따로 견준다. 요청 백 번에 한 번인 이체가 모두 거절될 때: 전에는 20번 중 0번 알림, 이제 실제 서버에서 17번째 거절에 알림. 켠 직후에는 잇달아 10번
+- `keeping.py`: 심은 고장 24가지 모두 알림, 평소 요청 1만 건에서 잘못 울림 0. 흉내 낸 주소 9,600개(답 1,000개씩)에서는 잘못 울림 3
+- 전체 시험이 찾은 결함: 서비스를 끌 때 모든 프로세스가 신호를 받아, 정상으로 껐는데 "갑자기 꺼졌습니다"가 나갈 수 있었다. `naya run`만 신호를 받으면 서버가 남았다. 둘 다 고침
+- 진짜 Slack과 메일 서버로는 아직 해 보지 않았다
+
+다음 배포의 변경 기록:
+
+- New in Naya Agents: **it tells people who do not look at the picture**, over Slack, by mail, to a system of your own (webhook) or by a program of your
+  own. Set `NAYA_ALERT_SLACK`, `_EMAIL`, `_WEBHOOK` or `_COMMAND`; without one nothing leaves the computer. `[agents.alerts]` in `naya.toml` says who gets
+  what. `naya watch --try` sends a test. A server without a terminal is watched too when somebody is to be told.
+- Naya Agents compares every address with itself, so that trouble in a rare one is not lost among many others, and tells when all is refused right after
+  the start. It also tells when a trouble is over, and tells the next one again.

@@ -102,7 +102,8 @@ def gathered(p, name, got, broken):
         place = None if changed or not address else p.place(es[0])
         out.append({"event": event, "address": p.addresses[address]["address"] if address in p.addresses else address, "method": method, "status": status, "told": threw or rust,
                     "count": len(es), "first": min(e["at"] for e in es), "last": max(e["at"] for e in es), "ms": sorted(e["ms"] for e in es)[len(es) // 2],
-                    "times": [e["at"] for e in es], "place": place, "requirements": p.requirements(place, address) if place else [], "nths": [e["nth"] for e in es if "nth" in e]})
+                    "times": [e["at"] for e in es], "place": place, "requirements": p.requirements(place, address) if place else [], "nths": [e["nth"] for e in es if "nth" in e],
+                    "owns": [e["own"] for e in es if "own" in e], "key": address or ""})
     out.sort(key=lambda g: (RANK[g["event"]], -g["count"], g["first"]))
     return {"program": name, "changed": changed, "runs": len(starts), "unended": len(starts) - len(ends), "broken": broken,
             "answered": sum(e["answered"] for e in ends) if len(starts) == len(ends) else None, "full": any(e["event"] == "full" for e in got),

@@ -295,6 +295,15 @@ def test_every_event_tells_the_how_manieth_answer_it_was(server, tmp_path):
     assert [e["nth"] for e in between(f)] == [2, 5]
 
 
+def test_every_event_tells_the_how_manieth_answer_of_its_address_it_was(server, tmp_path):
+    f = tmp_path / "e.jsonl"
+    p = server(f)
+    for left in ("2", None, "9", None, "nothing", "9"):
+        ask(p, "POST", "/orders", left) if left and left != "nothing" else ask(p, "GET", "/nothing" if left else "/left")
+    end(p)
+    assert [(e["address"], e["nth"], e["own"]) for e in between(f)] == [("POST /orders", 3, 2), (None, 5, 1), ("POST /orders", 6, 3)]
+
+
 def test_without_a_record_there_are_no_counts(server, tmp_path):
     p = server()
     ask(p, "GET", "/left")

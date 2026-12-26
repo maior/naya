@@ -29,13 +29,13 @@ button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3p
 <script>
 const KO={asks:'손님이 하는 일',does:'프로그램이 하는 일',keeps:'지키는 약속',good:'답함',no:'거절',stop:'멈춤',slow:'느림',on:p=>`http://127.0.0.1:${p}에서 도는 중`,answered:n=>`${n.toLocaleString()}번 답함`,
 off:'서버가 꺼졌습니다. 마지막 모습입니다.',lost:'지킴이와 이어지지 않습니다. 마지막 모습입니다.',fine:'잘 돌고 있습니다',fineOff:'문제가 없었습니다',fineText:'점 하나가 요청 하나입니다. 문제가 생기면 여기에 나타납니다.',many:'점이 다 보이기에는 요청이 많아 일부만 그립니다.',
-stopT:(a,n)=>`${a}: 멈춘 요청 ${n}건`,moreT:(a,n)=>`${a}: 거절이 평소보다 훨씬 많습니다 (${n}건)`,slowT:(a,n)=>`${a}: 느린 답이 평소보다 훨씬 많습니다 (${n}건)`,stopP:'요청한 쪽은 답 대신 오류(500)를 받았습니다. 까닭은 서버를 켠 터미널에 적혀 있습니다.',
+stopT:(a,n)=>`${a}: 멈춘 요청 ${n}건`,moreT:(a,n)=>`${a}: 거절이 평소보다 훨씬 많습니다 (${n}건)`,allT:(a,n)=>`${a}: 들어오는 요청이 모두 거절되고 있습니다 (${n}건)`,over:'다시 잘 됨',slowT:(a,n)=>`${a}: 느린 답이 평소보다 훨씬 많습니다 (${n}건)`,stopP:'요청한 쪽은 답 대신 오류(500)를 받았습니다. 까닭은 서버를 켠 터미널에 적혀 있습니다.',
 where:w=>`${w}에서 일어났습니다.`,from:n=>`${n}번째 줄부터인 함수`,keepsP:'닿은 약속: ',far:'프로그램까지 가지 않은 요청',all:'지금까지 적힌 일',req:'약속',keptBy:'이 약속을 지키는 곳: ',asksP:'요청이 들어오는 주소입니다.',line:n=>`${n}번째 줄`,
 changed:'도는 서버와 지금 파일의 코드가 다릅니다. 그래서 줄과 함수에 잇지 않았습니다.',full:'기록이 10 MB에서 멈췄습니다. 그 뒤의 거절과 멈춤은 여기에 없습니다.',broken:n=>`읽을 수 없는 줄 ${n}개를 뺐습니다.`,fold:n=>`함수 ${n}개. 주소를 누르면 그 길만 펼칩니다.`,pick:'상자를 누르면 코드가 나옵니다.',
 out:{403:'다른 사이트의 화면이거나 다른 이름으로 불렀습니다',404:'그런 주소가 없습니다',405:'그 방법은 받지 않습니다',408:'다 보내지 않고 멈췄습니다',413:'본문이 너무 깁니다'}};
 const EN={asks:'What customers ask',does:'What the program does',keeps:'What it promises',good:'answered',no:'refused',stop:'stopped',slow:'slow',on:p=>`running at http://127.0.0.1:${p}`,answered:n=>`${n.toLocaleString()} answers`,
 off:'The server has ended. This is how it looked last.',lost:'The keeper cannot be reached. This is how it looked last.',fine:'All is well',fineOff:'Nothing went wrong',fineText:'Every dot is a request. What goes wrong shows up here.',many:'There are more requests than dots: only some are drawn.',
-stopT:(a,n)=>`${a}: ${n} stopped`,moreT:(a,n)=>`${a}: refused far more often than usual (${n})`,slowT:(a,n)=>`${a}: slow far more often than usual (${n})`,stopP:'Whoever asked got an error (500) for an answer. The terminal of the server says why.',
+stopT:(a,n)=>`${a}: ${n} stopped`,moreT:(a,n)=>`${a}: refused far more often than usual (${n})`,allT:(a,n)=>`${a}: all that come in are refused (${n})`,over:'goes well again',slowT:(a,n)=>`${a}: slow far more often than usual (${n})`,stopP:'Whoever asked got an error (500) for an answer. The terminal of the server says why.',
 where:w=>`It happened in ${w}.`,from:n=>`the function from line ${n}`,keepsP:'Promise it touches: ',far:'Requests that did not reach the program',all:'All that was written down',req:'promise',keptBy:'Kept by: ',asksP:'An address that takes requests.',line:n=>`line ${n}`,
 changed:'The server runs other code than the file has now, so nothing is tied to lines and functions.',full:'The record ended at 10 MB. Later refusals and stops are not here.',broken:n=>`${n} lines could not be read and are left out.`,fold:n=>`${n} functions. Press an address to see its way.`,pick:'Press a box to see its code.',
 out:{403:'from the page of another site, or by another name',404:'no such address',405:'this method is not taken',408:'the body never arrived whole',413:'the body is too long'}};
@@ -90,7 +90,7 @@ function news(bad){
   const notes=[S.changed&&T.changed,S.full&&T.full,S.broken&&T.broken(S.broken)].filter(Boolean).map(t=>el('p','t-warn',t)),box=$('news');
   if(!bad.length){const n=[el('h2',0,S.ended?T.fineOff:T.fine)];if(!S.ended&&links.length)n.push(el('p','mute',T.fineText+(crowd?' '+T.many:'')));put(box,[...n,...notes]);return}
   const ul=el('ul');ul.id='told';
-  for(const g of bad){const li=el('li'),h=el('h2',g.event=='stop'?'t-stop':'t-warn',(g.event=='stop'?T.stopT:g.event=='slow'?T.slowT:T.moreT)(where(g),g.count));li.append(h);
+  for(const g of bad){const li=el('li'),h=el('h2',g.event=='stop'?'t-stop':'t-warn',(g.event=='stop'?T.stopT:g.event=='slow'?T.slowT:g.all?T.allT:T.moreT)(where(g),g.event=='stop'?g.count:g.now));li.append(h);
     if(g.event=='stop')li.append(el('p',0,T.stopP));else if(g.address===null&&T.out[g.status])li.append(el('p',0,T.out[g.status]));
     if(place(g)){const b=el('button','link',T.where((g.on?title(F(g.on))+' · ':'')+place(g)));b.dataset.go=g.on?'f'+g.on:'a'+g.address;li.append(b)}
     if(g.event!='stop'&&g.code)li.append(el('pre',0,g.code));
@@ -100,7 +100,7 @@ function news(bad){
 // only what changed is written anew: a reader's place and a screen reader are left in peace
 function put(box,nodes){const d=el('div');d.append(...nodes);if(box.dataset.was!==d.innerHTML){box.dataset.was=d.innerHTML;box.replaceChildren(...d.childNodes)}}
 function rest(){const t=el('table'),n=[];
-  for(const g of S.groups){const tr=el('tr');tr.append(el('td',g.event=='stop'?'t-stop':'',`${T[g.event=='answer'?'no':g.event]} ${g.count.toLocaleString()}`),el('td',0,where(g)),el('td'),el('td','mute',place(g)));tr.children[2].append(el('code',0,g.address===null?T.out[g.status]||String(g.status):g.event=='stop'&&g.on?g.on:g.code||String(g.status)));t.append(tr)}
+  for(const g of S.groups){const tr=el('tr');tr.append(el('td',g.event=='stop'?'t-stop':'',`${T[g.event=='answer'?'no':g.event]} ${g.count.toLocaleString()}${g.over&&!g.alarm?' · '+T.over:''}`),el('td',0,where(g)),el('td'),el('td','mute',place(g)));tr.children[2].append(el('code',0,g.address===null?T.out[g.status]||String(g.status):g.event=='stop'&&g.on?g.on:g.code||String(g.status)));t.append(tr)}
   if(S.groups.length){const b=el('tbody');b.append(...t.childNodes);t.append(b);n.push(el('h2',0,T.all),t)}put($('rest'),n)}
 function info(){const box=$('info'),k=picked&&picked[0],i=picked&&picked.slice(1);
   if(!k||k=='x'){put(box,[el('p','mute',T.pick)]);return}

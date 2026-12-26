@@ -11,7 +11,7 @@ PARTS = {  # what a user runs; tests, experiments and evaluation stay out
     "naya": ["naya.py", "difftest.py", "nayac/*.py"],
     "lens": ["lens.py", "model.py", "basis.py", "ontology.py", "onto_schema.py", "view.py", "view.html"],
     "agent": ["session.py", "server.py", "author.py", "guide.md", "client.py", "result.html"],
-    "agents": ["seen.py", "keeper.py", "live.html"],
+    "agents": ["seen.py", "keeper.py", "alerts.py", "live.html"],
 }
 
 

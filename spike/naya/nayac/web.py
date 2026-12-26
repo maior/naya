@@ -805,14 +805,18 @@ mod naya_web {
             };
             events.answered += 1;
             let kind = if stop { 2 } else { (status >= 400) as usize };
-            match events.counts.iter_mut().find(|(r, _)| r.as_ref() == route) {
-                Some((_, n)) => n[kind] += 1,
+            let own = match events.counts.iter_mut().find(|(r, _)| r.as_ref() == route) {
+                Some((_, n)) => {
+                    n[kind] += 1;
+                    n.iter().sum()
+                }
                 None => {
                     let mut n = [0; 3];
                     n[kind] = 1;
                     events.counts.push((route.copied(), n));
+                    1u64
                 }
-            }
+            };
             let ms = since.elapsed().as_millis();
             let what = match status {
                 _ if stop => "stop",
@@ -822,7 +826,7 @@ mod naya_web {
             };
             let known = ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"].into_iter().find(|m| *m == method);
             let address = route.map_or("null".to_string(), |r| format!("\"{}\"", address(r)));
-            let mut text = format!("\"{what}\",\"address\":{address},\"method\":\"{}\",\"status\":{status},\"ms\":{ms},\"nth\":{}", known.unwrap_or("other"), events.answered);
+            let mut text = format!("\"{what}\",\"address\":{address},\"method\":\"{}\",\"status\":{status},\"ms\":{ms},\"nth\":{},\"own\":{own}", known.unwrap_or("other"), events.answered);
             if let Some(line) = threw.filter(|_| what == "answer") {
                 text.push_str(&format!(",\"threw\":\"{line}\""));
             }
@@ -870,7 +874,12 @@ mod naya_web {
                 rt.spawn(async {
                     use tokio::signal::unix::{signal, SignalKind};
                     if let Ok(mut term) = signal(SignalKind::terminate()) {
+                        let mut first: Option<std::time::Instant> = None;
                         while term.recv().await.is_some() {
+                            if first.is_some_and(|t| t.elapsed().as_secs() < 1) {
+                                continue; // the same one again: who ends a service tells every process, and naya run passes it on
+                            }
+                            first = Some(std::time::Instant::now());
                             told(143);
                         }
                     }

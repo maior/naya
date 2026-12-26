@@ -1,29 +1,38 @@
 """Naya Agents, the keeper: it watches a running server and shows it as a picture. What the customers ask, what the program does and
 which requirements it keeps come from the compiler; what happens comes from the record that the server writes (NAYA_EVENTS). It speaks up
-when something stops, or goes wrong far more often than before. No model takes part, and nothing leaves this computer.
+when something stops, or goes wrong far more often than before. No model takes part, and nothing leaves this computer unless someone
+asked to be told (alerts.py).
 
     python3 keeper.py PROGRAM.naya EVENTS
+    python3 keeper.py --try                  a test alert to all who are to be told
 
 `naya run` starts it along with a server (nayac/alongside.py): --held, it ends when its stdin closes, and --from, where this run begins.
 """
 import argparse
+import bisect
 import json
 import math
+import os
 import re
+import signal
 import socketserver
 import sys
 import threading
 import time
+from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import alerts
 import seen
+from nayac import project
 from nayac.errors import NayaError
 
 PORT = 8081  # or the next one that is free, so that a page that stays open finds the next run
-LEARN, RECENT = 100, 50  # answers: so many come first before anything is called usual, and so many are compared with it
-FEWEST, TIMES, CHANCE = 5, 3, 1e-7  # it is told when it came so often among the recent ones, so many times as often as before, and hardly by chance
+LEARN, RECENT = 100, 50  # answers: after LEARN of them it is known what is usual; the RECENT ones are compared with all before them
+FEWEST, TIMES, CHANCE = 5, 3, 1e-7  # it is told when it came so often among the recent ones, so many times as often as before, and hardly by chance,
+ROW = 10  # or so often in a row
 NOTE = re.compile(r"\s*//(?!\s*(req|test|call)\b)\s*(.+)")
 
 
@@ -64,20 +73,67 @@ def drawn(p):
 
 
 # ---------------------------------------------------------------- when it speaks up
-def unusual(nths):
-    """nths: which of all answers were this one, counted from 1. The first of them at which it came far more often than ever before,
-    or None. Compared are shares of the answers and not times: a busy hour is not a fault."""
-    first = 0  # of the recent ones
-    for k, n in enumerate(nths):
-        while nths[first] <= n - RECENT:
-            first += 1
-        now, usual = k - first + 1, n - RECENT
-        if usual < LEARN or now < FEWEST:
-            continue
-        due = RECENT * (first + 1) / usual
-        if now >= TIMES * due and 1 - sum(math.exp(-due) * due ** i / math.factorial(i) for i in range(now)) < CHANCE:
-            return n
+@dataclass
+class Trouble:
+    begin: int  # answers, counted from 1
+    told: int
+    count: int = 0
+    all: bool = False  # were ever ROW in a row refused?
+    end: int | None = None
+
+
+def troubles(nths, total, row=True):
+    """When it came far more often than usual: a list of Trouble, the last of them without an end while it lasts. nths: which of the
+    `total` answers were this one, counted from 1. Compared are shares of the answers and not times: a busy hour is not a fault. With row,
+    so many in a row are told that chance does not make them, also when nothing is known yet of what is usual. What came during a trouble
+    is not part of what is usual afterwards."""
+    found, usual, cut, now, last, run = [], [], 0, None, 0, 0  # usual: numbered without the answers of past troubles, of which there are cut
+    for n in (*nths, None):
+        if now:  # it is over when at most one more came where the trouble would have brought twenty: chance alone does not do that
+            wide = min(math.ceil(20 * (now[-1] - found[-1].begin + 1) / len(now)), 600)
+            over = max((now[-2] if len(now) > 1 else found[-1].begin) + wide, now[-1])
+            if over < (total + 1 if n is None else n):
+                found[-1].end, cut, now = over, cut + over - found[-1].begin + 1, None
+        if n is None:
+            return found
+        run, last = (run + 1 if n == last + 1 else 1), n
+        if now:
+            now.append(n)
+        else:
+            usual.append(n - cut)
+            if begin := began(usual, run if row else 0):
+                now = [m + cut for m in usual[begin:]]
+                del usual[begin:]
+                found.append(Trouble(now[0], n))
+        if now:
+            found[-1].all, found[-1].count = found[-1].all or run >= ROW, len(now)
+
+
+def began(nths, run):
+    """Was the last of them one too many? Then where the trouble begins, as an index from the end, or None."""
+    n, k = nths[-1], len(nths)
+    first = bisect.bisect_right(nths, n - RECENT)  # of the recent ones
+    old, new = n - RECENT, k - first
+    if old > 0 and new >= max(FEWEST, TIMES * RECENT * first / old) and (rare(first, old, new) or chance(first, old, new) < CHANCE):
+        return -new
+    if run >= ROW and ((max(k - run, 0) + 1) / (n - run + 6)) ** run < CHANCE:
+        return -min(run, k)
     return None
+
+
+def rare(first, old, new):
+    """The same as chance, with what is usual taken as known: that needs LEARN answers, and then sees sooner what happens now and then."""
+    due = RECENT * (first + 1) / old
+    return old >= LEARN and new >= TIMES * due and 1 - sum(math.exp(-due) * due ** i / math.factorial(i) for i in range(new)) < CHANCE
+
+
+def chance(first, old, new):
+    """How likely are so many of them, or more, among the RECENT ones when nothing has changed? (Fisher's exact test, so that little is
+    enough to compare with when the difference is great.)"""
+    def ways(n, k):
+        return math.lgamma(n + 1) - math.lgamma(k + 1) - math.lgamma(n - k + 1)
+    k = first + new
+    return sum(math.exp(ways(RECENT, i) + ways(old, k - i) - ways(old + RECENT, k)) for i in range(max(new, k - old), min(RECENT, k) + 1))
 
 
 class Keeper:
@@ -89,7 +145,7 @@ class Keeper:
         self.drawn_fns = {f["id"] for f in self.picture["fns"]}
         self.file, self.at = Path(file), start
         self.rest, self.got, self.broken = b"", [], 0
-        self.counts, self.last, self.alarms = None, None, {}
+        self.counts, self.last = None, None
 
     def news(self):
         with open(self.file, "rb") as f:
@@ -124,11 +180,15 @@ class Keeper:
                 "broken": self.broken, "ended": bool(ends) and len(ends) >= len(starts), "groups": [self.shown(x) for x in g["groups"]]}
 
     def shown(self, g):
-        place, key = g["place"], (g["event"], g["address"], g["status"], g["told"], g["method"])
-        if key not in self.alarms and (g["event"] == "stop" or len(g["nths"]) == g["count"] and unusual(g["nths"])):
-            self.alarms[key] = True
+        place, c, found = g["place"], self.counts or {}, []
+        if g["event"] != "stop" and len(g["nths"]) == g["count"]:
+            found.append(troubles(g["nths"], max(c.get("answered") or 0, g["nths"][-1]), row=False))
+        if found and g["address"] and len(g["owns"]) == g["count"]:  # a record of an earlier version does not say which answer of its address it was
+            found.append(troubles(g["owns"], max(sum(c.get("counts", {}).get(g["key"], ())), g["owns"][-1])))
+        lasts = [t[-1] for t in found if t and not t[-1].end]
         address = next((k for k, a in self.p.addresses.items() if a["address"] == g["address"]), g["address"])
-        return {**{k: g[k] for k in ("event", "status", "count", "first", "last", "ms", "told")}, "address": address, "alarm": key in self.alarms,
+        return {**{k: g[k] for k in ("event", "status", "count", "first", "last", "ms", "told")}, "address": address, "alarm": g["event"] == "stop" or bool(lasts), "all": any(t.all for t in lasts), "over": any(found) and not lasts,
+                "now": max((t.count for t in lasts), default=g["count"]), "since": min((g["times"][-t.count] for t in lasts), default=g["first"]),
                 "on": place["fn"] if place and place["fn"] in self.drawn_fns else None, "file": place and place["file"], "line": place and place["line"],
                 "code": place and place["code"], "reqs": [q["name"] for q in g["requirements"]]}
 
@@ -207,13 +267,25 @@ def page(keeper, state):
 
 def main(argv=None):
     a = argparse.ArgumentParser(prog="naya watch", description="a running Naya server as a picture, from the record that it writes")
-    a.add_argument("program")
-    a.add_argument("events")
+    a.add_argument("program", nargs="?")
+    a.add_argument("events", nargs="?")
+    a.add_argument("--try", dest="tried", action="store_true", help="send a test alert to all who are to be told (NAYA_ALERT_..)")
     a.add_argument("--held", action="store_true", help=argparse.SUPPRESS)
     a.add_argument("--from", dest="start", type=int, default=0, help=argparse.SUPPRESS)
-    a = a.parse_args(argv)
+    parser, a = a, a.parse_args(argv)
+    try:
+        plan = dict(project.read().alerts) if project.FILE.exists() else {}
+    except (project.ProjectError, OSError) as why:
+        print(f"alerts     {why}", file=sys.stderr)
+        plan = {}
+    korean = plan.pop("language", None) or ("ko" if (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").startswith("ko") else "en")
+    if a.tried:
+        return alerts.tried(os.environ, korean)
+    if not a.events:
+        parser.error("the program and its record are needed: naya watch shop.naya shop.events")
     over = threading.Event()
     if a.held:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)  # who ends a service tells every process: this one still has to say so
         threading.Thread(target=lambda: (sys.stdin.buffer.read(), over.set()), daemon=True).start()
     try:
         if not a.held:
@@ -229,11 +301,28 @@ def main(argv=None):
         return 1
     threading.Thread(target=s.serve_forever, daemon=True).start()
     print(f"picture    http://127.0.0.1:{s.server_port}", file=sys.stderr, flush=True)
+    ways, teller = alerts.routes(os.environ), None
+    if ways and not state["ended"]:  # what was over before is no news
+        teller = alerts.Teller(ways, plan, k.picture, korean=korean == "ko")
+        print(f"alerts     {', '.join(ways)}", file=sys.stderr, flush=True)
+        teller.tell("info", "started")
+        teller.look(state)
     try:
         while not over.wait(1):
             if state := k.look():
                 s.tell(state)
-        s.tell({**(k.look() or s.state), "ended": True})
+                if teller:
+                    teller.look(state)
+                    if state["ended"] and not a.held:
+                        teller.tell("info", "ended")
+                        teller.close()
+                        teller = None
+        last = k.look() or s.state
+        s.tell({**last, "ended": True})
+        if teller:
+            teller.look(last)
+            teller.tell(*(("info", "ended") if last["ended"] else ("urgent", "gone")))
+            teller.close()
         time.sleep(0.3)  # for the pages to hear it
     except KeyboardInterrupt:
         pass
