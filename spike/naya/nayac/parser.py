@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from typing import ClassVar
 
+from . import agent
 from .codegen_types import NEVER_RAW, RUST_KEYWORDS
 from .crates import ADAPTER, CRATE, TAKEN
 from .errors import NayaError, raise_all
@@ -65,7 +66,7 @@ class Parser:
         return self.t[self.i - 1]
 
     def program(self):
-        structs, fns, enums, imports, externs = [], [], [], [], []
+        structs, fns, enums, imports, externs, agents = [], [], [], [], [], []
         while self.at("KW", "import"):  # Track I4: `import util` loads util.naya (nayac/modules.py)
             self.i += 1
             name = self.eat("IDENT")
@@ -84,21 +85,27 @@ class Parser:
                     fns.append(self.fn_decl())
                 elif self.at_extern():
                     externs.append(self.extern())
+                elif self.at_agent():
+                    agents.append(agent.parse(self))
                 else:
                     self.err("expected 'struct', 'enum' or 'fn'")
             except NayaError as e:  # go on at the next declaration: one that starts a line (Track N2)
                 errors.append(e)
                 self.i = max(self.i, start + 1)
-                while not (self.at("EOF") or self.peek().col == 1 and (self.at_extern() or self.at("KW") and self.peek().value in ("struct", "enum", "fn"))):
+                while not (self.at("EOF") or self.peek().col == 1 and (self.at_extern() or self.at_agent() or self.at("KW") and self.peek().value in ("struct", "enum", "fn"))):
                     self.i += 1
         raise_all(errors)
         prog = Program(structs, fns, enums, pos=(1, 1))
-        prog.imports, prog.externs = imports, externs
+        prog.imports, prog.externs, prog.agents = imports, externs, agents
         return prog
 
     def at_extern(self):
         """`extern "text.rs"`: only here is extern a word of its own, so programs may still use it as a name."""
         return self.at("IDENT", "extern") and self.peek(1).kind == "STRING"
+
+    def at_agent(self):
+        """`agent fn`: only here is agent a word of its own (A10)."""
+        return self.at("IDENT", "agent") and self.peek(1).kind == "KW" and self.peek(1).value == "fn"
 
     def extern(self):
         """extern "text.rs" uses "regex 1.11.1" { fn f(s: String) -> Int throws .. } (Track X1)"""

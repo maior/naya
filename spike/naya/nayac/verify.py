@@ -19,9 +19,10 @@ import os
 import re
 import shutil
 import subprocess
+from dataclasses import asdict
 from pathlib import Path
 
-from . import cage, crates, trial, vfs
+from . import agent, cage, crates, trial, vfs
 from .driver import build
 from .lensmodel import uses_files
 
@@ -236,4 +237,13 @@ def verify(path, out, ran=None):
     def tried():
         exe = trial.native(r, path, outdir / "trial", outdir / "build/target")
         return run_tests(None, outdir, r.lens["tests"], built=True, caged=exe.resolve(), start=start)
-    return check_build(outdir, tried if ran is None and trial.special(r.program) else ran, start), outdir
+    check = check_build(outdir, tried if ran is None and trial.special(r.program) else ran, start)
+    if r.program.agents and check["ok"]:
+        exe = trial.native(r, path, outdir / "trial", outdir / "build/target").resolve()
+        got = agent.play(r, exe, 10, start)
+        if 0 < got.jobs < 100:
+            got = agent.play(r, exe, min(200, 10 * 100 // got.jobs + 1), start)
+        check["agents"] = {"told": got.told(), **asdict(got)}
+        check["ok"] = not got.breaches and not got.differences
+        (outdir / "rustc_check.json").write_text(json.dumps(check, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return check, outdir

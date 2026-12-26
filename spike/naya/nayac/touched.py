@@ -12,6 +12,14 @@ from .nodes import *
 from .web import Reach
 
 
+class _Everything:
+    def __contains__(self, _):
+        return True
+
+
+EVERYTHING = _Everything()  # what the gate of an agent fn changes itself ends with the job (agent.py)
+
+
 def mark(prog):
     """Sets `touch` on the statements that take note. After web.changing, which says what an address may change."""
     reach, routes = Reach(prog), [r for f in prog.fns for s in walk_stmts(f.body) if isinstance(s, Serve) for r in s.body if r.changes]
@@ -23,7 +31,7 @@ def mark(prog):
     used = reach.reached({e.name for r in routes for e in walk_exprs(r.then) if isinstance(e, Call)})
     for f in prog.fns:
         if f.name in used:
-            _block(f.body, {id(s.sym) for s in walk_stmts(f.body) if isinstance(s, Let) and s.sym.ref == "owned"}, changers, False)
+            _block(f.body, EVERYTHING if getattr(f, "made", None) else {id(s.sym) for s in walk_stmts(f.body) if isinstance(s, Let) and s.sym.ref == "owned"}, changers, False)
 
 
 def _block(body, own, changers, noted):

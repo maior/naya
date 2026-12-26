@@ -137,6 +137,8 @@ WEB = {
     "urlPart": (["String"], "String", False, None),
 }
 
+AGENT = {"agent(..)": (["String", "String", "String", "Int"], "String", True, "network:out")}  # the next words of an AI (A10, agent.py); no program can write this name
+
 
 # The Rust behind the methods that are more than an expression: method -> (function, its lines). Written only when used.
 # powf hides its numbers from the optimizer (black_box): what LLVM knows beforehand it works out in another way (x * x,

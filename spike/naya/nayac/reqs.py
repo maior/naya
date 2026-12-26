@@ -20,7 +20,7 @@ TEST = re.compile(r"^\s*//\s*test\s+(\w+)\s+(\w+)\s*:\s?(.*)$")
 EXIT = re.compile(r"^\s*//\s*test\s+(\w+)\s+(\w+)\s+exit\s*:\s*(-?\d+)\s*$")
 NO_REQ = re.compile(r"^\s*//\s*test\s+(\w+)\s*:\s?(.*)$")
 NO_COLON = re.compile(r"^\s*//\s*test\s+(\w+)\s+(\w+)\s+(.*)$")
-FN = re.compile(r"^\s*fn\s+(\w+)")
+FN = re.compile(r"^\s*(?:agent\s+)?fn\s+(\w+)")
 MAIN = re.compile(r"^\s*fn\s+main\b", re.MULTILINE)
 
 

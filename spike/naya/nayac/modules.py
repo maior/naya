@@ -12,6 +12,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
+from . import agent
 from .crates import ours, same
 from .errors import NayaError
 from .lexer import tokenize
@@ -55,7 +56,7 @@ def load(src, filename, read=on_disk):
             x.file = path
             if not (Path(path).parent / x.adapter).is_file():
                 raise NayaError(f"cannot find '{x.adapter}' (looked for {Path(path).parent / x.adapter})", *x.adapter_pos, path)
-        for d in sorted(prog.structs + prog.enums + prog.fns + [f for x in prog.externs for f in x.fns], key=lambda d: d.pos):
+        for d in sorted(prog.structs + prog.enums + prog.fns + prog.agents + [f for x in prog.externs for f in x.fns], key=lambda d: d.pos):
             d.file, d.naya_file, d.module = path, rel, (rel if k else None)
             if d.name in defined:
                 f, (line, col) = defined[d.name]
@@ -66,6 +67,8 @@ def load(src, filename, read=on_disk):
             entry.enums += prog.enums
             entry.fns += prog.fns
             entry.externs += prog.externs
+            entry.agents += prog.agents
+    agent.expand(entry)
     words = {t.value for t in toks if t.kind == "IDENT"} | {t.value for p, text, _ in files[1:] for t in tokenize(text, p) if t.kind == "IDENT"}
     given = given_types(entry, words)
     for d in given:

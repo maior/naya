@@ -4,11 +4,11 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from . import crates, web
+from . import agent, crates, web
 from .codegen_types import snake
 from .nodes import Call, FieldGet, Serve, Try, Var, default_text, fmt_pos, src_of, walk_exprs, walk_stmts
 from .rules import coverage
-from .stdlib import FILES, TIME, WEB
+from .stdlib import AGENT, FILES, TIME, WEB
 
 
 def uses_files(lens):
@@ -26,7 +26,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
     for c in own.calls:
         if c["callee"] == "print":
             direct[c["caller"]].add("stdout")
-        elif c["callee"] not in checker.fns and (effect := (FILES | TIME | WEB).get(c["callee"], (None,))[-1]):
+        elif c["callee"] not in checker.fns and (effect := (FILES | TIME | WEB | AGENT).get(c["callee"], (None,))[-1]):
             direct[c["caller"]].add(effect)
     for f in prog.fns:
         if any(isinstance(st, Serve) for st in walk_stmts(f.body)):
@@ -65,7 +65,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
                         "rust_span": {"start_line": a, "end_line": b}, "derives": ["Debug", "Clone"],
                         "naya_file": getattr(en, "naya_file", Path(filename).name)})
     for s in prog.structs:
-        if getattr(s, "given", False):  # Request and Response (X3): nobody wrote them
+        if getattr(s, "given", False) or getattr(s, "made", None):  # Request and Response (X3): nobody wrote them
             continue
         a, b = gen.spans[s.name]
         symbols.append({"kind": "struct", "name": s.name, "fields": [{"name": n, "type": t, **({"default": default_text(s.defaults[n])} if n in s.defaults else {})} for n, t in s.fields],
@@ -102,19 +102,23 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
     calls += [{"caller": c["caller"], "callee": "print", "naya_pos": c["naya_pos"], "builtin": True,
                "effect": "stdout"} for c in own.calls if c["callee"] == "print"]
     decs = with_files(decisions(prog, checker, own, gen), prog, filename)
+    made = {f.name for f in prog.fns if getattr(f, "made", None)}  # behind an agent fn (A10): nobody wrote them, so they are not told as the program
+    agents = agent.model(prog)
+    symbols = [s for s in symbols if s["name"] not in made or any(a["name"] == s["name"] for a in agents)]
+    calls = [c for c in calls if c["caller"] not in made] + [{"caller": a["name"], "callee": m["fn"], "naya_pos": a["naya_span"]["start"], "args": []} for a in agents for m in a["may"]]
     rule_instances = rules_of(gen)
     return {"source": filename, "generator": "naya-spike 0.4", "symbols": symbols, "calls": calls, **({"addresses": addresses, "pages": pages} if addresses else {}),
             "taken_over": [{"fn": f.name, "naya_pos": list(e.pos), "naya_file": getattr(f, "naya_file", Path(filename).name), **e.taken_over}
-                           for f in prog.fns for e in walk_exprs(f.body) if hasattr(e, "taken_over")],
+                           for f in prog.fns for e in walk_exprs(f.body) if hasattr(e, "taken_over") and e.pos[0] < agent.FAR],
             "clones": [{"fn": fn, "naya_pos": list(p[:2]), "expr": w, "rust": how, "reason": why}
-                       for fn, p, w, why, how in own.clones],
+                       for fn, p, w, why, how in own.clones if fn not in made],
             "clone_count": len(own.clones),
             "mutable_bindings": [{"fn": s.fn, "name": s.name, "reason": s.mut_reason}
-                                 for s in checker.syms if s.needs_mut],
+                                 for s in checker.syms if s.needs_mut and s.fn not in made],
             "borrows": [{"fn": b.fn, "binding": b.name, "source": src.name, "via": callee, "naya_pos": list(pos[:2]),
                          "last_use": list(max((u for u, _ in b.uses), default=pos))}
-                        for b, src, pos, callee in own.borrows],
-            "decisions": decs,
+                        for b, src, pos, callee in own.borrows if b.fn not in made],
+            "decisions": [d for d in decs if d["fn"] not in made], **({"agents": agents} if agents else {}),
             "rules": rule_instances,
             "forms": forms_summary(gen),
             "ir": {"accesses": accesses_of(own)},

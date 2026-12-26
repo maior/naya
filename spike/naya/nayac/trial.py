@@ -7,7 +7,7 @@ import subprocess
 from dataclasses import replace
 from pathlib import Path
 
-from . import ask, clock, files, together, web
+from . import agent, ask, clock, files, together, web
 from .codegen import rust_str
 from .nodes import called as calls
 from .stdlib import FILES, TIME
@@ -47,7 +47,7 @@ def in_order(rust, once):
 
 def special(prog):
     """Is the program checked as another build than the one that is run?"""
-    return bool(calls(prog, FILES) or calls(prog, TIME) or web.serves(prog) or together.used(prog) or ask.asks(prog) or any(f.reads_only for x in prog.externs for f in x.fns))
+    return bool(calls(prog, FILES) or calls(prog, TIME) or web.serves(prog) or together.used(prog) or ask.asks(prog) or prog.agents or any(f.reads_only for x in prog.externs for f in x.fns))
 
 
 def build_rust(rust, workdir):
@@ -80,4 +80,6 @@ def native(r, path, workdir, target=None, real=False):
         r = replace(r, rust=web.tried(r.rust, r.program.calls, rust_str, once))
     if ask.asks(r.program) and not real:
         r = replace(r, rust=ask.tried(r.rust, r.program.web, rust_str))
+    if r.program.agents and not real:
+        r = replace(r, rust=agent.tried(r.rust, r.program.said, rust_str))
     return record.build(r, path, workdir, target) if r.program.externs else build_rust(r.rust, workdir)

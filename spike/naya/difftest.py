@@ -25,10 +25,10 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-from nayac import ask, cage, compile_source, together, trial, vfs, web
+from nayac import agent, ask, cage, compile_source, together, trial, vfs, web
 from nayac.clock import START
 from nayac.errors import NayaError
-from nayac.interp import CRASH, DIVERGED, TIMEOUT, Outcome, run_program, told
+from nayac.interp import CRASH, DIVERGED, TIMEOUT, Interp, Outcome, run_program, told
 from nayac.nodes import Call, walk_exprs
 from nayac.record import ExternError  # noqa: F401 (its callers get it from here)
 from nayac.replay import split
@@ -136,12 +136,12 @@ def run_binary(exe, args, stdin, timeout=20, env=None, prefix=(), folder=None):
     return Outcome(text(p.stdout), p.returncode, detail_of(p.returncode, text(p.stderr)))
 
 
-def run_recorded(exe, args, stdin, timeout=20, start=None, clock=START, order=None):
+def run_recorded(exe, args, stdin, timeout=20, start=None, clock=START, order=None, said=None):
     """(what the program did, the external calls it made), in a folder of its own and isolated: see nayac/replay.py, cage.py.
-    What requests did that were in at once comes in the order of their turns. order: work them out one at a time, in these turns."""
+    What requests did that were in at once comes in the order of their turns. order: work them out one at a time, in these turns. said: a file with what a bad AI says (agent.play)."""
     key = secrets.token_hex(8)
     told = {web.ORDER: ";".join(",".join(map(str, order.get(g, ()))) for g in range(max(order) + 1))} if order else {} if order is None else {web.ORDER: ""}
-    with cage.Run({**os.environ, "NAYA_RECORD": key, "NAYA_CLOCK": str(clock), **told}, start) as r:
+    with cage.Run({**os.environ, "NAYA_RECORD": key, "NAYA_CLOCK": str(clock), **told, **({agent.SAID: said} if said else {})}, start) as r:
         o = run_binary(exe, args, stdin, timeout, r.env, r.prefix, r.folder)
         left, sent, took = vfs.left_in(r.folder), ask.noted(r.sent), web.noted(r.took)
     out, calls = split(o.stdout, key)
@@ -186,7 +186,7 @@ def run_both(prog, exe, args, stdin, start=None, clock=None):
     """(native outcome, interpreter outcome, recorded external calls) of one run; exe is from native(), start
     is what its folder holds at first (vfs.start_files), clock the time at which it starts."""
     files, clock = trial.calls(prog, FILES), START if clock is None else clock
-    if not prog.externs and not files and not ask.asks(prog) and not any(c[3] for c in prog.calls):
+    if not prog.externs and not files and not ask.asks(prog) and not prog.agents and not any(c[3] for c in prog.calls):
         return run_binary(exe, args, stdin, env={**os.environ, "NAYA_CLOCK": str(clock)}), interpret(prog, args, stdin, None, None, None, clock), []
     rust, calls = run_recorded(exe, args, stdin, start=start, clock=clock)
     mine = interpret(prog, args, stdin, calls, rust, start, clock, web.turns(rust.took))
@@ -199,9 +199,9 @@ def run_both(prog, exe, args, stdin, start=None, clock=None):
     return rust, mine, calls
 
 
-def interpret(prog, args, stdin, calls=None, ended=None, start=None, clock=None, order=None):
+def interpret(prog, args, stdin, calls=None, ended=None, start=None, clock=None, order=None, kind=Interp):
     try:
-        return run_program(prog, args=args, stdin=stdin, fuel=FUEL, calls=calls, ended=ended, start=start, clock=clock, order=order)
+        return run_program(prog, args=args, stdin=stdin, fuel=FUEL, calls=calls, ended=ended, start=start, clock=clock, order=order, kind=kind)
     except (AssertionError, TypeError, KeyError, AttributeError) as e:  # a construct it does not know: report it
         return Outcome("", CRASH, f"interpreter: {type(e).__name__}: {e}")
 

@@ -28,7 +28,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
-from . import ask, decimals, jsons, together, web
+from . import agent, ask, decimals, jsons, together, web
 from .checker import elem, is_list, is_opt, unopt
 from .clock import LAST, BadTime, Clock
 from .nodes import *
@@ -234,6 +234,7 @@ class Interp:
         self.out: list[str] = []
         self.files, self.clock = Files(start), Clock(clock)
         self.ask = ask.Asking(getattr(prog, "web", None) or ask.Prepared(""))
+        self.said = getattr(prog, "said", None) or agent.Prepared()
         self.web = web.Given(list(getattr(prog, "calls", [])), self.out, order)
         self.in_block = False  # of a parallelMap
         self.targs: dict = {}  # type parameter -> its type in the running call (a T that is Pt? prints Some(..): J4)
@@ -348,6 +349,8 @@ class Interp:
         return Outcome("".join(self.out), 0, "")
 
     def call(self, f, argv):
+        if getattr(f, "agent", None) == "step":
+            self.touched = False  # each step of an agent is like a request of its own: it lets go of everything and begins anew
         frame = {p.sym: a for p, a in zip(f.params, argv)}  # parameters are the caller's values (no copy)
         try:
             self.block(f.body, frame)
@@ -653,6 +656,14 @@ class Interp:
                 raise Thrown(f"cannot read {str_debug(argv[0])} as a time: {no}") from None
         if name == "urlPart":
             return ask.url_part(argv[0])
+        if name == agent.ASK:
+            self.ask.sent.append({"request": f"agent {argv[0]}\n{argv[2]}", "answer": "gone"})
+            try:
+                words = self.said.words(argv[0], argv[1], argv[3] // 2)
+            except agent.Gone:
+                raise Thrown("gone") from None
+            self.ask.sent[-1]["answer"] = words
+            return words
         if name in ask.ASKING:
             try:
                 status, body = self.ask.http_get(*argv) if name == "httpGet" else self.ask.http_send(*argv)
@@ -881,6 +892,6 @@ def run_program(prog, args=(), stdin="", fuel=10_000_000, calls=None, ended=None
     sys.setrecursionlimit(max(limit, 20_000))  # one Naya call is several Python frames
     try:
         it = kind(prog, args, stdin, fuel, calls, ended, start, clock, order)
-        return replace(it.run(), files=it.files.left(), asked=it.files.asked if prog.externs else None, sent=it.ask.sent if ask.asks(prog) else None, served=it.web.served() if web.serves(prog) else None, took=it.web.took, given=it.web.calls)
+        return replace(it.run(), files=it.files.left(), asked=it.files.asked if prog.externs else None, sent=it.ask.sent if ask.asks(prog) or getattr(prog, "agents", None) else None, served=it.web.served() if web.serves(prog) else None, took=it.web.took, given=it.web.calls)
     finally:
         sys.setrecursionlimit(limit)

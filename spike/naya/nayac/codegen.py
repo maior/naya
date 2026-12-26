@@ -5,7 +5,7 @@ import json
 import re
 from typing import ClassVar
 
-from . import ask, clock, decimals, files, jsons, prec, refusing, swap, together, web
+from . import agent, ask, clock, decimals, files, jsons, prec, refusing, swap, together, web
 from .checker import elem, is_copy, is_list, is_opt, unopt
 from .codegen_types import rust_str, rust_type, snake
 from .forms import Forms, depth_of, derefs_of, form_of
@@ -172,7 +172,9 @@ class Codegen:
             self.json_mod += "_"
         while self.web_mod in self.c.structs or self.web_mod in self.c.enums:
             self.web_mod += "_"
-        self.ask_mod, self.decimal_mod = "naya_ask", "naya_decimal"
+        self.ask_mod, self.decimal_mod, self.agent_mod = "naya_ask", "naya_decimal", "naya_agent"
+        while self.agent_mod in self.c.structs or self.agent_mod in self.c.enums:
+            self.agent_mod += "_"
         while self.decimal_mod in self.c.structs or self.decimal_mod in self.c.enums:
             self.decimal_mod += "_"
         while self.ask_mod in self.c.structs or self.ask_mod in self.c.enums:
@@ -237,6 +239,8 @@ class Codegen:
             self.origin(f)
             if any(x.checked_by and x.checked_by[0] == f.name for x in self.c.externs):  # it takes the whole question, needed or not
                 self.emit(self.rule("extern.checked", "#[allow(unused_variables)]"))
+            elif getattr(f, "made", None):
+                self.emit(self.rule("agent.gate", "#[allow(unused_variables, clippy::too_many_arguments)]"))
             start = len(self.lines) + 1
             self.emit(f"fn {snake(f.name)}{generics}({params}){ret} {{")
             self.block(f.body, 1, tail=True)
@@ -270,7 +274,10 @@ class Codegen:
         if ask.asks(self.p):
             self.lines += helper("helper.ask", ask.rust(self.ask_mod))
         if web.serves(self.p):
-            self.lines += helper("helper.web", ["", *web.rust(self.web_mod, rust_str(self.started()), swap.rust if getattr(self, "swap", False) else None)])
+            lines = web.rust(self.web_mod, rust_str(self.started()), swap.rust if getattr(self, "swap", False) else None)
+            self.lines += helper("helper.web", ["", *(agent.in_server(lines) if self.p.agents else lines)])
+        if self.p.agents:
+            self.lines += helper("helper.agent", ["", *agent.rust(self.agent_mod, self.web_mod if web.serves(self.p) else None)])
         if any(c["callee"] == "toInt" for c in self.o.calls):
             self.lines += helper("helper.to_int", helper_lines(TO_INT, "to_int", self.names))
         while self.lines and self.lines[-1] == "":
@@ -504,6 +511,19 @@ class Codegen:
         for k, (r, u) in enumerate(zip(st.body, uses)):
             if many:
                 self.emit(rule(f"{k if k < len(st.body) - 1 else '_'} => {{"), inner + 1)
+            asking = getattr(r, "agent", None)
+            if self.p.agents and self.asks_in(st):
+                self.emit(self.rule("agent.address", f"let _{self.names.fresh('job')} = {self.agent_mod}::enter({'true' if asking else 'false'});"), inner + 2)
+            if asking:  # nothing is held here: agent_call takes it for each step
+                self.asking, self.step_of = asking, (r, things, held, begin, turn, after)
+                for i, b in enumerate(r.then[1:-1]):
+                    if id(b.sym) in u:
+                        self.emit(rule(f"let {snake(b.name)} = std::mem::take(&mut {steps}[{i}]);"), inner + 2)
+                self.emit(rule("Some(") + self.expr(r.then[-1].value) + rule(")"), inner + 2)
+                self.asking = None
+                if many:
+                    self.emit(rule("}"), inner + 1)
+                continue
             for what, name in things.items():
                 if how := getattr(r, what):
                     self.emit(lock(f"let _{name} = {name}.{'write' if how == 'changes' else 'read'}(){after};"), inner + 2)
@@ -533,6 +553,48 @@ class Codegen:
         if isinstance(start, Catch):
             self.emit(rule("}"), ind + 1)
             self.emit(rule("}"), ind)
+
+    asking = step_of = None  # the call of an agent fn in the address that is being written
+
+    @staticmethod
+    def asks_in(st):
+        return any(getattr(r, "agent", None) for r in st.body)
+
+    def agent_call(self, e):
+        """The call of an agent fn in an address (A10): the body of that function, but what the server shares is taken for each step and let go
+        while the AI thinks. What the address hands over is made once, before: only the variables of the server come from their locks."""
+        rule = lambda text: self.rule("agent.address", text)
+        lock = lambda text: self.rule("serve.lock", text)
+        r, things, held, begin, turn, after = self.step_of
+        f = self.c.fns[e.name]
+        ledger = {}  # parameter -> the variable of the server
+        for q, a in zip(f.params, e.args):
+            if isinstance(a, Var) and a.name in held and held[a.name] is a.sym:
+                ledger[q.name] = a.name
+        own = [(q, a) for q, a in zip(f.params, e.args) if q.name not in ledger]
+        args = [self.expr(a) for _, a in own]
+        args = [self.str_arg(a, s) if q.type == "String" and self.o.modes[(e.name, q.name)] == "borrow" and getattr(a, "coerce", None) is None else s for (q, a), s in zip(own, args)]
+        was, self.cur_fn, self.asking = self.cur_fn, f, None
+        first, loop, _ = f.body
+        said, step, _ = loop.body
+        talk = snake(first.name)
+        alias = {name: self.names.fresh(f"the_{snake(name).removeprefix('r#')}") for name in {*ledger.values()}}
+        take = "".join(f"let _{name} = {name}.{'write' if how == 'changes' else 'read'}(){after}; " for what, name in things.items() if (how := getattr(r, what)))
+        for name in held:
+            for q in f.params:
+                if ledger.get(q.name) == name:
+                    writes = name in r.sets
+                    value = f"{alias[name]}.{'write' if writes else 'read'}(){after}"
+                    take += f"let {snake(q.name)} = " + (f"**{value}; " if is_copy(q.type) else f"&{'mut ' if writes else ''}**{value}; ")
+        told = {x.name for x in walk_exprs(first.init) if isinstance(x, Var)} & ledger.keys()
+        begins = self.expr(first.init)
+        if told:
+            begins = lock("{ " + take) + begins + lock(" }")
+        params = ", ".join(("mut " if self.o.modes[(f.name, q.name)] == "move" and self.param_reassigned(f, q) else "") + f"{snake(q.name)}: {self.o.param_rust(f, q)}" for q, _ in own)
+        out = rule("{ " + "".join(f"let {new} = &{snake(name)}; " for name, new in alias.items()) + f"(|{params}| {{ let mut {talk} = ") + begins + rule(f"; loop {{ let {snake(said.name)} = ") + self.expr(said.init) + rule("; ")
+        out += lock(take) + rule(f"let _{turn} = {begin}()?; let {snake(step.name)} = ") + self.expr(step.init) + rule(f"; if {snake(step.name)}.is_some() {{ return {snake(step.name)}; }} }} }})(") + ", ".join(args) + rule(")? }")
+        self.cur_fn, self.asking = was, e
+        return out
 
     def changed(self):
         """A request takes note that it changes something (touched.py)."""
@@ -1013,6 +1075,11 @@ class Codegen:
                 if e.name != "toJson":
                     return self.glue("helper.json", f"{self.json_mod}::{snake(e.name)}::<{self.rust_type(e.json)}>(§)", self.str_arg(a, self.expr(a)))
                 return self.glue("helper.json", f"{self.json_mod}::to_json(§)", self.lent(a, self.pin(a)))
+            if e.name == agent.ASK:
+                args = [self.str_arg(a, self.expr(a)) for a in e.args[:3]] + [self.expr(e.args[3])]
+                return self.glue("helper.agent", f"{self.agent_mod}::ask(§, §, §, §)", *args)
+            if e is self.asking:
+                return self.agent_call(e)
             if (e.name in FILES or e.name in TIME) and e.name not in self.c.fns:
                 return self.glue("helper.files" if e.name in FILES else "helper.time", f"{self.names.fresh(snake(e.name))}(§)", ", ".join(self.str_arg(a, self.expr(a)) for a in e.args))
             if e.name in WEB and e.name not in self.c.fns:

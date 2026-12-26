@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import ask, crates, maps, refusing, stops, together, touched, web
+from . import agent, ask, crates, maps, refusing, stops, together, touched, web
 from . import swap as handing
 from .checker import Checker
 from .codegen import Codegen
@@ -102,7 +102,15 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
         q["naya_file"] = named[q.pop("file")]
     prog.calls = web.calls(src, prog, filename)
     prog.web = ask.prepared(filename) if ask.asks(prog) else None
-    checker = Checker(prog, filename).run()
+    if library and prog.agents:
+        a = prog.agents[0]
+        raise NayaError(f"a library cannot have an agent fn: '{a.name}' belongs into a program", *a.pos, a.file)
+    prog.said = agent.prepared(filename, prog.agents) if prog.agents else None
+    agent.judges(prog)
+    try:
+        checker = Checker(prog, filename).run()
+    except NayaError as e:
+        raise (agent.own_errors(prog, e) if prog.agents else e) from None
     if need_main and not library and "main" not in {f.name for f in prog.fns}:
         raise NayaError("no 'fn main()' found", 1, 1, filename)
     names = Names(prog, checker)
@@ -111,6 +119,7 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     own.maps = maps.chosen(prog, checker, library)
     own.hashed = frozenset(t for t, why in own.maps.items() if why is None and not swap)  # a ledger is written in order
     web.changing(prog, own)
+    agent.check(prog, own, web.Reach(prog))
     if swap:
         handing.lists(prog)
     touched.mark(prog)
@@ -225,7 +234,7 @@ def main(argv=None):
         except NayaError as e:
             print(shown(e, on_disk), file=sys.stderr)
             return 1
-        print("\n".join(["ok", *stops.told(r.stops)]))
+        print("\n".join(["ok", *stops.told(r.stops), *agent.notices(r.program)]))
         return 0
     if argv[0] == "verify":
         from .verify import verify
@@ -241,7 +250,7 @@ def main(argv=None):
         return 0 if check["ok"] else 2
     try:
         r, outdir = build(argv[1], out)
-        if put_in and not (web.serves(r.program) or ask.asks(r.program)):
+        if put_in and not (web.serves(r.program) or ask.asks(r.program) or r.program.agents):
             raise NayaError("--calls is for a program that says serve or asks another server: this one has no server to ask", 1, 1, argv[1])
     except NayaError as e:
         print(shown(e, on_disk), file=sys.stderr)
@@ -281,8 +290,9 @@ def summary(check):
     n = len(check["errors"])
     linked = sum(1 for e in check["errors"] if e["decisions"])
     tests = (check.get("run") or {}).get("tests", [])
-    status = "ok" if check["ok"] else "rustc errors" if n else "tests failed" if tests else "cargo failed"
+    status = "ok" if check["ok"] else "rustc errors" if n else "a limit was broken" if "agents" in check else "tests failed" if tests else "cargo failed"
     tail = f", tests {sum(1 for t in tests if t['pass'])}/{len(tests)} passed" if tests else ""
+    tail += f", {check['agents']['told']}" if "agents" in check else ""
     return f"{status}: {n} {'rustc error(s)' if tests else 'error(s)'}, {linked} attributed to decisions{tail}"
 
 

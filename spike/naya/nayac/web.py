@@ -610,6 +610,7 @@ mod naya_web {
                         return None;
                     }
                     turn();
+                    CHANGED.set(false); // each step of an agent begins anew (A10)
                     Some(Turn { halfway: &stopped, changes: routes[route].2 })
                 };
                 match catch_unwind(AssertUnwindSafe(|| work(route, request, parts, &begin))) {
@@ -1118,6 +1119,9 @@ TRIED = r'''mod line {
             let run = |number: usize| {
                 let mine = Cell::new(None);
                 let turn = || {
+                    if mine.get().is_some() {
+                        return; // the next step of an agent: it has the server alone, so its turn goes on
+                    }
                     let k = turns.fetch_add(1, Ordering::SeqCst); // it holds all it needs: the order of these is an order one at a time
                     mine.set(Some(k));
                     crate::naya_clock::enter(Some(clock.saturating_add(k as i64 * STEP)));

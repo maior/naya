@@ -81,7 +81,7 @@ def test_the_guide_names_every_keyword_and_all_of_the_library():
     from nayac import stdlib
     from nayac.checker import BUILTINS
     assert not [k for k in KEYWORDS | IN_PLACE if not re.search(rf"\b{k}\b", GUIDE)]
-    names = set(re.findall(r'^\s+"(\w+)": Method\(', Path(stdlib.__file__).read_text(), re.MULTILINE)) | set(stdlib.FUNCTIONS) | set(BUILTINS)
+    names = set(re.findall(r'^\s+"(\w+)": Method\(', Path(stdlib.__file__).read_text(), re.MULTILINE)) | set(stdlib.FUNCTIONS) | {n for n in BUILTINS if n.isidentifier()}  # no program can write the others
     table = GUIDE.split("the whole library")[1].split("\n\n")[1]
     assert len(names) > 15 and not [n for n in names if n not in table]
 

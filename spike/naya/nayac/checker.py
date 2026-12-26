@@ -12,13 +12,13 @@ from dataclasses import dataclass, field
 from . import decimals
 from .errors import Known, NayaError, meant, raise_all
 from .nodes import *
-from .stdlib import FILES, FUNCTIONS, JSON, MAP_KEYS, TIME, WEB, is_map, map_kv, method
+from .stdlib import AGENT, FILES, FUNCTIONS, JSON, MAP_KEYS, TIME, WEB, is_map, map_kv, method
 from .together import NAME
 from .web import SERVE
 
 COPY = {"Int", "Bool", "Float", "Decimal"}
 # built-in fns: name -> (param types, return type, throws)
-BUILTINS = {"toInt": (["String"], "Int", True), "toDecimal": (["String"], "Decimal", True), **{n: f[:3] for n, f in (FILES | TIME | WEB).items()}}
+BUILTINS = {"toInt": (["String"], "Int", True), "toDecimal": (["String"], "Decimal", True), **{n: f[:3] for n, f in (FILES | TIME | WEB | AGENT).items()}}
 HELD = {"EmptyList": "an empty list", "EmptyMap": "'mapOf()'", "None": "'none'"}  # values whose type comes from where they go
 
 

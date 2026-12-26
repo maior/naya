@@ -34,6 +34,9 @@
         { "match": "\\b(reads)(?= +only\\b)|(?<=\\breads )\\b(only)\\b", "name": "keyword.declaration.naya" },
         { "match": "\\b(checked)(?= +by\\b)|(?<=\\bchecked )\\b(by)\\b", "name": "keyword.declaration.naya" },
         { "match": "(?<=\\}) +(plain)\\b", "captures": { "1": { "name": "keyword.declaration.naya" } } },
+        { "match": "\\b(agent)(?= +fn\\b)", "name": "keyword.declaration.naya" },
+        { "match": "^ +(tell|may|steps)(?= +[^ =.(:+*/-])", "captures": { "1": { "name": "keyword.declaration.naya" } } },
+        { "match": "(?<=[0-9]) +(times)\\b", "captures": { "1": { "name": "keyword.declaration.naya" } } },
         { "match": "\\b(true|false|none)\\b", "name": "constant.language.naya" }
       ]
     },
