@@ -510,6 +510,10 @@ mod naya_web {
     pub fn threw(at: &'static str) {
         THREW.set(Some(at));
     }
+    /// The line that answers with a refusal: what was thrown before says more.
+    pub fn refused(at: &'static str) {
+        THREW.set(THREW.get().or(Some(at)));
+    }
     /// Why web pages cannot be let in under this name, or None.
     fn not_a_site(text: &str) -> Option<String> {
         let known = || {

@@ -63,7 +63,7 @@ RULES = {
     "extern.checked": "checked by isRight -> every answer goes through the check before the program gets it",
     "extern.path": "a call of an external function -> crate::text::name(..)",
     "serve.loop": "serve(port) { .. } -> a closure that works out the answer to a request; several requests run it at once",
-    "serve.threw": "a throw in a program that serves notes its line, for the file of events (NAYA_EVENTS)",
+    "serve.threw": "what refuses a request in a program that serves notes its line, for the file of events (NAYA_EVENTS)",
     "serve.lock": "what some address changes is behind a lock: whoever changes it has it alone, those who only read it share it (X4)",
     "helper.ask": "httpGet, httpSend -> a module over ureq that checks a request, sends it and words its own errors (nayac/ask.py); urlPart -> a helper",
     "helper.web": "serve -> a module over axum that accepts connections, reads requests and chooses the address (nayac/web.py)",

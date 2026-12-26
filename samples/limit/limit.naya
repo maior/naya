@@ -46,7 +46,7 @@ fn count(book: Book, p: Payment) {
 // req R3: A payment that is sent again counts once. Another payment with the same id is refused.
 // req R4: A payment counts only when it is in the ledger.
 fn pay(book: Book, body: String) -> Response throws Refusal {
-    let p = read(body) catch e -> throw Unreadable(e)
+    let p = read(body) catch e -> throw Unreadable(e)  // This is no payment
     let before = book.paid.get(p.id)
     if before != none {
         if before != p {
@@ -97,7 +97,9 @@ fn main() throws {
     let port = toInt(args().getOrNull(1) ?: "8080")?
     var book = open(args().getOrNull(0) ?: "ledger.jsonl")?
     serve(port) {
+        // Send money
         "POST /payments"       -> pay(book, request.body) catch e -> answerTo(e)
+        // Look at an account
         "GET /accounts/{name}" -> Response(200, toJson(account(book, name)))
     }?
 }

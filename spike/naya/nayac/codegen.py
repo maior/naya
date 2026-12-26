@@ -5,7 +5,7 @@ import json
 import re
 from typing import ClassVar
 
-from . import ask, clock, files, jsons, prec, together, web
+from . import ask, clock, files, jsons, prec, refusing, together, web
 from .checker import elem, is_copy, is_list, is_opt, unopt
 from .codegen_types import rust_str, rust_type, snake
 from .forms import Forms, depth_of, derefs_of, form_of
@@ -164,7 +164,7 @@ class Codegen:
     def run(self):
         # read here, not in __init__: a mutant may change the ownership state after construction
         self.json_mod, self.web_mod = "naya_json", "naya_web"
-        self.serves = web.serves(self.p)
+        self.refusing = refusing.sites(self.p, self.c)
         self.held = {}  # id(sym) of the variables that the address being written holds -> "ref" or "mutref"
         while self.json_mod in self.c.structs or self.json_mod in self.c.enums:
             self.json_mod += "_"
@@ -382,6 +382,8 @@ class Codegen:
                 else:
                     self.emit(f"{t} = {self.expr(v)};", ind)
             elif isinstance(st, Return):
+                if id(st) in self.refusing:
+                    self.emit(self.refused(st), ind)
                 ok = self.cur_fn.throws  # in a throwing fn every normal return is Ok(...)
                 if st.value is None:
                     if ok:
@@ -393,8 +395,8 @@ class Codegen:
                     v = self.glue("error.result", "Ok(§)", self.expr(st.value)) if ok else self.expr(st.value)
                     self.emit((v if ok else self.lead(st.value, v)) if last else f"return {v};", ind)
             elif isinstance(st, Throw):
-                if self.serves:
-                    self.emit(self.threw(st.pos), ind)
+                if id(st) in self.refusing:
+                    self.emit(self.refused(st), ind)
                 v = self.glue("error.result", "Err(§)", self.expr(st.value))
                 self.emit(v if last else f"return {v};", ind)
             elif isinstance(st, If):
@@ -495,10 +497,10 @@ class Codegen:
             self.emit(rule("}"), ind + 1)
             self.emit(rule("}"), ind)
 
-    def threw(self, pos):
-        """A server can write down which line of the program refused a request (web.py, NAYA_EVENTS)."""
-        name = getattr(self.cur_fn, "module", None) or self.filename
-        return self.rule("serve.threw", f"{self.web_mod}::threw({rust_str(f'{name}:{pos[0]}')});")
+    def refused(self, node, end=";"):
+        """A server can write down which line of the program refused a request (refusing.py; web.py, NAYA_EVENTS)."""
+        s, name = self.refusing[id(node)], getattr(self.cur_fn, "module", None) or self.filename
+        return self.rule("serve.threw", f"{self.web_mod}::{'refused' if s.weak else 'threw'}({rust_str(f'{name}:{s.line}')}){end}")
 
     def behind(self, e):
         """An address uses a variable of the server through its lock (serve): "ref" or "mutref" when e is such a one and its Rust
@@ -617,8 +619,8 @@ class Codegen:
             how = self.pick("catch", e, "unwrap_or_else", ["unwrap_or"],
                             "the fallback runs only on error (it calls code or uses the error)")
         ret = f"return Err({body})" if e.rethrow else body
-        if e.rethrow and self.serves:
-            ret = f"{{ {self.threw(e.body.pos)} {ret} }}"
+        if id(e) in self.refusing:
+            ret = f"{{ {self.refused(e)} {ret} }}"
         code = {"match": f"match {call} {{ Ok(v) => v, Err({pat}) => {ret} }}",
                 "unwrap_or": f"{call}.unwrap_or({ret})",
                 "unwrap_or_else": f"{call}.unwrap_or_else(|{pat}| {ret})"}[how]
@@ -753,6 +755,8 @@ class Codegen:
             s = self.picked("some_wrap", e, f"Some({s})" if how == "Some(..)" else s)
         if getattr(e, "own", False):
             s = self.rule("call.temporary", "&mut ") + s
+        if isinstance(e, Call) and id(e) in self.refusing:  # an answer in an arm, a catch or after `?:`
+            s = self.rule("serve.threw", "{ ") + self.refused(e) + " " + s + self.rule("serve.threw", " }")
         return s
 
     def str_shape(self, e):
@@ -865,7 +869,10 @@ class Codegen:
         if isinstance(e, Match):
             return self.match(e)
         if isinstance(e, Try):
-            return self.expr(e.expr, OPERAND) + "?"
+            call = self.expr(e.expr, OPERAND)
+            if id(e) in self.refusing:
+                call += self.rule("serve.threw", ".inspect_err(|_| ") + self.refused(e, "") + self.rule("serve.threw", ")")
+            return call + "?"
         if isinstance(e, Catch):
             return self.catch(e)
         if isinstance(e, FieldGet):

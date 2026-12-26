@@ -14,6 +14,7 @@ import pytest
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "naya")]
+import alerts
 import keeper
 import seen
 from nayac import compile_source
@@ -271,6 +272,182 @@ def test_only_this_run_is_looked_at_where_naya_run_says_so(program, tmp_path):
     assert keeper.Keeper(program, f).look()["groups"][0]["count"] == 3
 
 
+# ---- why it was refused, in words
+WHY = '''struct Ask(id: String, amount: Int)
+
+fn failed(why: String) -> Response = Response(409, why)
+
+// req R1: a payment has a number
+fn read(body: String) -> Ask throws {
+    let a: Ask = fromJson(body)?
+    let n = toInt(a.id)? // The number of the payment is not a number
+    if n < 1 {
+        throw "no number"
+    }
+    return a
+}
+
+// req R2: never more than the limit of the day
+// req R3: a number is used once
+fn pay(body: String) -> Response throws {
+    let a = read(body)?
+    if a.amount > 9 {
+        return failed("over ${a.amount}") // Over the limit of the day
+    }
+    if a.id == "3" {
+        return failed("used before")
+    }
+    if a.id == "4" {
+        // the bank is closed
+        return Response(409, "")
+    }
+    if a.id == "5" {
+        return Response(409, "")
+    }
+    return Response(201, "ok")
+}
+
+// call C1: POST /pay {"id": "3", "amount": 1}
+// test T1 R3: 409 used before
+fn main() throws {
+    serve(0) {
+        // Send "money"
+        "POST /pay" -> pay(request.body) catch e -> Response(400, e)
+        "GET /old" -> Response(410, "")
+    }?
+}
+'''
+
+
+def why_line(text):
+    return next(k for k, ln in enumerate(WHY.split("\n"), 1) if text in ln)
+
+
+def reasons(tmp_path, src=WHY, more=()):
+    """{line: group} for a refusal on every line that can refuse."""
+    f, e = tmp_path / "pay.naya", tmp_path / "why.jsonl"
+    f.write_text(src, encoding="utf-8")
+    lens = compile_source(src, "pay.naya").lens
+    first = {"event": "start", "version": 1, "program": "pay.naya", "source": lens["source_id"], "at": 1000}
+    write(e, first, *[refused(k, "POST /pay", None) | {"threw": f"pay.naya:{r['line']}"} for k, r in enumerate(lens["refusals"], 1)], *more, counts={})
+    return {g["line"]: g for g in keeper.Keeper(f, e).look()["groups"]}
+
+
+def test_an_address_without_a_comment_has_the_name_of_the_function_that_answers(tmp_path):
+    f = tmp_path / "n.naya"
+    f.write_text("""// Book a room
+fn book(b: String) -> Response = Response(201, b)
+
+// Look
+fn look(n: String) -> Response = Response(200, n)
+
+fn bare(n: String) -> Response = Response(200, n)
+
+// what went wrong
+fn failed(e: String) -> Response = Response(400, e)
+
+fn main() throws {
+    serve(0) {
+        "POST /rooms" -> book(request.body)
+        // Its own name
+        "PUT /rooms" -> book(request.body)
+        "GET /rooms/{n}" -> look(n)
+        "GET /beds/{n}" -> look(n)
+        "GET /bare/{n}" -> bare(n)
+        "GET /n/{n}" -> Response(200, "${toInt(n) catch e -> 7}")
+    }?
+}
+""", encoding="utf-8")
+    says = {a["name"]: a["say"] for a in keeper.drawn(keeper.seen.Program(f))["addresses"]}
+    assert says["PUT /rooms"] == "Its own name" and says["POST /rooms"] == "Book a room"
+    assert says["GET /rooms/{n}"] is None and says["GET /beds/{n}"] is None  # two of one name could not be told apart
+    assert says["GET /bare/{n}"] is None and says["GET /n/{n}"] is None
+
+
+def test_a_refusal_has_the_name_that_the_program_gives_it(tmp_path):
+    got = {n: (g["why"], g["by"]) for n, g in reasons(tmp_path).items()}
+    assert got[why_line("toInt(a.id)?")] == ("The number of the payment is not a number", "toInt")  # the comment beside the line
+    assert got[why_line('failed("over')] == ("Over the limit of the day", None)
+    assert got[why_line('failed("used')] == ("used before", None)  # else what the customer is told
+    assert got[why_line("// the bank") + 1] == ("the bank is closed", None)  # else the comment above it
+    assert got[why_line("fromJson(body)?")] == (None, "fromJson")  # else what the language knows of its own function
+    assert got[why_line('== "5"') + 1] == (None, None)  # else nothing: the page shows the code
+
+
+def test_a_comment_above_does_not_hide_that_the_language_refused(tmp_path):
+    """What stands above `fromJson` mostly says what the next lines do, and not why a request is refused there."""
+    src = WHY.replace("    let a: Ask = fromJson(body)?", "    // first the payment is read\n    let a: Ask = fromJson(body)?").replace("        return failed(\"used", "        // a second time\n        return failed(\"used")
+    got = {(g["why"], g["by"]) for g in reasons(tmp_path, src).values()}
+    assert (None, "fromJson") in got and ("used before", None) in got and "first the payment is read" not in {why for why, _ in got}
+
+
+def test_the_address_is_no_reason(tmp_path):
+    """Nothing says which line refused: its own comment names what is asked there and not why it was refused."""
+    got = reasons(tmp_path, more=[refused(50, "GET /old", None, status=410), refused(51, "POST /pay", None, status=422)])
+    for text in ("GET /old", '"POST /pay" ->'):
+        assert (got[why_line(text)]["why"], got[why_line(text)]["by"]) == (None, None)
+    assert got[why_line('failed("used')]["why"] == "used before"
+
+
+def test_a_refusal_is_tied_to_the_requirement_whose_test_expects_it(tmp_path):
+    got = {n: (g["reqs"], g["sure"]) for n, g in reasons(tmp_path).items()}
+    assert got[why_line('failed("used')] == (["R3"], True)
+    assert got[why_line('throw "no number"')] == (["R1"], True)  # the function has just this one
+    assert got[why_line('failed("over')] == (["R2", "R3"], False)  # it is one of them, and nothing says which
+
+
+def test_two_tests_of_two_requirements_leave_it_open(tmp_path):
+    more = WHY.replace("// test T1 R3", "// call C2: POST /pay {\"id\": \"3\", \"amount\": 1}\n// test T2 R1: 409 used before\n// test T1 R3")
+    f = reasons(tmp_path, more)
+    g = next(g for g in f.values() if g["why"] == "used before")
+    assert sorted(g["reqs"]) == ["R1", "R3"] and not g["sure"]
+
+
+def test_a_slash_in_a_text_is_no_comment():
+    assert keeper.beside('return failed("see http://a.b/c")') is None
+    assert keeper.beside('return failed("see http://a.b/c")  // Not here') == "Not here"
+    assert keeper.beside('throw "a \\" // b"') is None
+    assert keeper.beside("return x // req R1: no name") is None
+    assert keeper.beside("return x //") is None
+
+
+# ---- how much, and when
+def test_what_came_is_kept_for_five_minutes_in_steps_of_five_seconds(program, tmp_path):
+    f, t = tmp_path / "e.jsonl", 1_000_000
+    write(f, start(), counts={ORDERS: [100, 7, 0]})
+    k = keeper.Keeper(program, f)
+    s = k.look(t)
+    assert s["flow"] == {"span": 5, "bars": 60, "past": {}}  # what was before the first look came at a time that nobody knows
+    write(f, counts={ORDERS: [103, 7, 0]})
+    k.look(t + 1)
+    write(f, refused(120), stopped(121), counts={ORDERS: [105, 8, 0], HALF: [0, 0, 1]})
+    s = k.look(t + 2)
+    assert s["flow"]["past"] == {ORDERS: {200_000: [5, 1, 0, 0]}, HALF: {200_000: [0, 0, 1, 0]}}
+    write(f, counts={ORDERS: [106, 8, 0], HALF: [0, 0, 1]})
+    assert k.look(t + 5)["flow"]["past"][ORDERS] == {200_000: [5, 1, 0, 0], 200_001: [1, 0, 0, 0]}
+    write(f, counts={ORDERS: [107, 8, 0], HALF: [0, 0, 1]})
+    s = k.look(t + 301)
+    assert s["flow"]["past"] == {ORDERS: {200_001: [1, 0, 0, 0], 200_060: [1, 0, 0, 0]}}
+
+
+def test_slow_answers_are_part_of_the_good_ones(program, tmp_path):
+    f, t = tmp_path / "e.jsonl", 1_000_000
+    write(f, start(), refused(1, LOOK, None, event="slow", status=200), counts={LOOK: [1, 0, 0]})
+    k = keeper.Keeper(program, f)
+    k.look(t)
+    write(f, refused(2, LOOK, None, event="slow", status=200), counts={LOOK: [3, 0, 0]})
+    assert k.look(t + 1)["flow"]["past"] == {LOOK: {200_000: [2, 0, 0, 1]}}
+
+
+def test_a_server_that_began_again_counts_from_nothing(program, tmp_path):
+    f, t = tmp_path / "e.jsonl", 1_000_000
+    write(f, start(), counts={ORDERS: [100, 7, 0]})
+    k = keeper.Keeper(program, f)
+    k.look(t)
+    write(f, start(), counts={ORDERS: [2, 0, 0]})
+    assert k.look(t + 1)["flow"]["past"] == {ORDERS: {200_000: [2, 0, 0, 0]}}
+
+
 # ---- the page itself
 @pytest.fixture
 def up(program, tmp_path):
@@ -372,6 +549,15 @@ def test_a_file_that_is_no_record_is_an_error_with_words(program, tmp_path):
 def test_both_languages_of_the_page_have_the_same_words():
     text = (HERE / "live.html").read_text(encoding="utf-8")
     ko, en = (set(re.findall(r"(?:^|[,{])(\w+):(?=['`(\w{])", re.search(rf"const {n}=(\{{.*?\n?.*?\}}\}});", text, re.DOTALL)[1], re.MULTILINE)) for n in ("KO", "EN"))
-    assert ko == en and {"asks", "stopT", "from", "fold"} <= ko
+    assert ko == en and {"fine", "allT", "lines", "by"} <= ko
+    by = [set(re.findall(r"(\w+):", b)) for b in re.findall(r"\bby:\{(.*?)\}", text)]
+    assert len(by) == 2 and by[0] == by[1] >= {"fromJson", "toInt"}
     used = set(re.findall(r"\bT\.(\w+)", text))
     assert used and used <= ko, used - ko
+
+
+def test_every_function_of_the_language_that_can_refuse_has_words():
+    """(by) else the page would show the name of a function to somebody who does not read code."""
+    from nayac import refusing
+    named = set(re.findall(r"(\w+):", re.search(r"\bby:\{(.*?)\}", (HERE / "live.html").read_text(encoding="utf-8"))[1]))
+    assert refusing.LANGUAGE <= named and refusing.LANGUAGE <= set(alerts.WORDS["ko"]["by"]) == set(alerts.WORDS["en"]["by"])

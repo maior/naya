@@ -119,7 +119,7 @@ def test_a_message_says_what_and_where_and_nothing_about_a_customer(program):
     assert list(text) == ["text"] and "Order something" in text["text"] and "12" in text["text"] and f"line {at}" in text["text"]
     (told,) = own.got
     assert {x: told[x] for x in ("level", "event", "program")} == {"level": "urgent", "event": "refused", "program": "shop.naya"}
-    assert told["items"] == [{"what": "Order something", "address": "POST /orders/{who}", "count": 12, "all": True, "file": "shop.naya", "line": at, "function": "order", "since": 1001}]
+    assert told["items"] == [{"what": "Order something", "address": "POST /orders/{who}", "count": 12, "all": True, "file": "shop.naya", "line": at, "function": "order", "since": 1001, "why": "few"}]
     assert "throw" not in json.dumps([slack.got, own.got])  # no code
 
 
@@ -362,3 +362,17 @@ def test_a_record_of_yesterday_tells_nobody(program):
     finally:
         p.kill()
         p.wait()
+
+
+def test_a_message_says_why_in_the_words_of_the_program_or_of_the_language():
+    g = {"what": "Pay", "address": "POST /", "count": 14, "all": True, "file": "a.naya", "line": 3, "function": "pay", "since": 1000}
+    alert = {"level": "urgent", "event": "refused", "program": "a.naya", "items": [{**g, "why": "over the limit"}]}
+    assert "\n    why: over the limit\n" in alerts.text(alert, "en") and "\n    까닭: over the limit\n" in alerts.text(alert, "ko")
+    alert["items"][0]["why"] = None
+    assert "why" not in alerts.text(alert, "en") and "Pay" in alerts.text(alert, "en")
+
+
+def test_the_reason_of_the_language_is_told_in_the_language_of_the_people(program):
+    t = alerts.Teller({}, {}, keeper.Keeper(program, program.parent / "none").picture, korean=True, say=lambda _: None)
+    g = {"address": ORDERS, "now": 3, "all": True, "file": "shop.naya", "line": 1, "on": "order", "since": 1, "why": None, "by": "fromJson"}
+    assert t.item(g)["why"] == alerts.WORDS["ko"]["by"]["fromJson"] and t.item({**g, "why": "x"})["why"] == "x" and t.item({**g, "by": None})["why"] is None

@@ -2,131 +2,125 @@
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Naya</title>
 <link rel="icon" href="data:,">
 <style>
-:root{--bg:#fbfaf7;--ink:#13293f;--mute:#566473;--line:#cfd6dd;--soft:#eef3f8;--card:#fff;--wire:#9fb4c8;--sky:#0b6bb0;--stop:#b3123f;--warn:#8a5200;--code:#0a2540;--codeink:#e8f1fa}
-@media(prefers-color-scheme:dark){:root{--bg:#061c33;--ink:#fff;--mute:#a9c1d9;--line:#2a5077;--soft:#113a60;--card:#0a2540;--wire:#3f6c93;--sky:#8fd3ff;--stop:#ff8fae;--warn:#ffc46b;--code:#04172b;--codeink:#e8f1fa}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
-main{max-width:1320px;margin:0 auto;padding:28px 24px 60px}h1{font-size:28px;line-height:1.2;margin:0}h2{font-size:20px;line-height:1.3;margin:0 0 6px}p{margin:0}.mute{color:var(--mute)}
-code,pre,small{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}pre{background:var(--code);color:var(--codeink);border-radius:8px;padding:12px 14px;margin:12px 0 0;font-size:13px;line-height:1.5;overflow:auto;max-height:340px}
-#lang{margin-left:auto}header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;margin-bottom:22px}#state.off{color:var(--warn);font-weight:700}
-#live{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,3fr);gap:32px;align-items:start}
-#map{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,5vw,72px)}#map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
-path{fill:none;stroke:var(--wire);stroke-width:1.5;opacity:.75}path.on{stroke:var(--sky);stroke-width:2.5;opacity:1}path.warn{stroke:var(--warn);stroke-width:2.5;opacity:1}path.stop{stroke:var(--stop);stroke-width:2.5;opacity:1}
-.col{display:flex;flex-direction:column;gap:12px;position:relative;min-width:0}
-button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
-.nd{border:1.5px solid var(--line);background:var(--card);border-radius:10px;text-align:left;padding:10px 12px;line-height:1.35;width:100%;font-size:16px;overflow-wrap:anywhere}
-.nd b,.nd small,.nd span{display:block}.nd b{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.nd small{color:var(--mute);font-size:12.5px}.nd .ct{font-size:14px;font-variant-numeric:tabular-nums}.nd .ct:empty{display:none}
-.nd[aria-pressed=true]{border-color:var(--sky);background:var(--soft)}.nd.warn{border-color:var(--warn);box-shadow:0 0 0 1.5px var(--warn)}.nd.stop{border-color:var(--stop);box-shadow:0 0 0 1.5px var(--stop)}
-.ct i{font-style:normal;margin-right:.7em}.t-stop{color:var(--stop);font-weight:700}.t-warn{color:var(--warn);font-weight:700}
-.side{display:grid;gap:14px;min-width:0}.box{background:var(--soft);border-radius:12px;padding:16px 18px;min-width:0}.box p+p{margin-top:6px}
-#told{list-style:none;margin:0;padding:0;display:grid;gap:14px}#told li+li{border-top:1px solid var(--line);padding-top:14px}.link{background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;text-align:left}
-#rest{margin-top:28px}#rest table{border-collapse:collapse;width:100%}#rest td{border-top:1px solid var(--line);padding:8px 14px 8px 0;vertical-align:top;overflow-wrap:anywhere}#rest td:first-child{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
-@media(max-width:900px){main{padding:20px 16px 48px}#live{grid-template-columns:minmax(0,1fr);gap:18px}.side{display:contents}#news{order:-1}}
-@media(max-width:560px){#map{gap:16px}.nd{padding:8px;font-size:14px}.nd small{font-size:11px}.nd .ct{font-size:12px}.nd b{-webkit-line-clamp:6}#rest td{display:block;border:0;padding:1px 0}#rest tr{display:block;border-top:1px solid var(--line);padding:8px 0}}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fc,#070d24);--ink:light-dark(#0b1230,#f2f4ff);--mute:light-dark(#525a78,#aab3d4);--line:light-dark(#dfe3f0,#273058);--card:light-dark(#fff,#0d1638);--soft:light-dark(#eef1fb,#16214d);--go:light-dark(#1b49d8,#7fa2ff);--held:light-dark(#79819c,#97a0c2);--bad:#c9203a;--badt:light-dark(#c9203a,#ff9aa8);--badm:light-dark(#c9203a,#ff6b80);--slow:light-dark(#d18f00,#f0a63c);--slowt:light-dark(#7a5000,#f0a63c);--ok:light-dark(#0b7a4c,#5fe3a6);--y:#ffd23d}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1240px;margin:0 auto;padding:18px max(16px,2.4vw) 56px}p,h1,h2{margin:0}[hidden]{display:none!important}.mute{color:var(--mute)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:left;cursor:pointer}button:focus-visible,summary:focus-visible,pre:focus-visible{outline:3px solid var(--go);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;margin-bottom:12px;font-size:14px}header b{font-size:16px}#lang{margin-left:auto;text-decoration:underline;text-underline-offset:3px;min-height:24px}
+#head{display:flex;align-items:center;gap:16px;padding:16px 22px;border-radius:16px;background:var(--card);transition:background .3s}#head svg{width:48px;height:48px;flex:none}#head h1{font-size:clamp(21px,2.6vw,31px);line-height:1.2;font-weight:800;letter-spacing:-.01em}#head p{font-weight:600;font-size:15px}
+#head.ok{color:var(--ok)}#head.stop,#head.all,#head.more{background:var(--bad);color:#fff;--k:var(--bad)}#head.slow{background:light-dark(#ffc94d,#6b4700);--k:light-dark(#ffc94d,#6b4700)}#head.off{color:var(--mute)}
+#notes p{margin-top:10px;padding:10px 16px;border:2px solid var(--slow);border-radius:12px;background:var(--card);font-weight:600}
+#lanes{display:grid;gap:14px;margin-top:14px}.lane{background:var(--card);border-radius:16px;padding:16px 22px;transition:background .3s}.lane.stop,.lane.all,.lane.more{background:light-dark(#fdeaed,#3a1026)}.lane.slow{background:light-dark(#fff5e3,#33240a)}
+.nm{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}.nm h2{font-size:24px;line-height:1.25;font-weight:800}.nm em{font-style:normal;font-weight:800;color:var(--ok)}.nm em.idle{color:var(--mute);font-weight:600}.stop>.nm em,.all>.nm em,.more>.nm em{color:var(--badt)}.slow>.nm em{color:var(--slowt)}.nm i{font-style:normal;color:var(--mute);font-size:14px;margin-left:auto;font-variant-numeric:tabular-nums}
+.fl{position:relative;height:96px}.fl canvas{position:absolute;inset:0;width:100%;height:100%}.fl svg{position:absolute;height:60px;width:60px;top:8px}.fl .a{left:0}.fl .z{right:0}.still .fl{display:none}
+.bot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:24px;align-items:end}.still .bot{grid-template-columns:minmax(0,1fr);margin-top:10px}.still .hist{display:none}
+.bars{display:flex;align-items:flex-end;gap:2px;height:56px}.bars span{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:1px;height:100%}.bars u,.bars s,.bars q{display:block;border-radius:2px 2px 0 0}.bars u{background:var(--go)}.bars s{background:var(--held)}.bars s.r{background:var(--badm)}.bars q{background:var(--slow)}.bars q::before,.bars q::after{content:none}
+.ax{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}
+.why .ax{border:0;justify-content:flex-end}.bins{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px}.bin{flex:1 1 128px;max-width:200px;border:2px solid var(--line);border-top:0;border-radius:0 0 12px 12px;padding:8px;text-align:center;font-size:14px;line-height:1.3;font-weight:600;background:var(--card);min-height:80px}.bin b{display:block;font-size:25px;line-height:1.15;font-weight:800;font-variant-numeric:tabular-nums}.bin.hot{background:var(--bad);border-color:var(--bad);color:#fff}.bin[aria-pressed=true]{outline:3px solid var(--go);outline-offset:2px}.none{color:var(--mute);font-size:14px;text-align:right}
+.dev{margin-top:14px;padding:14px 16px;border-radius:12px;background:var(--soft);font-size:15px;display:grid;gap:6px}.dev .rule{border-left:4px solid var(--y);padding-left:12px}.dev ul{margin:0;padding-left:20px}
+pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:light-dark(#0b1230,#04081a);color:#eef1ff;border-radius:8px;padding:10px 12px;margin:0;overflow:auto;max-height:340px;overflow-wrap:normal}summary{cursor:pointer;min-height:24px;font-weight:600}details pre,details .rule{margin-top:8px}.lane:focus{outline:none}
+#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px;margin-top:14px}.t{background:var(--card);border-radius:14px;padding:14px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:124px;font-weight:700;border:2px solid transparent}.t:hover{border-color:var(--go)}.t .bars{height:34px}.t em{font-style:normal;font-size:14px;color:var(--ok)}.t em.idle{color:var(--mute);font-weight:600}.t.stop,.t.all,.t.more{background:var(--bad);color:#fff}.t.stop em,.t.all em,.t.more em{color:#fff}.t.stop .bars *,.t.all .bars *,.t.more .bars *{background:#fff}.t .bars span{background:none!important}.t.slow{background:light-dark(#ffe3a3,#4a3205)}.t.slow em{color:light-dark(#5c3c00,#ffd48a)}
+#foot{margin-top:16px;font-size:14px}
+@media(max-width:700px){.bot{grid-template-columns:minmax(0,1fr);gap:10px}.bot .why{order:-1}.why .ax{justify-content:flex-start}.bars{height:40px}.lane,#head{padding-inline:14px}.nm i{margin-left:0;width:100%}.none{text-align:left}#head svg{width:38px;height:38px}#wall{grid-template-columns:repeat(2,minmax(0,1fr))}.bins{justify-content:flex-start}.bin{flex-basis:104px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head><body><main>
-<header><h1 id="name"></h1><p id="state" class="mute"></p><button id="lang" class="link"></button></header>
-<div id="live"><div><div id="map"><svg aria-hidden="true"></svg><div class="col" id="c0"></div><div class="col" id="c1"></div><div class="col" id="c2"></div></div><section id="rest"></section></div>
-<div class="side"><section class="box" id="news" aria-live="polite"></section><section class="box" id="info"></section></div></div></main>
+<header><b id="name"></b><span id="where" class="mute"></span><button id="lang"></button></header>
+<div id="head" role="status"></div><div id="notes"></div><div id="lanes"></div><div id="wall"></div><p id="foot" class="mute"></p></main>
 <script>
-const KO={asks:'손님이 하는 일',does:'프로그램이 하는 일',keeps:'지키는 약속',good:'답함',no:'거절',stop:'멈춤',slow:'느림',on:p=>`http://127.0.0.1:${p}에서 도는 중`,answered:n=>`${n.toLocaleString()}번 답함`,
-off:'서버가 꺼졌습니다. 마지막 모습입니다.',lost:'지킴이와 이어지지 않습니다. 마지막 모습입니다.',fine:'잘 돌고 있습니다',fineOff:'문제가 없었습니다',fineText:'점 하나가 요청 하나입니다. 문제가 생기면 여기에 나타납니다.',many:'점이 다 보이기에는 요청이 많아 일부만 그립니다.',
-stopT:(a,n)=>`${a}: 멈춘 요청 ${n}건`,moreT:(a,n)=>`${a}: 거절이 평소보다 훨씬 많습니다 (${n}건)`,allT:(a,n)=>`${a}: 들어오는 요청이 모두 거절되고 있습니다 (${n}건)`,over:'다시 잘 됨',slowT:(a,n)=>`${a}: 느린 답이 평소보다 훨씬 많습니다 (${n}건)`,stopP:'요청한 쪽은 답 대신 오류(500)를 받았습니다. 까닭은 서버를 켠 터미널에 적혀 있습니다.',
-where:w=>`${w}에서 일어났습니다.`,from:n=>`${n}번째 줄부터인 함수`,keepsP:'닿은 약속: ',far:'프로그램까지 가지 않은 요청',all:'지금까지 적힌 일',req:'약속',keptBy:'이 약속을 지키는 곳: ',asksP:'요청이 들어오는 주소입니다.',line:n=>`${n}번째 줄`,
-changed:'도는 서버와 지금 파일의 코드가 다릅니다. 그래서 줄과 함수에 잇지 않았습니다.',full:'기록이 10 MB에서 멈췄습니다. 그 뒤의 거절과 멈춤은 여기에 없습니다.',broken:n=>`읽을 수 없는 줄 ${n}개를 뺐습니다.`,fold:n=>`함수 ${n}개. 주소를 누르면 그 길만 펼칩니다.`,pick:'상자를 누르면 코드가 나옵니다.',
-out:{403:'다른 사이트의 화면이거나 다른 이름으로 불렀습니다',404:'그런 주소가 없습니다',405:'그 방법은 받지 않습니다',408:'다 보내지 않고 멈췄습니다',413:'본문이 너무 깁니다'}};
-const EN={asks:'What customers ask',does:'What the program does',keeps:'What it promises',good:'answered',no:'refused',stop:'stopped',slow:'slow',on:p=>`running at http://127.0.0.1:${p}`,answered:n=>`${n.toLocaleString()} answers`,
-off:'The server has ended. This is how it looked last.',lost:'The keeper cannot be reached. This is how it looked last.',fine:'All is well',fineOff:'Nothing went wrong',fineText:'Every dot is a request. What goes wrong shows up here.',many:'There are more requests than dots: only some are drawn.',
-stopT:(a,n)=>`${a}: ${n} stopped`,moreT:(a,n)=>`${a}: refused far more often than usual (${n})`,allT:(a,n)=>`${a}: all that come in are refused (${n})`,over:'goes well again',slowT:(a,n)=>`${a}: slow far more often than usual (${n})`,stopP:'Whoever asked got an error (500) for an answer. The terminal of the server says why.',
-where:w=>`It happened in ${w}.`,from:n=>`the function from line ${n}`,keepsP:'Promise it touches: ',far:'Requests that did not reach the program',all:'All that was written down',req:'promise',keptBy:'Kept by: ',asksP:'An address that takes requests.',line:n=>`line ${n}`,
-changed:'The server runs other code than the file has now, so nothing is tied to lines and functions.',full:'The record ended at 10 MB. Later refusals and stops are not here.',broken:n=>`${n} lines could not be read and are left out.`,fold:n=>`${n} functions. Press an address to see its way.`,pick:'Press a box to see its code.',
-out:{403:'from the page of another site, or by another name',404:'no such address',405:'this method is not taken',408:'the body never arrived whole',413:'the body is too long'}};
-let T;const speak=l=>{T=l=='ko'?KO:EN;document.documentElement.lang=l;$('lang').textContent=l=='ko'?'English':'한국어';$('lang').lang=l=='ko'?'en':'ko'};
-const $=i=>document.getElementById(i),map=$('map'),svg=map.querySelector('svg'),calm=matchMedia('(prefers-reduced-motion:reduce)'),MANY=24,DOTS=30;
+const KO={on:p=>`http://127.0.0.1:${p}에서 도는 중`,answered:n=>`${n.toLocaleString()}번 답함`,fine:'모두 정상입니다',again:'다시 모두 정상입니다',none:'아직 요청이 없습니다',watch:n=>`업무 ${n}개를 보고 있습니다`,off:'서버가 꺼졌습니다',lost:'지킴이와 이어지지 않습니다',last:'마지막 모습입니다',
+stopT:a=>`${sub(a)} 처리되다가 멈췄습니다`,allT:a=>`${sub(a)} 모두 거절되고 있습니다`,moreT:a=>`${sub(a)} 평소보다 훨씬 많이 거절되고 있습니다`,slowT:a=>`${sub(a)} 평소보다 훨씬 느립니다`,since:(t,n)=>`${t}부터 ${n.toLocaleString()}건`,others:n=>`그 밖에 문제 ${n}곳`,
+ok:'정상',back:'다시 정상',idle:'지금은 요청 없음',stop:'멈춤',all:'모두 거절',more:'거절 많음',slow:'느림',rate:n=>`지난 1분 ${n.toLocaleString()}건`,ago:n=>`${n}분 전`,now:'지금',bar:(t,g,b,s,w)=>`${t}  답함 ${g}, 거절 ${b}${s?`, 멈춤 ${s}`:''}${w?`, 느림 ${w}`:''}`,recent:'최근 5분의 요청',
+norefuse:'거절한 요청 없음',ever:'서버를 켠 뒤 지금까지',halted:'처리하다 멈춤',rest:n=>`그 밖의 까닭 ${n}가지`,less:'줄이기',dots:'점 하나가 요청 하나입니다. 거절된 점은 까닭이 적힌 통으로 떨어집니다. 요청이 많으면 점은 일부만 그립니다. 통을 누르면 코드가 나옵니다.',
+dev:'개발자가 볼 것',lines:(f,n)=>`${f} ${n}번째 줄`,from:(f,n)=>`${f} ${n}번째 줄부터인 함수`,rule:'코드에 적힌 규칙',rules:'코드에 적힌 규칙 (이 가운데 하나)',whole:'함수 전체 보기',stopP:'요청한 쪽은 답 대신 오류(500)를 받았습니다. 까닭은 서버를 켠 터미널에 적혀 있습니다.',noline:'어느 줄이 거절했는지는 기록에 없습니다. 주소가 적힌 줄입니다.',far:'프로그램까지 가지 않은 요청',
+changed:'도는 서버와 지금 파일의 코드가 다릅니다. 그래서 까닭과 코드를 잇지 않았습니다.',full:'기록이 10 MB에서 멈췄습니다. 그 뒤의 까닭은 여기에 없습니다.',broken:n=>`읽을 수 없는 줄 ${n}개를 뺐습니다.`,other:s=>`거절 (${s})`,
+by:{fromJson:'보낸 내용을 읽지 못함',pickJson:'보낸 내용을 읽지 못함',toInt:'숫자가 아님',parseTime:'시각이 아님',readFile:'파일을 읽지 못함',listFiles:'폴더를 읽지 못함',writeFile:'파일에 쓰지 못함',appendFile:'파일에 쓰지 못함',removeFile:'파일을 지우지 못함',httpGet:'다른 서버가 답하지 않음',httpSend:'다른 서버가 답하지 않음'},status:{400:'잘못된 요청',401:'로그인이 필요함',403:'허락되지 않음',404:'찾는 것이 없음',409:'지금은 할 수 없음',422:'내용이 맞지 않음',429:'너무 자주 요청함',500:'프로그램 안의 문제'},out:{403:'다른 사이트의 화면이거나 다른 이름으로 부름',404:'없는 주소',405:'받지 않는 방법',408:'다 보내지 않고 멈춤',413:'본문이 너무 긺'}};
+const EN={on:p=>`running at http://127.0.0.1:${p}`,answered:n=>`${n.toLocaleString()} answers`,fine:'All is well',again:'All is well again',none:'No requests yet',watch:n=>n==1?'One kind of request is watched':`${n} kinds of requests are watched`,off:'The server has ended',lost:'The keeper cannot be reached',last:'This is how it looked last',
+stopT:a=>`${a}: the program stopped`,allT:a=>`${a}: every request is refused`,moreT:a=>`${a}: refused far more often than usual`,slowT:a=>`${a}: far slower than usual`,since:(t,n)=>`${n.toLocaleString()} since ${t}`,others:n=>`and trouble in ${n} more`,
+ok:'fine',back:'fine again',idle:'no requests now',stop:'stopped',all:'all refused',more:'many refused',slow:'slow',rate:n=>`${n.toLocaleString()} in the last minute`,ago:n=>`${n} minutes ago`,now:'now',bar:(t,g,b,s,w)=>`${t}  ${g} answered, ${b} refused${s?`, ${s} stopped`:''}${w?`, ${w} slow`:''}`,recent:'Requests of the last five minutes',
+norefuse:'Nothing refused',ever:'since the server started',halted:'stopped halfway',rest:n=>`${n} other reasons`,less:'show less',dots:'Every dot is a request. A refused one falls into the bin that says why. When there are many, only some are drawn. Press a bin to see its code.',
+dev:'For the developer',lines:(f,n)=>`${f}, line ${n}`,from:(f,n)=>`${f}, the function from line ${n}`,rule:'The rule in the code',rules:'The rules in the code (one of these)',whole:'Show the whole function',stopP:'Whoever asked got an error (500) for an answer. The terminal of the server says why.',noline:'The record does not say which line refused. This is the line of the address.',far:'Requests that did not reach the program',
+changed:'The server runs other code than the file has now, so reasons and code are not tied to it.',full:'The record ended at 10 MB. Later reasons are not here.',broken:n=>`${n} lines could not be read and are left out.`,other:s=>`refused (${s})`,
+by:{fromJson:'what was sent cannot be read',pickJson:'what was sent cannot be read',toInt:'a number was expected',parseTime:'a time was expected',readFile:'a file cannot be read',listFiles:'a folder cannot be read',writeFile:'a file cannot be written',appendFile:'a file cannot be written',removeFile:'a file cannot be removed',httpGet:'another server did not answer',httpSend:'another server did not answer'},status:{400:'wrong request',401:'not signed in',403:'not allowed',404:'nothing found',409:'not possible now',422:'does not fit',429:'asked too often',500:'a fault inside the program'},out:{403:'from the page of another site, or by another name',404:'no such address',405:'this method is not taken',408:'the body never arrived whole',413:'the body is too long'}};
+const $=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)'),FEW=4,SHOWN=4,DOTS=14,RANK=['stop','all','more','slow'];
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
-speak(localStorage.getItem('naya-lang')||((navigator.language||'').startsWith('ko')?'ko':'en'));
-let P,S,links=[],picked=null,lost=false,crowd=false;
-const A=i=>P.addresses.find(a=>a.id===i),F=i=>P.fns.find(f=>f.id===i),R=i=>P.reqs.find(r=>r.id===i),node=k=>map.querySelector(`[data-k="${CSS.escape(k)}"]`);
-const title=x=>x.say||x.name||x.id,where=g=>g.address===null?T.far:A(g.address)?title(A(g.address)):g.address;
-// which functions are drawn: all of them, or in a big program those on the way of the address that was pressed and those in trouble
-const seen=()=>{if(!big())return P.fns;const way=new Set(picked&&picked[0]=='a'?A(picked.slice(1)).fns:[]);if(picked&&picked[0]=='f')way.add(picked.slice(1));if(picked&&picked[0]=='r')P.fns.forEach(f=>f.reqs.includes(picked.slice(1))&&way.add(f.id));S.groups.forEach(g=>g.on&&way.add(g.on));return P.fns.filter(f=>way.has(f.id))};
-const big=()=>P.fns.length>MANY;
-function box(k,b,small){const n=el('button','nd');n.dataset.k=k;n.append(el('b',0,b),el('small',0,small),el('span','ct'));n.setAttribute('aria-pressed',picked===k);return n}
-function build(){
-  const fs=seen(),drawn=new Set(fs.map(f=>f.id)),c=[$('c0'),$('c1'),$('c2')];
-  c[0].replaceChildren(el('p','mute',T.asks),...P.addresses.map(a=>box('a'+a.id,title(a),a.say?a.name:'')));
-  if(S.groups.some(g=>g.address===null))c[0].append(box('x',T.far,''));
-  c[1].replaceChildren(el('p','mute',T.does),...fs.map(f=>box('f'+f.id,title(f),f.say?f.id:'')));
-  if(fs.length<P.fns.length)c[1].append(el('p','mute',T.fold(P.fns.length)));
-  const kept=new Set(big()&&picked&&picked!='x'?[...(picked[0]=='r'?[picked.slice(1)]:[]),...(picked[0]=='a'?A(picked.slice(1)).reqs:[]),...fs.flatMap(f=>f.reqs)]:P.reqs.map(r=>r.id));
-  c[2].replaceChildren(el('p','mute',T.keeps),...P.reqs.filter(r=>kept.has(r.id)).map(r=>box('r'+r.id,r.text,`${T.req} ${r.id}`)));
-  links=[];const seenL=new Set(),link=(a,b)=>{if(!seenL.has(a+'\n'+b)){seenL.add(a+'\n'+b);links.push([a,b])}};
-  // in a big program only the lines of what was pressed or is in trouble: all of them together show nothing
-  const lit=a=>!big()||picked==='a'+a.id||S.groups.some(g=>g.alarm&&g.address===a.id)||picked&&picked[0]!='a'&&picked!='x'&&a.fns.some(f=>drawn.has(f)&&(picked==='f'+f||F(f).reqs.includes(picked.slice(1))));
-  for(const a of P.addresses.filter(lit)){a.fns.forEach(f=>drawn.has(f)&&link('a'+a.id,'f'+f));a.reqs.forEach(r=>link('a'+a.id,'r'+r))}
-  fs.forEach(f=>f.reqs.forEach(r=>link('f'+f.id,'r'+r)));
-  svg.querySelectorAll('path').forEach(p=>p.remove());
-  for(const l of links){const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.dataset.l=l.join('\n');svg.append(p)}
-  wires();
-}
-function wires(){const m=map.getBoundingClientRect(),all=new Map([...map.querySelectorAll('.nd')].map(n=>[n.dataset.k,n.getBoundingClientRect()]));
-  for(const p of svg.querySelectorAll('path')){const [a,b]=p.dataset.l.split('\n'),x=all.get(a),y=all.get(b);if(!x||!y)continue;
-    const x1=x.right-m.left,y1=x.top+x.height/2-m.top,x2=y.left-m.left,y2=y.top+y.height/2-m.top,h=(x2-x1)/2;p.setAttribute('d',`M${x1} ${y1}C${x1+h} ${y1} ${x2-h} ${y2} ${x2} ${y2}`)}}
-const wire=(a,b)=>[...svg.querySelectorAll('path')].find(p=>p.dataset.l===a+'\n'+b);
-function counts(n,good,no,stop){const c=n&&n.querySelector('.ct');if(!c)return;c.replaceChildren(...[[good,T.good,''],[no,T.no,''],[stop,T.stop,'t-stop']].filter(x=>x[0]).map(x=>el('i',x[2],`${x[1]} ${x[0].toLocaleString()}`)))}
-function way(g){const a=g.address===null?'x':'a'+g.address,out=[a];if(g.on&&node('f'+g.on))out.push('f'+g.on);const r=g.reqs.find(r=>wire(out.at(-1),'r'+r));if(r&&g.event!='stop')out.push('r'+r);return out}
-function paint(){
-  $('state').className=lost||S.ended?'off':'mute';
-  $('state').textContent=[lost?T.lost:S.ended?T.off:S.port?T.on(S.port):'',S.answered!=null?T.answered(S.answered):''].filter(Boolean).join('  ·  ');
-  for(const a of P.addresses){const c=(S.counts||{})[a.id];if(c)counts(node('a'+a.id),...c);else{const of=e=>S.groups.filter(g=>g.address===a.id&&g.event===e).reduce((n,g)=>n+g.count,0);counts(node('a'+a.id),0,of('answer'),of('stop'))}}
-  counts(node('x'),0,S.groups.filter(g=>g.address===null).reduce((n,g)=>n+g.count,0),0);
-  for(const f of P.fns){const of=e=>S.groups.filter(g=>g.on===f.id&&g.event===e).reduce((n,g)=>n+g.count,0);counts(node('f'+f.id),0,of('answer'),of('stop'))}
-  map.querySelectorAll('.nd').forEach(n=>{n.classList.remove('warn','stop');n.setAttribute('aria-pressed',n.dataset.k===picked)});svg.querySelectorAll('path').forEach(p=>{p.setAttribute('class',p.dataset.l.split('\n').includes(picked)?'on':'')});
-  const bad=S.groups.filter(g=>g.alarm);
-  for(const g of [...bad].reverse()){const w=way(g),k=g.event=='stop'?'stop':'warn';if(w[1]?.[0]=='f')wire(w[0],w[1])?.setAttribute('class',k);const n=node(w[1]?.[0]=='f'?w[1]:w[0]);if(n){n.classList.remove('warn','stop');n.classList.add(k)}}
-  news(bad);rest();document.title=(bad.length?`(${bad.length}) `:'')+P.name;
-}
-// of a stop only the function is known, not the line in it
-function place(g){return g.file?`${g.file}, ${g.event=='stop'&&g.on?T.from(g.line):T.line(g.line)}`:g.told||''}
-function news(bad){
-  const notes=[S.changed&&T.changed,S.full&&T.full,S.broken&&T.broken(S.broken)].filter(Boolean).map(t=>el('p','t-warn',t)),box=$('news');
-  if(!bad.length){const n=[el('h2',0,S.ended?T.fineOff:T.fine)];if(!S.ended&&links.length)n.push(el('p','mute',T.fineText+(crowd?' '+T.many:'')));put(box,[...n,...notes]);return}
-  const ul=el('ul');ul.id='told';
-  for(const g of bad){const li=el('li'),h=el('h2',g.event=='stop'?'t-stop':'t-warn',(g.event=='stop'?T.stopT:g.event=='slow'?T.slowT:g.all?T.allT:T.moreT)(where(g),g.event=='stop'?g.count:g.now));li.append(h);
-    if(g.event=='stop')li.append(el('p',0,T.stopP));else if(g.address===null&&T.out[g.status])li.append(el('p',0,T.out[g.status]));
-    if(place(g)){const b=el('button','link',T.where((g.on?title(F(g.on))+' · ':'')+place(g)));b.dataset.go=g.on?'f'+g.on:'a'+g.address;li.append(b)}
-    if(g.event!='stop'&&g.code)li.append(el('pre',0,g.code));
-    if(g.reqs.length)li.append(el('p',0,T.keepsP+g.reqs.map(r=>R(r)?R(r).text:r).join(', ')));ul.append(li)}
-  put(box,[ul,...notes]);
-}
-// only what changed is written anew: a reader's place and a screen reader are left in peace
+const svg=(cls,body)=>{const d=el('div');d.innerHTML=`<svg class="${cls}" viewBox="0 0 64 64" aria-hidden="true">${body}</svg>`;return d.firstChild};
+const tick=()=>svg('','<circle cx="32" cy="32" r="31" fill="currentColor"/><path d="M17 33l11 11 20-23" fill="none" stroke="var(--card)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'),
+bang=()=>svg('','<path d="M32 3L62 58H2z" fill="currentColor"/><path d="M32 23v17M32 48v1" stroke="var(--k,var(--card))" stroke-width="7" stroke-linecap="round"/>'),
+rest_=()=>svg('','<circle cx="32" cy="32" r="28" fill="none" stroke="currentColor" stroke-width="6"/><path d="M20 32h24" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>'),
+phone=()=>svg('a','<rect x="15" y="3" width="34" height="58" rx="7" fill="var(--ink)"/><rect x="19" y="10" width="26" height="42" rx="2" fill="var(--soft)"/><path d="M26 31h12m-5-5l5 5-5 5" fill="none" stroke="var(--go)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>'),
+house=()=>svg('z','<rect x="7" y="5" width="50" height="16" rx="4" fill="var(--y)"/><rect x="7" y="24" width="50" height="16" rx="4" fill="var(--ink)"/><rect x="7" y="43" width="50" height="16" rx="4" fill="var(--held)"/><circle cx="16" cy="13" r="3" fill="#0b1230"/><circle cx="16" cy="32" r="3" fill="var(--card)"/><circle cx="16" cy="51" r="3" fill="var(--card)"/>');
+// 이 or 가, by whether the last syllable ends in a consonant; a name in other letters stands before a colon
+const sub=a=>{const c=a.trim().charCodeAt(a.trim().length-1)-0xac00;return c>=0&&c<11172?a+(c%28?'이':'가'):a+':'};
+let T,P,S,lost=false,sel=null,byHand=false,opened=null,wide=new Set();
+const speak=l=>{T=l=='ko'?KO:EN;document.documentElement.lang=l;$('lang').textContent=l=='ko'?'English':'한국어';$('lang').lang=l=='ko'?'en':'ko'};
+let kept=null;try{kept=localStorage.getItem('naya-lang')}catch{}
+speak(kept||((navigator.language||'').startsWith('ko')?'ko':'en'));
+const clock=ms=>new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),FAR={id:'',name:'',say:null};
+const title=a=>a===FAR?T.far:a.say||a.name;
+// ---- what is known of one address
+const kind=g=>g.event=='stop'?'stop':g.event=='slow'?'slow':g.all?'all':'more',mine=a=>S.groups.filter(g=>(g.address??'')===a.id);
+function bins(a){const m=new Map();for(const g of mine(a)){if(g.event=='slow')continue;const k=[g.event,g.status,g.told].join(' '),o=m.get(k);if(o)Object.assign(o,{count:o.count+g.count,alarm:o.alarm||g.alarm,first:Math.min(o.first,g.first)});else m.set(k,{...g,k})}
+  return[...m.values()].sort((x,y)=>y.alarm-x.alarm||x.first-y.first)}
+const word=(g,a)=>g.why||T.by[g.by]||(g.event=='stop'?T.halted:(a===FAR?T.out:T.status)[g.status]||T.other(g.status));
+const worst=gs=>gs.filter(g=>g.alarm).sort((x,y)=>RANK.indexOf(kind(x))-RANK.indexOf(kind(y))||y.now-x.now);
+const step=()=>S.ended||lost?end:Math.floor(Date.now()/1000/S.flow.span);let end=0;
+const past=(a,n=S.flow.bars)=>{const p=S.flow.past[a.id]||{},t=step();return Array.from({length:n},(_,i)=>p[t-n+1+i]||[0,0,0,0])};
+const minute=a=>past(a,Math.round(60/S.flow.span)).reduce((n,b)=>n+b[0]+b[1]+b[2],0),total=a=>S.counts?((S.counts[a.id]||[]).reduce((x,y)=>x+y,0)):mine(a).reduce((n,g)=>n+g.count,0);
+function state(a){const w=worst(mine(a))[0];if(w)return[kind(w),T[kind(w)]];if(S.ended||lost)return['idle',''];if(S.counts&&!past(a).some(b=>b[0]+b[1]+b[2]))return['idle',T.idle];return a===FAR?['idle','']:mine(a).some(g=>g.over)?['ok',T.back]:['ok',T.ok]}
+const all=()=>[...P.addresses,...(S.groups.some(g=>g.address===null)?[FAR]:[])];
+// ---- which are drawn large: all when there are few; else those in trouble and the one that was pressed, or else the busiest
+function large(){const few=P.addresses.length<=FEW,bad=all().filter(a=>worst(mine(a)).length);if(few)return all().filter(a=>a!==FAR||bad.includes(a)||opened===a.id);
+  if(opened===null&&P.addresses.some(total))opened=[...P.addresses].sort((x,y)=>total(y)-total(x))[0].id;return[...bad.slice(0,FEW),...all().filter(a=>a.id===opened&&!bad.includes(a))]}
+// ---- drawing: every part is made once and then only changed, so that a reader's place and the focus stay
+const lanes=new Map(),tiles=new Map();
+function drawBars(box,a,n,red){const bs=past(a),w=bs.length/n,t0=step()-bs.length+1,sum=Array.from({length:n},(_,i)=>bs.slice(i*w,(i+1)*w).reduce((x,b)=>x.map((v,k)=>v+b[k]),[0,0,0,0])),top=Math.max(1,...sum.map(b=>b[0]+b[1]+b[2]));
+  while(box.children.length<n){const s=el('span');s.append(el('s'),el('q'),el('u'));box.append(s)}
+  sum.forEach((b,i)=>{const[s,q,u]=box.children[i].children,at=(t0+i*w)*S.flow.span*1000,h=v=>v?Math.max(v/top*96,4)+'%':'0';s.style.height=h(b[1]+b[2]);s.className=b[2]||red!=null&&at+w*S.flow.span*1000>red?'r':'';q.style.height=h(b[3]);u.style.height=h(Math.max(b[0]-b[3],0));box.children[i].title=b.some(Boolean)?T.bar(new Date(at).toLocaleTimeString('en-GB'),b[0],b[1],b[2],b[3]):''})}
+function lane(a){let L=lanes.get(a.id);if(L)return L;const e=el('section','lane'),fl=el('div','fl'),cv=el('canvas'),bars=el('div','bars'),ax=el('div','ax'),hist=el('div','hist'),bot=el('div','bot'),nm=el('div','nm'),why=el('div','why'),box=el('div','bins'),ever=el('p','ax'),none=el('p','none'),dev=el('div');e.tabIndex=-1;why.append(box,ever,none);
+  cv.setAttribute('aria-hidden','true');bars.setAttribute('role','img');nm.append(el('h2'),el('em'),el('i'));fl.append(phone(),cv,house());ax.append(el('span'),el('span'));hist.append(bars,ax);bot.append(hist,why);e.append(nm,fl,bot,dev);
+  lanes.set(a.id,L={a,e,nm,cv,bars,ax,box,ever,none,dev,x:cv.getContext('2d'),dots:[],bins:new Map()});return L}
+function paintLane(L){const a=L.a,[k,w]=state(a),[h,em,i]=L.nm.children;L.e.className='lane '+k+(S.counts&&!S.ended?'':' still');h.textContent=title(a);em.textContent=w;em.className=k;i.textContent=S.counts&&!S.ended?T.rate(minute(a)):'';
+  const red=worst(mine(a)).find(g=>g.event=='answer');drawBars(L.bars,a,S.flow.bars,red?red.since:null);L.bars.setAttribute('aria-label',`${T.recent}: ${title(a)}, ${T.rate(minute(a))}`);L.ax.children[0].textContent=T.ago(S.flow.bars*S.flow.span/60);L.ax.children[1].textContent=T.now;
+  const bs=bins(a),show=wide.has(a.id)||bs.length<=SHOWN+1?bs:bs.slice(0,Math.max(SHOWN,bs.filter(b=>b.alarm).length)),want=[];
+  for(const b of show){let n=L.bins.get(b.k);if(!n){n=el('button','bin');n.append(el('b'),el('span'));n.dataset.a=a.id;n.dataset.k=b.k;L.bins.set(b.k,n)}n.children[0].textContent=b.count.toLocaleString();n.children[1].textContent=word(b,a);n.className='bin'+(b.alarm?' hot':'');n.setAttribute('aria-pressed',!!sel&&sel[0]===a.id&&sel[1]===b.k);want.push(n)}
+  if(show.length<bs.length||wide.has(a.id)&&bs.length>SHOWN+1){let n=L.bins.get('');if(!n){n=el('button','bin');n.append(el('b'),el('span'));n.dataset.wide=a.id;L.bins.set('',n)}const more=bs.slice(show.length);n.children[0].textContent=more.length?more.reduce((x,b)=>x+b.count,0).toLocaleString():'';n.children[1].textContent=more.length?T.rest(more.length):T.less;want.push(n)}
+  if(want.length!=L.box.children.length||want.some((n,j)=>L.box.children[j]!==n)){const f=document.activeElement;L.box.replaceChildren(...want);if(want.includes(f))f.focus()}
+  L.box.hidden=L.ever.hidden=!want.length;L.ever.textContent=S.counts?T.ever:'';L.none.hidden=!!want.length;L.none.textContent=T.norefuse;const b=sel&&sel[0]===a.id&&bs.find(x=>x.k===sel[1]);put(L.dev,b?[about(b,a)]:[])}
+function about(g,a){const d=el('div','dev');d.append(el('b',0,`${T.dev}: ${word(g,a)}`));if(a!==FAR&&a.say)d.append(el('p','mute',a.name));if(g.event=='stop')d.append(el('p',0,T.stopP));
+  if(g.file){d.append(el('p',0,(g.event=='stop'&&g.on?T.from:T.lines)(g.file,g.line)));if(g.event!='stop'&&!g.told)d.append(el('p','mute',T.noline));if(g.event!='stop')d.append(el('pre',0,g.code))}else if(g.told)d.append(el('p',0,g.told));
+  // a rule is shown at once only when it is this one; those that it may be stand with the whole function
+  const rs=g.told||g.event=='stop'?g.reqs.map(i=>P.reqs.find(r=>r.id===i)).filter(Boolean):[],r=el('div','rule');if(rs.length){r.append(el('b',0,g.sure?T.rule:T.rules));if(g.sure)r.append(el('p',0,rs[0].text));else{const ul=el('ul');ul.append(...rs.map(x=>el('li',0,x.text)));r.append(ul)}if(g.sure)d.append(r)}
+  const f=P.fns.find(x=>x.id===g.on);if(f){const s=el('details'),c=el('pre',0,f.code);c.tabIndex=0;s.append(el('summary',0,T.whole),c);if(rs.length&&!g.sure)s.append(r);d.append(s)}return d}
+function tile(a){let t=tiles.get(a.id);if(!t){t=el('button','t');t.dataset.open=a.id;const b=el('span','bars');b.setAttribute('aria-hidden','true');t.append(el('span'),b,el('em'));tiles.set(a.id,t)}const[k,w]=state(a);t.className='t '+k;t.children[0].textContent=title(a);drawBars(t.children[1],a,20,null);t.children[2].textContent=w||total(a).toLocaleString();t.children[2].className=k;return t}
+const same=(box,want)=>{if(want.length!=box.children.length||want.some((n,i)=>box.children[i]!==n)){const f=document.activeElement;box.replaceChildren(...want);if(box.contains(f))f.focus({preventScroll:true})}};
+function paint(){const bad=worst(S.groups),h=$('head'),w=bad[0],by=i=>i===null?FAR:P.addresses.find(a=>a.id===i)||{id:i,name:i,say:null},gone=lost||S.ended,none=!S.groups.length&&!S.answered;
+  const halt=w?T[kind(w)+'T'](title(by(w.address))):'',text=gone?(lost?T.lost:T.off):w?halt:none?T.none:S.groups.some(g=>g.over)?T.again:T.fine,places=new Set(bad.map(g=>g.address)).size-1;
+  h.className=w?kind(w):gone||none?'off':'ok';put(h,[w?bang():gone||none?rest_():tick(),(()=>{const d=el('div');d.append(el('h1',0,text),el('p',0,[gone?T.last:'',gone&&w?halt:'',w?T.since(clock(w.since),w.now):gone?'':T.watch(P.addresses.length),w&&places>0?T.others(places):''].filter(Boolean).join('  ·  ')));return d})()]);
+  $('name').textContent=P.name;$('where').textContent=[S.port&&!S.ended?T.on(S.port):'',S.answered!=null?T.answered(S.answered):''].filter(Boolean).join('  ·  ');
+  put($('notes'),[S.changed&&T.changed,S.full&&T.full,S.broken&&T.broken(S.broken)].filter(Boolean).map(t=>el('p',0,t)));
+  const big=large();same($('lanes'),big.map(a=>lane(a).e));big.forEach(a=>paintLane(lane(a)));
+  same($('wall'),all().filter(a=>!big.includes(a)).map(tile));
+  $('foot').textContent=S.counts&&!S.ended&&!calm.matches?T.dots:'';document.title=(bad.length?`(${bad.length}) `:'')+P.name}
 function put(box,nodes){const d=el('div');d.append(...nodes);if(box.dataset.was!==d.innerHTML){box.dataset.was=d.innerHTML;box.replaceChildren(...d.childNodes)}}
-function rest(){const t=el('table'),n=[];
-  for(const g of S.groups){const tr=el('tr');tr.append(el('td',g.event=='stop'?'t-stop':'',`${T[g.event=='answer'?'no':g.event]} ${g.count.toLocaleString()}${g.over&&!g.alarm?' · '+T.over:''}`),el('td',0,where(g)),el('td'),el('td','mute',place(g)));tr.children[2].append(el('code',0,g.address===null?T.out[g.status]||String(g.status):g.event=='stop'&&g.on?g.on:g.code||String(g.status)));t.append(tr)}
-  if(S.groups.length){const b=el('tbody');b.append(...t.childNodes);t.append(b);n.push(el('h2',0,T.all),t)}put($('rest'),n)}
-function info(){const box=$('info'),k=picked&&picked[0],i=picked&&picked.slice(1);
-  if(!k||k=='x'){put(box,[el('p','mute',T.pick)]);return}
-  if(k=='r'){const by=[...P.fns.filter(f=>f.reqs.includes(i)),...P.addresses.filter(a=>a.reqs.includes(i))];put(box,[el('h2',0,R(i).text),el('p','mute',`${T.req} ${i}`),el('p',0,T.keptBy+by.map(title).join(', '))]);return}
-  const x=k=='a'?A(i):F(i),out=[el('h2',0,title(x)),el('p','mute',`${x.say?(x.name||x.id)+' · ':''}${x.file}, ${T.line(x.line)}`)];if(k=='a')out.splice(1,0,el('p',0,T.asksP));
-  x.reqs.forEach(r=>out.push(el('p',0,`${T.req} ${r}: ${R(r).text}`)));out.push(el('pre',0,x.code));put(box,out);box.querySelector('pre').tabIndex=0}
 // ---- the dots: what came since the last news, spread over the second until the next
-function dot(steps,kind,wait){const ps=[];for(let i=0;i+1<steps.length;i++){const p=wire(steps[i],steps[i+1]);if(p)ps.push(p)}if(!ps.length)return;
-  setTimeout(()=>{const d=document.createElementNS('http://www.w3.org/2000/svg','circle');d.setAttribute('r',kind=='stop'?6:4.5);d.setAttribute('fill',`var(--${kind})`);svg.append(d);let t0;
-    const go=t=>{t0??=t;const q=(t-t0)/600,i=Math.floor(q),p=ps[i];if(!p||!p.isConnected||!p.getAttribute('d')){d.remove();return}const at=p.getPointAtLength((q-i)*p.getTotalLength());d.setAttribute('cx',at.x);d.setAttribute('cy',at.y);requestAnimationFrame(go)};requestAnimationFrame(go)},wait)}
-function flow(old){if(calm.matches||document.hidden||!old||!S.counts)return;const all=[];
-  for(const a of P.addresses){const good=((S.counts[a.id]||[0])[0])-(((old.counts||{})[a.id]||[0])[0]);
-    // a good answer: only its address is known, so the dot goes no further than what this address calls itself, and its promise when it has just one
-    const f=a.first.find(f=>node('f'+f)),to=f?['a'+a.id,'f'+f,...(F(f).reqs.length==1?['r'+F(f).reqs[0]]:[])]:['a'+a.id,...(links.find(l=>l[0]=='a'+a.id)||[]).slice(1)];for(let i=0;i<Math.min(good,DOTS);i++)all.push([to,'sky']);if(good>DOTS)crowd=true}
-  const key=g=>[g.event,g.address,g.status,g.told].join();const was=new Map(old.groups.map(g=>[key(g),g.count]));
-  for(const g of S.groups){const n=g.count-(was.get(key(g))||0);for(let i=0;i<Math.min(n,DOTS);i++)all.push([way(g),g.event=='stop'?'stop':'warn'])}
-  all.sort(()=>Math.random()-.5).slice(0,DOTS*2).forEach((x,i,l)=>dot(...x,i*900/l.length))}
-function look(k){picked=picked===k?null:k;if(big())build();paint();info()}
-document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!P)return;if(b.id=='lang'){const l=T===KO?'en':'ko';localStorage.setItem('naya-lang',l);speak(l);build();paint();info();return}if(b.dataset.k)look(b.dataset.k);else if(b.dataset.go){picked=null;look(b.dataset.go);node(b.dataset.go)?.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'})}});
-new ResizeObserver(()=>P&&wires()).observe(map);
-const line=new EventSource('live');
-line.onmessage=e=>{const m=JSON.parse(e.data),old=m.program?null:S,before=S&&!m.program?seen().length+S.groups.some(g=>g.address===null):-1;S=m.state;lost=false;
-  if(m.program){P=m.program;picked=null;crowd=false;$('name').textContent=P.name}
-  if(seen().length+S.groups.some(g=>g.address===null)!==before)build();
-  if(m.program){const bad=S.groups.find(g=>g.alarm&&g.on);picked=bad?'f'+bad.on:null;info()}
-  else if(!picked){const bad=S.groups.find(g=>g.alarm&&g.on);if(bad){picked='f'+bad.on;info()}}
-  paint();wires();flow(old)};
-line.onerror=()=>{if(S&&!S.ended){lost=true;paint()}};
+function flow(old){if(calm.matches||document.hidden||!old||!old.counts||!S.counts)return;const was=new Map(old.groups.map(g=>[g.address+' '+[g.event,g.status,g.told].join(' ')+g.on,g.count]));
+  for(const L of lanes.values()){if(!L.e.isConnected)continue;const a=L.a,now=(S.counts[a.id]||[0])[0]-(((old.counts||{})[a.id]||[0])[0]),add=[];let slow=0;
+    for(const g of mine(a)){const n=g.count-(was.get(g.address+' '+[g.event,g.status,g.told].join(' ')+g.on)||0);if(g.event=='slow')slow=n;else for(let i=0;i<Math.min(n,DOTS);i++)add.push({k:[g.event,g.status,g.told].join(' '),hot:g.alarm})}
+    for(let i=0;i<Math.min(Math.max(now,0),DOTS);i++)add.push({slow:i<slow});add.sort(()=>Math.random()-.5).forEach((d,i,l)=>L.dots.push({...d,x:-i/l.length*.5,o:Math.random()*2-1,f:0}))}}
+let C;const probe=el('i');document.body.append(probe);const colours=()=>{const g=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color};C={go:g('--go'),held:g('--held'),bad:g('--badm'),slow:g('--slow'),line:g('--line')}};colours();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',colours);
+let prev=0;
+function drawLane(L,dt){const c=L.cv,w=c.clientWidth,h=c.clientHeight,z=devicePixelRatio||1,x=L.x;if(!w)return;if(c.width!=Math.round(w*z)||c.height!=Math.round(h*z)){c.width=Math.round(w*z);c.height=Math.round(h*z)}x.setTransform(z,0,0,z,0,0);x.clearRect(0,0,w,h);
+  const a=66,b=w-66,X=t=>a+(b-a)*t,y0=38,gx=X(.9)+9,shut=L.e.classList.contains('all'),line=(...p)=>{x.beginPath();for(const[m,n,o]of p){x.moveTo(m,n);x.lineTo(m,o)}x.stroke()};x.strokeStyle=C.line;x.lineWidth=2;x.lineCap='round';x.beginPath();for(const y of[y0-22,y0+22]){x.moveTo(a,y);x.lineTo(b,y)}x.stroke();x.strokeStyle=shut?C.bad:C.go;x.lineWidth=6;line(...(shut?[[gx,y0-27,y0+27]]:[[gx,y0-27,y0-19],[gx,y0+19,y0+27]]));
+  const er=c.getBoundingClientRect(),at=new Map();L.dots=L.dots.filter(d=>{if(d.k&&d.x>=.9)d.f+=dt/.65;else d.x+=dt/(d.slow?5:1.9);return d.f<1&&d.x<1});
+  for(const d of L.dots){if(d.x<0)continue;let px=X(d.x),y=y0+d.o*13;if(d.f){if(!at.has(d.k)){const n=L.bins.get(d.k),r=(n&&n.isConnected?n:L.bins.get('')||L.box).getBoundingClientRect();at.set(d.k,[r.left+r.width/2-er.left,r.top-er.top])}const[tx,ty]=at.get(d.k),t=d.f,right=tx>px;px+=(tx-px)*(right?t**4:t)-(right?14*t*(1-t):0);y+=-34*t*(1-t)+(Math.min(ty,h+4)-y)*t*t}
+    x.fillStyle=d.k?(d.hot||d.k.startsWith('stop')?C.bad:C.held):d.slow?C.slow:C.go;x.beginPath();x.arc(px,y,d.k?6.5:5,0,7);x.fill()}}
+const frame=t=>{const dt=Math.min((t-prev)/1000,.05);prev=t;if(S&&!document.hidden)for(const L of lanes.values())if(L.e.isConnected&&!L.e.classList.contains('still'))drawLane(L,dt);requestAnimationFrame(frame)};requestAnimationFrame(t=>{prev=t;frame(t)});
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!P)return;if(b.id=='lang'){const l=T===KO?'en':'ko';try{localStorage.setItem('naya-lang',l)}catch{}speak(l)}else if(b.dataset.wide!=null)wide.delete(b.dataset.wide)||wide.add(b.dataset.wide);
+  else if(b.dataset.open!=null){opened=b.dataset.open;paint();const e=lanes.get(opened).e;e.focus({preventScroll:true});e.scrollIntoView({block:'nearest',behavior:calm.matches?'auto':'smooth'});return}else if(b.dataset.k){byHand=true;sel=sel&&sel[0]===b.dataset.a&&sel[1]===b.dataset.k?null:[b.dataset.a,b.dataset.k]}paint()});
+// the trouble that is worst opens by itself, unless somebody has chosen what to look at
+function choose(){if(byHand)return;const g=worst(S.groups).find(g=>g.event!='slow');sel=g?[g.address??'',[g.event,g.status,g.told].join(' ')]:null}
+const news=new EventSource('live');
+news.onmessage=e=>{const m=JSON.parse(e.data),old=m.program?null:S;S=m.state;lost=false;if(m.program){P=m.program;lanes.clear();tiles.clear();sel=opened=null;byHand=false}if(!S.ended)end=Math.floor(Date.now()/1000/S.flow.span);choose();paint();flow(old)};
+news.onerror=()=>{if(S&&!S.ended&&!lost){lost=true;paint()}};
+setInterval(()=>{if(S&&!S.ended&&!lost){end=Math.floor(Date.now()/1000/S.flow.span);paint()}},1000);  // the bars move on, also when nothing comes
 </script></body></html>

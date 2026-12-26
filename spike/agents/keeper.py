@@ -19,6 +19,7 @@ import socketserver
 import sys
 import threading
 import time
+from collections import Counter
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -34,6 +35,8 @@ LEARN, RECENT = 100, 50  # answers: after LEARN of them it is known what is usua
 FEWEST, TIMES, CHANCE = 5, 3, 1e-7  # it is told when it came so often among the recent ones, so many times as often as before, and hardly by chance,
 ROW = 10  # or so often in a row
 NOTE = re.compile(r"\s*//(?!\s*(req|test|call)\b)\s*(.+)")
+CODE = re.compile(r'(?:[^"/]|"(?:[^"\\]|\\.)*"|/(?!/))*')  # a line up to its comment
+SPAN, BARS = 5, 60  # what came is kept in steps of so many seconds, and so many of them
 
 
 # ---------------------------------------------------------------- the picture
@@ -48,18 +51,39 @@ def says(lines, at):
     return first
 
 
+def beside(line):
+    """The comment that stands behind the code of a line."""
+    code = CODE.match(line).group()
+    return (m := NOTE.fullmatch(line[len(code):])) and code.strip() and m[2].strip() or None
+
+
+def reason(p, place):
+    """Why this line refuses, in words for somebody who does not read code: (words, by). The comment beside it, else what the customer is
+    told, else the comment above it. by: the function of the language that failed, which has words of its own on the page."""
+    r, lines = p.refusals.get((place["file"], place["line"])), p.lines[place["file"]]
+    if not r:
+        return None, None
+    return beside(lines[place["line"] - 1]) or r["words"] or (None if r["by"] else says(lines, place["line"])), r["by"]
+
+
 def drawn(p):
     """Addresses -> functions -> requirements, as p.lens (the compiler) has them. A function that no request reaches is left out."""
     reqs = p.lens["requirements"]
     keeps = {n: [q["name"] for q in reqs if n in q["fns"]] for n in p.fns}
     addresses, fns = [], {}
+    named = {k: says(p.lines[a["naya_file"]], a["naya_pos"][0]) for k, a in p.addresses.items()}
+    answers = {k: m[1] for k, a in p.addresses.items() if not named[k] and (m := re.match(r"(\w+)\(", a["code"])) and m[1] in p.fns}  # GET /rooms -> look(..)
+    asked = Counter(answers.values())
     for key, a in p.addresses.items():
         reach, more = [], [n for n in dict.fromkeys(a["calls"]) if n in p.fns]
         while more:
             reach += more
             more = [n for n in dict.fromkeys(c for m in more for c in sorted(p.calls.get(m, ()))) if n in p.fns and n not in reach]
         lines, at = p.lines[a["naya_file"]], a["naya_pos"][0]
-        addresses.append({"id": key, "name": a["address"], "say": says(lines, at), "code": lines[at - 1].strip(), "file": a["naya_file"], "line": at,
+        say, f = named[key], p.fns.get(answers.get(key))
+        if f and asked[answers[key]] == 1:  # an AI writes it above the function; of two with one name nobody could tell which is which
+            say = says(p.lines[f["naya_file"]], f["naya_span"]["start"][0])
+        addresses.append({"id": key, "name": a["address"], "say": say, "code": lines[at - 1].strip(), "file": a["naya_file"], "line": at,
                           "first": [n for n in dict.fromkeys(a["calls"]) if n in p.fns], "fns": reach, "reqs": keeps.get(a["fn"], [])})
         for n in reach:
             if n not in fns:
@@ -146,6 +170,7 @@ class Keeper:
         self.file, self.at = Path(file), start
         self.rest, self.got, self.broken = b"", [], 0
         self.counts, self.last = None, None
+        self.past = {}  # address -> {step: [good, refused, stopped, slow]}
 
     def news(self):
         with open(self.file, "rb") as f:
@@ -166,8 +191,24 @@ class Keeper:
         except (OSError, ValueError):  # there is none, or it is being written: the next look gets it
             pass
 
-    def look(self):
+    def remember(self, before, slow, now):
+        """What came since the last look, by the clock of this computer: the page has the same one."""
+        step = int(now // SPAN)
+        for address, n in ((self.counts or {}).get("counts") or {}).items():
+            old = before.get(address, (0, 0, 0))
+            more = list(n) if any(a < b for a, b in zip(n, old)) else [a - b for a, b in zip(n, old)]  # fewer than before: it began again
+            if any(more) or slow.get(address):
+                bar = self.past.setdefault(address, {}).setdefault(step, [0, 0, 0, 0])
+                bar[:] = [a + b for a, b in zip(bar, [*more, slow.get(address, 0)])]
+        kept = {a: {k: v for k, v in bars.items() if k > step - BARS} for a, bars in self.past.items()}
+        self.past = {a: bars for a, bars in kept.items() if bars}
+
+    def look(self, at=None):
+        known, seen_before = self.counts, len(self.got)
         self.news()
+        if known:  # what was before the first look came at a time that nobody knows
+            slow = Counter(e["address"] or "" for e in self.got[seen_before:] if e["event"] == "slow")
+            self.remember(known.get("counts") or {}, slow, time.time() if at is None else at)
         now = (len(self.got), self.broken, self.counts)
         if now == self.last:
             return None
@@ -177,7 +218,7 @@ class Keeper:
         g = seen.gathered(self.p, self.name, self.got, self.broken) if starts else {"groups": [], "changed": False, "full": False}
         c = self.counts or {}
         return {"port": c.get("port"), "answered": c.get("answered", ends[-1]["answered"] if ends else None), "counts": c.get("counts"), "changed": g["changed"], "full": g["full"],
-                "broken": self.broken, "ended": bool(ends) and len(ends) >= len(starts), "groups": [self.shown(x) for x in g["groups"]]}
+                "broken": self.broken, "flow": {"span": SPAN, "bars": BARS, "past": self.past}, "ended": bool(ends) and len(ends) >= len(starts), "groups": [self.shown(x) for x in g["groups"]]}
 
     def shown(self, g):
         place, c, found = g["place"], self.counts or {}, []
@@ -186,11 +227,14 @@ class Keeper:
         if found and g["address"] and len(g["owns"]) == g["count"]:  # a record of an earlier version does not say which answer of its address it was
             found.append(troubles(g["owns"], max(sum(c.get("counts", {}).get(g["key"], ())), g["owns"][-1])))
         lasts = [t[-1] for t in found if t and not t[-1].end]
+        # a line that refuses is told in the record; without one only the address is known, and its comment is no reason
+        why, by = reason(self.p, place) if place and g["event"] == "answer" and g["told"] else (None, None)
         address = next((k for k, a in self.p.addresses.items() if a["address"] == g["address"]), g["address"])
         return {**{k: g[k] for k in ("event", "status", "count", "first", "last", "ms", "told")}, "address": address, "alarm": g["event"] == "stop" or bool(lasts), "all": any(t.all for t in lasts), "over": any(found) and not lasts,
                 "now": max((t.count for t in lasts), default=g["count"]), "since": min((g["times"][-t.count] for t in lasts), default=g["first"]),
                 "on": place["fn"] if place and place["fn"] in self.drawn_fns else None, "file": place and place["file"], "line": place and place["line"],
-                "code": place and place["code"], "reqs": [q["name"] for q in g["requirements"]]}
+                "code": place and place["code"], "reqs": [q["name"] for q in g["requirements"]],
+                "sure": len(g["requirements"]) == 1, "why": why, "by": by}
 
 
 # ---------------------------------------------------------------- the page

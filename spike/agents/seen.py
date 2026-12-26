@@ -46,6 +46,7 @@ class Program:
         self.fns = {s["name"]: s for s in self.lens["symbols"] if s["kind"] == "fn"}
         self.addresses = {re.sub(r"\{\w+\}", "{}", a["address"]): a for a in self.lens["addresses"]}
         self.lines = {f.name: f.read_text(encoding="utf-8").splitlines() for f in (Path(path).parent / m for m in {s["naya_file"] for s in self.fns.values()})}
+        self.refusals = {(r["file"], r["line"]): r for r in self.lens["refusals"]}
         self.calls = {}
         for c in self.lens["calls"]:
             self.calls.setdefault(c["caller"], set()).add(c["callee"])
@@ -67,8 +68,18 @@ class Program:
         a = self.addresses.get(e["address"])
         return a and self.at(a["naya_file"], a["naya_pos"][0], a["fn"])
 
+    def expected(self, place):
+        """The requirements whose tests expect the words of this very line."""
+        words = self.refusals.get((place["file"], place["line"]), {}).get("words") or ""
+        parts = [p for p in words.split("…") if p.strip()]
+        found = {t["requirement"] for t in self.lens["tests"] if parts and all(p in t.get("expect", "") for p in parts)}
+        return [{"name": q["name"], "text": q["text"], "by": None} for q in self.lens["requirements"] if q["id"] in found]
+
     def requirements(self, place, address):
-        """Those of the function itself, or else of the nearest that call it on the way from this address (by: which one)."""
+        """Those whose tests expect just this refusal; else those of the function itself, or of the nearest that call it on the way from
+        this address (by: which one)."""
+        if found := self.expected(place):
+            return found
         a = self.addresses.get(address)
         way, more = set(), set(a["calls"]) if a else set()
         while more:

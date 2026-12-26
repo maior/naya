@@ -507,6 +507,16 @@
 - `keeping.py`: 심은 고장 24가지 모두 알림, 평소 요청 1만 건에서 잘못 울림 0. 흉내 낸 주소 9,600개(답 1,000개씩)에서는 잘못 울림 3
 - 전체 시험이 찾은 결함: 서비스를 끌 때 모든 프로세스가 신호를 받아, 정상으로 껐는데 "갑자기 꺼졌습니다"가 나갈 수 있었다. `naya run`만 신호를 받으면 서버가 남았다. 둘 다 고침
 - 진짜 Slack과 메일 서버로는 아직 해 보지 않았다
+- GitHub가 찾은 결함 둘: Windows에서 회사 프로그램의 이름을 따옴표로 쓰면 켜지지 않던 것, 메일을 보내기 전에 이 컴퓨터의 이름을 네트워크에 묻느라 늦던 것. 둘 다 고침
+
+### 모니터링 화면 (2026-12-26, 아직 배포하지 않음)
+
+- 까닭: 첫 화면의 "지키는 약속"은 코드의 주석이라 상황이 바뀌어도 그대로였고, 지켜지는지 확인하는 것처럼 보였다. 함수 이름은 은행 직원에게 뜻이 없다
+- `live.html`을 새로 썼다: 지금 괜찮은지 한 줄, 업무마다 흐르는 점, 까닭이 적힌 통, 최근 5분의 막대. 코드와 규칙은 통을 눌렀을 때만
+- `nayac/refusing.py`: 거절하는 줄을 모두 안다. 전에는 `throw`만 기록했다. 저장해 둔 AI 서버 113개에서 `throw`는 143곳, 답으로 돌려주는 거절은 95곳이었다. `return failed(why)`처럼 까닭이 변수에 있는 줄도 안다. `fromJson(..)?`의 줄도 이제 남는다. 기록의 모양은 그대로다
+- 업무의 이름: 주소 위의 주석, 없으면 답하는 함수 위의 주석. AI는 뒤쪽에 적는다: 서버 113개의 주소 397개 가운데 이름이 나오는 것이 78개에서 186개가 됐다
+- 심어 둔 고장 24가지를 모두 알렸고, 평소 요청 1만 건에서 잘못 울리지 않았다(`keeping.py`). 일부러 넣은 결함 15개를 시험이 모두 찾았다
+- 까닭의 이름: 줄 옆의 주석, 손님에게 보내는 말, 위의 주석, 언어의 함수마다 정해 둔 말의 순서. 규칙은 그 말을 기대하는 시험으로 잇는다
 
 다음 배포의 변경 기록:
 
@@ -515,3 +525,7 @@
   what. `naya watch --try` sends a test. A server without a terminal is watched too when somebody is to be told.
 - Naya Agents compares every address with itself, so that trouble in a rare one is not lost among many others, and tells when all is refused right after
   the start. It also tells when a trouble is over, and tells the next one again.
+- **A new live picture.** It says in one line whether all is well, lets the requests of every address run as dots, and drops a refused one into a bin
+  that says why, in the words of the program. The bars are the last five minutes. The code, and the one rule that belongs to it, come when a bin is pressed.
+- `NAYA_EVENTS` writes down the line of every refusal: also of an answer that is given back (`return failed("..")`) and of `fromJson(..)?`. Until now
+  only a `throw` had its line. `lens.json` lists these lines with their words (`refusals`).

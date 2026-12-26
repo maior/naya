@@ -7,7 +7,7 @@ never written anywhere, also not when something fails.
     NAYA_ALERT_WEBHOOK    any address that takes a POST with JSON
     NAYA_ALERT_COMMAND    a program that gets the same JSON on its stdin
 
-What is sent: what customers ask for in the words of the program, how often, since when, and which line of the code. Not sent: names, values,
+What is sent: what customers ask for and why it is refused, in the words of the program, how often, since when, and which line of the code. Not sent: names, values,
 addresses with what was put into them, code. An alert never waits for a messenger: the server does not know of any of this."""
 import http.client
 import json
@@ -133,12 +133,14 @@ WORDS = {
            "slow": "{what}: slow far more often than usual ({count})", "stop": "{what}: the program stopped while it answered ({count})", "over": "{what}: goes well again",
            "started": "The server is watched from now on.", "ended": "The server has ended.", "gone": "The server is gone and did not say why. Is it still needed?", "try": "This is a test. Alerts arrive here.",
            "full": "The record is full (10 MB). What is refused from now on is not seen. Start the server again with a new record.",
-           "many": "There are more alerts than fit here. For an hour only the picture tells them.", "where": "    in {function}, {file} line {line}", "file": "    {file} line {line}", "since": "    since {since}", "nowhere": "requests that did not reach the program"},
+           "many": "There are more alerts than fit here. For an hour only the picture tells them.", "where": "    in {function}, {file} line {line}", "file": "    {file} line {line}", "since": "    since {since}", "why": "    why: {why}", "nowhere": "requests that did not reach the program",
+           "by": {"fromJson": "what was sent cannot be read", "pickJson": "what was sent cannot be read", "toInt": "a number was expected", "parseTime": "a time was expected", "readFile": "a file cannot be read", "listFiles": "a folder cannot be read", "writeFile": "a file cannot be written", "appendFile": "a file cannot be written", "removeFile": "a file cannot be removed", "httpGet": "another server did not answer", "httpSend": "another server did not answer"}},
     "ko": {"urgent": "급함", "warning": "주의", "info": "알림", "refused": "{what}: 거절이 평소보다 훨씬 많습니다 ({count}건)", "all": "{what}: 들어오는 요청이 모두 거절되고 있습니다 ({count}건)",
            "slow": "{what}: 느린 답이 평소보다 훨씬 많습니다 ({count}건)", "stop": "{what}: 처리하다가 멈췄습니다 ({count}건)", "over": "{what}: 다시 잘 됩니다",
            "started": "서버 감시를 시작했습니다.", "ended": "서버가 꺼졌습니다.", "gone": "서버가 갑자기 꺼졌습니다. 까닭은 남기지 못했습니다.", "try": "시험 알림입니다. 알림이 여기로 옵니다.",
            "full": "기록이 가득 찼습니다(10 MB). 이제부터 거절되는 것은 보이지 않습니다. 새 기록으로 서버를 다시 켜 주세요.",
-           "many": "알림이 너무 많습니다. 한 시간 동안은 그림에서만 알립니다.", "where": "    {function}, {file} {line}번째 줄", "file": "    {file} {line}번째 줄", "since": "    {since}부터", "nowhere": "프로그램까지 가지 않은 요청"},
+           "many": "알림이 너무 많습니다. 한 시간 동안은 그림에서만 알립니다.", "where": "    {function}, {file} {line}번째 줄", "file": "    {file} {line}번째 줄", "since": "    {since}부터", "why": "    까닭: {why}", "nowhere": "프로그램까지 가지 않은 요청",
+           "by": {"fromJson": "보낸 내용을 읽지 못함", "pickJson": "보낸 내용을 읽지 못함", "toInt": "숫자가 아님", "parseTime": "시각이 아님", "readFile": "파일을 읽지 못함", "listFiles": "폴더를 읽지 못함", "writeFile": "파일에 쓰지 못함", "appendFile": "파일에 쓰지 못함", "removeFile": "파일을 지우지 못함", "httpGet": "다른 서버가 답하지 않음", "httpSend": "다른 서버가 답하지 않음"}},
 }
 
 
@@ -147,6 +149,8 @@ def text(alert, language):
     for g in alert["items"]:
         out.append(t["all" if alert["event"] == "refused" and g["all"] else alert["event"]].format(**g))
         if alert["event"] != "over":
+            if g["why"]:
+                out.append(t["why"].format(**g))
             if g["line"]:
                 out.append(t["where" if g["function"] else "file"].format(**g))
             out.append(t["since"].format(since=datetime.fromtimestamp(g["since"] / 1000).strftime("%Y-%m-%d %H:%M:%S")))
@@ -197,7 +201,8 @@ class Teller:
 
     def item(self, g):
         what, address = self.names.get(g["address"], (g["address"] or WORDS[self.language]["nowhere"], g["address"]))
-        return {"what": what, "address": address, "count": g["now"], "all": g["all"], "file": g["file"], "line": g["line"], "function": g["on"], "since": g["since"]}
+        return {"what": what, "address": address, "count": g["now"], "all": g["all"], "file": g["file"], "line": g["line"], "function": g["on"], "since": g["since"],
+                "why": g["why"] or WORDS[self.language]["by"].get(g["by"])}
 
     def tell(self, level, event, items=(), ways=None):
         if event in ("refused", "slow", "stop", "over", "full"):

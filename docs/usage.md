@@ -568,7 +568,7 @@ NAYA_EVENTS=shop.events ./shop
 {"event":"end","answered":312,"at":1798081800000}
 ```
 
-`source` stands for the text of the program: when it differs from `source_id` in `lens.json`, the code has changed since. `nth` counts the answers: this was the 41st. `threw` is the line that threw last in that request; for a stop, `rust` is the line of the generated Rust. To keep personal data out, the path as it
+`source` stands for the text of the program: when it differs from `source_id` in `lens.json`, the code has changed since. `nth` counts the answers: this was the 41st. `threw` is the line that refused that request: the one that threw last, or that gave back the refusal (`return failed(..)`); for a stop, `rust` is the line of the generated Rust. To keep personal data out, the path as it
 was asked, the body and the words of an error are not written. A file that cannot be opened keeps the server from starting. At 10 MB it writes
 `full` and nothing more; the server goes on.
 
@@ -584,10 +584,26 @@ serving on http://127.0.0.1:8080 (Ctrl+C ends it)
 picture    http://127.0.0.1:8081
 ```
 
-Open the second address. On the left is what customers ask, in the middle the functions that do it, on the right the requirements they keep (`// req`), and
-every request runs across it as a dot. A box shows its code when you press it. When a request stops, or when something is refused or slow far more
-often than before, the picture says what, where, and which requirement it touches. Every address
-is compared with itself, and right after the start ten refusals in a row, with nothing answered between them, are told too. A comment right above a function or an address becomes the name of its box.
+Open the second address. The first line says whether all is well now. Below it the requests of every address run as dots, and a refused one falls into the
+bin that says why. The bars are the last five minutes. With more than four addresses only those in trouble and the one you chose are drawn large. A
+bin shows the line of the code that refused, and its rule (`// req`), when you press it. When a request stops, or when something is refused or slow
+far more often than before, it turns red or yellow. Every address is compared with itself, and right after the start ten refusals in a row, with
+nothing answered between them, are told too.
+
+People who look at it do not read code, so the names come from the comments:
+
+| On the page | Where it comes from |
+|---|---|
+| the name of an address | the comment right above it; or else the one above the function that answers it, when no other address asks that function; or else the address itself: `POST /payments` |
+| why it was refused | the comment behind the line that refuses; or else what the customer is told, then the comment right above. When a function of the language refused, as in `fromJson(..)?`, fixed words: "what was sent cannot be read" |
+| the one rule | the `// req` whose `// test` expects those words. When that leaves it open, the page says "one of these" and shows them with the whole function |
+
+```naya
+        // Send money
+        "POST /payments" -> pay(book, request.body) catch e -> answerTo(e)
+```
+
+A line that refuses is written like this: `return failed("LIMIT") // Over the limit of the day`
 
 - No AI takes part. The page opens on this computer only, and nothing leaves it unless you set up the alerts below.
 - It is a process of its own. When it ends, the server goes on.
@@ -623,6 +639,7 @@ naya run shop.naya
 ```
 
 > [URGENT] limit.naya: transfer: all that come in are refused (17)<br>
+> why: this is no payment<br>
 > in pay, limit.naya line 49<br>
 > since 2026-12-26 02:29:54
 
@@ -643,7 +660,7 @@ info = ["slack"]
 
 - The same trouble is told once, and once more when it is over. Stops that go on are told once an hour. After 20 alerts in an hour it says so and is quiet.
 - What cannot be sent is tried again, and then goes another way that is set (not `info`).
-- Sent: the comment above the address (or its shape), how many, since when, file, line and function. Not sent: names, accounts, amounts, what was in a
+- Sent: the comment above the address (or its shape), why it was refused in the words of the program (without what is put into them), how many, since when, file, line and function. Not sent: names, accounts, amounts, what was in a
   request, code.
 - The server never waits for a messenger, and does not know the addresses of the alerts.
 - With `watch = false` there are no alerts. A built server tells while `naya watch shop.naya shop.events` runs beside it.

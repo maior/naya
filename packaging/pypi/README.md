@@ -23,7 +23,7 @@ makes the program short enough to read, shows what it does when it runs, and lea
 Three things are built on top of that:
 
 - **Pictures.** A result page shows whether you got what you asked for, how the functions call each other, and which requests of a server
-  wait for each other and why. In a terminal `naya run` of a server also opens a live picture of it.
+  wait for each other and why. In a terminal `naya run` of a server also opens a live picture: whether all is well, and what is refused and why.
 - **MCP.** An agent gets tools to write, run and verify Naya programs. A Naya program can also be an MCP server or call the tools of one.
 - **An ontology.** The compiler's decisions, their reasons and the facts behind them form a graph that you can follow. The sample `shop`
   answers from knowledge kept in an ontology, and names the source of every fact.

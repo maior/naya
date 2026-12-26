@@ -58,7 +58,9 @@ Naya (`limit.naya`). 적을 잠금이 없습니다. 무언가를 바꾸는 요�
 <!-- from limit.naya -->
 ```naya
     serve(port) {
+        // Send money
         "POST /payments"       -> pay(book, request.body) catch e -> answerTo(e)
+        // Look at an account
         "GET /accounts/{name}" -> Response(200, toJson(account(book, name)))
     }?
 ```
@@ -81,7 +83,7 @@ Naya (`limit.naya`). 적을 잠금이 없습니다. 무언가를 바꾸는 요�
 // req R3: A payment that is sent again counts once. Another payment with the same id is refused.
 // req R4: A payment counts only when it is in the ledger.
 fn pay(book: Book, body: String) -> Response throws Refusal {
-    let p = read(body) catch e -> throw Unreadable(e)
+    let p = read(body) catch e -> throw Unreadable(e)  // This is no payment
     let before = book.paid.get(p.id)
     if before != none {
         if before != p {
