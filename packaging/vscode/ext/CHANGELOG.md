@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.25.0
+
+- With `naya-lang` 0.25.0, `naya run` of a server in a terminal opens a new live picture: whether all is well, which requests are refused, and why, in words
+  that need no code. It can also tell people by Slack, by mail, or through a system or program of your own.
+- Nothing else changed in the extension.
+
 ## 0.24.0
 
 - Fixed: the first file opened after VS Code starts had no outline, because the compiler was not ready yet. Questions now wait for it.

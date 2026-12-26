@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.25.0
+
+- New in Naya Agents: **it tells people who do not look at the picture**, over Slack, by mail, to a system of your own (webhook) or by a program of your
+  own. Set `NAYA_ALERT_SLACK`, `_EMAIL`, `_WEBHOOK` or `_COMMAND`; without one nothing leaves the computer. `[agents.alerts]` in `naya.toml` says who gets
+  what. `naya watch --try` sends a test. A server without a terminal is watched too when somebody is to be told.
+- Naya Agents compares every address with itself, so that trouble in a rare one is not lost among many others, and tells when all is refused right after
+  the start. It also tells when a trouble is over, and tells the next one again.
+- **A new live picture.** It says in one line whether all is well, lets the requests of every address run as dots, and drops a refused one into a bin
+  that says why, in the words of the program. The bars are the last five minutes. The code, and the one rule that belongs to it, come when a bin is pressed.
+- `NAYA_EVENTS` writes down the line of every refusal: also of an answer that is given back (`return failed("..")`) and of `fromJson(..)?`. Until now
+  only a `throw` had its line. `lens.json` lists these lines with their words (`refusals`).
+- An address without a comment has the name of the function that answers it, and alerts say why requests were refused.
+
 ## 0.24.0
 
 - New in Naya Lens: **a server is held against every order of requests that is tried.** An AI writes each requirement once as two Naya functions (tools

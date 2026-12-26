@@ -97,7 +97,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: rustup toolchain install stable --profile minimal
-      - run: python -m pip install naya-lang==0.24.0
+      - run: python -m pip install naya-lang==0.25.0
       - run: naya verify
       - run: naya build
       - uses: actions/upload-artifact@v7
