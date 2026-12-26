@@ -67,6 +67,7 @@ RULES = {
     "serve.loop": "serve(port) { .. } -> a closure that works out the answer to a request; several requests run it at once",
     "serve.threw": "what refuses a request in a program that serves notes its line, for the file of events (NAYA_EVENTS)",
     "serve.changed": "a request notes its first change: one that stops before it costs one answer, one that stops after it ends the server (A9)",
+    "serve.hand": "naya run can replace this server by a repaired one, which goes on with what it remembers (A9)",
     "serve.lock": "what some address changes is behind a lock: whoever changes it has it alone, those who only read it share it (X4)",
     "helper.ask": "httpGet, httpSend -> a module over ureq that checks a request, sends it and words its own errors (nayac/ask.py); urlPart -> a helper",
     "helper.web": "serve -> a module over axum that accepts connections, reads requests and chooses the address (nayac/web.py)",

@@ -650,8 +650,8 @@ def _as_text(v):
     return f", and {v} as a text"
 
 
-def rust(name, written, read, structs, enums, picked=()):
-    """The lines of the module for the types that a program writes and reads."""
+def rust(name, written, read, structs, enums, picked=(), exact=False):
+    """The lines of the module for the types that a program writes and reads. exact: also with every Float as it was (swap.py)."""
     out = [f"mod {name} {{"]
 
     def add(text):
@@ -680,6 +680,9 @@ def rust(name, written, read, structs, enums, picked=()):
             add(READ_DEFAULT)
         for n in types:
             out.extend(_reads(n, structs, enums))
+    if exact:
+        from . import swap
+        out = swap.exact("\n".join(out)).split("\n")
     return [*out, "}", ""]
 
 

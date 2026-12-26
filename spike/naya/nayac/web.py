@@ -1228,9 +1228,9 @@ mod naya_at {
 WAY_IN = re.compile(r"(// the way in: connections\n\s*)mod line \{.*?\n(    // the end of the way in\n)", re.DOTALL)
 
 
-def rust(module, start):
-    """start: a Rust string, the first line that a running server writes down: which program it is (NAYA_EVENTS)."""
-    return RUST.strip("\n").replace("PROGRAM", start).replace("METHODS", ", ".join(METHODS)).replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
+def rust(module, start, more=None):
+    """start: a Rust string, the first line that a running server writes down: which program it is (NAYA_EVENTS). more: what makes it able to do more (swap.py)."""
+    return (more(RUST) if more else RUST).strip("\n").replace("PROGRAM", start).replace("METHODS", ", ".join(METHODS)).replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
 
 
 def tried(text, given, rust_str, once=False):

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from . import ask, crates, maps, refusing, stops, together, touched, web
+from . import swap as handing
 from .checker import Checker
 from .codegen import Codegen
 from .codegen_types import snake
@@ -88,8 +89,9 @@ def source_id(files, modules):
     return hashlib.sha256(json.dumps(sorted((m["file"], text) for m, (_, text) in zip(modules, files))).encode()).hexdigest()[:12]
 
 
-def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=True, read=on_disk, library=False) -> Result:
+def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=True, read=on_disk, library=False, swap=False) -> Result:
     """library: the Rust stops on an overflow by itself, for a crate that others build (library.py).
+    swap: a server that can hand its ledger over to a repaired one (swap.py).
     fmt=False skips rustfmt, for callers that only want errors or decisions; read: see modules.load.
     mutate(prog, checker, own, gen), if given, runs between ownership and codegen: the mutation harness uses it
     to flip one decision (ownership state) or set a codegen override (gen.overrides)."""
@@ -107,13 +109,15 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     names.check()  # two names Rust would spell the same must not reach codegen: one would shadow the other (K6)
     own = Ownership(prog, checker).run()
     own.maps = maps.chosen(prog, checker, library)
-    own.hashed = frozenset(t for t, why in own.maps.items() if why is None)
+    own.hashed = frozenset(t for t, why in own.maps.items() if why is None and not swap)  # a ledger is written in order
     web.changing(prog, own)
+    if swap:
+        handing.lists(prog)
     touched.mark(prog)
     together.check(prog, own)
     can_stop = stops.stops(prog, own)
     gen = Codegen(prog, checker, own, names)
-    gen.strict = library
+    gen.strict, gen.swap = library, swap
     gen.stopping = {id(s.node) for s in can_stop}
     gen.filename, gen.source_id = Path(filename).name, source_id(files, modules)
     if mutate is not None:

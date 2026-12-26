@@ -5,7 +5,7 @@ import json
 import re
 from typing import ClassVar
 
-from . import ask, clock, decimals, files, jsons, prec, refusing, together, web
+from . import ask, clock, decimals, files, jsons, prec, refusing, swap, together, web
 from .checker import elem, is_copy, is_list, is_opt, unopt
 from .codegen_types import rust_str, rust_type, snake
 from .forms import Forms, depth_of, derefs_of, form_of
@@ -177,6 +177,7 @@ class Codegen:
             self.decimal_mod += "_"
         while self.ask_mod in self.c.structs or self.ask_mod in self.c.enums:
             self.ask_mod += "_"
+        self.exact_json = False  # a ledger is handed over as JSON (swap.py)
         self.json_types = {n: [] for n in JSON}  # the types that the program writes and reads
         self.moved = {(fn, tuple(pos)) for fn, pos, *_ in self.o.moves}
         self.clone_at = {(fn, tuple(pos)) for fn, pos, *_ in self.o.clones}
@@ -263,13 +264,13 @@ class Codegen:
         if self.uses_decimal():
             self.lines += helper("helper.decimal", decimals.rust(self.decimal_mod))
         if any(self.json_types.values()):
-            self.lines += helper("helper.json", jsons.rust(self.json_mod, self.json_types["toJson"], self.json_types["fromJson"], self.c.structs, self.c.enums, self.json_types["pickJson"]))
+            self.lines += helper("helper.json", jsons.rust(self.json_mod, self.json_types["toJson"], self.json_types["fromJson"], self.c.structs, self.c.enums, self.json_types["pickJson"], exact=self.exact_json))
         if "urlPart" in called:
             self.lines += helper("helper.ask", helper_lines(ask.URL_PART, "url_part", self.names))
         if ask.asks(self.p):
             self.lines += helper("helper.ask", ask.rust(self.ask_mod))
         if web.serves(self.p):
-            self.lines += helper("helper.web", ["", *web.rust(self.web_mod, rust_str(self.started()))])
+            self.lines += helper("helper.web", ["", *web.rust(self.web_mod, rust_str(self.started()), swap.rust if getattr(self, "swap", False) else None)])
         if any(c["callee"] == "toInt" for c in self.o.calls):
             self.lines += helper("helper.to_int", helper_lines(TO_INT, "to_int", self.names))
         while self.lines and self.lines[-1] == "":
@@ -460,7 +461,17 @@ class Codegen:
         lock = lambda text: self.rule("serve.lock", text)
         server, route, steps, begin, turn = (self.names.fresh(n) for n in ("server", "route", "steps", "begin", "turn"))
         after = ".unwrap_or_else(|e| e.into_inner())"  # a stop does not close a lock for good: `begin` asks what it left
-        start = st.start
+        start, able = st.start, getattr(self, "swap", False)
+        hand = lambda text: self.rule("serve.hand", text)
+        held = swap.held(st)
+        if able:
+            kind = rust_str(swap.kind(held, self.c.structs, self.c.enums))
+            self.exact_json = bool(held)
+            for what in ("toJson", "fromJson"):
+                self.json_types[what] += [sym.ty for sym in held.values()]
+            whole = lambda name, sym: ("*" if sym.ref != "owned" else "") + snake(name)
+            takes = " ".join(f"{whole(n, s)} = {self.json_mod}::from_json(&parts[{k}])?;" for k, (n, s) in enumerate(held.items()))
+            self.emit(hand(f"{self.web_mod}::take({kind}, |{'parts' if held else '_'}| {self.json_mod + '::exactly(|| {' if held else '{'} {takes} Ok(()) {'})' if held else '}'});"), ind)
         call = self.expr(start.expr if isinstance(start, Try) else start.call)
         if isinstance(start, Try):
             self.emit(rule(f"let {server} = ") + call + rule("?;"), ind)
@@ -474,8 +485,9 @@ class Codegen:
             self.emit(rule(f"Ok({server}) => {{"), ind + 1)
         inner = ind + (0 if isinstance(start, Try) else 2)
         things = {what: self.names.fresh(what) for what in web.SHARED if any(getattr(r, what) == "changes" for r in st.body)}
-        held = {name: next(x.sym for r in st.body for x in walk_exprs(r.then) if isinstance(x, Var) and x.name == name and x.sym.kind != "lambda" and not isinstance(x.sym.init, Given))
-                for name in sorted({n for r in st.body for n in r.sets})}
+        if able:
+            self.emit(hand("loop {"), inner)
+            inner += 1
         if things or held:
             self.emit(lock("{"), inner)
             inner += 1
@@ -512,7 +524,12 @@ class Codegen:
                 self.emit(rule("}"), inner + 1)
         self.emit(rule("});"), inner)
         if things or held:
-            self.emit(lock("}"), inner - 1)
+            inner -= 1
+            self.emit(lock("}"), inner)
+        if able:
+            gives = ", ".join(f"{self.json_mod}::to_json(&{whole(n, s)})" for n, s in held.items())
+            self.emit(hand(f"if {server}.handed({kind}, || {f'{self.json_mod}::exactly(|| vec![{gives}])' if held else 'Vec::new()'}) {{ break; }}"), inner)
+            self.emit(hand("}"), inner - 1)
         if isinstance(start, Catch):
             self.emit(rule("}"), ind + 1)
             self.emit(rule("}"), ind)
