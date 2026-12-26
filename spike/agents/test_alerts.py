@@ -145,6 +145,15 @@ def test_a_letter_reaches_everybody_it_is_meant_for(program):
     assert "Order something" in letter.get_content() and "거절" in letter.get_content()
 
 
+def test_a_letter_does_not_wait_until_the_computer_knows_its_own_name(program, monkeypatch):
+    box = Mailbox()
+    monkeypatch.setattr(socket, "getfqdn", lambda *_: time.sleep(17) or "inside.bank.example")  # as where no name server answers
+    _, t = teller(program, {"NAYA_ALERT_EMAIL": box.url, "NAYA_ALERT_EMAIL_FROM": "a@b.example", "NAYA_ALERT_EMAIL_TO": "a@b.example"})
+    t.tell("urgent", "stop", [])
+    t.close()
+    assert len(box.letters) == 1 and {s.split()[1] for s in box.said if s.upper().startswith("EHLO")} == {"[127.0.0.1]"}
+
+
 def test_a_password_is_never_sent_over_an_open_line(program):
     box, said = Mailbox(), []
     k, t = teller(program, {"NAYA_ALERT_EMAIL": box.url.replace("//", f"//me:{SECRET}@"), "NAYA_ALERT_EMAIL_FROM": "a@b.example", "NAYA_ALERT_EMAIL_TO": "a@b.example"}, said=said)

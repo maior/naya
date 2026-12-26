@@ -84,9 +84,10 @@ def email(env, alert):
             raise ValueError
     except ValueError:
         raise NotSent("the mail server is written smtps://name:password@host:465 or smtp://host:587") from None
-    tls = ssl.create_default_context()
+    tls, here = ssl.create_default_context(), "[127.0.0.1]"  # else smtplib asks the network for the name of this computer, and that may take longer than the server lives
     try:
-        with smtplib.SMTP_SSL(host, port or 465, timeout=SECONDS, context=tls) if at.scheme == "smtps" else smtplib.SMTP(host, port or 587, timeout=SECONDS) as line:
+        with smtplib.SMTP_SSL(host, port or 465, timeout=SECONDS, context=tls, local_hostname=here) if at.scheme == "smtps" else smtplib.SMTP(host, port or 587, timeout=SECONDS, local_hostname=here) as line:
+            line.local_hostname = f"[{'IPv6:' if ':' in (own := line.sock.getsockname()[0]) else ''}{own}]"
             if at.scheme == "smtp":
                 line.ehlo()
                 if line.has_extn("starttls"):
