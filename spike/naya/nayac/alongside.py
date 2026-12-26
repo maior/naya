@@ -39,6 +39,13 @@ def finish(program):
             return program.wait()
         except KeyboardInterrupt:
             pass
+        try:
+            return program.wait(0.3)
+        except KeyboardInterrupt:
+            continue
+        except subprocess.TimeoutExpired:
+            if os.name != "nt":  # perhaps only this process was told; a server that heard both takes them for one (web.py)
+                program.terminate()
 
 
 def run(cmd, path, out):

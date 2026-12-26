@@ -45,6 +45,7 @@ class Terminal:
         if self.pid == 0:
             os.chdir(folder)
             os.environ.update(env or {})
+            signal.signal(signal.SIGINT, signal.SIG_DFL)  # a terminal starts it so; tests that a shell runs with & would hand on that it is ignored
             os.execv(sys.executable, [sys.executable, str(HERE / "naya.py"), "run", *args])
         self.said = ""
 
@@ -149,6 +150,20 @@ fn main() throws {
         time.sleep(0.5)
         assert t.stop() == 0 and "over" in t.said and "Traceback" not in t.said, t.said
         assert answer.result() == "made"
+
+
+@pytest.mark.parametrize("args", [[], ["--alone"]])
+def test_a_break_that_only_naya_run_is_told_reaches_the_server(folder, run, args):
+    """Some that start services end them so. Ctrl+C in a terminal tells both; here the server stayed and naya run waited for ever."""
+    t = run(folder, "shop.naya", *args)
+    server = t.until(SERVER)
+    assert server and body(f"http://127.0.0.1:{server[1]}/share/5") == "2"
+    os.kill(t.pid, signal.SIGINT)
+    t.until("(?!)", 10)
+    end = time.time() + 10
+    while not (gone := os.waitpid(t.pid, os.WNOHANG)[0]) and time.time() < end:  # it lets go of the terminal a moment before it is gone
+        time.sleep(0.05)
+    assert gone == t.pid and "over" in t.said and "Traceback" not in t.said, t.said
 
 
 def test_a_project_starts_it_too(folder, run):

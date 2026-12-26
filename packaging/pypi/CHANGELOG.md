@@ -12,6 +12,7 @@
 - `NAYA_EVENTS` writes down the line of every refusal: also of an answer that is given back (`return failed("..")`) and of `fromJson(..)?`. Until now
   only a `throw` had its line. `lens.json` lists these lines with their words (`refusals`).
 - An address without a comment has the name of the function that answers it, and alerts say why requests were refused.
+- Fixed: a break signal (SIGINT) that reached only `naya run`, as some service managers send it, left the server running.
 
 ## 0.24.0
 

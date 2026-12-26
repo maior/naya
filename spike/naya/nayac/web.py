@@ -869,8 +869,10 @@ mod naya_web {
             static RUNTIME: OnceLock<Runtime> = OnceLock::new();
             RUNTIME.get_or_init(|| {
                 let rt = tokio::runtime::Builder::new_multi_thread().enable_all().build().expect("no threads for a server");
+                static BREAK: Mutex<Option<std::time::Instant>> = Mutex::new(None);
                 rt.spawn(async {
                     while tokio::signal::ctrl_c().await.is_ok() {
+                        *BREAK.lock().unwrap() = Some(std::time::Instant::now());
                         told(130);
                     }
                 });
@@ -880,7 +882,8 @@ mod naya_web {
                     if let Ok(mut term) = signal(SignalKind::terminate()) {
                         let mut first: Option<std::time::Instant> = None;
                         while term.recv().await.is_some() {
-                            if first.is_some_and(|t| t.elapsed().as_secs() < 1) {
+                            let broken = *BREAK.lock().unwrap();
+                            if first.is_some_and(|t| t.elapsed().as_secs() < 1) || broken.is_some_and(|t| t.elapsed().as_secs() < 5) {
                                 continue; // the same one again: who ends a service tells every process, and naya run passes it on
                             }
                             first = Some(std::time::Instant::now());
