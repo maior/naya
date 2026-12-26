@@ -55,7 +55,7 @@ Rust의 속도와 안정성은 필요한데 Rust를 아는 사람이 모자란 �
 초기 버전이라 새 버전에서 만들어지는 Rust가 달라질 수 있습니다. 빌드하는 곳에서는 버전을 적어 설치합니다. `naya new`가 만드는 GitHub 설정은 이미 이렇게 되어 있습니다.
 
 ```bash
-pip install naya-lang==0.25.0
+pip install naya-lang==0.26.0
 ```
 
 올릴 때는 새 버전으로 `naya verify`를 돌리고, 4단계의 대조를 다시 합니다.

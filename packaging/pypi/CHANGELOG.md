@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.26.0
+
+- New: **why did the server stop?** With `ai = "ask"` under `[agents]` in `naya.toml`, the picture of a server that stopped has a button. An AI names the
+  requests that bring it about and offers repairs; Naya tries them and shows only what holds, with every other answer that would change. You choose by what
+  the customer gets, and get the repaired program as a file beside yours. Off by default; `NAYA_AI` names a program of your own to ask instead of `claude`.
+- New: **put the repair in with one press.** With `heal = "ask"` as well, every repair has a button. It shows what the customer gets now and what comes
+  instead. The repaired server takes over all that the running one remembers, nobody is cut off, and "Go back" undoes it. Nothing is replaced by itself,
+  and your file stays as it is. For servers started with `naya run`, on macOS and Linux.
+- New: **`Decimal`, exact numbers for money.** `let rate: Decimal = 0.1455` keeps what is written; `+ - *` and comparisons are exact up to 38 digits, and more
+  stops the program. Rounding stands in the code: `round`, `roundDown`, `roundEven`, `divide(by, places)`, `divideDown`. JSON is read from its digits, never
+  through a Float. The type name `Decimal` now belongs to the language.
+- **A bad request no longer ends a server whose data is intact.** A request that stops (a division by zero, say) before it has changed anything gets a 500 and the
+  server goes on, also at an address that may change something. Only one that had begun to change something still ends it.
+- `sumOf`, `sorted` and `sortedBy` take Decimals.
+- Fixed: `naya check` named `(a * b).toInt()` without its parentheses.
+
 ## 0.25.0
 
 - New in Naya Agents: **it tells people who do not look at the picture**, over Slack, by mail, to a system of your own (webhook) or by a program of your

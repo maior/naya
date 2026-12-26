@@ -1,6 +1,6 @@
 # Naya and Naya Lens
 
-**Rust that an AI wrote, for people who have to read it, see it and decide.**
+**Rust that an AI wrote, for people who want to see what it does and decide.**
 
 **Naya** is a small, Kotlin-like language that compiles to readable Rust and from there to a native executable.
 You never write `&`, `&mut`, lifetimes or `.clone()`. The compiler works them out, and it **writes down every decision

@@ -63,6 +63,7 @@ Naya는 Rust로 바뀌므로 지운 메모리를 다시 쓰는 종류의 오류�
 30개는 우리가 고른 것이다. AI가 만든 고침으로는 바꿔 끼우기까지 만든 뒤에 잰다. 거절의 말이 옳은지, 조건이 뜻에 맞는지는 이 검사가 알지 못한다.
 
 ## 3. 업무: `agent fn` (문법은 제안)
+고친 설계: [`agent-fn-design.md`](agent-fn-design.md)(2026-12-27). 아래는 첫 제안이다.
 ```
 // req R5: a message of a customer becomes an order, or a person answers it
 agent fn help(message: String) -> Reply uses [boxes, sell] {

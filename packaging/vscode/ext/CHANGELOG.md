@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.26.0
+
+- With `naya-lang` 0.26.0 there is `Decimal`, exact numbers for money. Its name is coloured and checked like every other type.
+- The live picture of a server that stopped can say why and offer repairs that were tried, and puts the one you choose into the running server. An AI takes
+  part only if you turn it on in `naya.toml`.
+- Nothing else changed in the extension.
+
 ## 0.25.0
 
 - With `naya-lang` 0.25.0, `naya run` of a server in a terminal opens a new live picture: whether all is well, which requests are refused, and why, in words

@@ -3,13 +3,13 @@
 [![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
 [![PyPI](https://img.shields.io/pypi/v/naya-lang)](https://pypi.org/project/naya-lang/)
 
-**Rust that an AI wrote, for people who have to read it, see it and decide.**
+**Rust that an AI wrote, for people who want to see what it does and decide.**
 
 English | [한국어](README.ko.md)
 
 - **Naya** is a small language that reads like Kotlin. It is translated to Rust and becomes a native executable.
 - **Naya Lens** runs the program and shows whether you got what you asked for.
-- **Naya Agents** shows a running program as a live picture.
+- **Naya Agents** shows a running program as a live picture. When a server stops, it can offer repairs that were tried, and you put one in with a button.
 
 > **Status: pre-alpha.** This is a research project and the language still changes. [Before using Naya in a company](docs/adoption.md) (Korean) says where to try it and where not to.
 
@@ -78,7 +78,7 @@ Companies that need the speed and safety of Rust and have few people who read it
 
 | | Let an AI write Rust | [Rattle](https://github.com/anthropics/rattle) | Naya |
 |---|---|---|---|
-| The aim | write it fast | **prove** that AI-written code is correct | let **people read and decide** about AI-written code |
+| The aim | write it fast | **prove** that AI-written code is correct | let **people see and decide** what AI-written code does |
 | What people see | Rust | a syntax close to Rust, with contracts for the proof (`requires`, `ensures`) | short code like Kotlin, promises in plain words, pictures |
 | Why trust it | tests, review | a proof checked by a machine, **the strongest of the three** | tests that really ran, a check by a second AI; not a proof |
 | While it runs | bring your own | not mentioned in its README | stops and growing refusals, tied to the code and its promises |

@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
 
-**AI가 짠 Rust를, 회사의 사람들이 읽고 보고 정할 수 있게 합니다.**
+**AI가 짠 Rust가 무엇을 하는지, 회사의 사람들이 눈으로 보고 정할 수 있게 합니다.**
 
 [English](README.md) | 한국어
 
@@ -76,7 +76,7 @@ Rust의 속도와 안전은 필요한데 Rust를 읽을 사람이 적은 회사�
 
 | | Rust를 AI에게 맡기기 | [Rattle](https://github.com/anthropics/rattle) | Naya |
 |---|---|---|---|
-| 푸는 문제 | 빨리 짜기 | AI가 짠 코드가 맞는지 **증명하기** | AI가 짠 코드를 **사람이 읽고 정하기** |
+| 푸는 문제 | 빨리 짜기 | AI가 짠 코드가 맞는지 **증명하기** | AI가 짠 코드가 하는 일을 **사람이 보고 정하기** |
 | 사람이 보는 것 | Rust | Rust를 따른 문법과 증명용 계약(`requires`, `ensures`) | Kotlin 같은 짧은 코드, 쉬운 말로 적은 약속, 그림 |
 | 맞다는 근거 | 시험, 리뷰 | 기계가 확인한 증명. **셋 중 가장 강함** | 실제로 돌린 시험, 다른 AI의 확인. 증명은 아님 |
 | 도는 동안 | 따로 갖춤 | README에 언급 없음 | 멈춤과 늘어난 거절을 그림에서 코드와 약속에 이음 |

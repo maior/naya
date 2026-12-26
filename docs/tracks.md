@@ -549,15 +549,8 @@
 - 설계와 합격선: `docs/agents-swap-design.md`. 만드는 순서: 장부가 온전하면 끝나지 않기 → 장부 넘기기 → 바꾸기와 되돌리기 단추
 - 2026-12-24의 "지난 요청을 다시 넣기" 대신 장부를 통째로 넘긴다. `heal`의 기본은 꺼짐으로 바꾼다
 
-다음 배포의 변경 기록:
+## A10: 업무를 맡는 `agent fn` (설계, 2026-12-27)
 
-- New: **why did the server stop?** With `ai = "ask"` under `[agents]` in `naya.toml`, the picture of a server that stopped has a button. An AI names the
-  requests that bring it about and offers repairs; Naya tries them and shows only what holds, with every other answer that would change. You choose by what
-  the customer gets, and get the repaired program as a file beside yours. Off by default; `NAYA_AI` names a program of your own to ask instead of `claude`.
-- New: **`Decimal`, exact numbers for money.** `let rate: Decimal = 0.1455` keeps what is written; `+ - *` and comparisons are exact up to 38 digits, and more
-  stops the program. Rounding stands in the code: `round`, `roundDown`, `roundEven`, `divide(by, places)`, `divideDown`. JSON is read from its digits, never
-  through a Float. The type name `Decimal` now belongs to the language.
-- **A bad request no longer ends a server whose data is intact.** A request that stops (a division by zero, say) before it has changed anything gets a 500 and the
-  server goes on, also at an address that may change something. Only one that had begun to change something still ends it.
-- `sumOf`, `sorted` and `sortedBy` take Decimals.
-- Fixed: `naya check` named `(a * b).toInt()` without its parentheses.
+- 설계와 합격선: `docs/agent-fn-design.md`. 만드는 순서: 문과 나쁜 AI(0원) → 진짜 AI 연결 → 그림과 설명서
+- 재 본 것: 지금 방식으로 AI를 부르면 4초 생각하는 글 셋이 도는 동안 0.001초 걸리던 조회가 3.5초를 기다린다. 그래서 생각하는 동안 아무것도 쥐지 않는다
+- 첫 제안의 한도는 여러 번 부르면 넘었다. 횟수(`times`)와, 프로그램이 채우는 칸을 문법에 넣었다
