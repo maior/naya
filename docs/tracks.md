@@ -500,7 +500,7 @@
 - GitHub: 커밋 39c3dd3에서 27개 중 25개 통과. macOS 작업 둘은 빈 컴퓨터가 없어 시작하지 못했다. 그 둘의 시험 1,081개는 이 컴퓨터(macOS)에서 모두 통과했다
 - PyPI에 올린 파일은 만든 것과 sha256이 같고, 빈 환경에 설치해 `naya check`까지 확인했다
 
-## Naya Agents: 알림과 알아보는 법 (2026-12-26, 아직 배포하지 않음)
+## Naya Agents: 알림과 알아보는 법 (2026-12-26, 0.25.0)
 
 - `spike/agents/alerts.py`: Slack, 이메일, 사내 시스템(webhook), 회사의 프로그램. 주소는 환경 변수 `NAYA_ALERT_*`, 누가 무엇을 받을지는 `[agents.alerts]`. 문자(SMS)는 보낼 회사를 정한 뒤
 - 주소마다 따로 견준다. 요청 백 번에 한 번인 이체가 모두 거절될 때: 전에는 20번 중 0번 알림, 이제 실제 서버에서 17번째 거절에 알림. 켠 직후에는 잇달아 10번
@@ -509,7 +509,7 @@
 - 진짜 Slack과 메일 서버로는 아직 해 보지 않았다
 - GitHub가 찾은 결함 둘: Windows에서 회사 프로그램의 이름을 따옴표로 쓰면 켜지지 않던 것, 메일을 보내기 전에 이 컴퓨터의 이름을 네트워크에 묻느라 늦던 것. 둘 다 고침
 
-### 모니터링 화면 (2026-12-26, 아직 배포하지 않음)
+### 모니터링 화면 (2026-12-26, 0.25.0)
 
 - 까닭: 첫 화면의 "지키는 약속"은 코드의 주석이라 상황이 바뀌어도 그대로였고, 지켜지는지 확인하는 것처럼 보였다. 함수 이름은 은행 직원에게 뜻이 없다
 - `live.html`을 새로 썼다: 지금 괜찮은지 한 줄, 업무마다 흐르는 점, 까닭이 적힌 통, 최근 5분의 막대. 코드와 규칙은 통을 눌렀을 때만
@@ -518,14 +518,9 @@
 - 심어 둔 고장 24가지를 모두 알렸고, 평소 요청 1만 건에서 잘못 울리지 않았다(`keeping.py`). 일부러 넣은 결함 15개를 시험이 모두 찾았다
 - 까닭의 이름: 줄 옆의 주석, 손님에게 보내는 말, 위의 주석, 언어의 함수마다 정해 둔 말의 순서. 규칙은 그 말을 기대하는 시험으로 잇는다
 
-다음 배포의 변경 기록:
+## 0.25.0 배포 (2026-12-26)
 
-- New in Naya Agents: **it tells people who do not look at the picture**, over Slack, by mail, to a system of your own (webhook) or by a program of your
-  own. Set `NAYA_ALERT_SLACK`, `_EMAIL`, `_WEBHOOK` or `_COMMAND`; without one nothing leaves the computer. `[agents.alerts]` in `naya.toml` says who gets
-  what. `naya watch --try` sends a test. A server without a terminal is watched too when somebody is to be told.
-- Naya Agents compares every address with itself, so that trouble in a rare one is not lost among many others, and tells when all is refused right after
-  the start. It also tells when a trouble is over, and tells the next one again.
-- **A new live picture.** It says in one line whether all is well, lets the requests of every address run as dots, and drops a refused one into a bin
-  that says why, in the words of the program. The bars are the last five minutes. The code, and the one rule that belongs to it, come when a bin is pressed.
-- `NAYA_EVENTS` writes down the line of every refusal: also of an answer that is given back (`return failed("..")`) and of `fromJson(..)?`. Until now
-  only a `throw` had its line. `lens.json` lists these lines with their words (`refusals`).
+- 들어간 것: 알림, 새 모니터링 화면과 거절의 까닭, `naya run`만 중단 신호를 받아도 서버가 끝나는 수리
+- 중단 신호 결함은 설치한 패키지로 서버를 켜고 꺼 보다가 찾았다. 신호가 `naya run`에만 가면 서버가 남았다
+- GitHub: 커밋 95d7d00에서 27개 모두 통과(macOS의 메일 알림 시험 포함)
+- PyPI에 올린 파일은 만든 것과 sha256이 같고, 빈 환경에 설치했다
