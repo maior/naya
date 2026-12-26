@@ -659,6 +659,24 @@ naya run shop.naya
 - "No other answer has changed" holds for the requests that were tried, and their number stands beside it. What was not tried is not known.
 - Not yet: programs of several files, and those that call Rust from outside.
 
+### Put the chosen repair into the running server
+
+```toml
+[agents]
+ai = "ask"
+heal = "ask"
+```
+
+Every repair then has one more button, "Put this one in". It shows what this customer gets now and what comes instead, and asks once more.
+
+- The repaired server is built beside the one that runs, which then hands over all that it remembers. Whoever comes meanwhile waits a moment and is not cut off.
+- When the repaired one does not start or cannot take over, the server that ran goes on.
+- "Go back" puts the old server back, together with what came in meanwhile.
+- The file of the program stays as it is, and the next start runs that one. To keep the repair, look at `shop.fix.naya` and take it over into your file.
+- Nothing is replaced or put back by itself. Who replaced what, and when, is written to `out/events.jsonl.swaps`.
+- Not for a server that writes files or changes another server before `serve`, that says `serve` more than once, or that runs on Windows. The page says why.
+- A server that has ended cannot be replaced: start it again with the repaired file. It works for servers started with `naya run`.
+
 ### Alerts: Slack, mail, your own systems
 
 It can tell people who do not look at the picture. One address is enough to turn it on. The addresses are secrets, so they stand in the environment

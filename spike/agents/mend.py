@@ -49,6 +49,7 @@ class Mend:
     def __init__(self, program, events, most, language, changed):
         """changed(): somebody should look at state() again."""
         self.path, self.language, self.changed = Path(program), language, changed
+        self.runs, self.swap = self.path, False  # what runs may be a repaired one (heal.py)
         self.calls, self.token = Calls(f"{events}.ai", most), secrets.token_hex(16)
         self.jobs, self.found, self.lock = {}, {}, threading.Lock()
 
@@ -72,7 +73,7 @@ class Mend:
                 raise explain.NoAnswer("no more questions today")
             self.step(key, {"step": step})
         try:
-            p = explain.Program(self.path)
+            p = explain.Program(self.runs, self.path, self.swap)
             x = explain.explain(p, event, language=self.language, told=told)
             with self.lock:
                 self.found[key] = x

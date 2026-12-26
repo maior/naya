@@ -59,11 +59,13 @@ class Desk:
         self.key = next((g["key"] for g in self.state["groups"] if g["event"] == "stop"), None)
 
     def next(self):
-        while True:
+        end = time.time() + 150  # there is a line every 15 seconds, also when nothing changes
+        while time.time() < end:
             ln = self.live.readline().decode()
             assert ln
             if ln.startswith("data: "):
                 return json.loads(ln[6:])
+        raise AssertionError("nothing changes any more")
 
     def post(self, origin=None, host=None, **said):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=60)

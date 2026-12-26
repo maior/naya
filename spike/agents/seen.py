@@ -40,9 +40,10 @@ def entries(file):
 
 
 class Program:
-    def __init__(self, path):
+    def __init__(self, path, swap=False):
+        """swap: the server was built so that it can be replaced, and the lines of its Rust are others."""
         text = Path(path).read_text(encoding="utf-8")
-        self.lens = compile_source(text, str(path)).lens
+        self.lens = compile_source(text, str(path), swap=swap).lens
         self.fns = {s["name"]: s for s in self.lens["symbols"] if s["kind"] == "fn"}
         self.addresses = {re.sub(r"\{\w+\}", "{}", a["address"]): a for a in self.lens["addresses"]}
         self.lines = {f.name: f.read_text(encoding="utf-8").splitlines() for f in (Path(path).parent / m for m in {s["naya_file"] for s in self.fns.values()})}
@@ -102,7 +103,7 @@ def read(program, file):
 
 def gathered(p, name, got, broken):
     starts = [e for e in got if e["event"] == "start"]
-    ends = [e for e in got if e["event"] == "end"]
+    ends = [e for e in got if e["event"] in ("end", "handed")]
     changed = {e.get("source") for e in starts} != {p.lens["source_id"]}
     groups = {}
     for e in got:

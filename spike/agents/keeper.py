@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import alerts
+import heal
 import mend
 import seen
 from nayac import project
@@ -165,14 +166,23 @@ def chance(first, old, new):
 class Keeper:
     """Reads what is new in the record. look() -> all that the page shows, or None when nothing has changed."""
 
-    def __init__(self, program, file, start=0):
-        self.p, self.name = seen.Program(program), Path(program).name
-        self.picture = {"name": self.name, **drawn(self.p)}
-        self.drawn_fns = {f["id"] for f in self.picture["fns"]}
+    def __init__(self, program, file, start=0, swap=False):
+        self.name, self.others = Path(program).name, {}
+        self.shows(seen.Program(program, swap))
         self.file, self.at = Path(file), start
         self.rest, self.got, self.broken = b"", [], 0
         self.counts, self.last, self.over = None, None, False  # over: the server is gone, whatever the record says
         self.past = {}  # address -> {step: [good, refused, stopped, slow]}
+
+    def shows(self, p):
+        self.p = p
+        self.picture = {"name": self.name, **drawn(p)}
+        self.drawn_fns = {f["id"] for f in self.picture["fns"]}
+        self.others[p.lens["source_id"]] = p
+
+    def knows(self, p):
+        """This program may take over: when the record says that it has, the picture is of that one."""
+        self.others[p.lens["source_id"]] = p
 
     def news(self):
         with open(self.file, "rb") as f:
@@ -187,6 +197,9 @@ class Keeper:
             except (ValueError, TypeError, KeyError):
                 self.broken += 1
             else:
+                if e["event"] == "start" and self.got and self.got[-1]["event"] == "handed":  # what was before is of another program
+                    self.got = []
+                    self.shows(self.others.get(e.get("source"), self.p))
                 self.got.append(e)
         try:
             self.counts = json.loads(Path(f"{self.file}.counts").read_text(encoding="utf-8"))
@@ -206,12 +219,15 @@ class Keeper:
         self.past = {a: bars for a, bars in kept.items() if bars}
 
     def look(self, at=None):
-        known, seen_before = self.counts, len(self.got)
+        known, before = self.counts, self.got
+        seen_before = len(before)
         self.news()
+        if self.got is not before:
+            seen_before = 0
         if known:  # what was before the first look came at a time that nobody knows
             slow = Counter(e["address"] or "" for e in self.got[seen_before:] if e["event"] == "slow")
             self.remember(known.get("counts") or {}, slow, time.time() if at is None else at)
-        now = (len(self.got), self.broken, self.counts)
+        now = (self.got[0]["at"] if self.got else None, len(self.got), self.broken, self.counts)
         if now == self.last:
             return None
         self.last = now
@@ -256,10 +272,10 @@ class Page(ThreadingHTTPServer):
     def __init__(self, at, keeper, state):
         super().__init__(at, Answer)
         self.keeper, self.picture, self.state, self.count, self.news, self.mend = keeper, keeper.picture, state, 0, threading.Condition(), None
+        self.heal = None
 
     def may_ask(self, desk):
         self.mend = desk
-        self.picture = {**self.picture, "token": desk.token}
         self.tell()
 
     def server_bind(self):
@@ -268,7 +284,9 @@ class Page(ThreadingHTTPServer):
 
     def tell(self, state=None):
         with self.news:
-            self.state = {**(state or self.state), **({"mend": self.mend.state()} if self.mend else {})}
+            self.state = {**(state or self.state), **({"mend": self.mend.state()} if self.mend else {}), **({"heal": self.heal.state()} if self.heal else {})}
+            if self.picture is not self.keeper.picture and state is not None:
+                self.picture = self.keeper.picture
             self.count += 1
             self.news.notify_all()
 
@@ -303,9 +321,16 @@ class Answer(BaseHTTPRequestHandler):
             return self.send_error(403)
         try:
             event = s.keeper.stop(said.get("key"))
-            if not event or said.get("do") not in ("ask", "keep"):
+            if said.get("do") == "back" and s.heal:
+                s.heal.back()
+                event = None
+            elif not event or said.get("do") not in ("ask", "keep", *(["swap"] if s.heal else [])):
                 raise mend.No(400, "no such stop")
-            if said["do"] == "keep":
+            if said["do"] in ("back", "swap"):
+                if event:
+                    s.heal.swap(said["key"], said.get("option"))
+                status, got = 202, {}
+            elif said["do"] == "keep":
                 status, got = 200, {"file": s.mend.keep(said["key"], said.get("option"))}
             elif s.state["changed"]:
                 raise mend.No(409, "the program was changed since")
@@ -342,15 +367,16 @@ class Answer(BaseHTTPRequestHandler):
         self.end_headers()
 
     def live(self):
-        s, told, more = self.server, None, {"program": self.server.picture}
+        s, told, shown = self.server, None, None
         while True:
             with s.news:
                 if told == s.count:
                     s.news.wait(15)
-                fresh, told, state = told != s.count, s.count, s.state
+                fresh, told, state, picture = told != s.count, s.count, s.state, s.picture
+            more = {} if picture is shown else {"program": {**picture, **({"token": s.mend.token} if s.mend else {})}}
+            shown = picture
             self.wfile.write(f"data: {json.dumps({**more, 'state': state}, ensure_ascii=False)}\n\n".encode() if fresh else b": still here\n\n")
             self.wfile.flush()
-            more = {}
 
 
 def page(keeper, state):
@@ -369,6 +395,8 @@ def main(argv=None):
     a.add_argument("--try", dest="tried", action="store_true", help="send a test alert to all who are to be told (NAYA_ALERT_..)")
     a.add_argument("--held", action="store_true", help=argparse.SUPPRESS)
     a.add_argument("--from", dest="start", type=int, default=0, help=argparse.SUPPRESS)
+    a.add_argument("--heal", metavar="DIR", help=argparse.SUPPRESS)  # the server can be replaced, and this is where the repaired ones go
+    a.add_argument("--no-heal", metavar="WHY", help=argparse.SUPPRESS)
     parser, a = a, a.parse_args(argv)
     try:
         settings = project.read() if project.FILE.exists() else None
@@ -381,20 +409,22 @@ def main(argv=None):
         return alerts.tried(os.environ, korean)
     if not a.events:
         parser.error("the program and its record are needed: naya watch shop.naya shop.events")
-    over, gone = threading.Event(), threading.Event()
+    over, gone, healer = threading.Event(), threading.Event(), []
     if a.held:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)  # who ends a service tells every process: this one still has to say so
 
         def held():
-            if sys.stdin.buffer.readline():  # the server has stopped, and somebody may want to know why (alongside.py)
-                gone.set()
-                sys.stdin.buffer.read()
+            for ln in sys.stdin.buffer:
+                if ln == b"stopped\n":  # the server has stopped, and somebody may want to know why (alongside.py)
+                    gone.set()
+                elif healer:
+                    healer[0].answer(json.loads(ln))
             over.set()
         threading.Thread(target=held, daemon=True).start()
     try:
         if not a.held:
             seen.entries(a.events)  # says what is wrong with a file that is no record
-        k = Keeper(a.program, a.events, a.start)
+        k = Keeper(a.program, a.events, a.start, swap=bool(a.heal))
         while a.held and not Path(f"{a.events}.counts").exists():  # the server takes its port first
             if over.wait(0.1):
                 return 0
@@ -406,7 +436,12 @@ def main(argv=None):
     threading.Thread(target=s.serve_forever, daemon=True).start()
     print(f"picture    http://127.0.0.1:{s.server_port}", file=sys.stderr, flush=True)
     if settings and settings.ai == "ask":
-        s.may_ask(mend.Mend(a.program, a.events, settings.ai_calls, korean, s.tell))
+        desk = mend.Mend(a.program, a.events, settings.ai_calls, korean, s.tell)
+        if a.heal or a.no_heal:
+            desk.swap = bool(a.heal)
+            healer.append(heal.Heal(k, desk, f"{a.events}.swaps", a.heal, a.no_heal))
+            s.heal = healer[0]
+        s.may_ask(desk)
     ways, teller = alerts.routes(os.environ), None
     if ways and not state["ended"]:  # what was over before is no news
         teller = alerts.Teller(ways, plan, k.picture, korean=korean == "ko")
@@ -429,6 +464,8 @@ def main(argv=None):
             if gone.is_set() and not k.over:
                 end()
             elif state := k.look():
+                if teller and s.picture is not k.picture:
+                    teller.again(k.picture)
                 s.tell(state)
                 if teller:
                     teller.look(state)

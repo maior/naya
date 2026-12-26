@@ -11,6 +11,7 @@ import threading
 from pathlib import Path
 
 from . import project, web
+from .bench import Bench
 
 KEEPER = Path(__file__).resolve().parents[2] / "agents/keeper.py"
 STOPPED = 101  # the exit code of a program that a stop has ended
@@ -41,6 +42,14 @@ def asks(settings=project.FILE):
         return False
 
 
+def heals(settings=project.FILE):
+    """May a person put a repair into the server that runs (agents/heal.py)?"""
+    try:
+        return settings.exists() and project.read(settings).heal == "ask"
+    except (project.ProjectError, OSError):
+        return False
+
+
 def finish(program):
     """The exit code. Ctrl+C reaches the program too, which ends in its own time: a server first gives the answers it is making."""
     while True:
@@ -57,21 +66,23 @@ def finish(program):
                 program.terminate()
 
 
-def stay(keeper):
+def stay(keeper, lock):
     """The server is gone, and its picture stays, so that somebody can ask there why it stopped. The keeper is told, for its alerts."""
     if os.name != "nt" and threading.current_thread() is threading.main_thread():
         signal.signal(signal.SIGTERM, lambda *_: keeper.stdin.close())
     print("the server has stopped. Its picture stays until Ctrl+C: there you can ask why", file=sys.stderr, flush=True)
     try:
-        keeper.stdin.write(b"stopped\n")
-        keeper.stdin.flush()
+        with lock:
+            keeper.stdin.write(b"stopped\n")
+            keeper.stdin.flush()
         keeper.wait()
     except (KeyboardInterrupt, OSError):
         pass
 
 
-def run(cmd, path, out):
-    """The program and its keeper; the exit code of the program."""
+def run(cmd, path, out, heal=None):
+    """The program and its keeper; the exit code of the program. heal: "" when the program was built so that it can be replaced (swap.py), or
+    why it cannot be."""
     record = Path(os.environ.get(web.EVENTS) or out / "events.jsonl").resolve()
     if web.EVENTS not in os.environ:
         record.unlink(missing_ok=True)
@@ -80,18 +91,25 @@ def run(cmd, path, out):
     # Ctrl+C is for the program: the keeper goes when its stdin closes, also when this process is killed
     apart = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
     try:
-        keeper = subprocess.Popen([sys.executable, str(KEEPER), str(path), str(record), "--held", "--from", str(before)],
-                                  stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, **apart)
+        keeper = subprocess.Popen([sys.executable, str(KEEPER), str(path), str(record), "--held", "--from", str(before),
+                                   *([] if heal is None else ["--no-heal", heal] if heal else ["--heal", str((out / "repaired").resolve())])],
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE if heal == "" else subprocess.DEVNULL, **apart)
     except OSError as e:
         print(f"no picture: {e}", file=sys.stderr)
         return finish(subprocess.Popen(cmd))
-    program = subprocess.Popen(cmd, env={**{k: v for k, v in os.environ.items() if not k.startswith(ALERTS)}, web.EVENTS: str(record)})
+    env, lock = {**{k: v for k, v in os.environ.items() if not k.startswith(ALERTS)}, web.EVENTS: str(record)}, threading.Lock()
+    if heal == "":
+        bench = Bench(cmd[0], cmd[1:], path, out, env)
+        program = bench.server
+        bench.serve(keeper, lock)
+    else:
+        program = subprocess.Popen(cmd, env=env)
     if os.name != "nt" and threading.current_thread() is threading.main_thread():  # a service is ended this way: it ends as with Ctrl+C
         signal.signal(signal.SIGTERM, lambda *_: program.terminate())
     try:
         code = finish(program)
         if code == STOPPED and asks() and keeper.poll() is None:
-            stay(keeper)
+            stay(keeper, lock)
         return code
     finally:
         try:

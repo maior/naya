@@ -255,6 +255,13 @@ def main(argv=None):
     if put_in:
         return with_calls(r, argv[1], outdir, prog_args)
     if argv[0] == "run":
+        from . import alongside
+        with_picture, heal = not alone and alongside.wanted(web.serves(r.program)), None
+        if with_picture and alongside.heals():
+            heal = handing.reason(r.program) or ""
+            if not heal:
+                r = compile_source(Path(argv[1]).read_text(encoding="utf-8"), argv[1], swap=True)
+                write(r, argv[1], outdir)
         p = subprocess.run(["cargo", "build", "--quiet", *crates.flags(outdir / "build"), "--message-format=json-render-diagnostics"],
                            cwd=outdir / "build", stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
         crates.keep(outdir / "build")
@@ -262,10 +269,8 @@ def main(argv=None):
             return p.returncode
         made = [json.loads(ln) for ln in p.stdout.splitlines() if ln.startswith("{")]
         exe_ = next(m["executable"] for m in reversed(made) if m.get("executable"))
-        from . import alongside
         cmd = [exe_, *prog_args]  # where the command was given: a file it names is looked for there (X2)
-        with_picture = not alone and alongside.wanted(web.serves(r.program))
-        code = alongside.run(cmd, argv[1], outdir) if with_picture else alongside.finish(subprocess.Popen(cmd))
+        code = alongside.run(cmd, argv[1], outdir, heal) if with_picture else alongside.finish(subprocess.Popen(cmd))
         return code if code >= 0 else 128 - code  # stopped by a signal, as a shell tells it
     if argv[0] == "exe":
         return exe(r, outdir, Path(argv[argv.index("-o") + 1]) if "-o" in argv else outdir / Path(argv[1]).stem)

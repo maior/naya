@@ -165,15 +165,19 @@ class Teller:
     def __init__(self, ways, plan, picture, korean=False, say=None, pauses=PAUSES):
         self.ways, self.program, self.pauses = ways, picture["name"], pauses
         self.language = "ko" if korean else "en"
-        self.names = {a["id"]: (a["say"] or a["name"], a["name"]) for a in picture["addresses"]}
         self.say = say or (lambda words: print(words, file=sys.stderr, flush=True))
         self.plan = {level: tuple(w for w in plan.get(level, tuple(ways)) if w in ways) for level in ("urgent", "warning", "info")}
         for w in sorted({w for level in ("urgent", "warning", "info") for w in plan.get(level, ())} - set(ways)):
             self.say(f"alerts     nothing goes to {w}: {PREFIX}{w.upper()} is not set")
-        self.known, self.full, self.sent = {}, False, []  # known: of each trouble, the ways that were told
-        self.stops = {}
+        self.full, self.sent = False, []
+        self.again(picture)
         self.line, self.worker = queue.Queue(), threading.Thread(target=self.work, daemon=True)
         self.worker.start()
+
+    def again(self, picture):
+        """Another program has taken over (heal.py): what was told of the first one says nothing about it."""
+        self.names = {a["id"]: (a["say"] or a["name"], a["name"]) for a in picture["addresses"]}
+        self.known, self.stops = {}, {}  # known: of each trouble, the ways that were told
 
     def look(self, state, now=None):
         now, new = time.time() if now is None else now, {}

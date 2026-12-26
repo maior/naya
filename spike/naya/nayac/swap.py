@@ -6,7 +6,8 @@
     naya run -> new   starts it          new -> naya run   ready N          its own start is over; the old one still answers
     naya run -> old   give N             old -> naya run   ledger N ..      it has answered all that it had taken, and takes nothing more
     naya run -> new   ledger N ..        new -> naya run   took N
-    naya run -> new   go N, -> old: end N
+    naya run -> old   end N              it writes down that it has handed over, and is gone
+    naya run -> new   go N
 
 Until `took` anything may go wrong: then the old one is told `on N` and takes requests again. Who comes meanwhile waits at the door.
 The ledger goes from one process to the other, and never to a disk. Only a build with swap=True knows any of this."""
@@ -23,7 +24,7 @@ from . import jsons, web
 from .nodes import Call, For, Given, Serve, Var, While, walk_exprs, walk_stmts
 
 SOCKETS, TAKE = "NAYA_SWAP", "NAYA_TAKE"
-START, GIVE, READ = 20, 30, 20  # seconds: for the new one to start, for the old one to finish what it has begun, for the new one to read the ledger
+START, GIVE, READ, LEAVE = 20, 30, 20, 1  # seconds: for the new one to start, for the old one to finish what it has begun, for the new one to read the ledger, for the old one to leave
 
 
 # ---------------------------------------------------------------- which programs can
@@ -493,8 +494,12 @@ class Served:
                         raise No("the server is ending")
                     old, self.now = self.talk, new
                     self.talk = talk
-                    talk.say("go", self.n)
                     old.say("end", self.n)
+                    try:
+                        old.hear(self.n, "", LEAVE)  # until it is gone: in the record it hands over before the new one starts
+                    except (No, Gone):
+                        pass
+                    talk.say("go", self.n)
             except BaseException:
                 if asked:
                     self.talk.say("on", self.n)

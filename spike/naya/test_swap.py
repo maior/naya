@@ -247,6 +247,28 @@ def test_the_record_goes_on_in_one_file(exes, tmp_path):
 
 
 @native
+def test_the_record_is_in_order_and_a_signal_between_the_two_is_heard(exes, tmp_path, monkeypatch):
+    """The old one writes slowly, and just then the program is told to end."""
+    f = tmp_path / "events.jsonl"
+    s = swap.Served([exes["old"]], cwd=tmp_path, env={**os.environ, "NAYA_EVENTS": str(f)})
+    hear = swap.Talk.hear
+
+    def slowly(self, n, wanted, seconds):
+        if not wanted:
+            s.terminate()  # as a handler of a signal does, in the thread that hands over
+            time.sleep(0.3)
+        return hear(self, n, wanted, seconds)
+    monkeypatch.setattr(swap.Talk, "hear", slowly)
+    try:
+        s.port()
+        s.swap([exes["new"]])
+        assert s.wait(10) == 0
+    finally:
+        s.kill()
+    assert [json.loads(ln)["event"] for ln in f.read_text().splitlines()] == ["start", "handed", "start", "end"]
+
+
+@native
 def test_a_ledger_that_was_left_half_changed_is_not_handed_over(served, exes):
     assert served.ask("POST", "/half/0")[0] == 500
     assert served.wait(10) == 101
@@ -332,15 +354,23 @@ def test_who_was_let_in_last_is_still_answered(served, exes):
             failed.append((k, type(e).__name__))
         finally:
             c.close()
-    t = threading.Thread(target=lambda: (served.swap([exes["new"]]), time.sleep(0.2), on.clear()))
+    ts, came = [], []
+
+    def change():
+        time.sleep(0.3)
+        came.append(len(ts))
+        served.swap([exes["new"]])
+        came.append(len(ts))
+        time.sleep(0.3)
+        on.clear()
+    t = threading.Thread(target=change)
     t.start()
-    ts = []
     while on:
         ts.append(threading.Thread(target=customer, args=(len(ts),)))
         ts[-1].start()
         time.sleep(0.01)
     [x.join() for x in (t, *ts)]
-    assert len(ts) > 60 and failed == []
+    assert failed == [] and came[0] > 3 and len(ts) > came[1] + 3  # before it and after it, however long it takes here
 
 
 def test_a_late_word_of_another_hand_over_is_left_out():

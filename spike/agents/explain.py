@@ -97,11 +97,13 @@ class Explained:
 
 
 class Program:
-    def __init__(self, path):
+    def __init__(self, path, beside=None, swap=False):
+        """beside: where the files lie that it starts with, if not beside it. swap: as in seen.Program."""
         self.path = Path(path)
         self.text = self.path.read_text(encoding="utf-8")
         self.compiled = compile_source(self.text, str(self.path))
-        self.start = vfs.start_files(self.path)
+        self.stops = (compile_source(self.text, str(self.path), fmt=True, swap=True) if swap else self.compiled).lens["stops"]
+        self.start = vfs.start_files(Path(beside) if beside else self.path)
         self.alone = len(self.compiled.lens["modules"]) == 1
 
     def with_text(self, text):
@@ -109,7 +111,7 @@ class Program:
 
     def lines(self, event):
         """The lines of the program in which this stop can have happened."""
-        stops = self.compiled.lens["stops"]
+        stops = self.stops
         rust = event.get("rust", "")
         at = int(rust.split(":")[1]) if rust.startswith("main.rs:") else None
         exact = {s["naya_pos"][0] for s in stops if at in s["rust_lines"]}
