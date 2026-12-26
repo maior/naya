@@ -229,7 +229,7 @@ def test_the_settings_know_only_what_works(folder):
     assert project.read(f).watch is True
     f.write_text(TOML + "\n[agents]\nwatch = false\n")
     assert project.read(f).watch is False
-    for wrong, words in (('watch = "no"', "true or false"), ('ai = "ask"', "'ai'"), ("wacth = true", "watch")):
+    for wrong, words in (('watch = "no"', "true or false"), ('model = "x"', "'model'"), ("wacth = true", "watch")):
         f.write_text(TOML + f"\n[agents]\n{wrong}\n")
         with pytest.raises(project.ProjectError) as e:
             project.read(f)
@@ -237,3 +237,42 @@ def test_the_settings_know_only_what_works(folder):
     f.write_text("agents = 3\n" + TOML)
     with pytest.raises(project.ProjectError):
         project.read(f)
+
+
+SELL = SHOP.replace("fn main", "fn sell(sold: List<Int>, n: Int) -> Response {\n    sold.add(10 / n)\n    return Response(200, \"sold\")\n}\n\nfn main").replace(
+    "    serve(0) {", '    var sold: List<Int> = []\n    serve(0) {\n        "POST /sell/{n}" -> sell(sold, toInt(n) catch e -> 1)')
+
+
+def sold(port, n):
+    try:
+        return urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/sell/{n}", b""), timeout=10).status
+    except OSError:
+        return None
+
+
+@pytest.mark.parametrize("ai", [True, False])
+def test_the_picture_of_a_server_that_stopped_stays_for_who_wants_to_know_why(folder, run, ai):
+    """A request that changes something and stops ends the server. Where a person may ask why, there must still be something to press."""
+    (folder / "shop.naya").write_text(SELL, encoding="utf-8")
+    (folder / "naya.toml").write_text(TOML + ('\n[agents]\nai = "ask"\n' if ai else ""))
+    told = folder / "told"
+    t = run(folder, "shop.naya", env={"NAYA_ALERT_COMMAND": f"{sys.executable} -c \"import sys; open({str(told)!r}, 'a').write(sys.stdin.read())\""})
+    server, picture = t.until(SERVER), t.until(PICTURE, 20)
+    assert server and picture, t.said
+    assert sold(server[1], 5) == 200
+    sold(server[1], 0)
+    if ai:
+        assert t.until("Ctrl\\+C", 20), t.said
+        time.sleep(2)
+        assert "EventSource" in body(f"http://127.0.0.1:{picture[1]}/")
+        end = time.time() + 15
+        while not (told.exists() and "gone" in told.read_text()) and time.time() < end:  # who is to be told is told now, and not when somebody leaves
+            time.sleep(0.2)
+        assert "gone" in told.read_text()
+        assert t.stop() == 101 and told.read_text().count('"gone"') == 1
+    else:
+        t.until("(?!)", 20)
+        assert os.waitstatus_to_exitcode(os.waitpid(t.pid, 0)[1]) == 101
+    assert "Traceback" not in t.said
+    with pytest.raises(OSError):
+        body(f"http://127.0.0.1:{picture[1]}/")

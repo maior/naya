@@ -609,7 +609,7 @@ People who look at it do not read code, so the names come from the comments:
 
 A line that refuses is written like this: `return failed("LIMIT") // Over the limit of the day`
 
-- No AI takes part. The page opens on this computer only, and nothing leaves it unless you set up the alerts below.
+- No AI takes part unless you turn on the button below. The page opens on this computer only, and nothing leaves it unless you set up that or the alerts.
 - It is a process of its own. When it ends, the server goes on.
 - Without it: `naya run --alone shop.naya`, or for a project in `naya.toml`:
 
@@ -621,6 +621,42 @@ watch = false
 - It stays away where no person looks: without a terminal (unless alerts are set up), in `naya verify`, with `--calls`.
 - A built server has no picture. Start it with `NAYA_EVENTS=shop.events` and open `naya watch shop.naya shop.events`.
 - A wrong answer that was given as a good one is not seen here. That is for the tests and Naya Lens, before it runs.
+
+### Why did it stop? Repairs to choose from
+
+A program stops where it divides by 0, takes the 9th of three things, or gets a number that does not fit. A person who sees that on the picture can ask an
+AI for the reason and for repairs. It is off until `naya.toml` says so:
+
+```toml
+[agents]
+ai = "ask"
+ai_calls = 20
+```
+
+Then the picture has a button, "Find out why", below what stopped. Nothing is asked before somebody presses it, and at most `ai_calls` times a day. What
+the AI says is shown only after Naya has tried it:
+
+| Tried | How |
+|---|---|
+| the reason | the AI has to name the requests that bring it about; they must stop the program in that line |
+| each repair | it is built, keeps every `// req`, `// test` and `// call`, passes its tests, and no longer stops there |
+| the others | some hundred other requests are given to the program before and after the repair. Every dot is one; a red one gets another answer than before, and the first of them is shown |
+
+You choose by what the customer gets, not by code. The chosen program is written beside yours, as `shop.fix.naya`, with your decision as a `// req` and
+the requests that stopped it as `// call` and, where it can, `// test`. The running server and `shop.naya` stay as they are.
+
+- Needed: `claude` (Claude Code, signed in), or a program of your own in `NAYA_AI`, for a model inside your company. It gets the question on its stdin
+  and writes the answer to its stdout.
+
+```bash
+export NAYA_AI="python3 our_model.py"
+naya run shop.naya
+```
+
+- What goes to the AI: the code (with any password that stands in it), the line that stopped, how often, and the guide to Naya. What customers sent does not: the record does not have it.
+- When a request that changes something stops, the server ends. With `ai = "ask"` its picture then stays until Ctrl+C.
+- "No other answer has changed" holds for the requests that were tried, and their number stands beside it. What was not tried is not known.
+- Not yet: programs of several files, and those that call Rust from outside.
 
 ### Alerts: Slack, mail, your own systems
 

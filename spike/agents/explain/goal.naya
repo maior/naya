@@ -1,0 +1,40 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Plan(goal: Int, saved: Int, monthly: Int)
+
+struct Reached(months: Int, last: Int)
+
+// req R1: A saver sees after how many months the goal is reached, and how much the last month needs.
+fn plan(p: Plan) -> Reached {
+    let missing = p.goal - p.saved
+    let full = missing / p.monthly
+    let last = missing - full * p.monthly
+    if last == 0 { return Reached(full, p.monthly) }
+    return Reached(full + 1, last)
+}
+
+// req R2: A goal is from 10000 to 100000000 won, and nobody saves less than nothing.
+fn asked(body: String) -> Response throws {
+    let p: Plan = fromJson(body)?
+    if p.goal < 10000 || p.goal > 100000000 { throw "from 10000 to 100000000 won" } // the goal does not fit
+    if p.saved < 0 || p.monthly < 0 { throw "not below 0" } // below nothing
+    if p.saved >= p.goal { return failed(409, "the goal is reached") } // reached already
+    return Response(200, toJson(plan(p)))
+}
+
+// call C1: POST /plans {"goal": 1000000, "saved": 100000, "monthly": 200000}
+// call C2: POST /plans {"goal": 1000000, "saved": 0, "monthly": 250000}
+// call C3: POST /plans {"goal": 1000000, "saved": 1000000, "monthly": 1}
+// call C4: POST /plans {"goal": 100, "saved": 0, "monthly": 1}
+// test T1 R1: 200 {"months":5,"last":100000}
+// test T2 R1: 200 {"months":4,"last":250000}
+// test T3 R2: 409 {"error":"the goal is reached"}
+// test T4 R2: 400 {"error":"from 10000 to 100000000 won"}
+fn main() throws {
+    serve(0) {
+        // When is the goal reached
+        "POST /plans" -> asked(request.body) catch e -> failed(400, e)
+    }?
+}

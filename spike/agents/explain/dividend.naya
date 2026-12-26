@@ -1,0 +1,52 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Holder(name: String, shares: Int)
+
+struct Payout(name: String, won: Int)
+
+struct Pot(pot: Int)
+
+// req R1: The pot is paid by shares, and what is left over after dividing stays in the company.
+fn payout(holders: List<Holder>, body: String) -> Response throws {
+    let p: Pot = fromJson(body)?
+    if p.pot < 0 || p.pot > 1000000000 { throw "from 0 to 1000000000 won" } // the pot does not fit
+    let all = holders.sumOf { it.shares }
+    let each = p.pot / all
+    return Response(200, toJson(holders.map { Payout(it.name, each * it.shares) }))
+}
+
+// req R2: A holder sells shares back to the company, and never more than there are.
+fn sell(holders: List<Holder>, name: String, body: String) -> Response throws {
+    let s: Holder = fromJson(body)?
+    if s.shares < 1 { throw "at least one share" } // too few shares
+    for h in holders {
+        if h.name == name {
+            if s.shares > h.shares { return failed(409, "only ${h.shares} shares") } // more than there are
+            h.shares = h.shares - s.shares
+            return Response(200, toJson(h))
+        }
+    }
+    return failed(404, "no such holder") // no such holder
+}
+
+// call C1: POST /payouts {"pot": 1000}
+// call C2: POST /holders/kim/sales {"name": "kim", "shares": 20}
+// call C3: POST /payouts {"pot": 1000}
+// call C4: POST /holders/lee/sales {"name": "lee", "shares": 11}
+// call C5: POST /holders/lee/sales {"name": "lee", "shares": 0}
+// test T1 R1: 200 [{"name":"kim","won":750},{"name":"lee","won":250}]
+// test T2 R2: 200 {"name":"kim","shares":10}
+// test T3 R1: 200 [{"name":"kim","won":500},{"name":"lee","won":500}]
+// test T4 R2: 409 {"error":"only 10 shares"}
+// test T5 R2: 400 {"error":"at least one share"}
+fn main() throws {
+    var holders = [Holder("kim", 30), Holder("lee", 10)]
+    serve(0) {
+        // Pay a dividend
+        "POST /payouts" -> payout(holders, request.body) catch e -> failed(400, e)
+        // Sell shares back
+        "POST /holders/{name}/sales" -> sell(holders, name, request.body) catch e -> failed(400, e)
+    }?
+}

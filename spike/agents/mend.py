@@ -1,0 +1,114 @@
+"""Somebody presses "find out why" in the picture of a server that stopped (keeper.py): explain.py is asked, and what it found is shown to
+choose from. The chosen program is written beside the one that runs, and nothing else is changed. Off unless naya.toml says
+
+    [agents]
+    ai = "ask"       # a person may press the button; nothing is asked by itself
+    ai_calls = 20    # so many questions a day at most
+"""
+import datetime
+import difflib
+import json
+import secrets
+import threading
+from pathlib import Path
+
+import differ
+import explain
+
+
+class No(Exception):
+    """(status, why) It is not done."""
+
+
+class Calls:
+    """How often the model was asked today, in a file, so that a server that begins again does not begin to count again."""
+
+    def __init__(self, file, most):
+        self.file, self.most, self.lock = Path(file), most, threading.Lock()
+
+    def left(self, day=None):
+        day = day or datetime.date.today().isoformat()
+        try:
+            said = json.loads(self.file.read_text(encoding="utf-8"))
+            return max(self.most - (int(said["calls"]) if said["day"] == day else 0), 0)
+        except FileNotFoundError:
+            return self.most
+        except (OSError, ValueError, TypeError, KeyError):
+            return 0
+
+    def take(self, day=None):
+        day = day or datetime.date.today().isoformat()
+        with self.lock:
+            left = self.left(day)
+            if left:
+                self.file.write_text(json.dumps({"day": day, "calls": self.most - left + 1}), encoding="utf-8")
+            return left > 0
+
+
+class Mend:
+    def __init__(self, program, events, most, language, changed):
+        """changed(): somebody should look at state() again."""
+        self.path, self.language, self.changed = Path(program), language, changed
+        self.calls, self.token = Calls(f"{events}.ai", most), secrets.token_hex(16)
+        self.jobs, self.found, self.lock = {}, {}, threading.Lock()
+
+    def state(self):
+        with self.lock:
+            return {"left": self.calls.left(), "jobs": {k: dict(j) for k, j in self.jobs.items()}}
+
+    def ask(self, key, event):
+        with self.lock:
+            if any(j["step"] != "done" for j in self.jobs.values()):
+                raise No(409, "it is being found out")
+            if not self.calls.left():
+                raise No(429, "no more questions today")
+            self.jobs[key] = {"step": "ask"}
+        threading.Thread(target=self.work, args=(key, event), daemon=True).start()
+        self.changed()
+
+    def work(self, key, event):
+        def told(step):
+            if step == "ask" and not self.calls.take():
+                raise explain.NoAnswer("no more questions today")
+            self.step(key, {"step": step})
+        try:
+            p = explain.Program(self.path)
+            x = explain.explain(p, event, language=self.language, told=told)
+            with self.lock:
+                self.found[key] = x
+            self.step(key, {"step": "done", "file": self.path.name, "line": x.line, "cause": x.cause, "question": x.question, "why": x.why,
+                            "asked": [" ".join(q).strip() for q in x.asked], "dropped": len(x.dropped), "options": [shown(p, o) for o in x.options]})
+        except Exception as e:  # noqa: BLE001 - whatever it is, the picture goes on
+            self.step(key, {"step": "done", "why": f"{type(e).__name__}: {e}"[:300], "cause": None, "options": []})
+
+    def step(self, key, job):
+        with self.lock:
+            self.jobs[key] = job
+        self.changed()
+
+    def keep(self, key, option):
+        """Writes the chosen program beside the one that runs; the name of the file."""
+        with self.lock:
+            x = self.found.get(key)
+            if x is None or type(option) is not int or not 0 <= option < len(x.options):
+                raise No(400, "no such repair")
+            text = x.options[option].text
+            for n in ("", *range(2, 100)):
+                file = self.path.with_name(f"{self.path.stem}.fix{n}.naya")
+                try:
+                    with open(file, "x", encoding="utf-8") as f:
+                        f.write(text)
+                    return file.name
+                except FileExistsError:
+                    if file.read_text(encoding="utf-8", errors="replace") == text:
+                        return file.name
+        raise No(409, "there are too many files of repairs")
+
+
+def shown(p, o):
+    d = o.difference
+    first = (d.changed or d.other_words or [None])[0]
+    return {"title": o.title, "gets": o.gets, "requirement": o.requirement, "status": o.status, "body": o.body[:2000], "tried": d.tried, "marks": d.marks,
+            "fixed": len(d.fixed), "changed": len(d.changed), "words": len(d.other_words),
+            "example": first and {"asked": " ".join(first.asked[-1]).strip()[:400], "before": first.before, "after": first.after or differ.STOPPED},
+            "diff": "\n".join(list(difflib.unified_diff(p.text.split("\n"), o.text.split("\n"), lineterm="", n=1))[2:])}

@@ -1,0 +1,79 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Card(id: String, limit: Int, used: Int)
+
+struct Usage(id: String, limit: Int, used: Int, percent: Int)
+
+struct Limit(limit: Int)
+
+struct Pay(amount: Int)
+
+fn find(cards: List<Card>, id: String) -> Card throws {
+    for c in cards {
+        if c.id == id { return c }
+    }
+    throw "no such card" // no such card
+}
+
+// req R1: A customer sees how many percent of the limit are used.
+fn usage(cards: List<Card>, id: String) -> Response throws {
+    let c = find(cards, id)?
+    let percent = c.used * 100 / c.limit
+    return Response(200, toJson(Usage(c.id, c.limit, c.used, percent)))
+}
+
+// req R2: Nobody pays beyond the limit.
+fn pay(cards: List<Card>, id: String, body: String) -> Response throws {
+    let p: Pay = fromJson(body)?
+    if p.amount < 1 { throw "the amount must be 1 or more" } // the amount does not fit
+    for c in cards {
+        if c.id == id {
+            if p.amount > c.limit - c.used { return failed(409, "over the limit") } // over the limit
+            c.used = c.used + p.amount
+            return Response(201, toJson(c))
+        }
+    }
+    throw "no such card" // no such card
+}
+
+// req R3: A customer may lower the limit, but not below what is used.
+fn change(cards: List<Card>, id: String, body: String) -> Response throws {
+    let n: Limit = fromJson(body)?
+    if n.limit < 0 || n.limit > 10000000 { throw "from 0 to 10000000 won" } // the limit does not fit
+    for c in cards {
+        if c.id == id {
+            if n.limit < c.used { return failed(409, "more is used already") } // more is used already
+            c.limit = n.limit
+            return Response(200, toJson(c))
+        }
+    }
+    throw "no such card" // no such card
+}
+
+// call C1: GET /cards/A1/usage
+// call C2: POST /cards/A1/payments {"amount": 500000}
+// call C3: GET /cards/A1/usage
+// call C4: PUT /cards/A1/limit {"limit": 600000}
+// call C5: PUT /cards/A1/limit {"limit": 800000}
+// call C6: POST /cards/A1/payments {"amount": 100001}
+// call C7: GET /cards/Z9/usage
+// test T1 R1: 200 {"id":"A1","limit":1000000,"used":200000,"percent":20}
+// test T2 R2: 201 {"id":"A1","limit":1000000,"used":700000}
+// test T3 R1: 200 {"id":"A1","limit":1000000,"used":700000,"percent":70}
+// test T4 R3: 409 {"error":"more is used already"}
+// test T5 R3: 200 {"id":"A1","limit":800000,"used":700000}
+// test T6 R2: 409 {"error":"over the limit"}
+// test T7 R1: 404 {"error":"no such card"}
+fn main() throws {
+    var cards = [Card("A1", 1000000, 200000), Card("B2", 300000, 0)]
+    serve(0) {
+        // How much of the limit is used
+        "GET /cards/{id}/usage" -> usage(cards, id) catch e -> failed(404, e)
+        // Pay by card
+        "POST /cards/{id}/payments" -> pay(cards, id, request.body) catch e -> failed(400, e)
+        // Change the limit
+        "PUT /cards/{id}/limit" -> change(cards, id, request.body) catch e -> failed(400, e)
+    }?
+}

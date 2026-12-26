@@ -1,0 +1,57 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Rate(currency: String, won: Decimal)
+
+struct Ask(currency: String, won: Int)
+
+struct Bought(currency: String, paid: Int, got: Decimal)
+
+struct Notice(won: Decimal)
+
+// req R1: A customer gets the won divided by the rate of the day, cut off after two places.
+// req R2: At most 10000000 won at once.
+fn buy(rates: List<Rate>, body: String) -> Response throws {
+    let a: Ask = fromJson(body)?
+    if a.won < 1000 || a.won > 10000000 { throw "from 1000 to 10000000 won" } // the amount does not fit
+    for r in rates {
+        if r.currency == a.currency {
+            let got = a.won.toDecimal().divideDown(r.won, 2)
+            return Response(201, toJson(Bought(a.currency, a.won, got)))
+        }
+    }
+    return failed(404, "no such currency") // no such currency
+}
+
+// req R3: The desk gives the rate of a currency in the morning.
+fn notice(rates: List<Rate>, currency: String, body: String) -> Response throws {
+    let n: Notice = fromJson(body)?
+    for r in rates {
+        if r.currency == currency {
+            r.won = n.won
+            return Response(200, toJson(r))
+        }
+    }
+    return failed(404, "no such currency") // no such currency
+}
+
+// call C1: POST /buy {"currency": "USD", "won": 1380500}
+// call C2: PUT /rates/USD {"won": 1400}
+// call C3: POST /buy {"currency": "USD", "won": 1380500}
+// call C4: POST /buy {"currency": "XXX", "won": 5000}
+// call C5: POST /buy {"currency": "USD", "won": 500}
+// test T1 R1: 201 {"currency":"USD","paid":1380500,"got":1000}
+// test T2 R3: 200 {"currency":"USD","won":1400}
+// test T3 R1: 201 {"currency":"USD","paid":1380500,"got":986.07}
+// test T4 R1: 404 {"error":"no such currency"}
+// test T5 R2: 400 {"error":"from 1000 to 10000000 won"}
+fn main() throws {
+    var rates = [Rate("USD", 1380.5), Rate("EUR", 1512.25), Rate("RUB", 0.0)]
+    serve(0) {
+        // Buy foreign money
+        "POST /buy" -> buy(rates, request.body) catch e -> failed(400, e)
+        // The rate of the day
+        "PUT /rates/{currency}" -> notice(rates, currency, request.body) catch e -> failed(400, e)
+    }?
+}

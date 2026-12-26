@@ -1,0 +1,43 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Entry(day: Int, text: String, won: Int)
+
+struct Added(place: Int)
+
+// req R1: A customer looks at one booking by its place in the statement, 1 is the first.
+fn show(entries: List<Entry>, place: String) -> Response throws {
+    let n = toInt(place)?
+    let e = entries[n - 1]
+    return Response(200, toJson(e))
+}
+
+// req R2: A booking has a day of the month and is never 0 won.
+fn book(entries: List<Entry>, body: String) -> Response throws {
+    let e: Entry = fromJson(body)?
+    if e.day < 1 || e.day > 31 { throw "a day from 1 to 31" } // no such day
+    if e.won == 0 { throw "not 0 won" } // nothing is booked
+    entries.add(e)
+    return Response(201, toJson(Added(entries.size)))
+}
+
+// call C1: GET /entries/1
+// call C2: POST /entries {"day": 3, "text": "rent", "won": -650000}
+// call C3: GET /entries/3
+// call C4: POST /entries {"day": 32, "text": "rent", "won": 1}
+// call C5: GET /entries/last
+// test T1 R1: 200 {"day":1,"text":"salary","won":2800000}
+// test T2 R2: 201 {"place":3}
+// test T3 R1: 200 {"day":3,"text":"rent","won":-650000}
+// test T4 R2: 400 {"error":"a day from 1 to 31"}
+// test T5 R1: 400 {"error":"cannot convert \"last\" to Int: invalid digit found in string"}
+fn main() throws {
+    var entries = [Entry(1, "salary", 2800000), Entry(2, "coffee", -4500)]
+    serve(0) {
+        // One booking
+        "GET /entries/{place}" -> show(entries, place) catch e -> failed(400, e)
+        // Book something
+        "POST /entries" -> book(entries, request.body) catch e -> failed(400, e)
+    }?
+}

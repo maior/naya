@@ -269,6 +269,8 @@ def test_a_server_names_the_addresses_that_lead_to_it():
     assert at[("divide", "f.left / f.perBox")].addresses == ("GET /boxes",)
     assert at[("divide", "f.left / f.perBox")].when == "f.perBox is 0"
     lens = [s for s in r.lens["stops"] if s["kind"] == "divide"]
+    lines = [s.pop("rust_lines") for s in lens]  # what the program names when it stops there
+    assert [["per_box" in r.rust.splitlines()[n - 1] and "/" in r.rust.splitlines()[n - 1] for n in x] for x in lines] == [[True]]
     assert lens == [{"kind": "divide", "fn": "each", "naya_file": "t.naya", "naya_pos": list(at[("divide", "f.left / f.perBox")].pos),
                      "expr": "f.left / f.perBox", "when": "f.perBox is 0", "addresses": ["GET /boxes"]}]
     json.dumps(r.lens)

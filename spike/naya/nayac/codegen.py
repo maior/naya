@@ -31,6 +31,7 @@ class Codegen:
         self.lines: list[str] = []
         self.uses_numbers: set = set()  # which of stdlib.HELPERS the program calls
         self.spans: dict = {}
+        self.stopping: set = set()  # the ids of the nodes that can stop the program (stops.py)
         # codegen choices recorded as decisions (lensmodel): id(node) -> record; a node rendered twice keeps one
         self.cmp_log: dict = {}
         self.match_log: dict = {}
@@ -743,6 +744,8 @@ class Codegen:
         # `&a % b` is `(&a) % b` and `&n as i64` casts the reference: what a coercion is written on is an operand (J4)
         lent = c in ("ref", "mutref") and self.behind(e)  # it is a reference already
         s = snake(e.name) if lent else self._expr(e, OPERAND if c else parent_prec)
+        if id(e) in self.stopping:  # a running server tells the line of the Rust where it stopped
+            s = self.marked(("stop", id(e)), s)
         if isinstance(e, Var):  # every use of a variable is located, so an error on it finds its binding decision
             s = self.marked(("use", id(e)), s)
         if c in self.PASS:

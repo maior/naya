@@ -1,0 +1,46 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Sale(shop: String, amount: Int)
+
+struct Day(shop: String, count: Int, total: Int, fee: Int, average: Int)
+
+// req R1: A shop sees its sales of the day, 2 percent of them as the fee, and the average sale.
+fn day(sales: List<Sale>, shops: List<String>, shop: String) -> Response throws {
+    if !shops.any { it == shop } { throw "no such shop" } // no such shop
+    let own = sales.filter { it.shop == shop }
+    let total = own.sumOf { it.amount }
+    let average = total / own.size
+    return Response(200, toJson(Day(shop, own.size, total, total * 2 / 100, average)))
+}
+
+// req R2: A sale is from 100 to 3000000 won, in a shop that has a contract.
+fn sell(sales: List<Sale>, shops: List<String>, body: String) -> Response throws {
+    let s: Sale = fromJson(body)?
+    if !shops.any { it == s.shop } { return failed(404, "no such shop") } // no such shop
+    if s.amount < 100 || s.amount > 3000000 { throw "from 100 to 3000000 won" } // the amount does not fit
+    sales.add(s)
+    return Response(201, toJson(s))
+}
+
+// call C1: POST /sales {"shop": "bakery", "amount": 12000}
+// call C2: POST /sales {"shop": "bakery", "amount": 7001}
+// call C3: GET /shops/bakery/day
+// call C4: POST /sales {"shop": "bakery", "amount": 99}
+// call C5: GET /shops/nobody/day
+// test T1 R2: 201 {"shop":"bakery","amount":12000}
+// test T2 R2: 201 {"shop":"bakery","amount":7001}
+// test T3 R1: 200 {"shop":"bakery","count":2,"total":19001,"fee":380,"average":9500}
+// test T4 R2: 400 {"error":"from 100 to 3000000 won"}
+// test T5 R1: 404 {"error":"no such shop"}
+fn main() throws {
+    let shops = ["bakery", "florist", "bookshop"]
+    var sales: List<Sale> = []
+    serve(0) {
+        // The day of a shop
+        "GET /shops/{shop}/day" -> day(sales, shops, shop) catch e -> failed(404, e)
+        // A sale
+        "POST /sales" -> sell(sales, shops, request.body) catch e -> failed(400, e)
+    }?
+}

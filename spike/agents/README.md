@@ -1,6 +1,6 @@
 # Naya Agents: 도는 프로그램에서 일어난 일
 
-서버가 남긴 기록을 읽어 같은 일끼리 묶고, 코드의 함수와 줄, 요구사항에 잇습니다. AI는 쓰지 않습니다. 언어와 따로 만드는 제품입니다.
+서버가 남긴 기록을 읽어 같은 일끼리 묶고, 코드의 함수와 줄, 요구사항에 잇습니다. "까닭 찾기"를 켜지 않으면 AI는 쓰지 않습니다. 언어와 따로 만드는 제품입니다.
 살아 있는 그림은 `naya-lang` 0.23.0부터 들어 있고, `seen.py`는 저장소를 받아 실행합니다. 구조 그림은 [`docs/architecture.html`](../../docs/architecture.html)과 [`docs/naya-agents.html`](../../docs/naya-agents.html)에 있습니다.
 
 ## 도는 서버의 그림
@@ -55,6 +55,9 @@ NAYA_EVENTS=my.events ./my-server
 |---|---|
 | `keeper.py`, `live.html`, `test_keeper.py` | 지킴이와 그림, 시험 |
 | `alerts.py`, `test_alerts.py` | 화면을 보지 않는 사람에게 알리기: 무엇을, 누구에게, 몇 번 |
+| `mend.py`, `test_mend.py` | 그림의 "까닭 찾기" 버튼: 누가 누르는지, 하루 몇 번인지, 고른 안을 파일로 쓰기 |
+| `explain.py`, `test_explain.py` | AI에게 묻고, 그 말을 실제로 해 본 것만 남기기. `python3 explain.py 프로그램.naya 기록`으로 글로도 봅니다 |
+| `differ.py`, `test_differ.py`, `explain/` | 같은 요청을 고치기 전과 뒤에 넣어 달라진 답을 찾기(AI 없음), 시험에 쓰는 금융 서버 12개 |
 | `keeping.py` | 지킴이가 고장을 알아보는지, 평소에 조용한지 재기 |
 | `seen.py`, `test_seen.py` | 기록을 묶는 도구와 시험 |
 | `onefile.py`, `test_onefile.py` | 견본: 코드, 실행, 지식을 온톨로지 파일 하나에 넣기 |

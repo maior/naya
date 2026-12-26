@@ -1,7 +1,7 @@
 """Naya Agents, the keeper: it watches a running server and shows it as a picture. What the customers ask, what the program does and
 which requirements it keeps come from the compiler; what happens comes from the record that the server writes (NAYA_EVENTS). It speaks up
-when something stops, or goes wrong far more often than before. No model takes part, and nothing leaves this computer unless someone
-asked to be told (alerts.py).
+when something stops, or goes wrong far more often than before. No model takes part, and nothing leaves this computer, unless someone
+asked to be told (alerts.py) or naya.toml lets a person ask a model why it stopped (mend.py).
 
     python3 keeper.py PROGRAM.naya EVENTS
     python3 keeper.py --try                  a test alert to all who are to be told
@@ -14,6 +14,7 @@ import json
 import math
 import os
 import re
+import secrets
 import signal
 import socketserver
 import sys
@@ -26,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import alerts
+import mend
 import seen
 from nayac import project
 from nayac.errors import NayaError
@@ -169,7 +171,7 @@ class Keeper:
         self.drawn_fns = {f["id"] for f in self.picture["fns"]}
         self.file, self.at = Path(file), start
         self.rest, self.got, self.broken = b"", [], 0
-        self.counts, self.last = None, None
+        self.counts, self.last, self.over = None, None, False  # over: the server is gone, whatever the record says
         self.past = {}  # address -> {step: [good, refused, stopped, slow]}
 
     def news(self):
@@ -213,12 +215,20 @@ class Keeper:
         if now == self.last:
             return None
         self.last = now
+        return self.state()
+
+    def stop(self, key):
+        """The event of a stop that the page shows, for explain.py."""
+        g = next((g for g in seen.gathered(self.p, self.name, self.got, self.broken)["groups"] if g["event"] == "stop" and f"{g['key']} {g['told']}" == key), None)
+        return g and {"event": "stop", "address": g["key"], "rust": g["told"], "count": g["count"]}
+
+    def state(self):
         starts = [e for e in self.got if e["event"] == "start"]
         ends = [e for e in self.got if e["event"] == "end"]
         g = seen.gathered(self.p, self.name, self.got, self.broken) if starts else {"groups": [], "changed": False, "full": False}
         c = self.counts or {}
         return {"port": c.get("port"), "answered": c.get("answered", ends[-1]["answered"] if ends else None), "counts": c.get("counts"), "changed": g["changed"], "full": g["full"],
-                "broken": self.broken, "flow": {"span": SPAN, "bars": BARS, "past": self.past}, "ended": bool(ends) and len(ends) >= len(starts), "groups": [self.shown(x) for x in g["groups"]]}
+                "broken": self.broken, "flow": {"span": SPAN, "bars": BARS, "past": self.past}, "ended": self.over or bool(ends) and len(ends) >= len(starts), "groups": [self.shown(x) for x in g["groups"]]}
 
     def shown(self, g):
         place, c, found = g["place"], self.counts or {}, []
@@ -229,8 +239,9 @@ class Keeper:
         lasts = [t[-1] for t in found if t and not t[-1].end]
         # a line that refuses is told in the record; without one only the address is known, and its comment is no reason
         why, by = reason(self.p, place) if place and g["event"] == "answer" and g["told"] else (None, None)
+        key = {"key": f"{g['key']} {g['told']}"} if g["event"] == "stop" else {}
         address = next((k for k, a in self.p.addresses.items() if a["address"] == g["address"]), g["address"])
-        return {**{k: g[k] for k in ("event", "status", "count", "first", "last", "ms", "told")}, "address": address, "alarm": g["event"] == "stop" or bool(lasts), "all": any(t.all for t in lasts), "over": any(found) and not lasts,
+        return {**{k: g[k] for k in ("event", "status", "count", "first", "last", "ms", "told")}, **key, "address": address, "alarm": g["event"] == "stop" or bool(lasts), "all": any(t.all for t in lasts), "over": any(found) and not lasts,
                 "now": max((t.count for t in lasts), default=g["count"]), "since": min((g["times"][-t.count] for t in lasts), default=g["first"]),
                 "on": place["fn"] if place and place["fn"] in self.drawn_fns else None, "file": place and place["file"], "line": place and place["line"],
                 "code": place and place["code"], "reqs": [q["name"] for q in g["requirements"]],
@@ -244,15 +255,21 @@ class Page(ThreadingHTTPServer):
 
     def __init__(self, at, keeper, state):
         super().__init__(at, Answer)
-        self.picture, self.state, self.count, self.news = keeper.picture, state, 0, threading.Condition()
+        self.keeper, self.picture, self.state, self.count, self.news, self.mend = keeper, keeper.picture, state, 0, threading.Condition(), None
+
+    def may_ask(self, desk):
+        self.mend = desk
+        self.picture = {**self.picture, "token": desk.token}
+        self.tell()
 
     def server_bind(self):
         socketserver.TCPServer.server_bind(self)  # HTTPServer would ask the network for the name of 127.0.0.1, which can take half a minute
         self.server_name, self.server_port = self.server_address[:2]
 
-    def tell(self, state):
+    def tell(self, state=None):
         with self.news:
-            self.state, self.count = state, self.count + 1
+            self.state = {**(state or self.state), **({"mend": self.mend.state()} if self.mend else {})}
+            self.count += 1
             self.news.notify_all()
 
     def handle_error(self, request, client_address):
@@ -263,10 +280,46 @@ class Answer(BaseHTTPRequestHandler):
     def log_message(self, *_):
         pass
 
-    def do_GET(self):
-        # the code is shown here: a page of another site must not get it by having its own name point to this computer
+    def near(self):
+        """The code is shown here: a page of another site must not get it by having its own name point to this computer."""
         name, _, port = self.headers.get("Host", "").rpartition(":")
-        if name not in ("127.0.0.1", "localhost") or port != str(self.server.server_port):
+        return name in ("127.0.0.1", "localhost") and port == str(self.server.server_port)
+
+    def do_POST(self):
+        """The buttons of the page: ask why it stopped, and keep one of the repairs. Only this page can press them: it alone was told the token."""
+        s = self.server
+        if s.mend is None:
+            return self.send_error(501)
+        if not self.near() or self.headers.get("Origin") != f"http://{self.headers['Host']}":
+            return self.send_error(403)
+        try:
+            size = int(self.headers.get("Content-Length", ""))
+            said = json.loads(self.rfile.read(size)) if 0 < size < 4096 else None
+        except ValueError:
+            said = None
+        if self.path != "/mend" or not isinstance(said, dict):
+            return self.send_error(400)
+        if not isinstance(said.get("token"), str) or not secrets.compare_digest(said["token"].encode(), s.mend.token.encode()):
+            return self.send_error(403)
+        try:
+            event = s.keeper.stop(said.get("key"))
+            if not event or said.get("do") not in ("ask", "keep"):
+                raise mend.No(400, "no such stop")
+            if said["do"] == "keep":
+                status, got = 200, {"file": s.mend.keep(said["key"], said.get("option"))}
+            elif s.state["changed"]:
+                raise mend.No(409, "the program was changed since")
+            else:
+                s.mend.ask(said["key"], event)
+                status, got = 202, {}
+        except mend.No as no:
+            status, got = no.args[0], {"why": no.args[1]}
+        text = json.dumps(got).encode()
+        self.begin("application/json", len(text), status)
+        self.wfile.write(text)
+
+    def do_GET(self):
+        if not self.near():
             return self.send_error(403)
         if self.path == "/":
             text = (Path(__file__).resolve().parent / "live.html").read_bytes()
@@ -278,8 +331,8 @@ class Answer(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
 
-    def begin(self, kind, length=None):
-        self.send_response(200)
+    def begin(self, kind, length=None, status=200):
+        self.send_response(status)
         self.send_header("Content-Type", kind)
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -318,19 +371,26 @@ def main(argv=None):
     a.add_argument("--from", dest="start", type=int, default=0, help=argparse.SUPPRESS)
     parser, a = a, a.parse_args(argv)
     try:
-        plan = dict(project.read().alerts) if project.FILE.exists() else {}
+        settings = project.read() if project.FILE.exists() else None
+        plan = dict(settings.alerts) if settings else {}
     except (project.ProjectError, OSError) as why:
         print(f"alerts     {why}", file=sys.stderr)
-        plan = {}
+        settings, plan = None, {}
     korean = plan.pop("language", None) or ("ko" if (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").startswith("ko") else "en")
     if a.tried:
         return alerts.tried(os.environ, korean)
     if not a.events:
         parser.error("the program and its record are needed: naya watch shop.naya shop.events")
-    over = threading.Event()
+    over, gone = threading.Event(), threading.Event()
     if a.held:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)  # who ends a service tells every process: this one still has to say so
-        threading.Thread(target=lambda: (sys.stdin.buffer.read(), over.set()), daemon=True).start()
+
+        def held():
+            if sys.stdin.buffer.readline():  # the server has stopped, and somebody may want to know why (alongside.py)
+                gone.set()
+                sys.stdin.buffer.read()
+            over.set()
+        threading.Thread(target=held, daemon=True).start()
     try:
         if not a.held:
             seen.entries(a.events)  # says what is wrong with a file that is no record
@@ -345,15 +405,30 @@ def main(argv=None):
         return 1
     threading.Thread(target=s.serve_forever, daemon=True).start()
     print(f"picture    http://127.0.0.1:{s.server_port}", file=sys.stderr, flush=True)
+    if settings and settings.ai == "ask":
+        s.may_ask(mend.Mend(a.program, a.events, settings.ai_calls, korean, s.tell))
     ways, teller = alerts.routes(os.environ), None
     if ways and not state["ended"]:  # what was over before is no news
         teller = alerts.Teller(ways, plan, k.picture, korean=korean == "ko")
         print(f"alerts     {', '.join(ways)}", file=sys.stderr, flush=True)
         teller.tell("info", "started")
         teller.look(state)
+
+    def end():
+        nonlocal teller
+        last = k.look() or k.state()
+        k.over = True
+        s.tell({**last, "ended": True})
+        if teller:
+            teller.look(last)
+            teller.tell(*(("info", "ended") if last["ended"] and not gone.is_set() else ("urgent", "gone")))
+            teller.close()
+            teller = None
     try:
         while not over.wait(1):
-            if state := k.look():
+            if gone.is_set() and not k.over:
+                end()
+            elif state := k.look():
                 s.tell(state)
                 if teller:
                     teller.look(state)
@@ -361,12 +436,8 @@ def main(argv=None):
                         teller.tell("info", "ended")
                         teller.close()
                         teller = None
-        last = k.look() or s.state
-        s.tell({**last, "ended": True})
-        if teller:
-            teller.look(last)
-            teller.tell(*(("info", "ended") if last["ended"] else ("urgent", "gone")))
-            teller.close()
+        if not k.over:
+            end()
         time.sleep(0.3)  # for the pages to hear it
     except KeyboardInterrupt:
         pass

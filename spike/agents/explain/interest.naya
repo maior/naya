@@ -1,0 +1,36 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Ask(won: Int, rate: Int, days: Int)
+
+struct Interest(won: Int, days: Int, interest: Int)
+
+// req R1: The interest is the money times the rate in hundredths of a percent times the days, for a year of 365 days, cut off.
+fn interest(a: Ask) -> Int {
+    return a.won * a.rate * a.days / 10000 / 365
+}
+
+// req R2: A rate is from 1 to 2000 hundredths of a percent.
+fn asked(body: String) -> Response throws {
+    let a: Ask = fromJson(body)?
+    if a.won < 1 { throw "at least 1 won" } // too little
+    if a.rate < 1 || a.rate > 2000 { throw "a rate from 1 to 2000" } // the rate does not fit
+    if a.days < 1 { throw "at least one day" } // no days
+    return Response(200, toJson(Interest(a.won, a.days, interest(a))))
+}
+
+// call C1: POST /interest {"won": 1000000, "rate": 350, "days": 365}
+// call C2: POST /interest {"won": 1234567, "rate": 275, "days": 31}
+// call C3: POST /interest {"won": 1000000, "rate": 2001, "days": 1}
+// call C4: POST /interest {"won": 0, "rate": 100, "days": 1}
+// test T1 R1: 200 {"won":1000000,"days":365,"interest":35000}
+// test T2 R1: 200 {"won":1234567,"days":31,"interest":2883}
+// test T3 R2: 400 {"error":"a rate from 1 to 2000"}
+// test T4 R1: 400 {"error":"at least 1 won"}
+fn main() throws {
+    serve(0) {
+        // How much interest
+        "POST /interest" -> asked(request.body) catch e -> failed(400, e)
+    }?
+}

@@ -113,6 +113,7 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     can_stop = stops.stops(prog, own)
     gen = Codegen(prog, checker, own, names)
     gen.strict = library
+    gen.stopping = {id(s.node) for s in can_stop}
     gen.filename, gen.source_id = Path(filename).name, source_id(files, modules)
     if mutate is not None:
         mutate(prog, checker, own, gen)
@@ -136,11 +137,18 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
         if isinstance(e, (Var, FieldGet, Call, StrLit)))
     return Result(toks, prog, dump_ast(prog), types, dict(own.modes), own.report(), rust, cargo,
                   {**lens_model(prog, checker, own, gen, filename, reqs, modules),
-                   "stops": [s.model() for s in can_stop], "refusals": refusing.model(gen.refusing, prog, Path(filename).name), "sha256": checksums(files, modules, rust), "source_id": gen.source_id}, formatted,
+                   "stops": [{**s.model(), "rust_lines": lines_of(s, gen)} for s in can_stop], "refusals": refusing.model(gen.refusing, prog, Path(filename).name), "sha256": checksums(files, modules, rust), "source_id": gen.source_id}, formatted,
                   [{k: (list(v) if isinstance(v, tuple) else v) for k, v in c.items() if k != "node"}
                    | {"pos": list(c["node"].pos), "alts": [list(a) if isinstance(a, tuple) else a for a in c["alts"]]}
                    for c in sorted(gen.choice_log.values(), key=lambda c: tuple(c["node"].pos))],
                   gen.places, own, can_stop)
+
+
+def lines_of(stop, gen):
+    """The lines of the Rust that this stop can come from; those of the whole function when it is no expression of its own there."""
+    at = gen.mark_pos.get(("stop", id(stop.node)))
+    first, last = (at[0][0], at[1][0]) if at else gen.spans.get(stop.fn, (1, 1))
+    return list(range(first, last + 1))
 
 
 def build(path, out):

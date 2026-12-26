@@ -534,8 +534,18 @@
 - 만들다 찾은 것: `naya check`가 `(a * b).toInt()`를 괄호 없이 보여 뜻이 달라 보였다. `(a + b).shl(1)`의 Rust에는 필요 없는 괄호가 있었다. 둘 다 고침
 - 근거와 잰 값: `docs/decimal-design.md`
 
+## A7: 멈춘 까닭과 고칠 안 (2026-12-26, 아직 배포하지 않음)
+
+- 그림의 "까닭 찾기"를 누르면 AI가 까닭과 고칠 안을 내고, Naya가 직접 돌려 맞은 것만 보여 준다. 고른 안은 `이름.fix.naya`로 생긴다. 기본은 꺼짐
+- 금융 서버 20개: 멈추게 하는 요청 20, 고를 안 20, 30초 안 19, 표시 없이 보인 틀린 안 0. 1차에서는 시간이 떨어져 고쳤다
+- `spike/agents/`의 `differ.py`, `explain.py`, `mend.py`. `lens.json`의 `stops`에 Rust의 줄(`rust_lines`)이 생겼다
+- 근거와 잰 값: `docs/agents-explain-design.md`
+
 다음 배포의 변경 기록:
 
+- New: **why did the server stop?** With `ai = "ask"` under `[agents]` in `naya.toml`, the picture of a server that stopped has a button. An AI names the
+  requests that bring it about and offers repairs; Naya tries them and shows only what holds, with every other answer that would change. You choose by what
+  the customer gets, and get the repaired program as a file beside yours. Off by default; `NAYA_AI` names a program of your own to ask instead of `claude`.
 - New: **`Decimal`, exact numbers for money.** `let rate: Decimal = 0.1455` keeps what is written; `+ - *` and comparisons are exact up to 38 digits, and more
   stops the program. Rounding stands in the code: `round`, `roundDown`, `roundEven`, `divide(by, places)`, `divideDown`. JSON is read from its digits, never
   through a Float. The type name `Decimal` now belongs to the language.

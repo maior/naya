@@ -1,0 +1,59 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Fund(assets: Int, units: Int)
+
+struct Order(units: Int)
+
+struct Price(won: Int)
+
+// req R1: The price of a unit is what the fund owns divided by its units.
+fn price(f: Fund) -> Int {
+    return f.assets / f.units
+}
+
+// req R2: Whoever gives units back gets their price of now, and never more units than there are.
+fn redeem(f: Fund, body: String) -> Response throws {
+    let o: Order = fromJson(body)?
+    if o.units < 1 { throw "at least one unit" } // too few units
+    if o.units > f.units { return failed(409, "only ${f.units} units are left") } // more than there are
+    let paid = o.units * price(f)
+    f.assets = f.assets - paid
+    f.units = f.units - o.units
+    return Response(200, toJson(Price(paid)))
+}
+
+// req R3: Whoever buys units pays their price of now.
+fn buy(f: Fund, body: String) -> Response throws {
+    let o: Order = fromJson(body)?
+    if o.units < 1 || o.units > 1000 { throw "from 1 to 1000 units" } // the number does not fit
+    let paid = o.units * price(f)
+    f.assets = f.assets + paid
+    f.units = f.units + o.units
+    return Response(201, toJson(Price(paid)))
+}
+
+// call C1: GET /price
+// call C2: POST /purchases {"units": 100}
+// call C3: POST /redemptions {"units": 700}
+// call C4: POST /redemptions {"units": 401}
+// call C5: POST /purchases {"units": 0}
+// call C6: GET /price
+// test T1 R1: 200 {"won":1000}
+// test T2 R3: 201 {"won":100000}
+// test T3 R2: 200 {"won":700000}
+// test T4 R2: 409 {"error":"only 400 units are left"}
+// test T5 R3: 400 {"error":"from 1 to 1000 units"}
+// test T6 R1: 200 {"won":1000}
+fn main() throws {
+    var fund = Fund(1000000, 1000)
+    serve(0) {
+        // The price of a unit
+        "GET /price" -> Response(200, toJson(Price(price(fund))))
+        // Buy units
+        "POST /purchases" -> buy(fund, request.body) catch e -> failed(400, e)
+        // Give units back
+        "POST /redemptions" -> redeem(fund, request.body) catch e -> failed(400, e)
+    }?
+}

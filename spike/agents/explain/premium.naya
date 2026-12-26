@@ -1,0 +1,38 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Person(name: String, age: Int, smoker: Bool = false)
+
+struct Quote(name: String, monthly: Int)
+
+// req R1: The monthly premium goes by the decade of the age, from 0 to 79 years.
+// req R2: A smoker pays half as much again.
+fn monthly(p: Person) -> Int {
+    let byDecade = [9000, 9500, 12000, 16000, 23000, 35000, 58000, 91000]
+    let base = byDecade[p.age / 10]
+    if p.smoker { return base + base / 2 }
+    return base
+}
+
+// req R3: Nobody below 15 gets a policy of their own.
+fn quote(body: String) -> Response throws {
+    let p: Person = fromJson(body)?
+    if p.age < 15 { return failed(409, "from 15 years") } // too young
+    return Response(200, toJson(Quote(p.name, monthly(p))))
+}
+
+// call C1: POST /quotes {"name": "kim", "age": 34}
+// call C2: POST /quotes {"name": "lee", "age": 51, "smoker": true}
+// call C3: POST /quotes {"name": "park", "age": 14}
+// call C4: POST /quotes {"name": "choi", "age": 15}
+// test T1 R1: 200 {"name":"kim","monthly":16000}
+// test T2 R2: 200 {"name":"lee","monthly":52500}
+// test T3 R3: 409 {"error":"from 15 years"}
+// test T4 R1: 200 {"name":"choi","monthly":9500}
+fn main() throws {
+    serve(0) {
+        // Ask for the price of a policy
+        "POST /quotes" -> quote(request.body) catch e -> failed(400, e)
+    }?
+}

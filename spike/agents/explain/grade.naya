@@ -1,0 +1,37 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Apply(name: String, grade: Int, amount: Int)
+
+struct Offer(name: String, amount: Int, percent: Int, interest: Int)
+
+// req R1: The interest of a year goes by the credit grade: 1 is the best one with 4 percent, 5 the last one with 15.
+fn percent(grade: Int) -> Int {
+    let table = [4, 6, 8, 11, 15]
+    return table[grade - 1]
+}
+
+// req R2: A loan is from 1000000 to 50000000 won, and above 20000000 only for the grades 1 and 2.
+fn offer(body: String) -> Response throws {
+    let a: Apply = fromJson(body)?
+    if a.amount < 1000000 || a.amount > 50000000 { throw "from 1000000 to 50000000 won" } // the amount does not fit
+    if a.amount > 20000000 && a.grade > 2 { return failed(409, "too much for this grade") } // too much for the grade
+    let p = percent(a.grade)
+    return Response(200, toJson(Offer(a.name, a.amount, p, a.amount * p / 100)))
+}
+
+// call C1: POST /offers {"name": "kim", "grade": 1, "amount": 30000000}
+// call C2: POST /offers {"name": "lee", "grade": 5, "amount": 2000000}
+// call C3: POST /offers {"name": "lee", "grade": 3, "amount": 20000001}
+// call C4: POST /offers {"name": "choi", "grade": 2, "amount": 10}
+// test T1 R1: 200 {"name":"kim","amount":30000000,"percent":4,"interest":1200000}
+// test T2 R1: 200 {"name":"lee","amount":2000000,"percent":15,"interest":300000}
+// test T3 R2: 409 {"error":"too much for this grade"}
+// test T4 R2: 400 {"error":"from 1000000 to 50000000 won"}
+fn main() throws {
+    serve(0) {
+        // Ask for a loan
+        "POST /offers" -> offer(request.body) catch e -> failed(400, e)
+    }?
+}

@@ -13,6 +13,7 @@ from pathlib import Path
 from . import project, web
 
 KEEPER = Path(__file__).resolve().parents[2] / "agents/keeper.py"
+STOPPED = 101  # the exit code of a program that a stop has ended
 ALERTS = "NAYA_ALERT_"  # who is to be told when something goes wrong: only the keeper needs to know
 
 
@@ -32,6 +33,14 @@ def wanted(serves, settings=project.FILE, at_terminal=None):
     return watch
 
 
+def asks(settings=project.FILE):
+    """Is there a person at the terminal who may ask why it stopped (agents/mend.py)?"""
+    try:
+        return sys.stderr is not None and sys.stderr.isatty() and settings.exists() and project.read(settings).ai == "ask"
+    except (project.ProjectError, OSError):
+        return False
+
+
 def finish(program):
     """The exit code. Ctrl+C reaches the program too, which ends in its own time: a server first gives the answers it is making."""
     while True:
@@ -46,6 +55,19 @@ def finish(program):
         except subprocess.TimeoutExpired:
             if os.name != "nt":  # perhaps only this process was told; a server that heard both takes them for one (web.py)
                 program.terminate()
+
+
+def stay(keeper):
+    """The server is gone, and its picture stays, so that somebody can ask there why it stopped. The keeper is told, for its alerts."""
+    if os.name != "nt" and threading.current_thread() is threading.main_thread():
+        signal.signal(signal.SIGTERM, lambda *_: keeper.stdin.close())
+    print("the server has stopped. Its picture stays until Ctrl+C: there you can ask why", file=sys.stderr, flush=True)
+    try:
+        keeper.stdin.write(b"stopped\n")
+        keeper.stdin.flush()
+        keeper.wait()
+    except (KeyboardInterrupt, OSError):
+        pass
 
 
 def run(cmd, path, out):
@@ -67,9 +89,15 @@ def run(cmd, path, out):
     if os.name != "nt" and threading.current_thread() is threading.main_thread():  # a service is ended this way: it ends as with Ctrl+C
         signal.signal(signal.SIGTERM, lambda *_: program.terminate())
     try:
-        return finish(program)
+        code = finish(program)
+        if code == STOPPED and asks() and keeper.poll() is None:
+            stay(keeper)
+        return code
     finally:
-        keeper.stdin.close()
+        try:
+            keeper.stdin.close()
+        except OSError:  # it has gone before
+            pass
         try:
             keeper.wait(20)  # it ends at once, unless its last alert finds nobody
         except subprocess.TimeoutExpired:

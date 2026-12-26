@@ -220,7 +220,7 @@ def test_the_samples_come_with_it_and_overwrite_nothing(run, tmp_path):
     root = HERE.parents[1] / "samples"
     p = run("naya", "samples", rust=False)
     got = {str(f.relative_to(tmp_path / "naya-samples")): f.read_bytes() for f in (tmp_path / "naya-samples").rglob("*") if f.is_file()}
-    assert p.returncode == 0 and got == {str(f.relative_to(root)): f.read_bytes() for f in root.rglob("*") if f.is_file()} and len(got) > 8
+    assert p.returncode == 0 and got == {str(f.relative_to(root)): f.read_bytes() for f in root.rglob("*") if f.is_file() and f.name != ".DS_Store"} and len(got) > 8
     assert "naya run naya-samples/hello/hello.naya" in p.stdout
     (tmp_path / "naya-samples/hello/hello.naya").write_text("mine")
     p = run("naya", "samples", rust=False)

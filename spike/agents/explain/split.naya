@@ -1,0 +1,75 @@
+struct Problem(error: String)
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+struct Bill(id: Int, total: Int, people: List<String> = [])
+
+struct Join(name: String)
+
+struct Shares(each: Int, first: Int)
+
+fn find(bills: List<Bill>, id: String) -> Bill throws {
+    let n = toInt(id)?
+    for b in bills {
+        if b.id == n { return b }
+    }
+    throw "no such bill" // no such bill
+}
+
+// req R1: A bill is shared by everybody who has joined, and the first one pays what is left over.
+fn shares(bills: List<Bill>, id: String) -> Response throws {
+    let b = find(bills, id)?
+    let each = b.total / b.people.size
+    return Response(200, toJson(Shares(each, b.total - each * (b.people.size - 1))))
+}
+
+// req R2: Everybody joins a bill once.
+fn join(bills: List<Bill>, id: String, body: String) -> Response throws {
+    let j: Join = fromJson(body)?
+    let n = toInt(id)?
+    for b in bills {
+        if b.id == n {
+            if b.people.any { it == j.name } { return failed(409, "${j.name} has joined") } // joined already
+            b.people.add(j.name)
+            return Response(200, toJson(b))
+        }
+    }
+    throw "no such bill" // no such bill
+}
+
+// req R3: A bill is from 1000 won.
+fn open(bills: List<Bill>, body: String) -> Response throws {
+    let b: Bill = fromJson(body)?
+    if b.total < 1000 { throw "from 1000 won" } // too little
+    let made = Bill(bills.size + 1, b.total)
+    bills.add(made)
+    return Response(201, toJson(made))
+}
+
+// call C1: POST /bills {"id": 0, "total": 10000}
+// call C2: POST /bills/1/people {"name": "kim"}
+// call C3: POST /bills/1/people {"name": "lee"}
+// call C4: POST /bills/1/people {"name": "park"}
+// call C5: POST /bills/1/people {"name": "lee"}
+// call C6: GET /bills/1/shares
+// call C7: POST /bills {"id": 0, "total": 999}
+// call C8: GET /bills/7/shares
+// test T1 R3: 201 {"id":1,"total":10000,"people":[]}
+// test T2 R2: 200 {"id":1,"total":10000,"people":["kim"]}
+// test T3 R2: 200 {"id":1,"total":10000,"people":["kim","lee"]}
+// test T4 R2: 200 {"id":1,"total":10000,"people":["kim","lee","park"]}
+// test T5 R2: 409 {"error":"lee has joined"}
+// test T6 R1: 200 {"each":3333,"first":3334}
+// test T7 R3: 400 {"error":"from 1000 won"}
+// test T8 R1: 404 {"error":"no such bill"}
+fn main() throws {
+    var bills: List<Bill> = []
+    serve(0) {
+        // Open a bill
+        "POST /bills" -> open(bills, request.body) catch e -> failed(400, e)
+        // Join a bill
+        "POST /bills/{id}/people" -> join(bills, id, request.body) catch e -> failed(400, e)
+        // Who pays how much
+        "GET /bills/{id}/shares" -> shares(bills, id) catch e -> failed(404, e)
+    }?
+}

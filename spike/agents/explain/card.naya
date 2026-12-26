@@ -1,0 +1,63 @@
+// A card server: approves a payment and says what is paid each month.
+struct Ask(id: String, card: String, amount: Int, months: Int)
+struct Paid(id: String, amount: Int, months: Int, monthly: Int, first: Int)
+struct Problem(error: String)
+struct Book(paid: Map<String, Paid>, used: Map<String, Int>)
+
+fn limit() -> Int = 5000000
+
+fn failed(status: Int, why: String) -> Response = Response(status, toJson(Problem(why)))
+
+// req R1: An amount is from 100 to 5000000 won.
+fn read(body: String) -> Ask throws {
+    let a: Ask = fromJson(body)?
+    if a.amount < 100 || a.amount > 5000000 { throw "the amount must be 100 to 5000000 won" } // the amount does not fit
+    if a.months > 36 { throw "at most 36 months" } // too many months
+    return a
+}
+
+// req R2: What is left over after dividing is paid in the first month.
+fn plan(a: Ask) -> Paid {
+    let monthly = a.amount / a.months
+    return Paid(a.id, a.amount, a.months, monthly, a.amount - monthly * (a.months - 1))
+}
+
+// req R3: A card pays at most its limit.
+// req R4: A payment that is sent again counts once.
+fn pay(book: Book, body: String) -> Response throws {
+    let a = read(body)?
+    let before = book.paid.get(a.id)
+    if before != none { return Response(200, toJson(before)) }
+    let used = book.used.get(a.card) ?: 0
+    if used + a.amount > limit() { return failed(409, "over the limit") } // over the limit
+    let p = plan(a)
+    book.used.put(a.card, used + a.amount)
+    book.paid.put(a.id, p)
+    return Response(201, toJson(p))
+}
+
+fn look(book: Book, id: String) -> Response {
+    let p = book.paid.get(id)
+    if p != none { return Response(200, toJson(p)) }
+    return failed(404, "no such payment") // no such payment
+}
+
+// call C1: POST /payments {"id": "P1", "card": "A", "amount": 100000, "months": 3}
+// call C2: POST /payments {"id": "P1", "card": "A", "amount": 100000, "months": 3}
+// call C3: POST /payments {"id": "P2", "card": "A", "amount": 4950000, "months": 2}
+// call C4: POST /payments {"id": "P3", "card": "A", "amount": 50, "months": 2}
+// call C5: GET /payments/P1
+// test T1 R2: 201 {"id":"P1","amount":100000,"months":3,"monthly":33333,"first":33334}
+// test T2 R4: 200 {"id":"P1","amount":100000,"months":3,"monthly":33333,"first":33334}
+// test T3 R3: 409 {"error":"over the limit"}
+// test T4 R1: 400 {"error":"the amount must be 100 to 5000000 won"}
+// test T5 R4: 200 {"id":"P1","amount":100000,"months":3,"monthly":33333,"first":33334}
+fn main() throws {
+    var book = Book(mapOf(), mapOf())
+    serve(0) {
+        // Pay by card
+        "POST /payments" -> pay(book, request.body) catch e -> failed(400, e)
+        // Look at a payment
+        "GET /payments/{id}" -> look(book, id)
+    }?
+}

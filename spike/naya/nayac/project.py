@@ -11,6 +11,8 @@
 
     [agents]
     watch = false        # the picture of a running server (alongside.py) stays away
+    ai = "ask"           # a person who sees that it stopped may ask a model why (agents/mend.py). Else no model takes part
+    ai_calls = 20        # so many questions a day at most
 
     [agents.alerts]      # who is told what (agents/alerts.py). The addresses are secrets, and stand in the environment
     urgent = ["slack", "email"]
@@ -64,6 +66,8 @@ class Project:
     programs: tuple
     libraries: tuple
     watch: bool = True  # may the keeper of Naya Agents start with a server?
+    ai: str = "off"  # or "ask": may a person let a model say why a server stopped?
+    ai_calls: int = 20
     alerts: dict = field(default_factory=dict)  # {level: ways, "language": ..} of what is said
 
 
@@ -117,9 +121,13 @@ def read(path=FILE):
         if not isinstance(table.get(part, {}), dict):
             raise ProjectError(f"{part} is a table: write [{part}] and the names below it")
     agents = table.get("agents", {})
-    known(agents, ("watch", "alerts"), "agents")
+    known(agents, ("watch", "ai", "ai_calls", "alerts"), "agents")
     if not isinstance(watch := agents.get("watch", True), bool):
         raise ProjectError(f"watch of agents is true or false, not {watch!r}")
+    if (ai := agents.get("ai", "off")) not in ("off", "ask"):
+        raise ProjectError(f'ai of agents is "off" or "ask", not {ai!r}')
+    if type(calls := agents.get("ai_calls", 20)) is not int or not 1 <= calls <= 1000:
+        raise ProjectError(f"ai_calls of agents is a number from 1 to 1000, not {calls!r}")
     programs, libraries = [], []
     for n, given in table.get("programs", {}).items():
         if not PROGRAM.fullmatch(n) or n in library.TARGETS:
@@ -140,7 +148,7 @@ def read(path=FILE):
         raise ProjectError("there is nothing to make: write [programs] or [libraries] with a name and its file")
     if twice := {p.name for p in programs} & {p.name for p in libraries}:
         raise ProjectError(f"'{min(twice)}' is a program and a library: give one of them another name")
-    return Project(name, version, tuple(programs), tuple(libraries), watch, told(agents.get("alerts", {})))
+    return Project(name, version, tuple(programs), tuple(libraries), watch, ai, calls, told(agents.get("alerts", {})))
 
 
 # ---------------------------------------------------------------- the commands
