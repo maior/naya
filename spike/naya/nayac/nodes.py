@@ -7,6 +7,7 @@ from dataclasses import dataclass, field, fields, is_dataclass
 @dataclass
 class Node:
     pos: tuple = field(default=(0, 0), kw_only=True)
+    touch = None  # of a statement: when a request takes note that it changes something, "before" or "after" it (touched.py)
 
 
 def _node(name, spec):

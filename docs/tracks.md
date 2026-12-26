@@ -541,8 +541,9 @@
 - `spike/agents/`의 `differ.py`, `explain.py`, `mend.py`. `lens.json`의 `stops`에 Rust의 줄(`rust_lines`)이 생겼다
 - 근거와 잰 값: `docs/agents-explain-design.md`
 
-## A9: 사람이 누르면 바꿔 끼우기 (설계, 2026-12-26)
+## A9: 사람이 누르면 바꿔 끼우기 (만드는 중, 2026-12-26)
 
+- 1단계를 만들었다(2026-12-26): 요청이 무언가를 바꾸기 전에 멈추면 서버가 끝나지 않는다. 무작위 서버 10,000개, 실제 서버 1,000개에서 어긋남 0, 금융 서버 20/20. `nayac/touched.py`, `fuzz_untouched.py`
 - 설계와 합격선: `docs/agents-swap-design.md`. 만드는 순서: 장부가 온전하면 끝나지 않기 → 장부 넘기기 → 바꾸기와 되돌리기 단추
 - 2026-12-24의 "지난 요청을 다시 넣기" 대신 장부를 통째로 넘긴다. `heal`의 기본은 꺼짐으로 바꾼다
 
@@ -554,5 +555,7 @@
 - New: **`Decimal`, exact numbers for money.** `let rate: Decimal = 0.1455` keeps what is written; `+ - *` and comparisons are exact up to 38 digits, and more
   stops the program. Rounding stands in the code: `round`, `roundDown`, `roundEven`, `divide(by, places)`, `divideDown`. JSON is read from its digits, never
   through a Float. The type name `Decimal` now belongs to the language.
+- **A bad request no longer ends a server whose data is intact.** A request that stops (a division by zero, say) before it has changed anything gets a 500 and the
+  server goes on, also at an address that may change something. Only one that had begun to change something still ends it.
 - `sumOf`, `sorted` and `sortedBy` take Decimals.
 - Fixed: `naya check` named `(a * b).toInt()` without its parentheses.

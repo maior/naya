@@ -62,6 +62,7 @@ fn slow() -> Response {
 }
 
 fn broken(shop: Shop, text: String) -> Response {
+    shop.left = shop.left - 1
     shop.left = 10 / (toInt(text) catch e -> 1)
     return Response(200, "")
 }

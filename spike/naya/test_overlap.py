@@ -195,12 +195,16 @@ def test_a_stop_among_many_that_only_read(tmp_path):
 
 
 def test_nobody_goes_on_with_what_a_stop_left_half_changed(tmp_path):
-    """A lock that was held at the stop must not open again. The moment before the server knows of the stop is too short to be hit by a run,
-    so this looks at the text; lines on the terminal are no such harm."""
+    """A lock opens again after a stop, so the turn must end before the lock does: what is let go last was taken first. The moment between
+    them is too short to be hit by a run, so this looks at the text."""
     rust = compile_source(SHOP.replace("STOCK", "3"), str(tmp_path / "p.naya")).rust
-    takes = re.findall(r"= .*?(\w+)\.(?:read|write)\(\)(.*);", rust[rust.index("server.run("):rust.index("fn write_file")])
-    assert {name for name, _ in takes} == {"shop", "files", "terminal"}
-    assert all(then == (".unwrap_or_else(|e| e.into_inner())" if name == "terminal" else ".ok()?") for name, then in takes), takes
+    text = rust[rust.index("server.run("):rust.index("fn write_file")]
+    takes = re.findall(r"= .*?(\w+)\.(?:read|write)\(\)(.*);", text)
+    assert {name for name, _ in takes} == {"shop", "files", "terminal"} and {then for _, then in takes} == {".unwrap_or_else(|e| e.into_inner())"}
+    ways = re.split(r"\n\s+(?:\d+|_) => \{\n", text)[1:]
+    assert len(ways) == text.count("let _turn = begin()?;") > 5
+    for way in ways:
+        assert re.search(r"\.(?:read|write)\(\)", way[way.index("let _turn = begin()?;"):]) is None, way
 
 
 def test_a_stop_after_a_line_was_printed_holds_up_nobody(tmp_path):

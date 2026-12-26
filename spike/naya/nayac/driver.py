@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import ask, crates, maps, refusing, stops, together, web
+from . import ask, crates, maps, refusing, stops, together, touched, web
 from .checker import Checker
 from .codegen import Codegen
 from .codegen_types import snake
@@ -109,6 +109,7 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     own.maps = maps.chosen(prog, checker, library)
     own.hashed = frozenset(t for t, why in own.maps.items() if why is None)
     web.changing(prog, own)
+    touched.mark(prog)
     together.check(prog, own)
     can_stop = stops.stops(prog, own)
     gen = Codegen(prog, checker, own, names)

@@ -131,7 +131,7 @@ def changing(prog, own):
     """What every address reads and changes of all that outlives one request: the variables of the server, the files, the outside (what is
     behind external functions and other servers) and the terminal (what is printed and read). An external function may change the files, the
     outside and the terminal, unless it is declared `reads only` (X4).
-    If an address that may change something stops halfway, the server ends; after any other it goes on. `reads only` counts there too:
+    If an address that may change something stops after its first change (touched.py), the server ends; after any other stop it goes on. `reads only` counts there too:
     a rounding function would otherwise end a server that changes nothing (M2)."""
     reach = Reach(prog)
     externs, built_in, reached = reach.externs, reach.built_in, reach.reached
@@ -514,6 +514,23 @@ mod naya_web {
     pub fn refused(at: &'static str) {
         THREW.set(THREW.get().or(Some(at)));
     }
+    thread_local!(static CHANGED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) });
+    /// The request that is worked out now changes something: if it stops from here on, something may be half done.
+    pub fn changed() {
+        CHANGED.set(true);
+    }
+    /// The turn of a request. It ends before the request lets go of what it holds, so that nobody goes on with what a stop left half done.
+    pub struct Turn<'a> {
+        halfway: &'a AtomicBool,
+        changes: bool, // may the address of this request change something at all?
+    }
+    impl Drop for Turn<'_> {
+        fn drop(&mut self) {
+            if self.changes && CHANGED.get() && std::thread::panicking() {
+                self.halfway.store(true, Ordering::SeqCst);
+            }
+        }
+    }
     /// Why web pages cannot be let in under this name, or None.
     fn not_a_site(text: &str) -> Option<String> {
         let known = || {
@@ -570,9 +587,9 @@ mod naya_web {
         line::open(at, number, pages).map(|line| Server { line }).inspect_err(|_| ACTIVE.store(false, Ordering::SeqCst))
     }
     impl Server {
-        /// Answer requests until the server is told to end. `work` answers the ones that an address of the program takes, several at
+        /// Answer requests until the server is told to end, or one of them stops with something half changed. `work` answers the ones that an address of the program takes, several at
         /// once: it first takes hold of all that it reads and changes, then calls what it is given last. None: it may not begin any more.
-        pub fn run(self, routes: &[Route], work: impl Fn(usize, Request, Vec<String>, &dyn Fn() -> Option<()>) -> Option<Response> + Sync) {
+        pub fn run(self, routes: &[Route], work: impl for<'t> Fn(usize, Request, Vec<String>, &dyn Fn() -> Option<Turn<'t>>) -> Option<Response> + Sync) {
             let stopped = AtomicBool::new(false); // a change stopped halfway: nothing begins after it
             let why: Mutex<Option<Box<dyn Any + Send>>> = Mutex::new(None);
             self.line.each(&|asked, turn| {
@@ -586,13 +603,14 @@ mod naya_web {
                     }
                 };
                 THREW.set(None);
+                CHANGED.set(false);
                 let note = |status: u16, stop: bool| line::note(Some(&routes[route]), &method, status, since, THREW.get(), stop);
                 let begin = || {
                     if stopped.load(Ordering::SeqCst) {
                         return None;
                     }
                     turn();
-                    Some(())
+                    Some(Turn { halfway: &stopped, changes: routes[route].2 })
                 };
                 match catch_unwind(AssertUnwindSafe(|| work(route, request, parts, &begin))) {
                     Ok(answer) => {
@@ -604,9 +622,8 @@ mod naya_web {
                     }
                     Err(halfway) => {
                         note(500, true);
-                        let ends = routes[route].2;
+                        let ends = routes[route].2 && CHANGED.get();
                         if ends {
-                            stopped.store(true, Ordering::SeqCst);
                             why.lock().unwrap().get_or_insert(halfway);
                         }
                         (Some((500, error("the server could not finish this"), Vec::new())), ends)

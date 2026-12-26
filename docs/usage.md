@@ -499,8 +499,9 @@ fn main() throws {
 
 `naya run` starts it for this computer only; `serve(8080, "0.0.0.0")` lets others in too. Ctrl+C ends the server, and `main` goes on after
 it. An address that is not there gets 404, a wrong method 405, a body over 64 KB 413, and one that takes longer than 10 seconds to arrive
-408. When an answer stops halfway (a division by zero, say) the server answers 500 and goes on, unless that answer may change something:
-then it ends rather than go on with half a change. A Rust function that is declared `reads only` counts as changing nothing.
+408. When an answer stops halfway (a division by zero, say) the server answers 500 and goes on, unless that request had begun to change
+something: then it ends rather than go on with half a change. So check first and change last. What counts is what outlives the request: the
+variables of the server, files, other servers, and Rust functions that are not declared `reads only`. What is printed does not.
 
 A web page of another site is refused with 403, and the program does not see its request. Otherwise any page that you open could send
 orders to a server on your own computer. When your page is served from another address than the server, name its site first:
@@ -654,7 +655,7 @@ naya run shop.naya
 ```
 
 - What goes to the AI: the code (with any password that stands in it), the line that stopped, how often, and the guide to Naya. What customers sent does not: the record does not have it.
-- When a request that changes something stops, the server ends. With `ai = "ask"` its picture then stays until Ctrl+C.
+- When a request stops after it has begun to change something, the server ends. With `ai = "ask"` its picture then stays until Ctrl+C.
 - "No other answer has changed" holds for the requests that were tried, and their number stands beside it. What was not tried is not known.
 - Not yet: programs of several files, and those that call Rust from outside.
 

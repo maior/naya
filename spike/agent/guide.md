@@ -650,8 +650,8 @@ fn main() throws {
 - `// call C2 from https://other.example: POST /orders {...}` asks as a page of that site does. Try one that is named and one that is not.
 - Naya answers by itself: 404 for an unknown address, 405 for a method that an address does not take, 400 for an address or a body that is not
   readable text, 413 for a body over 64 KB, 408 for one that takes longer than 10 seconds.
-- If an answer stops the program (a division by zero, `xs[9]`), the reply is 500. When it could not have changed anything the server goes
-  on; otherwise it ends, so that nobody works with half a change. An external function that is not declared `reads only` counts as a change, and so does `httpSend`.
+- If an answer stops the program (a division by zero, `xs[9]`), the reply is 500. When that request had not yet changed anything the
+  server goes on; otherwise it ends, so that nobody works with half a change: check first, change last. An external function that is not declared `reads only` counts as a change, and so does `httpSend`.
 - `check`, `try`, `run` and `naya verify` open no port. They put in the requests of the `// call NAME: METHOD /path BODY` comments one after the
   other; each answer is one line, `201 {...}`, which `// test` can name. Then the server ends and `main` goes on. `naya run` in a
   terminal starts the real server.

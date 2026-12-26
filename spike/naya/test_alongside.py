@@ -239,7 +239,7 @@ def test_the_settings_know_only_what_works(folder):
         project.read(f)
 
 
-SELL = SHOP.replace("fn main", "fn sell(sold: List<Int>, n: Int) -> Response {\n    sold.add(10 / n)\n    return Response(200, \"sold\")\n}\n\nfn main").replace(
+SELL = SHOP.replace("fn main", "fn sell(sold: List<Int>, n: Int) -> Response {\n    sold.add(n)\n    return Response(200, \"${10 / n}\")\n}\n\nfn main").replace(
     "    serve(0) {", '    var sold: List<Int> = []\n    serve(0) {\n        "POST /sell/{n}" -> sell(sold, toInt(n) catch e -> 1)')
 
 
@@ -252,7 +252,7 @@ def sold(port, n):
 
 @pytest.mark.parametrize("ai", [True, False])
 def test_the_picture_of_a_server_that_stopped_stays_for_who_wants_to_know_why(folder, run, ai):
-    """A request that changes something and stops ends the server. Where a person may ask why, there must still be something to press."""
+    """A request that stops after it has changed something ends the server. Where a person may ask why, there must still be something to press."""
     (folder / "shop.naya").write_text(SELL, encoding="utf-8")
     (folder / "naya.toml").write_text(TOML + ('\n[agents]\nai = "ask"\n' if ai else ""))
     told = folder / "told"
@@ -272,6 +272,8 @@ def test_the_picture_of_a_server_that_stopped_stays_for_who_wants_to_know_why(fo
         assert t.stop() == 101 and told.read_text().count('"gone"') == 1
     else:
         t.until("(?!)", 20)
+        with pytest.raises(OSError):  # it is gone, or else the next line would wait for ever
+            body(f"http://127.0.0.1:{server[1]}/")
         assert os.waitstatus_to_exitcode(os.waitpid(t.pid, 0)[1]) == 101
     assert "Traceback" not in t.said
     with pytest.raises(OSError):

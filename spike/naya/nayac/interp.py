@@ -220,6 +220,7 @@ class Interp:
     def __init__(self, prog, args=(), stdin="", fuel=10_000_000, calls=None, ended=None, start=None, clock=None, order=None):
         """start: the files it begins with. order: the turns of requests that were in at once (web.turns). calls, ended: the external calls recorded in a native run and its Outcome (difftest.run_recorded)."""
         self.calls, self.ended, self.asked = calls, ended, 0
+        self.touched = False  # has the request that is answered now changed something? (touched.py)
         self.externs = {f.name: f for x in prog.externs for f in x.fns}
         self.fns = {f.name: f for f in prog.fns}
         self.structs = {s.name: s.fields for s in prog.structs}
@@ -364,6 +365,14 @@ class Interp:
             raise OutOfFuel
 
     def stmt(self, st, frame):
+        if st.touch:
+            self.touched = self.touched or st.touch == "before"
+            self.step(st, frame)
+            self.touched = True
+        else:
+            self.step(st, frame)
+
+    def step(self, st, frame):
         self.tick()
         if isinstance(st, Let):
             frame[st.sym] = copy(self.expr(st.init, frame))
@@ -458,11 +467,12 @@ class Interp:
         request = Rec("Request", None, {"method": method, "path": target.partition("?")[0], "query": query, "headers": {"origin": origin} if origin else {}, "body": body})
         for b, v in zip(binds, [request, *parts]):
             frame[b.sym] = v
+        self.touched = answer.touch is not None
         try:
             r = self.expr(answer.value, frame).fields
         except Panic:
             self.web.reply(asked, st.body[k], 500, web.error(web.UNFINISHED))
-            if st.body[k].changes:
+            if st.body[k].changes and self.touched:  # something may be half done
                 raise
             return
         self.web.reply(asked, st.body[k], *web.settled(r["status"], r["body"]))
@@ -590,7 +600,10 @@ class Interp:
             last = arm.body[-1]
             if isinstance(last, ExprStmt):
                 self.tick()
-                return self.expr(last.expr, frame)
+                self.touched = self.touched or last.touch == "before"
+                v = self.expr(last.expr, frame)
+                self.touched = self.touched or last.touch is not None
+                return v
             self.stmt(last, frame)
             return None
         raise AssertionError("non-exhaustive match")

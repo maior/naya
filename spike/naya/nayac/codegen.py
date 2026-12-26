@@ -370,6 +370,8 @@ class Codegen:
                 skip = False
                 continue
             last = tail and k == len(body) - 1
+            if st.touch == "before":
+                self.emit(self.changed(), ind)
             found = self.find_idiom(body, k)
             if found:
                 # `for u in xs { if c { return u } } return none` is Iterator::find (clippy::manual_find)
@@ -446,15 +448,18 @@ class Codegen:
                 self.emit("break;" if isinstance(st, Break) else "continue;", ind)
             elif isinstance(st, ExprStmt):
                 # a block's last expression is its value; a statement-level match needs no `;`
-                bare = value and k == len(body) - 1 or isinstance(st.expr, Match)
+                bare = (value and k == len(body) - 1 or isinstance(st.expr, Match)) and st.touch != "after"
                 self.emit(self.lead(st.expr, self.expr(st.expr)) + ("" if bare else ";"), ind)
+            if st.touch == "after":
+                self.emit(self.changed(), ind)
 
     def serve(self, st, ind):
         """What answers a request, as a closure that several of them run at once (web.py). What some address changes is behind a
         lock; a request takes all the locks it needs before it begins, in the same order as every other, and holds them to its answer."""
         rule = lambda text: self.rule("serve.loop", text)
         lock = lambda text: self.rule("serve.lock", text)
-        server, route, steps, begin = (self.names.fresh(n) for n in ("server", "route", "steps", "begin"))
+        server, route, steps, begin, turn = (self.names.fresh(n) for n in ("server", "route", "steps", "begin", "turn"))
+        after = ".unwrap_or_else(|e| e.into_inner())"  # a stop does not close a lock for good: `begin` asks what it left
         start = st.start
         call = self.expr(start.expr if isinstance(start, Try) else start.call)
         if isinstance(start, Try):
@@ -489,17 +494,18 @@ class Codegen:
                 self.emit(rule(f"{k if k < len(st.body) - 1 else '_'} => {{"), inner + 1)
             for what, name in things.items():
                 if how := getattr(r, what):
-                    # after a stop halfway a lock is of no use any more: no answer. Lines that were printed are no such harm
-                    after = ".unwrap_or_else(|e| e.into_inner())" if what == "terminal" else ".ok()?"
                     self.emit(lock(f"let _{name} = {name}.{'write' if how == 'changes' else 'read'}(){after};"), inner + 2)
             for name, sym in held.items():
                 if name in r.sets or name in r.reads:
-                    self.emit(lock(f"let {snake(name)} = &{'mut ' if name in r.sets else ''}**{snake(name)}.{'write' if name in r.sets else 'read'}().ok()?;"), inner + 2)
+                    self.emit(lock(f"let {snake(name)} = &{'mut ' if name in r.sets else ''}**{snake(name)}.{'write' if name in r.sets else 'read'}(){after};"), inner + 2)
                     self.held[id(sym)] = "mutref" if name in r.sets else "ref"
-            self.emit(rule(f"{begin}()?;"), inner + 2)
+            # it is let go before the locks: who gets one of them knows whether something was left half done
+            self.emit(rule(f"let _{turn} = {begin}()?;"), inner + 2)
             for i, b in enumerate(r.then[1:-1]):
                 if id(b.sym) in u:
                     self.emit(rule(f"let {snake(b.name)} = std::mem::take(&mut {steps}[{i}]);"), inner + 2)
+            if r.then[-1].touch:
+                self.emit(self.changed(), inner + 2)
             self.emit(rule("Some(") + self.expr(r.then[-1].value) + rule(")"), inner + 2)
             self.held.clear()
             if many:
@@ -510,6 +516,10 @@ class Codegen:
         if isinstance(start, Catch):
             self.emit(rule("}"), ind + 1)
             self.emit(rule("}"), ind)
+
+    def changed(self):
+        """A request takes note that it changes something (touched.py)."""
+        return self.rule("serve.changed", f"{self.web_mod}::changed();")
 
     def refused(self, node, end=";"):
         """A server can write down which line of the program refused a request (refusing.py; web.py, NAYA_EVENTS)."""

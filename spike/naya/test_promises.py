@@ -306,10 +306,15 @@ def test_a_broken_promise_is_run_again_in_the_built_program(tmp_path):
 
 
 @needs_rust
-def test_a_server_that_stops_in_that_order_is_run_too(tmp_path):
-    src = SHOP.replace("till.wallet.balance + p.amount\n", "till.wallet.balance + p.amount / (p.refunded - 100)\n")
+@pytest.mark.parametrize("begun", [True, False])
+def test_a_server_that_stops_in_that_order_is_run_too(tmp_path, begun):
+    """One that had begun to change something ends; the other goes on (touched.py)."""
+    line = "till.wallet.balance = till.wallet.balance + p.amount"
+    src = SHOP.replace(line + "\n", ("till.wallet.balance = till.wallet.balance + 0\n    " if begun else "") + line + " / (p.refunded - 100)\n")
+    assert src != SHOP
     r = one("    return step.status != 500", src=src, workdir=tmp_path)
-    assert (r["status"], r["confirmed"], r["order"][-1]["status"]) == ("broken", True, 500) and "zero" in r["order"][-1]["ends"]
+    assert (r["status"], r["confirmed"], r["order"][-1]["status"]) == ("broken", True, 500)
+    assert "zero" in r["order"][-1]["ends"] if begun else r["order"][-1]["ends"] is None
 
 
 @needs_rust

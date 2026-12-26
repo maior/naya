@@ -226,7 +226,7 @@ def compare(old, new, src, asked, start=None):
     ways = [([*base, *way, way[-1], *base], len(base)) for way in variations(src, base, asked)]
     for whole, skip in [*ways, *between(base, asked)]:
         was, now = run(old, whole, start), run(new, whole, start)
-        mark, change = _first(was, now, whole, skip)
+        mark, change = _first(was, _without_stops(was, now, new, whole, start), whole, skip)
         if d.tried == 0 and len(now.answers) >= len(base) + len(asked):
             d.answer = now.answers[len(base) + len(asked) - 1]
         d.tried, d.marks = d.tried + 1, d.marks + mark
@@ -235,15 +235,25 @@ def compare(old, new, src, asked, start=None):
     return d
 
 
+def _without_stops(was, now, new, whole, start):
+    """What the repair answers to each request. A server goes on only after a stop that changed nothing: to it, that request was never
+    there. The repair does what was asked, and may rightly answer the ones after it otherwise; so it is asked those without it."""
+    stops = {k for k, a in enumerate(was.answers) if a == STOPPED}
+    if not stops or min(stops) == len(was.answers) - 1:
+        return now.answers
+    rest = iter(run(new, [q for k, q in enumerate(whole) if k not in stops], start).answers)
+    return [(now.answers[k] if k < len(now.answers) else None) if k in stops else next(rest, None) for k in range(len(was.answers))]
+
+
 def _first(was, now, whole, skip):
-    """The first request that is answered differently, or else the first that stopped before. A server that stops goes on only when that
-    address changes nothing, so what comes after it can still be compared."""
+    """The first request that is answered differently, or else the first that stopped before. now: the answers of the repair."""
     found = ("s", None)
     for k, before in enumerate(was.answers):
-        after = now.answers[k] if k < len(now.answers) else None
+        after = now[k] if k < len(now) else None
         if before == after and before != STOPPED:
             continue
-        change = Change(tuple(whole[skip:k + 1]) if k >= skip else tuple(whole[:k + 1]), before, after, was.stop.line if before == STOPPED and was.stop else None)
+        asked = [q for i, q in enumerate(whole[:k + 1]) if i >= (skip if k >= skip else 0) and (i == k or was.answers[i] != STOPPED)]
+        change = Change(tuple(asked), before, after, was.stop.line if before == STOPPED and was.stop else None)
         if before == STOPPED:
             if after is None or after == before:
                 return "x", change
