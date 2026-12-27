@@ -19,6 +19,16 @@ WHOLE = {"title": "Pay at once", "gets": "paid in the first month", "kind": "ans
          "changes": [{"old": DIVIDE, "new": "    if a.months == 0 { return Paid(a.id, a.amount, 0, a.amount, a.amount) }\n" + DIVIDE}]}
 REFUSE = {"title": "Refuse", "gets": "refused", "kind": "refuse", "requirement": "Zero months is refused.",
           "changes": [{"old": MONTHS, "new": MONTHS + '    if a.months == 0 { throw "months must not be 0" } // zero months\n'}]}
+PASS = {"old": "let p = plan(a)\n", "new": "let p = plan(a)?\n"}
+
+
+def guard(cond, how='throw "months must not be 0"'):
+    """A repair that refuses right in front of the division, when cond holds."""
+    return {**REFUSE, "title": "Refuse it", "changes": [{"old": "fn plan(a: Ask) -> Paid {\n", "new": f"fn plan(a: Ask) -> Paid throws {{\n    if {cond} {{ {how} }} // zero months\n"}, PASS]}
+
+
+SAFE = guard("a.months == 0")
+CALLER = {**REFUSE, "title": "Refuse in the caller", "changes": [{"old": PASS["old"], "new": 'if a.months == 0 { throw "months must not be 0" } // zero months\n    ' + PASS["old"]}]}
 SAID = {"cause": "The app sent 0 months.", "question": "What about 0 months?", "requests": ['POST /payments {"id": "N1", "card": "B", "amount": 90000, "months": 0}'], "repairs": [WHOLE, REFUSE]}
 quick = pytest.mark.skipif(shutil.which("cargo") is None, reason="needs Rust")
 
@@ -32,7 +42,7 @@ def why(tmp_path):
     """why(said, ..): what is shown when the model says these things, one after the other. built=False leaves the build with Rust out."""
     (tmp_path / "card.naya").write_text(CARD, encoding="utf-8")
 
-    def go(*said, src=None, built=False, line=21, env=None, seconds=20, language="en"):
+    def go(*said, src=None, built=False, line=21, env=None, seconds=20, language="en", prove=None):
         if src:
             (tmp_path / "card.naya").write_text(src, encoding="utf-8")
         for k, s in enumerate(said):
@@ -52,7 +62,7 @@ sys.stdout.write(f.read_text(encoding="utf-8"))
         rust = next(s["rust_lines"][0] for s in r.compiled.lens["stops"] if s["naya_pos"][0] == line and s["kind"] in ("divide", "overflow"))
         event = {"event": "stop", "address": "POST /payments", "rust": f"main.rs:{rust}", "count": 3}
         return explain.explain(r, event, {**os.environ, "NAYA_AI": f'"{sys.executable}" "{tmp_path / "model.py"}"', "NAYA_ALERT_SLACK": "secret", **(env or {})},
-                               language=language, work=tmp_path / "work", build=built, seconds=seconds)
+                               language=language, work=tmp_path / "work", build=built, seconds=seconds, prove=prove)
     go.at = tmp_path
     return go
 
@@ -82,6 +92,32 @@ def test_a_plain_refusal_is_always_asked_for(why):
     """It is the one that the agent may put in by itself (heal.safe)."""
     why(SAID)
     assert "The last repair is always the plain refusal" in (why.at / "asked0").read_text(encoding="utf-8")
+
+
+def proves(p, o):
+    return None if o.title == "Refuse it" else "it can still stop there"
+
+
+def test_a_refusal_that_is_not_proved_is_asked_for_once_more(why):
+    x = why(with_(repairs=[WHOLE, CALLER]), with_(repairs=[SAFE]), prove=proves)
+    assert [o.title for o in x.options] == ["Pay at once", "Refuse it"] and x.calls == 2  # it takes the place of the other refusal
+    asked = (why.at / "asked1").read_text(encoding="utf-8")
+    assert "it can still stop there" in asked and "line 21: let monthly = a.amount / a.months" in asked and "zero months" in asked
+
+
+@pytest.mark.parametrize("second", [with_(repairs=[{**CALLER, "title": "Another one"}]), with_(repairs=[WHOLE]), with_(repairs=[]), "I cannot.", None])
+def test_what_was_found_first_stays_when_the_second_answer_is_no_better(why, second):
+    x = why(with_(repairs=[WHOLE, CALLER]), *([second] if second else []), with_(repairs=[SAFE]) if second else "", prove=proves)
+    assert [o.title for o in x.options] == ["Pay at once", "Refuse in the caller"] and x.why is None and x.calls == 2
+    assert len(list(why.at.glob("asked*"))) == 2
+
+
+def test_nothing_is_asked_twice_without_need(why):
+    assert why(with_(repairs=[WHOLE, SAFE]), prove=proves).calls == 1
+
+
+def test_a_person_who_chooses_needs_no_proof(why):
+    assert why(with_(repairs=[WHOLE, CALLER])).calls == 1
 
 
 def test_the_program_itself_is_not_touched(why):

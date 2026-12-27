@@ -23,15 +23,25 @@ from nayac.refusals import judge
 
 
 def safe(p, o):
-    """May this Option of the Program p be put in without a person? Only a refusal of what would have stopped anyway: the compiler has to prove it
-    (nayac/refusals.py), and none of the requests that were tried may be answered in another way."""
-    if o.difference.changed or o.difference.other_words or not 400 <= o.status < 500:
-        return False
+    """May this Option of the Program p be put in without a person?"""
+    return unsafe(p, o) is None
+
+
+def unsafe(p, o):
+    """None, or why not. Only a refusal of what would have stopped anyway may: the compiler has to prove it (nayac/refusals.py), and none of the
+    requests that were tried may be answered in another way."""
+    if not 400 <= o.status < 500:
+        return f"the request that stopped gets an answer with the status {o.status}, which is no refusal"
+    if other := o.difference.changed or o.difference.other_words:
+        return f"another request is answered differently than before: {' '.join(other[0].asked[-1]).strip()}"
     try:
         v = judge(p.compiled, p.with_text(o.bare), p.text, o.bare)
-    except NayaError:
-        return False
-    return v.no is None and bool(v.guards) and all(g.exact for g in v.guards)
+    except NayaError as e:
+        return f"it does not compile: {e}"
+    if v.no is not None or not v.guards:
+        return v.no or "there is no refusal in it"
+    wide = next((g for g in v.guards if not g.exact), None)
+    return wide and f"it is not certain that the program would stop whenever `{wide.cond}` is true"
 
 
 class Heal:

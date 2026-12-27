@@ -876,7 +876,8 @@ When a request stops the server, the agent now asks the AI without anybody press
 - What gives a new answer is a rule of your business and waits for you: is a payment over 0 months refused, or paid at once? Until you choose, it is refused, and the page offers the other answers.
 - You are told: on the page and as an alert (below). "Go back" takes it back, and then the agent changes nothing by itself until the next start.
 - When no repair is safe, it changes nothing, and the page asks you to choose.
-- The code goes to the AI without a press, at most `ai_calls` times a day. Each stop is asked about once.
+- The code goes to the AI without a press, at most `ai_calls` times a day. Each stop is asked about once. When no repair of the answer can be proved safe, the AI is told why
+  and gives the refusal once more; that is a second question.
 - It works where somebody can hear of it: at a terminal, or with alerts set up.
 - Where the one who writes a change and the one who approves it must be two people, stay with `heal = "ask"`.
 

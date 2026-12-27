@@ -502,7 +502,7 @@ def main(argv=None):
             healer.append(heal.Heal(k, desk, f"{a.events}.swaps", a.heal, a.no_heal))
             s.heal = healer[0]
             if settings.heal == "refuse":
-                alone = heal.Alone(s.heal)
+                alone, desk.prove = heal.Alone(s.heal), heal.unsafe
         s.may_ask(desk)
     # only now: a page that came before all was ready would never be told the token of its buttons
     where = Path(f"{a.events}.page")  # for the first screen of naya (nayac/home.py)

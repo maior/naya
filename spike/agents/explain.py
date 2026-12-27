@@ -137,6 +137,21 @@ def question(p, event, lines, language, wrong=None):
             f"```naya\n{p.text}\n```\n")
 
 
+PLAIN = """Your last answer was used, but not one of its repairs may be put in without a person. It was asked for a plain refusal, and {mine}
+That is not proved to be safe: {why}
+Give only the plain refusal once more, so that it can be proved: the same requests, cause and question, and one repair in "repairs", of the kind
+"refuse". Its `if` stands in the function {fn}, directly in front of this statement, which stays as it is, and not in a function that calls it:
+line {line}: {code}
+Its condition is as simple as it can be, such as `n == 0` in front of a division by n. Nothing else is put in: no `let`, no function, no struct.
+"""
+
+
+def plainly(p, event, lines, language, stop, r, why):
+    """The question for the plain refusal alone. r: the repair that was meant to be it, if there was one; why it cannot be proved."""
+    mine = f"it gave this:\n{json.dumps(r['changes'], ensure_ascii=False)}" if r else "it gave none."
+    return PLAIN.format(mine=mine, why=why, fn=stop.fn, line=stop.line, code=p.text.split("\n")[stop.line - 1].strip()) + "\n" + question(p, event, lines, language)
+
+
 def command(env):
     if own := env.get("NAYA_AI"):
         return own if os.name == "nt" else shlex.split(own), False
@@ -300,8 +315,9 @@ def verified(p, text, work, name, env):
         raise Wrong(f"it does not pass naya verify: {(done.stdout + done.stderr).strip()[-300:]}")
 
 
-def explain(p, event, env=None, language="en", work=None, build=True, seconds=SECONDS, spent=None, told=lambda step: None):
-    """Explained. told(step) hears how far it is: "ask", "try", "build"."""
+def explain(p, event, env=None, language="en", work=None, build=True, seconds=SECONDS, spent=None, told=lambda step: None, prove=None):
+    """Explained. told(step) hears how far it is: "ask", "try", "build". prove(p, option): None when it may be put in without a person, or why not;
+    where none may, the plain refusal is asked for once more."""
     env, begun = dict(os.environ if env is None else env), time.monotonic()
     work = Path(work or p.path.parent / "out/repairs")
     lines = p.lines(event)
@@ -339,6 +355,20 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
                 good.append(tried(p, stop, said["asked"], r))
             except Wrong as e:
                 out.dropped.append(f"{r['title']}: {e}")
+        if prove and good and all(prove(p, o) for o in good):
+            mine = next((r for r in reversed(said["repairs"]) if r["kind"] == "refuse"), None)
+            was = next((o for o in reversed(good) if mine and o.title == mine["title"]), None)
+            why = prove(p, was) if was else out.dropped[-1] if out.dropped else "there is no refusal"
+            try:
+                told("ask")
+                out.calls += 1
+                again = read(ask(env, plainly(p, event, lines, language, stop, mine, why), seconds, spent))
+                told("try")
+                new = next((o for r in again["repairs"] if r["kind"] == "refuse" and not prove(p, o := tried(p, stop, said["asked"], r))), None)
+                if new:
+                    good = [*(o for o in good if o is not was), new]
+            except (NoAnswer, Wrong, differ.Cannot):
+                pass  # what was found first is left to a person
         if warm:
             told("build")
             warm.join()

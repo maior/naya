@@ -22,21 +22,12 @@ import keeper
 import seen
 from nayac import project
 from test_alerts import Messenger
-from test_explain import CARD, REFUSE, SAID, WHOLE
+from test_explain import CALLER, CARD, REFUSE, SAFE, SAID, WHOLE, guard
 from test_mend import TOML, Desk
 
 real = pytest.mark.skipif(os.name == "nt" or shutil.which("cargo") is None, reason="Windows has another way to hand over a port" if os.name == "nt" else "needs Rust")
 HEAL = TOML % 5 + 'heal = "ask"\n'
 ALONE = TOML % 5 + 'heal = "refuse"\n'
-PASS = {"old": "let p = plan(a)\n", "new": "let p = plan(a)?\n"}
-
-
-def guard(cond, how='throw "months must not be 0"'):
-    """A repair that refuses right in front of the division, when cond holds."""
-    return {**REFUSE, "title": "Refuse it", "changes": [{"old": "fn plan(a: Ask) -> Paid {\n", "new": f"fn plan(a: Ask) -> Paid throws {{\n    if {cond} {{ {how} }} // zero months\n"}, PASS]}
-
-
-SAFE = guard("a.months == 0")
 ZERO = {"id": "Z", "card": "B", "amount": 90000, "months": 0}
 
 
@@ -45,7 +36,12 @@ class Run:
         self.folder, self.own, self.lines = folder, Messenger(), []
         (folder / "card.naya").write_text(re.sub(r"serve\(\d+", "serve(0", src), encoding="utf-8")
         (folder / "naya.toml").write_text(toml, encoding="utf-8")
-        (folder / "model.py").write_text(f"import sys\nopen({str(folder / 'asked.txt')!r}, 'w', encoding='utf-8').write(sys.stdin.read())\nprint({json.dumps(said)!r})\n", encoding="utf-8")
+        (folder / "model.py").write_text(f"import sys\nopen({str(folder / 'asked.txt')!r}, 'w', encoding='utf-8').write(sys.stdin.read())\n", encoding="utf-8")
+        for k, s in enumerate(said if isinstance(said, list) else [said]):
+            (folder / f"said{k}.txt").write_text(json.dumps(s), encoding="utf-8")
+        with open(folder / "model.py", "a", encoding="utf-8") as f:  # what is said last is said again
+            f.write(f"from pathlib import Path\nat = Path({str(folder)!r})\nn = len(list(at.glob('question*')))\n(at / f'question{{n}}').write_text('')\n"
+                    "f = at / f'said{n}.txt'\nprint((f if f.exists() else max(at.glob('said*.txt'))).read_text(encoding='utf-8'))\n")
         self.p = subprocess.Popen([sys.executable, str(HERE.parent / "naya/naya.py"), "run", "card.naya"], cwd=folder, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8",
                                   env={**os.environ, "NAYA_ALERT_WEBHOOK": self.own.url, "NAYA_AI": f'"{sys.executable}" "{folder / "model.py"}"', "LANG": "en"})
         threading.Thread(target=lambda: self.lines.extend(self.p.stderr), daemon=True).start()
@@ -315,7 +311,8 @@ def test_only_a_refusal_of_what_would_have_stopped_is_safe(tmp_path):
 def test_what_was_tried_and_what_was_proved_both_have_to_say_so(tmp_path):
     p, (o,) = options(tmp_path, SAFE)
     assert heal.safe(p, o)
-    for d in ({"changed": ["x"]}, {"other_words": ["x"]}):
+    x = SimpleNamespace(asked=[("GET", "/x", "")])
+    for d in ({"changed": [x]}, {"other_words": [x]}):
         kept = {k: getattr(o.difference, k) for k in d}
         for k, v in d.items():
             setattr(o.difference, k, v)
@@ -473,3 +470,24 @@ def test_the_agent_puts_nothing_in_that_only_a_person_can_decide(run):
     assert r.ask("POST", "/payments", {**ZERO, "id": "Z4"})[0] == 500 and d.state["heal"]["now"] is None
     assert d.post(do="swap", option=0).status == 202  # and the person can
     assert healed(d)[1]["heal"]["now"]["by"] == "person"
+
+
+def test_it_says_why_a_repair_is_not_safe(tmp_path):
+    """The words that go back to the model."""
+    p, os_ = options(tmp_path, SAFE, CALLER, WHOLE, REFUSE, guard("a.months < 1"))
+    assert [heal.unsafe(p, o) is None for o in os_] == [heal.safe(p, o) for o in os_] == [True, False, False, False, False]
+    words = [heal.unsafe(p, o) for o in os_[1:]]
+    assert "can still stop" in words[0] and "201" in words[1] and "differently" in words[2] and "differently" in words[3], words
+    os_[4].difference.changed = []  # as if no request had shown it
+    assert "a.months < 1" in heal.unsafe(p, os_[4])
+
+
+@real
+def test_the_agent_asks_once_more_when_the_refusal_stands_in_the_wrong_place(run):
+    """What the real model did on 2026-12-28: the refusal is right, but in the function that calls the one that stops."""
+    r = run(toml=ALONE, said=[{**SAID, "repairs": [WHOLE, CALLER]}, {**SAID, "repairs": [SAFE]}])
+    assert r.ask("POST", "/payments", ZERO)[0] == 500
+    end = time.time() + 90
+    while (got := r.ask("POST", "/payments", ZERO))[0] == 500 and time.time() < end:
+        time.sleep(0.3)
+    assert got == (400, '{"error":"months must not be 0"}') and len(list(r.folder.glob("question*"))) == 2

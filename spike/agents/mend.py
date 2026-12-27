@@ -49,6 +49,7 @@ class Mend:
     def __init__(self, program, events, most, language, changed):
         """changed(): somebody should look at state() again."""
         self.path, self.language, self.changed = Path(program), language, changed
+        self.prove = None  # as in explain.explain, when the agent may act by itself (heal.py)
         self.runs, self.swap = self.path, False  # what runs may be a repaired one (heal.py)
         self.calls, self.token = Calls(f"{events}.ai", most), secrets.token_hex(16)
         self.jobs, self.found, self.lock = {}, {}, threading.Lock()  # both by (the program that ran, the key of the stop): another program may stop under the same key
@@ -84,7 +85,7 @@ class Mend:
             self.step(on, key, {"step": step})
         try:
             p = explain.Program(on, self.path, self.swap)
-            x = explain.explain(p, event, language=self.language, told=told)
+            x = explain.explain(p, event, language=self.language, told=told, prove=self.prove)
             with self.lock:
                 self.found[on, key] = x
             self.step(on, key, {"step": "done", "file": self.path.name, "line": x.line, "cause": x.cause, "question": x.question, "why": x.why,
