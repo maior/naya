@@ -350,7 +350,7 @@ for(const e of document.querySelectorAll("#pic .pane>svg text")){if(!e.textConte
 document.body.append(Object.assign(document.createElement("div"),{id:"under",textContent:"LOOKED "+document.querySelectorAll("#pic .pane>svg text").length+" ["+o.join("; ")+"]"}))},900))</script>"""
 
 
-def drawn(s, jobs, last, *scene, extra=""):
+def drawn(s, jobs, last, *scene, extra="", font=None):
     """The page of a server that has these jobs, after a request that changed the last one of them."""
     told(s, rules=SAYS)
     s.show()
@@ -366,7 +366,7 @@ def drawn(s, jobs, last, *scene, extra=""):
     broken = next(r for r in P["rules"] if r["status"] == "broken")
     P["rules"] = [{**broken, "way": [0], "due": None}]
     P |= {"requests": {"POST /jobs/{id}": "{id}번을 바꾸기"}, "look": {"scene": list(scene), "asks": {"POST /jobs/{id}": "clock"}}, "names": {"jobs.done": "모두 마친 것"}, "units": {}}
-    f.write_text((page[:old.start(1)] + json.dumps(m, ensure_ascii=False).replace("</", "<\\/") + page[old.end(1):]).replace("</body>", extra + UNDER + "</body>"), encoding="utf-8")
+    f.write_text((page[:old.start(1)] + json.dumps(m, ensure_ascii=False).replace("</", "<\\/") + page[old.end(1):]).replace("</body>", extra + UNDER + "</body>").replace("</head>", f"<style>body{{font-family:{font}!important}}</style></head>" if font else "</head>"), encoding="utf-8")
     dom, _ = shown(f)
     return dom, re.search(r'id="under">LOOKED (\d+) \[(.*?)\]<', dom)
 
@@ -382,10 +382,14 @@ def test_the_check_of_covered_words_can_find_one(lens):
 
 
 @needs_chrome
-def test_three_times_that_overlap_and_the_two_ways_to_draw_them_stay_readable(lens):
+@pytest.mark.parametrize("font", [None, "Zapfino"])  # it has the widest letters on a Mac; those of Linux are wide too
+def test_three_times_that_overlap_and_the_two_ways_to_draw_them_stay_readable(lens, font):
     jobs = [["A", "Kim", False, 540, 600], ["B", "Lee", False, 600, 660], ["A", "Kim", False, 800, 860], ["B", "Lee", False, 810, 870], ["B", "Kim", False, 900, 960]]
-    dom, got = drawn(lens(KOREAN), jobs, ["A", "Kim", False, 820, 880], {**TIMES, "by": "who"}, {**TIMES, "by": "room"}, TIMES)
-    assert int(got[1]) > 30 and not got[2], got[2]
+    dom, got = drawn(lens(KOREAN), jobs, ["A", "Kim", False, 820, 880], {**TIMES, "by": "who"}, {**TIMES, "by": "room"}, TIMES, font=font)
+    assert int(got[1]) > 30 and "spills" not in got[2], got[2]
+    if font:  # its lines are so high that they lie on each other everywhere
+        return
+    assert not got[2], got[2]
     assert dom.split('class="show')[1].split('class="words"')[0].count(">820–880</text>") == 3
 
 
