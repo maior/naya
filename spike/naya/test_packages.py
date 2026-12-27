@@ -316,7 +316,9 @@ def test_two_packages_of_one_name(tmp_path):
 @pytest.mark.parametrize("line, says", [
     ('money = "../lib"', "'money' needs where it comes from"),
     ('money = { from = "../nowhere" }', "the package money is not there: ../nowhere has no naya.toml"),
-    ('money = { from = "https://git.example.com/money.git" }', "naya cannot fetch a package yet"),
+    ('money = { from = "https://git.example.com/money.git" }', "'money' needs its version"),
+    ('money = { from = "http://git.example.com/money.git", version = "1.0.0" }', "over https or ssh, not http"),
+    ('money = { from = "../lib", folder = "x" }', "inside a git repository"),
     ('money = { from = "../lib", may = ["net"] }', "may of 'money' is a list of files, network, time, print, input"),
     ('money = { from = "../lib", may = "time" }', "may of 'money' is a list of"),
     ('money = { from = "../lib", version = "1.3.0" }', "the package money is 1.2.0, not 1.3.0"),

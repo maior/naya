@@ -1122,11 +1122,17 @@ The team that offers it names Naya in its `naya.toml`.
 money = { file = "money.naya", for = ["naya"] }
 ```
 
-You write where it is, and what it may do outside. An empty list means: calculate, and nothing else.
+You fetch it from their git with one command. It says what the package offers and what it can do outside.
+
+```bash
+naya add https://git.example.com/money.git
+```
+
+The command writes a line into your `naya.toml`. `may` says what the package is allowed to do outside. An empty list means: calculate, and nothing else.
 
 ```toml
 [packages]
-money = { from = "../lib", may = [] }
+money = { from = "https://git.example.com/money.git", version = "1.2.0", may = [] }
 ```
 
 Then you take the names that you need, one on a line. Nothing else comes in, so names of theirs never meet yours. If two are alike, give one another name.
@@ -1144,7 +1150,13 @@ money.naya:3: the package money may not ask other servers: interest -> rate -> h
 
 - What `may` can allow: `files`, `network`, `time`, `print`, and `input` for the arguments and the terminal.
 - `naya verify` runs the tests of the package too. The fence does not notice a wrong calculation; tests do.
-- For now a package comes from a folder on the same computer, and cannot contain Rust or a server.
+- The code goes to `packages/` and what came is written in `naya.lock`. Commit both. After that nothing is fetched again: it builds without the internet, and when the other repository is gone.
+- When somebody changes a letter in `packages/`, the program does not compile until it is taken back.
+- `naya add` alone brings back what is missing. If the other team has put something else under the same version in the meantime, it stops and says so.
+- A version is a tag in git, `v1.2.0`. Without `--version` you get the highest. `--folder` names the project inside a bigger repository.
+- git signs in as it always does. An address with a password in it is refused.
+- `naya add ../lib` uses a folder on the same computer. It is not copied.
+- A package cannot contain Rust or a server yet.
 
 ### Larger programs
 

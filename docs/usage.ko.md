@@ -1107,11 +1107,17 @@ not an item: items[0].price must be a whole number, not a text
 money = { file = "money.naya", for = ["naya"] }
 ```
 
-쓰는 쪽은 어디에 있는지와, 바깥에 무엇을 해도 되는지를 적습니다. 비워 두면 계산만 할 수 있습니다.
+쓰는 쪽은 명령 하나로 그 팀의 git에서 가져옵니다. 무엇을 내놓는지, 바깥에 무엇을 할 수 있는지 알려 줍니다.
+
+```bash
+naya add https://git.example.com/money.git
+```
+
+그러면 내 `naya.toml`에 한 줄이 생깁니다. `may`는 바깥에 해도 되는 일입니다. 비어 있으면 계산만 할 수 있습니다.
 
 ```toml
 [packages]
-money = { from = "../lib", may = [] }
+money = { from = "https://git.example.com/money.git", version = "1.2.0", may = [] }
 ```
 
 그다음 필요한 이름을 한 줄에 하나씩 적습니다. 적은 것만 들어오므로 남의 이름과 내 이름이 섞이지 않습니다. 같은 이름이 있으면 다른 이름을 붙입니다.
@@ -1129,7 +1135,13 @@ money.naya:3: the package money may not ask other servers: interest -> rate -> h
 
 - `may`에 적을 수 있는 것: `files`(파일), `network`(다른 서버), `time`(시각), `print`(화면), `input`(실행할 때 준 인자와 입력).
 - `naya verify`는 가져온 코드의 시험도 함께 돌립니다. 틀린 계산은 이 울타리가 아니라 시험이 찾습니다.
-- 지금은 같은 컴퓨터의 폴더에서만 가져오고, Rust나 서버가 든 패키지는 쓸 수 없습니다.
+- 코드는 `packages/`에 들어오고, 무엇이 왔는지는 `naya.lock`에 적힙니다. 둘 다 커밋하세요. 그 뒤로는 다시 받지 않으므로 인터넷이 막힌 곳에서도, 원래 저장소가 사라져도 빌드됩니다.
+- 누가 `packages/` 안을 한 글자라도 고치면, 되돌릴 때까지 컴파일되지 않습니다.
+- `naya add`만 치면 빠진 것을 다시 가져옵니다. 그 사이 같은 판 번호에 다른 내용을 올려 두었다면 멈추고 알려 줍니다.
+- 판은 git의 태그 `v1.2.0`입니다. `--version`을 적지 않으면 가장 높은 판을 가져옵니다. 큰 저장소 안의 한 폴더라면 `--folder`로 적습니다.
+- 로그인은 평소처럼 git이 합니다. 비밀번호가 든 주소는 거절합니다.
+- `naya add ../lib`은 같은 컴퓨터의 폴더를 씁니다. 복사하지 않습니다.
+- Rust나 서버가 든 패키지는 아직 쓸 수 없습니다.
 
 ### 더 큰 프로그램
 

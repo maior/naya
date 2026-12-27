@@ -56,9 +56,11 @@ dist/python/pricing/   Python에서 import pricing. 설치할 것이 없다
 
 ### 다른 팀의 코드 쓰기: `[packages]`
 
+`naya add https://git.example.com/money.git`이 코드를 `packages/`에 가져오고 이 줄을 적습니다. 무엇이 왔는지는 `naya.lock`에 남습니다. 둘 다 커밋하면 빌드할 때 네트워크를 쓰지 않습니다.
+
 ```toml
 [packages]
-money = { from = "../lib", may = [] }
+money = { from = "https://git.example.com/money.git", version = "1.2.0", may = [] }
 ```
 
 `import money.interest`라고 적으면 그 이름만 들어옵니다. `may`는 그 코드가 해도 되는 일입니다. 적지 않은 일을 하면 컴파일되지 않습니다.
@@ -71,7 +73,7 @@ money = { from = "../lib", may = [] }
 | `print` | 화면에 쓰기 |
 | `input` | 실행할 때 준 인자와 입력 읽기 |
 
-내놓는 쪽은 `[libraries]`에 `money = { file = "money.naya", for = ["naya"] }`라고 적습니다. `naya verify`는 가져온 코드의 시험도 함께 돌립니다. 지금은 같은 컴퓨터의 폴더에서만 가져옵니다.
+내놓는 쪽은 `[libraries]`에 `money = { file = "money.naya", for = ["naya"] }`라고 적습니다. `naya verify`는 가져온 코드의 시험도 함께 돌립니다. 같은 컴퓨터의 폴더를 쓰려면 `naya add ../lib`입니다.
 
 `naya run`으로 켠 서버의 그림을 원하지 않으면 `[agents]` 아래에 `watch = false`를 적습니다. 문제가 생겼을 때 누구에게 알릴지는 `[agents.alerts]`에 적습니다([사용 설명서](usage.ko.md)의 "알림").
 

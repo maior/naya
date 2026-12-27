@@ -18,6 +18,7 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import lock
 from .codegen_types import snake
 from .errors import NayaError, meant
 from .nodes import Call, Named, Node, Serve, walk_stmts
@@ -25,6 +26,7 @@ from .stdlib import AGENT, FILES, FUNCTIONS, JSON, TIME, WEB
 
 TOML = "naya.toml"
 NAME = re.compile(r"[a-z][a-z0-9_]*")
+REMOTE = re.compile(r"\w+://|[\w.-]+@[\w.-]+:")  # an address of git, and no folder
 MAY = {  # a word of `may` -> (the effects it stands for, what a package does that needs it)
     "files": (("file:read", "file:write"), "read or write files"),
     "network": (("network:out", "network"), "ask other servers"),
@@ -32,6 +34,7 @@ MAY = {  # a word of `may` -> (the effects it stands for, what a package does th
     "print": (("stdout",), "write to the terminal"),
     "input": (("input",), "read the arguments or the terminal"),
 }
+EFFECT = {n: t[-1] for n, t in {**FILES, **TIME, **WEB, **AGENT, **FUNCTIONS}.items()} | {"print": "stdout"}  # what does it outside
 LANGUAGE = {*FILES, *TIME, *WEB, *AGENT, *FUNCTIONS, *JSON, "toInt", "toDecimal", "print", "mapOf", "serve"}
 TYPES = {"Int", "String", "Bool", "Unit", "Float", "Decimal", "List", "Map", "Request", "Response"}
 
@@ -86,10 +89,31 @@ class Package:
     root: Path  # the folder of its project
     may: tuple = ()
     version: str = ""
+    seal: str = ""  # of one that was fetched: the sha256 of all its files
+
+    def same(self, other):
+        return self.file == other.file or bool(self.seal) and self.seal == other.seal
 
 
 class ShelfError(Exception):
     """naya.toml has not what an import asks for."""
+
+
+def plain(path):
+    """May a file of git be written under this name, on every computer?"""
+    return not re.search(r'[\\:*?"<>|\0]', path) and not {"", ".", "..", ".git"} & set(path.split("/"))
+
+
+def bad_address(at):
+    """Why nothing is fetched from there, or None. naya.toml is read by many: a password does not belong into it."""
+    if not (m := re.match(r"(\w+)://([^/]*)", at)):
+        return None
+    kind, who = m[1].lower(), m[2].rpartition("@")[0]
+    if who and (kind != "ssh" or ":" in who):
+        return "the address of a package has a password or a token in it, and naya.toml is no place for one: leave it out, git asks for it or knows it"
+    if kind not in ("https", "ssh", "file"):
+        return f"a package comes over https or ssh, not {kind}: on the way anybody could change it"
+    return None
 
 
 class Shelf:
@@ -99,7 +123,8 @@ class Shelf:
         from . import project  # it needs this module
         self.toml, self.project = toml, project
         try:
-            self.given = project.read(toml).packages
+            self.home = lock.home(toml)
+            self.given = project.read(toml, there=self.home == toml).packages
         except project.ProjectError as e:
             raise ShelfError(str(e)) from None
 
@@ -108,6 +133,11 @@ class Shelf:
         if name not in self.given:
             raise ShelfError(f"there is no package '{name}' in naya.toml{meant(name, self.given)}: write it under [packages]")
         g = self.given[name]
+        try:
+            if REMOTE.match(g["from"]) or self.home != self.toml:  # what a fetched package uses was fetched beside it
+                return self._fetched(name, g)
+        except lock.LockError as e:
+            raise ShelfError(str(e)) from None
         root = self.toml.parent / g["from"]
         if not (root / TOML).is_file():
             raise ShelfError(f"the package {name} is not there: {g['from']} has no naya.toml")
@@ -121,6 +151,18 @@ class Shelf:
         if g.get("version", its.version) != its.version:
             raise ShelfError(f"the package {name} is {its.version}, not {g['version']}")
         return Package(name, offered[name].resolve(), root.resolve(), tuple(g.get("may", ())), its.version)
+
+    def _fetched(self, name, g):
+        folder, got = lock.fetched(self.home.parent, name)
+        if self.home == self.toml and (got["from"], got.get("folder", ""), got["version"]) != (g["from"], g.get("folder", ""), g["version"]):
+            other = f"{name} {g['version']}, and {got['version']} was" if g["version"] != got["version"] else f"{name} from another place than it was"
+            raise ShelfError(f"naya.toml wants {other} fetched: delete {lock.FOLDER}/{name} and run naya add")
+        try:
+            its = self.project.read(folder / TOML, there=False)
+        except self.project.ProjectError as e:
+            raise ShelfError(f"the package {name} cannot be used: {lock.FOLDER}/{name}/{e}") from None
+        file = next(x.file for x in its.libraries if x.name == name)
+        return Package(name, file.resolve(), folder.resolve(), tuple(g.get("may", ())), its.version, got["sha256"])
 
 
 def toml_of(path):
@@ -246,14 +288,13 @@ def fence(own, lens, packages, names, places):
     calls = {}
     for c in own.calls:
         calls.setdefault(c["caller"], []).append((c["callee"], c["naya_pos"]))
-    effect = {n: t[-1] for n, t in {**FILES, **TIME, **WEB, **AGENT, **FUNCTIONS}.items()} | {"print": "stdout"}
     for p in packages:
         allowed = {e for w in p.may for e in MAY[w][0]}
         for name in [n for n in todo if n in names.back and names.back[n].package == p.name]:
             for e in todo[name]["effects"]:
                 if e.startswith("mutates:") or e in allowed:
                     continue
-                way = _way(name, e, calls, todo, effect)
+                way = _way(name, e, calls, todo, EFFECT)
                 word = next(w for w, (es, _) in MAY.items() if e in es)
                 pos = way[-1][1]
                 holder = way[-2][0]
@@ -261,6 +302,18 @@ def fence(own, lens, packages, names, places):
                 more = [w for w in MAY if w in p.may or w == word]
                 raise NayaError(f"the package {p.name} may not {MAY[word][1]}: {steps}. Allow it in naya.toml with may = [{', '.join(chr(34) + w + chr(34) for w in more)}], "
                                 "or use another version", *pos, places[holder])
+
+
+def doings(own, lens, names, mine):
+    """What these functions do outside -> {a word of may: the shortest way to it}. lens: with the names as told."""
+    fns, calls, out = {s["name"]: s for s in lens["symbols"] if s["kind"] == "fn"}, {}, {}
+    for c in own.calls:
+        calls.setdefault(names.told(c["caller"]), []).append((names.told(c["callee"]), c["naya_pos"]))
+    for word, (effects, _) in MAY.items():
+        ways = [_way(n, e, calls, fns, EFFECT) for n in sorted(mine) for e in fns[n]["effects"] if e in effects]
+        if ways:
+            out[word] = " -> ".join(n for n, _ in min(ways, key=len))
+    return out
 
 
 def _way(name, e, calls, fns, effect):

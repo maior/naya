@@ -567,7 +567,8 @@ letter, those of structs, enums and variants with an upper-case one. Order does 
 `util.helper(1)`, and define each name once. Only `main` may be in several files: the one of an imported file is there to try that
 file by itself, and stays out together with its `// test` comments.
 
-Code of another team is a package, written under `[packages]` in `naya.toml`: `money = { from = "../lib", may = [] }`.
+Code of another team is a package. `naya add https://git.example.com/money.git` fetches it into `packages/` and names it in `naya.toml`:
+`money = { from = "..", version = "1.2.0", may = [] }`. Add one only when the person asked for it, and never change anything in `packages/`.
 
 - `import money.interest` takes one function, struct, enum or variant out of it, `import money.Rate as BankRate` gives it another name.
   With an enum its variants come too. In the code they stand without the package: `interest(Rate(3), 100)`.

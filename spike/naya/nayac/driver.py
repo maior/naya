@@ -221,6 +221,9 @@ def main(argv=None):
     argv = [a for a in argv if not (put_in and a == "--calls")]
     alone = argv[:1] == ["run"] and "--alone" in argv
     argv = [a for a in argv if not (alone and a == "--alone")]
+    if argv[:1] == ["add"]:
+        from .fetch import main as add
+        return add(argv[1:])
     if argv[:1] == ["lib"] and len(argv) > 1:
         from .library import main as lib
         return lib(argv[1:])
@@ -231,6 +234,7 @@ def main(argv=None):
         print("usage: naya.py check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]   or: naya.py lsp\n"
               "       naya.py lib FILE.naya [--for rust,python] [-o DIR]   a library, in DIR/rust and DIR/python (dist)\n"
               "       naya.py check|build|verify [NAME], naya.py run [NAME]   what naya.toml names\n"
+              "       naya.py add ADDRESS [--version 1.2.0]   the code of another team, out of git into packages/\n"
               "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection\n"
               "       naya.py run --alone ..   a server without the picture that comes with it in a terminal",
               file=sys.stderr)

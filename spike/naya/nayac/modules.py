@@ -120,7 +120,7 @@ def _packages(files, filename, parsed, visit):
             except packages.ShelfError as e:
                 raise NayaError(str(e), *pos, path) from None
             if name in taken:
-                if taken[name][0].file != p.file:
+                if not taken[name][0].same(p):
                     raise NayaError(f"two packages are called {name}: {taken[name][0].root} and {p.root}", *pos, path)
                 continue
             its, seen = [parsed(str(p.file))], {str(p.file)}

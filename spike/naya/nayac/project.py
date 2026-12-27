@@ -11,6 +11,7 @@
 
     [packages]           # the code of others, and what it may do outside (packages.py)
     money = { from = "../lib", may = ["time"] }
+    rates = { from = "https://git.example.com/rates.git", version = "1.2.0", may = [] }   # naya add writes this line (fetch.py)
 
     [agents]
     watch = false        # the picture of a running server (alongside.py) stays away
@@ -39,7 +40,7 @@ from pathlib import Path
 from . import library
 from .errors import NayaError, meant, shown
 from .modules import on_disk
-from .packages import MAY, Shelf, ShelfError
+from .packages import MAY, REMOTE, Shelf, ShelfError, bad_address
 
 FILE = Path("naya.toml")
 PROGRAM = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
@@ -91,13 +92,13 @@ def text(table, key, where):
     return v
 
 
-def source(root, name, given):
+def source(root, name, given, there=True):
     if not isinstance(given, str):
         raise ProjectError(f"'{name}' needs its file as a text: {name} = \"{name}.naya\"")
     path = Path(given)
     if path.is_absolute() or ".." in path.parts:
         raise ProjectError(f"the file of '{name}' lies outside of the project: {given}")
-    if path.suffix != ".naya" or not (root / path).is_file():
+    if path.suffix != ".naya" or there and not (root / path).is_file():
         raise ProjectError(f"the file of '{name}' is not there: {given}" if path.suffix == ".naya" else f"the file of '{name}' is no .naya file: {given}")
     return root / path
 
@@ -123,9 +124,13 @@ def taken(table):
             raise ProjectError(f"'{n}' cannot be the name of a package: {why}")
         if not isinstance(given, dict) or not isinstance(given.get("from"), str):
             raise ProjectError(f"'{n}' needs where it comes from: {n} = {{ from = \"../{n}\", may = [] }}")
-        known(given, ("from", "version", "may"), f"the package '{n}'")
-        if re.match(r"\w+://|[\w.-]+@", given["from"]):
-            raise ProjectError(f"'{n}': naya cannot fetch a package yet. Get {given['from']} into a folder and write that folder")
+        known(given, ("from", "folder", "version", "may"), f"the package '{n}'")
+        if why := bad_address(given["from"]):
+            raise ProjectError(f"'{n}': {why}")
+        if REMOTE.match(given["from"]) and "version" not in given:
+            raise ProjectError(f"'{n}' needs its version: version = \"1.2.0\". Or let it be written down: naya add {given['from']}")
+        if "folder" in given and not (REMOTE.match(given["from"]) and isinstance(given["folder"], str)):
+            raise ProjectError(f"folder of '{n}' is the place of the project inside a git repository" + ("" if REMOTE.match(given["from"]) else ". For a folder beside this one, from is enough"))
         may = given.get("may", [])
         if not isinstance(may, list) or [w for w in may if w not in MAY]:
             raise ProjectError(f"may of '{n}' is a list of {', '.join(MAY)}, not {may!r}")
@@ -134,7 +139,8 @@ def taken(table):
     return table
 
 
-def read(path=FILE):
+def read(path=FILE, there=True):
+    """there: the files that it names have to exist. A package that was fetched has only those that it needs."""
     try:
         table = tomllib.loads(path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
@@ -162,7 +168,7 @@ def read(path=FILE):
     for n, given in table.get("programs", {}).items():
         if not PROGRAM.fullmatch(n) or n in library.TARGETS:
             raise ProjectError(f"'{n}' cannot be the name of a program: " + (f"dist/{n} holds the libraries for it" if n in library.TARGETS else "letters, digits, _ and -, with a letter first"))
-        programs.append(Program(n, source(root, n, given)))
+        programs.append(Program(n, source(root, n, given, there)))
     for n, given in table.get("libraries", {}).items():
         given = {"file": given} if isinstance(given, str) else given
         if not isinstance(given, dict):
@@ -173,7 +179,7 @@ def read(path=FILE):
             raise ProjectError(f"for of '{n}' is a list of {', '.join((*library.TARGETS, NAYA))}, not {targets!r}")
         if why := library.bad_name(n, targets):
             raise ProjectError(f"'{n}' cannot be the name of a library: {why}")
-        libraries.append(Library(n, source(root, n, given.get("file")), tuple(dict.fromkeys(targets))))
+        libraries.append(Library(n, source(root, n, given.get("file"), there), tuple(dict.fromkeys(targets))))
     if not programs and not libraries:
         raise ProjectError("there is nothing to make: write [programs] or [libraries] with a name and its file")
     if twice := {p.name for p in programs} & {p.name for p in libraries}:
