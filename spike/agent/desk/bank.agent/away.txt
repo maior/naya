@@ -1,0 +1,5 @@
+help
+has goes away
+says {"balance":{}}
+says {"transfer":{"to":"김영희","amount":300000}}
+gone

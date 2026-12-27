@@ -27,7 +27,7 @@ def same(name):
 
 def ours(prog):
     """What Naya itself needs for this program: {library: (version, parts, with its default parts?, for which function)}."""
-    return ({n: (*c, "serve") for n, c in web.CRATES.items()} if web.serves(prog) else {}) | ({n: (*c, how) for n, c in ask.CRATES.items()} if (how := ask.asks(prog)) else {})
+    return ({n: (*c, "serve") for n, c in web.CRATES.items()} if web.serves(prog) else {}) | ({n: (*c, how) for n, c in ask.CRATES.items()} if (how := ask.asks(prog) or ("agent fn" if prog.agents else None)) else {})
 
 
 def wanted(prog):

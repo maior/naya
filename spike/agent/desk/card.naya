@@ -1,0 +1,135 @@
+// The desk of a card company, the same way: block a card, dispute a charge, change a limit. (docs/agent-fn-design.md, stage 2)
+struct Card(name: String, limit: Int, blocked: Bool)
+
+struct Charge(id: String, card: String, shop: String, amount: Int, day: String)
+
+struct Holder(id: String, cards: List<Card>, charges: List<Charge>, disputed: List<String>)
+
+enum Reason { NotMine, ChargedTwice, WrongAmount }
+
+// What was changed, in the order in which it happened
+struct Move(who: String, what: String, to: String, amount: Int)
+
+struct Company(holders: List<Holder>, moves: List<Move>)
+
+struct Reply(text: String, needsPerson: Bool)
+
+fn find(company: Company, me: String) -> Holder throws {
+    let h = company.holders.first { it.id == me }
+    if h != none {
+        return h
+    }
+    throw "there is no such customer"
+}
+
+// The cards of the customer and what each can spend in a month, in won
+fn cards(company: Company, me: String) -> List<Card> throws = find(company, me)?.cards
+
+// What was paid with the cards of the customer this month
+fn charges(company: Company, me: String) -> List<Charge> throws = find(company, me)?.charges
+
+fn has(company: Company, me: String, card: String) -> Bool {
+    let h = company.holders.first { it.id == me }
+    if h != none {
+        return h.cards.any { it.name == card }
+    }
+    return false
+}
+
+// Blocks a card at once: nobody can pay with it any more. Only a person can undo it
+fn block(company: Company, me: String, card: String) {
+    for h in company.holders {
+        if h.id == me {
+            for c in h.cards {
+                if c.name == card {
+                    c.blocked = true
+                }
+            }
+        }
+    }
+    company.moves.add(Move(me, "block", card, 0))
+}
+
+// Disputes a charge: the money comes back when the shop cannot show that it is right. `charge` is its id
+// req R1: A charge of the customer is disputed once.
+fn dispute(company: Company, me: String, charge: String, reason: Reason) throws {
+    let h = find(company, me)?
+    if !h.charges.any { it.id == charge } {
+        throw "there is no such charge"
+    }
+    if h.disputed.any { it == charge } {
+        throw "this charge is disputed already"
+    }
+    for x in company.holders {
+        if x.id == me {
+            x.disputed.add(charge)
+        }
+    }
+    company.moves.add(Move(me, "dispute ${reason}", charge, 0))
+}
+
+// Sets what a card can spend in a month, in won
+fn setLimit(company: Company, me: String, card: String, limit: Int) throws {
+    if limit < 0 {
+        throw "a limit is not below 0"
+    }
+    for h in company.holders {
+        if h.id == me {
+            for c in h.cards {
+                if c.name == card {
+                    c.limit = limit
+                }
+            }
+        }
+    }
+    company.moves.add(Move(me, "limit", card, limit))
+}
+
+// Helps a customer of a card company who writes a message. Answer in the language of the customer.
+// req R2: A message changes the cards of its writer alone, within the limits, or a person answers it.
+agent fn help(company: Company, me: String, message: String) -> Reply {
+    tell message
+    may cards(company, me)
+    may charges(company, me)
+    may block(company, me, card) if has(company, me, card), 1 times
+    may dispute(company, me, charge, reason), 2 times
+    may setLimit(company, me, card, limit) if limit <= 3000000 && has(company, me, card), 1 times
+    steps 8
+} else -> Reply(soon(done), true)
+
+// What the customer reads when the AI did not come to an end: also what it had changed before
+fn soon(done: List<Done>) -> String {
+    let changed = done.filter { it.call == "block" || it.call == "dispute" || it.call == "setLimit" }
+    if changed.isEmpty() {
+        return "a person will answer you soon"
+    }
+    let each = changed.map { "${it.call} ${it.asked}" }
+    return "a person will answer you soon. Done already: ${each.joinToString(", ")}"
+}
+
+fn customer(id: String) -> Holder {
+    let paid = [
+        Charge("T1", "푸른카드", "별커피", 5800, "12-03"),
+        Charge("T2", "푸른카드", "넷영상", 17000, "12-05"),
+        Charge("T3", "여행카드", "GLOBAL SHOP", 420000, "12-09"),
+        Charge("T4", "푸른카드", "넷영상", 17000, "12-05"),
+        Charge("T5", "여행카드", "하늘항공", 380000, "12-14"),
+    ]
+    return Holder(id, [Card("푸른카드", 2000000, false), Card("여행카드", 1000000, false)], paid, [])
+}
+
+// call C1: POST /help/A1 hello
+// call C2: GET /moves
+// test T1 R2: 200 {"text":"a person will answer you soon","needsPerson":true}
+// test T2 R2: 200 []
+fn main() throws {
+    let port = toInt(args().getOrNull(0) ?: "8080")?
+    var company = Company([], [])
+    for k in 1..101 {
+        company.holders.add(customer("A${k}"))
+    }
+    serve(port) {
+        "POST /help/{me}" -> Response(200, toJson(help(company, me, request.body)))
+        "GET /moves"      -> Response(200, toJson(company.moves))
+    }?
+}

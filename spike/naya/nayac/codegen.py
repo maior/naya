@@ -277,7 +277,7 @@ class Codegen:
             lines = web.rust(self.web_mod, rust_str(self.started()), swap.rust if getattr(self, "swap", False) else None)
             self.lines += helper("helper.web", ["", *(agent.in_server(lines) if self.p.agents else lines)])
         if self.p.agents:
-            self.lines += helper("helper.agent", ["", *agent.rust(self.agent_mod, self.web_mod if web.serves(self.p) else None)])
+            self.lines += helper("helper.agent", ["", *agent.rust(self.agent_mod, self.web_mod if web.serves(self.p) else None, agent.told_ai(self.p), rust_str)])
         if any(c["callee"] == "toInt" for c in self.o.calls):
             self.lines += helper("helper.to_int", helper_lines(TO_INT, "to_int", self.names))
         while self.lines and self.lines[-1] == "":

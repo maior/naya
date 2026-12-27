@@ -48,7 +48,7 @@ def load(src, filename, read=on_disk):
 
     visit(filename, entry)
     defined = {}
-    for k, (path, _, prog) in enumerate(files):
+    for k, (path, text, prog) in enumerate(files):
         rel = os.path.relpath(path, root) if k else Path(filename).name
         if k:
             prog.fns = [f for f in prog.fns if f.name != "main"]  # it tries that file, and runs with it alone
@@ -58,6 +58,7 @@ def load(src, filename, read=on_disk):
                 raise NayaError(f"cannot find '{x.adapter}' (looked for {Path(path).parent / x.adapter})", *x.adapter_pos, path)
         for d in sorted(prog.structs + prog.enums + prog.fns + prog.agents + [f for x in prog.externs for f in x.fns], key=lambda d: d.pos):
             d.file, d.naya_file, d.module = path, rel, (rel if k else None)
+            d.about = agent.above(text, d.pos[0])
             if d.name in defined:
                 f, (line, col) = defined[d.name]
                 raise NayaError(f"'{d.name}' is already defined at {f}:{line}:{col}", d.pos[0], d.pos[1], path)

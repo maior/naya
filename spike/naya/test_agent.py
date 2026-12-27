@@ -229,6 +229,17 @@ def test_a_choice_that_no_condition_looks_at_is_told(tmp_path, capsys):
     assert "'to'" not in capsys.readouterr().out
 
 
+def test_an_else_that_keeps_quiet_about_what_was_done_is_told(tmp_path, capsys):
+    assert main(["check", str(put(tmp_path, PLAIN))]) == 0
+    assert "'done'" not in capsys.readouterr().out
+    quiet = PLAIN.replace('soon", done.size)', 'soon", 0)')
+    assert quiet != PLAIN and main(["check", str(put(tmp_path, quiet))]) == 0
+    assert "after transfer" in (said := capsys.readouterr().out) and "'done'" in said
+    looks = quiet.replace("    may transfer(book, me, to, amount) if amount <= 100000 && to != me, 2 times\n", "")
+    assert looks != quiet and main(["check", str(put(tmp_path, looks))]) == 0
+    assert "'done'" not in capsys.readouterr().out  # nothing can have been changed
+
+
 # ---------------------------------------------------------------- a conversation
 @needs_rust
 def test_a_prepared_conversation_is_held(tmp_path):
@@ -244,7 +255,7 @@ def test_a_prepared_conversation_is_held(tmp_path):
 def test_only_what_is_told_goes_out(tmp_path):
     out, asked = ran(tmp_path, PLAIN, {"a": SENDS})
     first = asked[0]
-    assert first["told"] == {"message": "send kim 30000"} and set(first) == {"agent", "told", "may", "answer", "steps", "past"}
+    assert first["told"] == {"message": "send kim 30000"} and set(first) == {"agent", "about", "told", "may", "answer", "steps", "past"}
     assert "lee" not in json.dumps(first) and "500000" not in json.dumps(first)
     assert [m["fn"] for m in first["may"]] == ["balance", "transfer"] and first["may"][1]["choose"] == {"to": "String", "amount": "Int"}
     assert out.code == 0

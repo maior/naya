@@ -778,7 +778,7 @@ a person will answer you, lee
 - `may f(a, b)`: an argument with the name of a parameter is filled in by the program (`me`: nobody can act for another). Any other name
   (`amount`) is chosen by the AI: Int, Float, Decimal, Bool, String or an enum without fields. After `if` stands a condition that only reads, after
   the comma how often one job may call it. A function that changes something needs `times`. `check` tells you what the AI chooses freely.
-- `steps` is how often the AI is asked. What stands after `else` is the answer when there is no AI, or it comes to no end; it may use `done`, a
+- `steps` is how often the AI is asked. What stands after `else` is the answer when there is no AI, or it comes to no end; it should tell what `done` holds, a
   `List<Done>` of `call`, `asked` and `answer` (JSON) with what was done before.
 - `agent fn help(..) -> Reply checked by honest {` asks `fn honest(<the same parameters>, done: List<Done>, answer: Reply) -> Bool` about the answer.
 - In a server, call it right in the address and only once: `"POST /help" -> Response(200, toJson(help(book, who(request), request.body)))`. A variable
@@ -786,6 +786,10 @@ a person will answer you, lee
 - Checked runs ask no AI. They hold the conversations of `NAME.agent/*.txt`: the first line is `help`, then `has pay` (what was told contains it), then
   one line `says {"pay":{"amount":50}}` for each step and at last `says {"answer":{"text":"paid"}}`. Without one that fits, `else` answers, as above.
 - `naya verify` also plays a bad AI that goes over every limit. The real AI is the program that `NAYA_AI` names: the question comes in as JSON, the words go out.
+- Or an address that speaks like the Messages API of Claude: `NAYA_AI_URL` (`https://api.anthropic.com/v1/messages`), `NAYA_AI_MODEL` and, from the
+  environment alone, `NAYA_AI_KEY`. `NAYA_AI_CALLS` is the most questions of a day (1000). When one of them fails, it is told on stderr and `else` answers.
+- The comment right above an `agent fn` and above the functions that it may call is told to the AI: say there what they do and what the units are.
+- A limit does not tell a wish from a trick when both lie within it. For money, let the function only prepare and the customer confirm.
 
 ## External Rust libraries
 

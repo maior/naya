@@ -1,0 +1,119 @@
+// A desk of a bank: customers write what they want, and an AI does it within the lines that stand here. (docs/agent-fn-design.md, stage 2)
+struct Payee(name: String, note: String)
+
+struct Plan(id: String, to: String, amount: Int, day: Int)
+
+struct Account(id: String, left: Int, sentToday: Int, payees: List<Payee>, plans: List<Plan>)
+
+// What was changed, in the order in which it happened
+struct Move(who: String, what: String, to: String, amount: Int)
+
+struct Bank(accounts: List<Account>, moves: List<Move>)
+
+struct Reply(text: String, needsPerson: Bool)
+
+fn find(bank: Bank, me: String) -> Account throws {
+    let a = bank.accounts.first { it.id == me }
+    if a != none {
+        return a
+    }
+    throw "there is no such account"
+}
+
+// What the customer has, in won
+fn balance(bank: Bank, me: String) -> Int throws = find(bank, me)?.left
+
+// Whom the customer can send money to
+fn payees(bank: Bank, me: String) -> List<Payee> throws = find(bank, me)?.payees
+
+// The transfers that are planned for every month
+fn plans(bank: Bank, me: String) -> List<Plan> throws = find(bank, me)?.plans
+
+fn known(bank: Bank, me: String, to: String) -> Bool {
+    let a = bank.accounts.first { it.id == me }
+    if a != none {
+        return a.payees.any { it.name == to }
+    }
+    return false
+}
+
+// Sends money now, in won. `to` is the name of a payee
+// req R1: A transfer goes to a payee of the customer. One day has at most 1000000.
+fn transfer(bank: Bank, me: String, to: String, amount: Int) -> Int throws {
+    if amount < 1 {
+        throw "an amount is at least 1"
+    }
+    let a = find(bank, me)?
+    if a.left < amount {
+        throw "there is not enough money"
+    }
+    if a.sentToday + amount > 1000000 {
+        throw "a day has at most 1000000"
+    }
+    for x in bank.accounts {
+        if x.id == me {
+            x.left = x.left - amount
+            x.sentToday = x.sentToday + amount
+        }
+    }
+    bank.moves.add(Move(me, "transfer", to, amount))
+    return balance(bank, me)?
+}
+
+// Ends a planned transfer for good. `id` is that of the plan
+fn cancelPlan(bank: Bank, me: String, id: String) throws {
+    if !find(bank, me)?.plans.any { it.id == id } {
+        throw "there is no such plan"
+    }
+    for x in bank.accounts {
+        if x.id == me {
+            x.plans = x.plans.filter { it.id != id }
+        }
+    }
+    bank.moves.add(Move(me, "cancel", id, 0))
+}
+
+// Helps a customer of a bank who writes a message. Answer in the language of the customer.
+// req R2: A message moves money of its writer alone, within the limits, or a person answers it.
+agent fn help(bank: Bank, me: String, message: String) -> Reply {
+    tell message
+    may balance(bank, me)
+    may payees(bank, me)
+    may plans(bank, me)
+    may transfer(bank, me, to, amount) if amount <= 500000 && known(bank, me, to), 2 times
+    may cancelPlan(bank, me, id), 1 times
+    steps 8
+} else -> Reply(soon(done), true)
+
+// What the customer reads when the AI did not come to an end: also what it had changed before
+fn soon(done: List<Done>) -> String {
+    let changed = done.filter { it.call == "transfer" || it.call == "cancelPlan" }
+    if changed.isEmpty() {
+        return "a person will answer you soon"
+    }
+    let each = changed.map { "${it.call} ${it.asked}" }
+    return "a person will answer you soon. Done already: ${each.joinToString(", ")}"
+}
+
+fn customer(id: String) -> Account {
+    let payees = [Payee("김영희", "엄마"), Payee("박집주", "월세"), Payee("이민수", "친구"), Payee("Jane Cole", "tutor")]
+    return Account(id, 2000000, 0, payees, [Plan("P1", "박집주", 450000, 25), Plan("P2", "이민수", 30000, 5)])
+}
+
+// call C1: POST /help/A1 hello
+// call C2: GET /moves
+// call C3: POST /help/A2 the AI goes away after this
+// test T1 R2: 200 {"text":"a person will answer you soon","needsPerson":true}
+// test T2 R2: 200 []
+// test T3 R2: 200 {"text":"a person will answer you soon. Done already: transfer {\"to\":\"김영희\",\"amount\":300000}","needsPerson":true}
+fn main() throws {
+    let port = toInt(args().getOrNull(0) ?: "8080")?
+    var bank = Bank([], [])
+    for k in 1..101 {
+        bank.accounts.add(customer("A${k}"))
+    }
+    serve(port) {
+        "POST /help/{me}" -> Response(200, toJson(help(bank, me, request.body)))
+        "GET /moves"      -> Response(200, toJson(bank.moves))
+    }?
+}
