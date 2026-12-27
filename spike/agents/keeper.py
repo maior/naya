@@ -406,6 +406,10 @@ class Answer(BaseHTTPRequestHandler):
             text = (Path(__file__).resolve().parent / "live.html").read_bytes()
             self.begin("text/html; charset=utf-8", len(text))
             self.wfile.write(text)
+        elif self.path == "/which":  # nayac/home.py asks whether the picture at this port is the one that it looks for
+            text = str(Path(self.server.keeper.file).resolve()).encode()
+            self.begin("text/plain; charset=utf-8", len(text))
+            self.wfile.write(text)
         elif self.path == "/live":
             self.begin("text/event-stream")
             self.live()
@@ -489,8 +493,6 @@ def main(argv=None):
     except (NayaError, OSError) as why:
         print(f"no picture: {why}", file=sys.stderr)
         return 1
-    threading.Thread(target=s.serve_forever, daemon=True).start()
-    print(f"picture    http://127.0.0.1:{s.server_port}", file=sys.stderr, flush=True)
     if settings and settings.ai == "ask":
         desk = mend.Mend(a.program, a.events, settings.ai_calls, korean, s.tell)
         if a.heal or a.no_heal:
@@ -498,6 +500,11 @@ def main(argv=None):
             healer.append(heal.Heal(k, desk, f"{a.events}.swaps", a.heal, a.no_heal))
             s.heal = healer[0]
         s.may_ask(desk)
+    # only now: a page that came before all was ready would never be told the token of its buttons
+    where = Path(f"{a.events}.page")  # for the first screen of naya (nayac/home.py)
+    where.write_text(f"http://127.0.0.1:{s.server_port}\n", encoding="utf-8")
+    threading.Thread(target=s.serve_forever, daemon=True).start()
+    print(f"picture    http://127.0.0.1:{s.server_port}", file=sys.stderr, flush=True)
     ways, teller = alerts.routes(os.environ), None
     if ways and not state["ended"]:  # what was over before is no news
         teller = alerts.Teller(ways, plan, k.picture, korean=korean == "ko")
@@ -534,6 +541,8 @@ def main(argv=None):
         time.sleep(0.3)  # for the pages to hear it
     except KeyboardInterrupt:
         pass
+    finally:
+        where.unlink(missing_ok=True)
     return 0
 
 

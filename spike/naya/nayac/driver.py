@@ -233,6 +233,10 @@ def main(argv=None):
     if argv and argv[0] in ("check", "build", "run", "verify") and not put_in and len(argv) < 3 and not [a for a in argv[1:] if a.endswith(".naya") or a.startswith("-") or Path(a).exists()]:
         from .project import main as project  # nothing, or a name that naya.toml knows
         return project(argv[0], argv[1:], prog_args, alone)
+    if not argv and sys.argv[1:] == []:
+        from . import home
+        if home.wanted():
+            return home.main([sys.executable, sys.argv[0]])
     if len(argv) < 2 or argv[0] not in ("check", "build", "run", "verify", "exe"):
         print("usage: naya.py check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]   or: naya.py lsp\n"
               "       naya.py lib FILE.naya [--for rust,python] [-o DIR]   a library, in DIR/rust and DIR/python (dist)\n"

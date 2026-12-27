@@ -87,6 +87,18 @@ $ ./greet Naya
 Hello, Naya!
 ```
 
+### `naya` alone
+
+Type `naya` alone at a terminal, and the first screen comes up. It shows the project in the folder where you are.
+
+- **running**: the servers that were started with their picture (`naya run`), and the address of that picture
+- **last check**: one bar for each program. It is what `naya verify` found, and turns into "changed since" when a file changes later
+- **for you to decide**: a server that stopped, tests that do not pass, a new version of a package to take or not, an agent's review that nobody opened yet
+
+Type a number and it is done: a picture opens, or a command runs. You can also type a command, such as `verify stand`; a misspelt one is answered with the nearest name. `exit` leaves. It needs no Rust. When a script or an agent calls `naya` alone, it gets the usage and no screen.
+
+What this screen shows, and what comes first, is [written in Naya](../spike/naya/nayac/home.naya).
+
 ## 3. Samples
 
 ### A to-do list that reads commands

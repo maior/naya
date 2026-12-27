@@ -1,0 +1,256 @@
+// The first screen of naya: what runs, what was checked, and what a person has to decide.
+// home.py collects the facts, paints this and does what it says. Nothing here reaches outside.
+
+// ---- what is known
+
+struct Running(name: String, page: String)
+
+struct Part(name: String, file: String, record: String, state: String, passed: Int, tests: Int, stops: Int)
+
+struct Update(name: String, was: String, now: String, different: Int, broken: Bool, missing: List<String>, page: String)
+
+struct Facts(korean: Bool, project: String, trouble: String, running: List<Running>, parts: List<Part>, updates: List<Update>,
+             reviews: List<String>, files: List<String>, words: List<String> = [])
+
+// ---- what is shown, and what can be done
+
+enum Act { Open(page: String), Do(words: List<String>), Say(text: String), Again, Leave }
+
+// share: how much of a bar is full, in hundredths; -1 is no bar. number: 0 is a row that nobody can choose.
+struct Row(number: Int, tone: String, name: String, share: Int, say: String)
+
+struct Section(title: String, rows: List<Row>)
+
+struct Screen(title: String, under: String, parts: List<Section>, foot: String)
+
+struct Choice(tone: String, name: String, say: String, act: Act)
+
+fn say(f: Facts, korean: String, english: String) -> String {
+    if f.korean {
+        return korean
+    }
+    return english
+}
+
+// req R1: What a person can choose has a number. What runs comes first, then what went wrong, then what waits.
+fn choices(f: Facts) -> List<Choice> {
+    var all: List<Choice> = []
+    for r in f.running {
+        all.add(Choice("live", r.name, r.page, Open(r.page)))
+    }
+    for p in f.parts {
+        if p.stops > 0 {
+            all.add(Choice("bad", p.name, stopped(f, p.stops), Do(["watch", p.file, p.record])))
+        }
+    }
+    for p in f.parts.filter { it.state == "failed" } {
+        all.add(Choice("bad", p.name, failed(f, p), Do(["verify", p.name])))
+    }
+    for u in f.updates {
+        all.add(Choice("wait", "${u.name} ${u.was} → ${u.now}", asked(f, u), Open(u.page)))
+    }
+    for page in f.reviews {
+        all.add(Choice("wait", say(f, "AI의 확인 결과", "an agent's review"), say(f, "아직 열어 보지 않았습니다", "not opened yet"), Open(page)))
+    }
+    let open = f.parts.filter { it.state == "never" || it.state == "changed" }
+    if open.size > 0 {
+        let names = open.map { it.name }.joinToString(", ")
+        all.add(Choice("wait", names, unchecked(f, open), Do(["verify"])))
+    }
+    for file in f.files {
+        all.add(Choice("wait", file, say(f, "돌려 보기", "run it"), Do(["run", file])))
+    }
+    return all
+}
+
+fn failed(f: Facts, p: Part) -> String {
+    if p.tests == 0 {
+        return say(f, "확인을 끝까지 하지 못했습니다", "could not be checked to the end")
+    }
+    return say(f, "시험 ${p.tests}개 가운데 ${p.passed}개만 맞습니다", "tests ${p.passed} of ${p.tests} pass")
+}
+
+fn stopped(f: Facts, times: Int) -> String {
+    if times == 1 {
+        return say(f, "지난번에 돌 때 한 번 멈췄습니다", "stopped once in its last run")
+    }
+    return say(f, "지난번에 돌 때 ${times}번 멈췄습니다", "stopped ${times} times in its last run")
+}
+
+// req R2: Of a new version the gravest is told: what no longer fits, then what it wants outside, then how many answers change.
+fn asked(f: Facts, u: Update) -> String {
+    if u.broken {
+        return say(f, "받으면 우리 프로그램이 맞지 않게 됩니다", "our program no longer fits it")
+    }
+    if u.missing.size > 0 {
+        let wants = u.missing.joinToString(", ")
+        return say(f, "바깥 일을 더 하려고 합니다: ${wants}", "wants ${wants}, which is not allowed yet")
+    }
+    if u.different == 0 {
+        return say(f, "시험해 본 답은 모두 같습니다. 받을까요?", "every answer that was tried stays the same. Take it?")
+    }
+    if u.different == 1 {
+        return say(f, "한 곳에서 답이 달라집니다. 받을까요?", "answers change in one place. Take it?")
+    }
+    return say(f, "${u.different}곳에서 답이 달라집니다. 받을까요?", "answers change in ${u.different} places. Take it?")
+}
+
+fn unchecked(f: Facts, open: List<Part>) -> String {
+    if open.any { it.state == "changed" } {
+        return say(f, "확인한 뒤에 바뀌었습니다. 다시 확인할까요?", "changed since the last check. Check again?")
+    }
+    return say(f, "아직 확인하지 않았습니다. 확인할까요?", "not checked yet. Check now?")
+}
+
+fn row(f: Facts, p: Part) -> Row {
+    var tone = "quiet"
+    var share = 0
+    if p.tests > 0 {
+        share = p.passed * 100 / p.tests
+    }
+    var text = say(f, "시험 ${p.passed}/${p.tests}", "tests ${p.passed}/${p.tests}")
+    if p.state == "ok" {
+        tone = "good"
+        share = 100
+        if p.tests == 0 {
+            text = say(f, "맞음, 시험은 없음", "right, without a test")
+        }
+    } else if p.state == "failed" {
+        tone = "bad"
+        if p.tests == 0 {
+            text = say(f, "끝까지 확인하지 못함", "not checked to the end")
+        }
+    } else if p.state == "changed" {
+        text = say(f, "그 뒤에 바뀜", "changed since")
+    } else {
+        share = 0
+        text = say(f, "확인 전", "not checked")
+    }
+    return Row(0, tone, p.name, share, text)
+}
+
+fn screen(f: Facts) -> Screen {
+    let all = choices(f)
+    var live: List<Row> = []
+    var open: List<Row> = []
+    for c in all {
+        let r = Row(live.size + open.size + 1, c.tone, c.name, -1, c.say)
+        if c.tone == "live" {
+            live.add(r)
+        } else {
+            open.add(r)
+        }
+    }
+    if open.size == 0 && f.parts.size > 0 && f.trouble == "" {
+        open.add(Row(0, "good", say(f, "지금은 정할 것이 없습니다", "nothing to decide now"), -1, ""))
+    }
+    var parts: List<Section> = []
+    parts.add(Section(say(f, "돌고 있는 것", "running"), live))
+    parts.add(Section(say(f, "마지막 확인", "last check"), f.parts.map { row(f, it) }))
+    var title = say(f, "정할 것", "for you to decide")
+    if f.files.size > 0 {
+        title = say(f, "여기 있는 프로그램", "programs here")
+    }
+    parts.add(Section(title, open))
+    var foot = say(f, "번호나 명령을 적으세요. 나가기: exit", "Type a number or a command. To leave: exit")
+    if all.size == 0 {
+        foot = say(f, "명령을 적으세요. 나가기: exit", "Type a command. To leave: exit")
+    }
+    return Screen(f.project, under(f), parts.filter { it.rows.size > 0 }, foot)
+}
+
+fn under(f: Facts) -> String {
+    if f.trouble != "" {
+        return f.trouble
+    }
+    if f.project != "" {
+        return ""
+    }
+    return say(f, "여기에는 프로젝트가 없습니다. 시작하기: naya new 이름, 예제 받기: naya samples",
+               "There is no project here. Begin one: naya new NAME, or get examples: naya samples")
+}
+
+// ---- what a typed line means
+
+fn commands() -> List<String> = ["verify", "run", "check", "build", "update", "add", "watch", "new", "samples", "exe", "lib", "setup", "init", "guide"]
+
+// req R3: A word that is no command is answered with the nearest one, and nothing is started.
+fn less(a: Int, b: Int) -> Int {
+    if a < b {
+        return a
+    }
+    return b
+}
+
+fn has(words: List<String>, word: String) -> Bool = words.any { it == word }
+
+fn apart(a: String, b: String) -> Int {
+    // how many letters have to be put in, taken out or changed; two that changed places count as one
+    let x = a.split("")
+    let y = b.split("")
+    var before: List<Int> = []
+    var last = [0]
+    for j in 1 until y.size + 1 {
+        last.add(j)
+    }
+    for i in 1 until x.size + 1 {
+        var row = [i]
+        for j in 1 until y.size + 1 {
+            var least = last[j - 1]
+            if x[i - 1] != y[j - 1] {
+                least = less(least, less(row[j - 1], last[j])) + 1
+            }
+            if i > 1 && j > 1 && x[i - 1] == y[j - 2] && x[i - 2] == y[j - 1] {
+                least = less(least, before[j - 2] + 1)
+            }
+            row.add(least)
+        }
+        before = last
+        last = row
+    }
+    return last[y.size]
+}
+
+fn act(f: Facts) -> Act {
+    var words: List<String> = []
+    for w in f.words {
+        if words.size > 0 || w != "naya" || f.words.size == 1 {
+            words.add(w)
+        }
+    }
+    if words.size == 0 {
+        return Again
+    }
+    let first = words[0]
+    if has(["exit", "quit", "q"], first.lowercase()) {
+        return Leave
+    }
+    if has(commands(), first) {
+        return Do(words)
+    }
+    if has(["mcp", "lsp"], first) {
+        return Say(say(f, "naya ${first}은 다른 프로그램이 부르는 명령입니다", "naya ${first} is for other programs to start"))
+    }
+    let all = choices(f)
+    let number = toInt(first) catch e -> -1
+    if number >= 0 {
+        if number >= 1 && number <= all.size {
+            return all[number - 1].act
+        }
+        if all.size == 0 {
+            return Say(say(f, "고를 번호가 없습니다", "there is no number to choose"))
+        }
+        return Say(say(f, "번호는 1부터 ${all.size}까지입니다", "the numbers go from 1 to ${all.size}"))
+    }
+    let best = commands().sortedBy { apart(first.lowercase(), it) }
+    return Say(say(f, "${first}라는 명령은 없습니다. ${best[0]}인가요?", "There is no command ${first}. Did you mean ${best[0]}?"))
+}
+
+fn main() throws {
+    let f: Facts = fromJson(readLines().joinToString("\n"))?
+    if args()[0] == "act" {
+        print(toJson(act(f)))
+    } else {
+        print(toJson(screen(f)))
+    }
+}

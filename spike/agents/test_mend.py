@@ -168,3 +168,23 @@ def test_the_page_says_it_stands_still_when_the_model_fails(desk):
     assert job["options"] == [] and job["why"] and job["cause"] is None
     time.sleep(0.1)
     assert d.post(do="ask").status == 202  # it may be tried again
+
+
+def test_a_page_that_comes_at_once_gets_the_token(desk, monkeypatch, tmp_path):
+    """A tab that stayed open connects the moment that the port is there: getting ready may take as long as it likes."""
+    slow = tmp_path / "slow"
+    slow.mkdir()
+    (slow / "sitecustomize.py").write_text("""import builtins, time
+real = builtins.print
+
+
+def told(*a, **k):
+    real(*a, **k)
+    if a and str(a[0]).startswith("picture"):
+        time.sleep(2)
+
+
+builtins.print = told
+""")
+    monkeypatch.setenv("PYTHONPATH", str(slow))
+    assert desk().token

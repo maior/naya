@@ -75,6 +75,8 @@ def test_the_commands_name_themselves_and_their_version(run):
     assert p.returncode == 0 and p.stdout.strip() == "naya-lang 0.26.0"
     p = run("naya")
     assert p.returncode == 2 and p.stderr.startswith("usage: naya check|build|run|verify|exe")
+    p = run("python", "-c", "from naya_lang import cli; cli._use('naya'); from nayac import home; from pathlib import Path; print(ascii(home.screen(home.facts(Path.cwd()))['foot']))", rust=False)
+    assert "exit" in p.stdout, p.stderr  # the first screen is in the package, and needs no Rust
 
 
 @pytest.mark.skipif(not shutil.which("cargo"), reason="needs the Rust toolchain")

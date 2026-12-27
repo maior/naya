@@ -245,6 +245,8 @@ def page(u, root, ko, out):
         w["different"], w["changed"] = len(w["changed"]), w["changed"][:12]
     head, tail = PAGE.read_text(encoding="utf-8").replace("__LANG__", "ko" if ko else "en").split("__MODEL__")
     out.parent.mkdir(exist_ok=True)
+    out.with_suffix(".json").write_text(json.dumps({"name": u.name, "was": u.was, "now": u.now, "broken": bool(u.broken), "missing": list(u.missing), "different": sum(  # for the first screen (home.py)
+        x["different"] > 0 for x in (*model["functions"], *model["programs"].values()))}) + "\n", encoding="utf-8")
     out.write_text(head + json.dumps(model, ensure_ascii=False).replace("<", "\\u003c") + tail, encoding="utf-8")
     return out
 

@@ -206,20 +206,32 @@ def build(part, version):
 
 def verify(part, version):
     """The tests of the file; for a library also whether it builds, and whether Python gets the answers that main got."""
+    from . import home
+    out, said = Path("out") / part.name, []
+    home.forget(out)  # until this one is through, nothing is known
+    code, tests = _verified(part, version, out, said)
+    home.note(out, part.file, not code, tests)
+    if not code:
+        print(f"{part.name}: ok, {', '.join(said)}")
+    return code
+
+
+def _verified(part, version, out, said):
+    """(the exit code, the tests that ran); said: what is to be told when all is well."""
     from .driver import summary
     from .verify import verify as tried
-    out, said = Path("out") / part.name, []
+    tests = []
     lib = isinstance(part, Library)
     try:
         if not lib or re.search(r"^\s*fn\s+main\b", part.file.read_text(encoding="utf-8"), re.MULTILINE):
             done, _ = tried(str(part.file), out)
+            tests = (done.get("run") or {}).get("tests", [])
             if not done["ok"]:
                 print(f"{part.name}: {summary(done)} -> {out}/rustc_check.json")
-                for t in (done.get("run") or {}).get("tests", []):
+                for t in tests:
                     if not t["pass"]:
                         print(f"  {t['id'].removeprefix('test:')}: expected {t['expect']!r}, got {t['actual']!r}")
-                return 2
-            tests = (done.get("run") or {}).get("tests", [])
+                return 2, tests
             said.append(f"tests {len(tests)}/{len(tests)} passed" if tests else "it has no test")
         else:
             said.append("it has no test: write a main that calls its functions, with // test comments")
@@ -231,19 +243,18 @@ def verify(part, version):
                     print(f"{part.name}: Python gets other answers")
                     for w in got.wrong[:10]:
                         print(f"  {w}")
-                    return 2
+                    return 2, tests
                 if got.calls:
                     said.append(f"{got.calls} call{'s' * (got.calls > 1)} answered the same from Python")
                 if got.left:
                     said.append(f"not asked from Python, since the answer depends on more than the arguments: {', '.join(got.left)}")
     except NayaError as e:
         print(shown(e, on_disk), file=sys.stderr)
-        return 1
+        return 1, tests
     except RuntimeError as e:
         print(f"{part.name}: {e}", file=sys.stderr)
-        return 2
-    print(f"{part.name}: ok, {', '.join(said)}")
-    return 0
+        return 2, tests
+    return 0, tests
 
 
 def main(word, names, rest, alone=False):
