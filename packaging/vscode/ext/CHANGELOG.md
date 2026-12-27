@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.27.0
+
+- `agent fn` and its words `tell`, `may`, `times` and `steps` are coloured.
+- With `naya-lang` 0.27.0, "Go to Definition" on an import of a package leads into the package, and hovering names it (`money.Rate`).
+- What a package does without permission is underlined, with the way to the line that does it.
+
 ## 0.26.0
 
 - With `naya-lang` 0.26.0 there is `Decimal`, exact numbers for money. Its name is coloured and checked like every other type.

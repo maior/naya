@@ -1,6 +1,6 @@
 # 돈 계산용 소수: `Decimal` 설계
 
-2026-12-26. 만들었다(`spike/naya/nayac/decimals.py`, 시험 `test_decimal.py`). 아직 배포하지 않았다. 로드맵 N3의 첫째.
+2026-12-26. 만들었다(`spike/naya/nayac/decimals.py`, 시험 `test_decimal.py`). 0.26.0에 들어 있다. 로드맵 N3의 첫째.
 
 ## 왜 필요한가
 

@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.27.0
+
+- New: **an AI inside your server, with limits that the program keeps.** An `agent fn` lets a model work on what a customer writes. You write which functions it
+  may call, under which condition, how often, and what happens when it cannot help. Whose account it is comes from the program, never from the AI. Nothing is
+  held while it thinks. The server asks the address in `NAYA_AI_URL`. The limits stop what goes past them; they cannot tell a wrong choice within them (one
+  in 200 test messages), so let the AI prepare and the customer confirm, as in the new sample `desk`. The live picture draws the way of every message.
+- New: **code of other teams, behind a fence.** `naya add https://git.example.com/money.git` brings a package out of git into your repository, and
+  `import money.interest` takes one name out of it. It may touch files, the network, the time or the screen only if `may` in `naya.toml` says so; otherwise the
+  program does not compile, and you are told the way to the line. `naya.lock` notices a changed letter. After that it builds without the original repository.
+- New: **`naya update` shows what a new version would change** before you take it: both versions are asked the same things, and a picture shows where the
+  answers part. What was not asked is not known.
+- New: **packages may bring Rust.** Naya cannot see into Rust, so it has to be allowed with `may = ["rust"]`, also when nobody calls it. Two packages may have Rust
+  files, functions and types of the same names.
+- New: **`naya` alone, at a terminal**, shows which servers run, what was checked last, and what waits for your decision, with a number to press.
+- Types may hold themselves (`struct Node(value: Int, next: Node?)`), directly or through others.
+- After a guard that leaves (`if x == none { return 0 }`) `x` is a value. So `print(x)` shows `5` where it showed `Some(5)`, and comparing it with another
+  `T?` is an error now.
+- `main` may return an Int: the exit code. `readLine("Name? ")` asks for one line. `xs[xs.size - 1] = 3` works. `\r` works in texts.
+- **An unknown sign after a backslash is an error now**, also a backslash at the end of a line. Until now it stayed as it was.
+- `naya verify` no longer waits for the terminal when a program reads its input: it reads nothing.
+- Fixed: a page that was opened while a server was still starting never got the token of its buttons, and every press was refused.
+- Fixed: two AI programs started at the same moment on macOS: one answer could wait until the other had ended.
+- New samples: `desk`, `counsel` (a package and its user) and `approve` (a program that asks).
+
 ## 0.26.0
 
 - New: **why did the server stop?** With `ai = "ask"` under `[agents]` in `naya.toml`, the picture of a server that stopped has a button. An AI names the
