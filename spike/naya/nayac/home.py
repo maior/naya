@@ -109,7 +109,7 @@ def updates(root):
         u, page = noted(f), f.with_suffix(".html")
         try:
             if page.is_file() and table[u["name"]]["version"] == u["was"]:
-                out.append({**{k: u[k] for k in ("name", "was", "now", "different", "broken", "missing")}, "page": str(page)})
+                out.append({**{k: u[k] for k in ("name", "was", "now", "different", "broken", "missing")}, "rust": u.get("rust", False), "page": str(page)})
         except (KeyError, TypeError):
             continue
     return out

@@ -745,7 +745,7 @@ def stops(prog, own):
     def report(kind, f, e, what, when, route=None):
         found.append(Stop(kind, f.name, f.naya_file, tuple(e.pos), what, when, (route,) if route else leading(f.name), e))
     for f in (f for x in prog.externs for f in x.fns):
-        report("outside", f, f, f.name, f"the Rust in {f.extern.adapter} stops: Naya does not see into it")
+        report("outside", f, f, f.name, f"the Rust in {told_file(f.extern)} stops: Naya does not see into it")
         if f.checked_by:
             report("refused", f, f, f.name, f"{f.checked_by[0]} refuses its answer")
     for f in prog.fns:

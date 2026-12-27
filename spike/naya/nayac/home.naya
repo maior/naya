@@ -7,7 +7,7 @@ struct Running(name: String, page: String)
 
 struct Part(name: String, file: String, record: String, state: String, passed: Int, tests: Int, stops: Int)
 
-struct Update(name: String, was: String, now: String, different: Int, broken: Bool, missing: List<String>, page: String)
+struct Update(name: String, was: String, now: String, different: Int, broken: Bool, missing: List<String>, rust: Bool, page: String)
 
 struct Facts(korean: Bool, project: String, trouble: String, running: List<Running>, parts: List<Part>, updates: List<Update>,
              reviews: List<String>, files: List<String>, words: List<String> = [])
@@ -85,6 +85,9 @@ fn asked(f: Facts, u: Update) -> String {
     if u.missing.size > 0 {
         let wants = u.missing.joinToString(", ")
         return say(f, "바깥 일을 더 하려고 합니다: ${wants}", "wants ${wants}, which is not allowed yet")
+    }
+    if u.different == 0 && u.rust {
+        return say(f, "답은 같은데, 시험할 수 없는 Rust가 바뀌었습니다", "answers stay the same, but its Rust changed")
     }
     if u.different == 0 {
         return say(f, "시험해 본 답은 모두 같습니다. 받을까요?", "every answer that was tried stays the same. Take it?")

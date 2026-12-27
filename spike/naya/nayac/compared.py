@@ -63,6 +63,9 @@ class Function:
     line: dict | None = None  # {"param", "field", "rest", "points": [(its value, before, after)]}: the answers along one number, when they are numbers and part somewhere
 
 
+RUST = "it reaches Rust, and what that answers is not known without running it"
+
+
 @dataclass
 class Whole:
     changed: list = field(default_factory=list)  # (where, before, after)
@@ -104,12 +107,23 @@ def _deep(work):
 def ran(r, path):
     """-> (the interpreter after main has run in it, its Outcome), or why it cannot be"""
     prog = r.program
-    if prog.externs:
-        return None, "it calls Rust from outside, and what that answers is not known without running it"
+    if prog.externs and "main" in on_rust(r):
+        return None, RUST
     if not any(f.name == "main" for f in prog.fns):
         return None, None
     it = _Watched(prog, fuel=FUEL, start=vfs.start_files(path))
     return it, _deep(it.run)
+
+
+def on_rust(r):
+    """{function, with its name as told: the others are not} that come to Rust from outside, by themselves or through what they call."""
+    ways, found = {}, {f.name for x in r.program.externs for f in x.fns}
+    for c in r.ownership.calls:
+        ways.setdefault(c["callee"], set()).add(c["caller"])
+    for n in (todo := list(found)):
+        todo += (more := ways.get(n, set()) - found)
+        found |= more
+    return {r.program.names.told(n) for n in found}
 
 
 def whole(old, new, path):

@@ -79,7 +79,7 @@ class Compared:
     def __init__(self, a, b, old_lines, new_lines):
         self.lines, self.new_lines, self.guards, self.fn = old_lines, new_lines, [], None
         for what in ("structs", "enums", "externs", "fns"):
-            x, y = ({n.adapter if what == "externs" else n.name: n for n in getattr(p, what)} for p in (a, b))
+            x, y = ({told_file(n) if what == "externs" else n.name: n for n in getattr(p, what)} for p in (a, b))
             if more := y.keys() - x.keys():
                 raise No(f"more than refusals was put in: {', '.join(sorted(more))}")
             if x.keys() != y.keys() or what != "fns" and any(dump(x[n]) != dump(y[n]) for n in x):

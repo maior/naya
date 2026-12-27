@@ -575,9 +575,11 @@
 - 배운 것: 서로 물고 물리는 타입을 무작위로 만든 프로그램 250개로 포인터 자리를 확인했다. 손으로 고른 예는 결함이 있을 자리를 모두 떠올리지 못한다
 - 배운 것: 우리 프로그램을 새 기능으로 고쳐 쓰고 샘플을 하나 짠 것만으로 결함 넷이 더 나왔다(앞에서 빌려준 값을 뒤에서 넘기는 식, 없을 수 있는 값을 묶음에서 꺼내 넘기기, `match` 갈래 안의 거르기, 입력을 기다리며 멈추는 `naya verify`)
 
-## N3: 패키지 (2026-12-27, 3단계 완료)
+## N3: 패키지 (2026-12-27, 4단계까지 완료)
 
-- 설계, 합격선, 잰 값: `docs/packages-design.md`. 순서: 이름과 울타리(완료) → git에서 가져오기(완료) → 올리기와 보기(완료) → Rust가 든 패키지
-- 만든 것: `import money.Rate`, `as`, `naya.toml`의 `[packages]`와 `may`, `for = ["naya"]`, 편집기의 찾아가기와 설명 (`nayac/packages.py`, 시험 `test_packages.py`), `naya add`와 `naya.lock` (`nayac/fetch.py`, `lock.py`, 시험 `test_fetch.py`), `naya update`와 그 그림 (`nayac/update.py`, `compared.py`, `update.html`, 시험 `test_update.py`), 결과 화면의 울타리 그림, 샘플 `counsel`
+- 설계, 합격선, 잰 값: `docs/packages-design.md`. 순서: 이름과 울타리(완료) → git에서 가져오기(완료) → 올리기와 보기(완료) → Rust가 든 패키지(완료)
+- 만든 것: `import money.Rate`, `as`, `naya.toml`의 `[packages]`와 `may`, `for = ["naya"]`, 편집기의 찾아가기와 설명 (`nayac/packages.py`, 시험 `test_packages.py`), `naya add`와 `naya.lock` (`nayac/fetch.py`, `lock.py`, 시험 `test_fetch.py`), `naya update`와 그 그림 (`nayac/update.py`, `compared.py`, `update.html`, 시험 `test_update.py`), 결과 화면의 울타리 그림, 샘플 `counsel`, Rust가 든 패키지(방과 판 고르기는 `nayac/crates.py`, 시험 `test_package_rust.py`)
 - 배운 것: 이름을 숨기는 것만으로는 모자란다. 남의 코드가 내 함수에 기대거나, 내 함수가 언어의 함수 자리를 차지한다. 이름의 뜻은 파일을 합치기 전에 정해야 한다
+- 배운 것: Rust 라이브러리는 부르지 않아도 지을 때 자기 프로그램을 돌린다. 그래서 허락은 "부르는가"가 아니라 "들어 있는가"로 묻는다
+- 배운 것: GitHub의 Windows 시험이 터미널 시험 하나를 건너뛰었다고 실패로 알렸다. 허락된 까닭과 다른 말로 적었기 때문이다. 건너뛰는 까닭은 `.github/workflows/test.yml`에 있는 말 그대로 적는다
 - 배운 것: 묻는 값에 상한이 있으면, 관계없는 줄이 늘기만 해도 비교가 조용히 약해진다. 바뀐 곳에서 온 값을 먼저 물어야 한다

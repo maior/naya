@@ -576,12 +576,13 @@ Code of another team is a package. `naya add https://git.example.com/money.git` 
 
 - `import money.interest` takes one function, struct, enum or variant out of it, `import money.Rate as BankRate` gives it another name.
   With an enum its variants come too. In the code they stand without the package: `interest(Rate(3), 100)`.
-- A package may do nothing outside unless `may` says so: `"files"`, `"network"`, `"time"`, `"print"`, `"input"` (arguments and the terminal).
+- A package may do nothing outside unless `may` says so: `"files"`, `"network"`, `"time"`, `"print"`, `"input"` (arguments and the terminal),
+  `"rust"` (it brings Rust, called or not; Naya does not see what that does).
   Do not add a word there to make an error go away: tell the person what the package does, and let them decide.
 - `naya update` lists new versions, `naya update money` says what one changes: what it does outside, other shapes, other answers, and a picture in
   `out/update-money.html`. It changes nothing. Show the person that, and run `naya update money --take` only when they say so.
-- To offer a library to others: `money = { file = "money.naya", for = ["naya"] }` under `[libraries]`. It cannot serve, have an `agent fn` or
-  bring Rust.
+- To offer a library to others: `money = { file = "money.naya", for = ["naya"] }` under `[libraries]`. It cannot serve or have an
+  `agent fn`. It can bring Rust: its `.rs` files write `crate::Rate` for its own types, as in any program.
 
 ## Answering requests
 

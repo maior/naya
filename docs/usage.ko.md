@@ -1308,7 +1308,7 @@ import money.Rate as BankRate
 money.naya:3: the package money may not ask other servers: interest -> rate -> httpGet
 ```
 
-- `may`에 적을 수 있는 것: `files`(파일), `network`(다른 서버), `time`(시각), `print`(화면), `input`(실행할 때 준 인자와 입력).
+- `may`에 적을 수 있는 것: `files`(파일), `network`(다른 서버), `time`(시각), `print`(화면), `input`(실행할 때 준 인자와 입력), `rust`(함께 온 Rust 실행하기).
 - `naya verify`는 가져온 코드의 시험도 함께 돌립니다. 틀린 계산은 이 울타리가 아니라 시험이 찾습니다.
 - 코드는 `packages/`에 들어오고, 무엇이 왔는지는 `naya.lock`에 적힙니다. 둘 다 커밋하세요. 그 뒤로는 다시 받지 않으므로 인터넷이 막힌 곳에서도, 원래 저장소가 사라져도 빌드됩니다.
 - 누가 `packages/` 안을 한 글자라도 고치면, 되돌릴 때까지 컴파일되지 않습니다.
@@ -1316,7 +1316,22 @@ money.naya:3: the package money may not ask other servers: interest -> rate -> h
 - 판은 git의 태그 `v1.2.0`입니다. `--version`을 적지 않으면 가장 높은 판을 가져옵니다. 큰 저장소 안의 한 폴더라면 `--folder`로 적습니다.
 - 로그인은 평소처럼 git이 합니다. 비밀번호가 든 주소는 거절합니다.
 - `naya add ../lib`은 같은 컴퓨터의 폴더를 씁니다. 복사하지 않습니다.
-- Rust나 서버가 든 패키지는 아직 쓸 수 없습니다.
+- 서버가 든 패키지는 쓸 수 없습니다.
+
+#### Rust가 든 패키지
+
+패키지가 외부 Rust 라이브러리를 쓰면 그 Rust 파일도 함께 옵니다. `naya add`는 어떤 파일이 몇 줄 왔고 어떤 라이브러리를 쓰는지 말하고, 짓거나 실행하지 않습니다.
+
+```text
+it can run Rust, and Naya does not see into that: store.rs (62 lines) with rusqlite 0.44.0 with bundled. It may not, unless you write that in naya.toml
+to allow it: may = ["rust"]
+```
+
+- **`rust`를 허락하면 그 Rust는 무엇이든 할 수 있습니다.** 파일을 쓰거나 다른 서버에 묻는 것을 Naya가 보지 못합니다. 믿는 팀의 것만 허락하세요.
+- 부르지 않는 Rust도 허락이 필요합니다. 그 라이브러리가 빌드될 때 자기 프로그램을 실행하기 때문입니다.
+- 두 패키지가 같은 라이브러리의 가까운 판(1.0.20과 1.0.23)을 원하면 높은 쪽을 쓰고 알려 줍니다. 먼 판(0.4와 0.5)이면 누가 무엇을 원하는지 말하고 멈춥니다.
+- `naya update`는 Rust가 몇 줄 달라졌는지, 어떤 라이브러리가 바뀌었는지 보여 줍니다. Rust에 닿는 답은 견주지 못하므로 견주지 못했다고 말합니다.
+- 처음 빌드할 때는 Rust 라이브러리를 내려받으므로 인터넷이나 사내 Cargo 저장소가 필요합니다.
 
 #### 샘플: 은행의 상담 창구
 

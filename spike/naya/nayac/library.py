@@ -53,7 +53,7 @@ def exported(prog, path, outside=True):
             if isinstance(st, Serve):
                 raise NayaError("a library cannot serve: whoever uses it decides what runs. Make this a program", *st.pos, getattr(f, "file", None) or path)
     fns = [f for f in prog.fns if not f.module and f.name != "main"]
-    if not fns:
+    if not fns and (outside or not any(not f.module for x in prog.externs for f in x.fns)):  # a package may offer Rust as it is
         raise NayaError("a library needs a function besides main: there is no function here that others could call", 1, 1, path)
     for f in fns if outside else ():
         direct = [*(q.type for q in f.params), f.ret, f.err or "Unit"]
@@ -94,8 +94,8 @@ def manifest(name, version, prog, kind=""):
 def crate_files(r, name, version, fns, path):
     """{file: text} of the crate for Rust programs."""
     files = {"Cargo.toml": f'# To use it:  {name} = {{ path = "{name}" }}  under [dependencies]\n' + manifest(name, version, r.program), "src/lib.rs": public(r.rust, r.program, fns)}
-    for x in r.program.externs:
-        files[f"src/{x.adapter}"] = (Path(x.file).parent / x.adapter).read_text(encoding="utf-8")
+    for x in crates.files(r.program):
+        files[f"src/{crates.place(x)}"] = crates.text(x)
     return files
 
 

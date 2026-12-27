@@ -29,6 +29,7 @@ from nayac import ask, clock, look, orders, packages, promises, trial, verify, v
 from nayac.driver import build, compile_source
 from nayac.errors import NayaError
 from nayac.lensmodel import uses_time
+from nayac.nodes import told_file
 
 VERDICTS = ("met", "broken", "unsure")
 NUMBER = re.compile(r"-?\d+(\.\d+)?")
@@ -53,9 +54,10 @@ class Version:
             raise ToolError(f"{self.path.name} does not compile: {e}") from None
         self.program, self.ownership = r.program, r.ownership
         self.lens, self.sha = r.lens, {k: v for k, v in r.lens["sha256"].items() if k != "main.rs"}
+        self.rust = {}  # what a person calls a Rust file -> its sha256
         for x in r.program.externs:  # the adapters are part of the program: evidence made with another one is not about it
             f = Path(x.file).parent / x.adapter
-            self.sha[os.path.relpath(f, self.path.parent)] = hashlib.sha256(f.read_bytes()).hexdigest()
+            self.sha[os.path.relpath(f, self.path.parent)] = self.rust[told_file(x)] = hashlib.sha256(f.read_bytes()).hexdigest()
         self.fns = {s["name"]: s for s in self.lens["symbols"] if s["kind"] == "fn"}
         self.externs = {s["name"]: s for s in self.lens["symbols"] if s["kind"] == "extern_fn"}
         self.reqs = {q["name"]: q for q in self.lens["requirements"]}
@@ -96,10 +98,10 @@ class Version:
         out = []
         for p in self.program.packages:
             its = f"{p.name}."
-            asked = sorted({c["callee"] for c in self.lens["calls"] if c["callee"].startswith(its) and c["callee"] in self.fns and not c["caller"].startswith(its)})
-            does = packages.doings(self.ownership, self.lens, self.program.names, asked)
+            asked = sorted({c["callee"] for c in self.lens["calls"] if c["callee"].startswith(its) and c["callee"] in {**self.fns, **self.externs} and not c["caller"].startswith(its)})
+            does = packages.doings(self.ownership, self.lens, self.program.names, [a for a in asked if a in self.fns], packages.comes_with(self.program, p.name))
             out.append({"name": p.name, "version": p.version, "fetched": bool(p.seal), "asked": [a.removeprefix(its) for a in asked],
-                        "doors": [{"name": w, "open": w in p.may, "used": way.replace(its, "") if (way := does.get(w)) else None} for w in packages.MAY]})
+                        "doors": [{"name": w, "open": w in p.may, "used": way.replace(its, "").replace(f"{p.name}/", "") if (way := does.get(w)) else None} for w in packages.MAY]})
         return out
 
     def callers(self, fn):
@@ -609,7 +611,7 @@ def _adapter_change(name, head, base):
     was, now = base.externs.get(name), head.externs[name]
     if was is None:
         return "added"
-    return "changed" if (was["crates"], was["reads_only"], base.sha.get(was["adapter"])) != (now["crates"], now["reads_only"], head.sha.get(now["adapter"])) else None
+    return "changed" if (was["crates"], was["reads_only"], base.rust.get(was["adapter"])) != (now["crates"], now["reads_only"], head.rust.get(now["adapter"])) else None
 
 
 def _defaults(head, base):

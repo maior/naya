@@ -10,6 +10,7 @@ of that folder. Nothing that a person has to allow is allowed here: `may` in nay
 """
 from __future__ import annotations
 
+import difflib
 import json
 import os
 import re
@@ -18,11 +19,12 @@ import tomllib
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from . import compared, fetch, lock, packages, project, vfs
+from . import compared, crates, fetch, lock, packages, project, vfs
 from .errors import NayaError, shown
 from .fetch import FetchError
 from .lexer import tokenize
 from .modules import on_disk
+from .parser import parse
 
 USAGE = "usage: naya update   which packages have a new version, or: naya update NAME [--version 1.3.0] [--take]"
 PAGE = Path(__file__).with_name("update.html")
@@ -40,6 +42,8 @@ class Update:
     allowed: tuple = ()  # may, as it stands in naya.toml
     can: dict = field(default_factory=dict)     # {a word of may: the way to it}, what is new
     missing: list = field(default_factory=list)  # words of may that a person has to write first
+    rust: list = field(default_factory=list)  # (file, its lines before or None, now or None, how many of them are others)
+    libraries: list = field(default_factory=list)  # (Rust library before or None, now or None)
     shapes: list = field(default_factory=list)  # (gone, shape or changes; name, before, now)
     broken: dict = field(default_factory=dict)  # {program: what the compiler says of it with the new version}
     functions: list = field(default_factory=list)  # of compared.Function
@@ -53,7 +57,7 @@ class Update:
 
     @property
     def quiet(self):
-        return not (self.can or self.shapes or self.broken or self.inside or any(f.changed for f in self.functions) or any(w.changed for w in self.programs.values()))
+        return not (self.can or self.rust or self.libraries or self.shapes or self.broken or self.inside or any(f.changed for f in self.functions) or any(w.changed for w in self.programs.values()))
 
 
 # ---------------------------------------------------------------- which versions there are
@@ -93,6 +97,35 @@ def entry(at, name):
     return next(x.file for x in project.read(folder / "naya.toml", there=False).libraries if x.name == name)
 
 
+def brought(folder):
+    """({Rust file: its text}, {library: how it is wanted}) of a package"""
+    rust, libs = {}, {}
+    for p in sorted(folder.rglob("*.naya")) if folder.is_dir() else ():
+        if not any(part.endswith((".web", ".files")) for part in p.relative_to(folder).parts):  # those are for its tests
+            for x in parse(tokenize(on_disk(p), str(p)), str(p)).externs:
+                at = p.with_name(x.adapter)
+                rust[at.relative_to(folder).as_posix()] = at.read_bytes().decode("utf-8", "replace").replace("\r\n", "\n")
+                for name, version, _, parts in x.crates:
+                    libs[crates.same(name)] = name, version, sorted({*parts, *libs.get(crates.same(name), ("", "", ()))[2]})
+    return rust, {n: crates.told(*c) for n, c in libs.items()}
+
+
+def differ(was, now):
+    """How many lines of a text are others, more or gone."""
+    return sum(max(b - a, d - c) for what, a, b, c, d in difflib.SequenceMatcher(None, was.split("\n"), now.split("\n"), autojunk=False).get_opcodes() if what != "equal")
+
+
+def of_rust(root, aside, u, touched):
+    """What nobody can compare by its answers: the Rust of the packages and its libraries."""
+    for p in sorted(touched):
+        (had, libs), (has, more) = (brought(at / lock.FOLDER / p) for at in (root, aside))
+        mine = "" if p == u.name else f"{p}/"
+        for f in sorted({*had, *has}):
+            if had.get(f) != has.get(f):
+                u.rust.append((mine + f, *(len(x[f].splitlines()) if f in x else None for x in (had, has)), differ(had.get(f, ""), has.get(f, ""))))
+        u.libraries += [(libs.get(n), more.get(n)) for n in sorted({*libs, *more}) if libs.get(n) != more.get(n)]
+
+
 def things(r, file):
     """{name: Thing} of a package that was compiled by itself, and what it can do outside."""
     told, out = r.program.names.told, {}
@@ -112,6 +145,10 @@ def things(r, file):
     for d in r.program.enums:
         if not getattr(d, "package", None):
             out[d.name] = Thing(f"{d.name} {{ {', '.join(v + (f'({fields(fs)})' if fs else '') for v, fs in d.variants)} }}", d.file == str(file), [t for _, fs in d.variants for _, t in fs])
+    for x in r.program.externs:
+        for f in x.fns if not x.package else ():
+            text = f"{f.name}({fields((p.name, p.type) for p in f.params)})" + ("" if f.ret == "Unit" else f" -> {told(f.ret)}") + " throws" * f.throws + " reads only" * f.reads_only + (f" checked by {f.checked_by[0]}" if f.checked_by else "")
+            out[f.name] = Thing(text, x.file == str(file), [*(p.type for p in f.params), f.ret], (text, *([f.checked_by[0]] if f.checked_by else ())))
     return _coded(out, r.program)
 
 
@@ -131,7 +168,7 @@ def _coded(out, prog):
         if d.name in out:
             if d.file not in words:
                 words[d.file] = tokenize(on_disk(d.file), d.file)
-            nxt = min((e.pos for e in [*prog.fns, *prog.structs, *prog.enums] if e.file == d.file and e.pos > d.pos), default=(10 ** 9, 0))
+            nxt = min((e.pos for e in [*prog.fns, *prog.structs, *prog.enums, *prog.externs] if e.file == d.file and e.pos > d.pos), default=(10 ** 9, 0))
             out[d.name].code = tuple(w for t in words[d.file] if tuple(d.pos) <= (t.line, t.col) < tuple(nxt) for w in [str(t.value), *(re.findall(r"\w+", str(t.value)) if t.kind not in ("IDENT", "INT") else ())])
     return out
 
@@ -144,7 +181,7 @@ def compile_(path, instead=None):
 def taken(r):
     """{package.name} that the program takes, kinds of enums left out."""
     names = r.program.names
-    kept = [*r.program.fns, *r.program.structs, *r.program.enums]
+    kept = [*r.program.fns, *r.program.structs, *r.program.enums, *(f for x in r.program.externs for f in x.fns)]
     theirs = {d.file for d in kept if getattr(d, "package", None)}
     real = {str(d.name) for d in kept}
     return [n for n in dict.fromkeys(names.told(x) for p, by in names.seen.items() if p not in theirs for x in by.values() if x in real) if "." in n]
@@ -159,7 +196,7 @@ def compare(root, aside, u, touched):
             old = compile_(part.file)
         except NayaError as e:
             raise FetchError(f"{part.name} does not compile as it is: put it right first\n{shown(e, on_disk)}") from None
-        if not touched & {getattr(d, "package", None) for d in [*old.program.fns, *old.program.structs, *old.program.enums]}:
+        if not touched & {getattr(d, "package", None) for d in [*old.program.fns, *old.program.structs, *old.program.enums, *old.program.externs]}:
             continue
         used |= dict.fromkeys(taken(old))
         try:
@@ -193,11 +230,14 @@ def compare(root, aside, u, touched):
         others |= {f"{p}.{n}" for n in here if new is None or any(x not in has or had[x].code != has[x].code for x in reached([n], had, code=True))}
         if p == u.name:
             u.new = [n for n, t in has.items() if t.offered and not (n in had and had[n].offered)]
-            does, did = (packages.doings(r.ownership, r.lens, r.program.names, {n for n in t if t[n].offered and any(s["kind"] == "fn" and s["name"] == n for s in r.lens["symbols"])}) for r, t in ((new, has), (old, had)))
+            does, did = (packages.doings(r.ownership, r.lens, r.program.names, {n for n in t if t[n].offered and any(s["kind"] == "fn" and s["name"] == n for s in r.lens["symbols"])}, r.program.externs) for r, t in ((new, has), (old, had)))
             u.can = {w: way for w, way in does.items() if w not in did}
             u.missing = [w for w in does if w not in its.packages[p].get("may", ())]
+    rust = {n for old, new, _ in pairs for r in (old, new) for n in compared.on_rust(r)}
     for n in used:
-        if n.partition(".")[0] in touched and (pair := next((x for x in pairs if compared.same_shape(n, *x[:2])), None)):
+        if n.partition(".")[0] in touched and n in rust:
+            u.functions.append(compared.Function(n, why=compared.RUST))
+        elif n.partition(".")[0] in touched and (pair := next((x for x in pairs if compared.same_shape(n, *x[:2])), None)):
             u.functions.append(compared.function(n, *pair[:2], noted.get(n, {}), texts, pair[2], max(compared.ALL // 6, min(compared.ALL, 2 * compared.ALL // len(used)))))
     u.inside = [f.name for f in u.functions if f.name in others and not f.changed]
 
@@ -212,6 +252,10 @@ def told(u):
         yield f"  it can now {packages.MAY[w][1]}: {way}"
     if u.can and u.missing:
         yield f"  that is not allowed yet. To allow it, write in naya.toml: {may(u)}"
+    for f, was, now, others in u.rust if packages.RUST not in u.can else ():
+        yield "  Rust that Naya does not see into: " + (f"{f} is gone" if now is None else f"{f} is new, {now} lines" if was is None else f"{f}: {others} of {now} lines are not the same")
+    for was, now in u.libraries if packages.RUST not in u.can else ():
+        yield "  " + (f"a library more: {now}" if was is None else f"a library less: {was}" if now is None else f"another version of a library: {was} -> {now}")
     for kind, n, was, now in u.shapes:
         yield {"gone": f"  {n} is gone: {was}", "shape": f"  {was} is now {now}", "changes": f"  {n} changes {now} now"}[kind]
     for p, why in u.broken.items():
@@ -225,7 +269,7 @@ def told(u):
                 yield f"    and {len(f.changed) - SHOWN} more"
     for f in u.functions:
         if f.name in u.inside:
-            yield f"  {f.name} works in another way now, and none of the {f.tried} calls that were tried shows a difference"
+            yield f"  {f.name} works in another way now, and " + (f"none of the {f.tried} calls that were tried shows a difference" if f.tried else "it was not tried")
     for p, w in u.programs.items():
         yield from (f"  {p}: {where}: {was} -> {now}" for where, was, now in w.changed[:SHOWN])
         if len(w.changed) > SHOWN:
@@ -245,7 +289,7 @@ def page(u, root, ko, out):
         w["different"], w["changed"] = len(w["changed"]), w["changed"][:12]
     head, tail = PAGE.read_text(encoding="utf-8").replace("__LANG__", "ko" if ko else "en").split("__MODEL__")
     out.parent.mkdir(exist_ok=True)
-    out.with_suffix(".json").write_text(json.dumps({"name": u.name, "was": u.was, "now": u.now, "broken": bool(u.broken), "missing": list(u.missing), "different": sum(  # for the first screen (home.py)
+    out.with_suffix(".json").write_text(json.dumps({"name": u.name, "was": u.was, "now": u.now, "broken": bool(u.broken), "missing": list(u.missing), "rust": bool(u.rust or u.libraries), "different": sum(  # for the first screen (home.py)
         x["different"] > 0 for x in (*model["functions"], *model["programs"].values()))}) + "\n", encoding="utf-8")
     out.write_text(head + json.dumps(model, ensure_ascii=False).replace("<", "\\u003c") + tail, encoding="utf-8")
     return out
@@ -312,6 +356,7 @@ def update(root, name, version=None, take=False):
         f.given = {n: x | {"may": every} | ({"version": f.table[n]["version"]} if packages.REMOTE.match(x["from"]) else {"from": (root / x["from"]).resolve().as_posix()}) for n, x in given.items()}
         aside = fetch.aside(f, f.given)
         try:
+            of_rust(root, aside, u, touched)
             compare(root, aside, u, touched & set(was))
         except NayaError as e:
             raise FetchError("it cannot be compared, and nothing was changed\n" + shown(e, on_disk).replace(str(aside) + os.sep, "")) from None

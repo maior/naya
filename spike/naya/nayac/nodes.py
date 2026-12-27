@@ -84,6 +84,7 @@ StructDecl.defaults = {}  # field -> its default value, a fixed one (checker.def
 EnumDecl = _node("EnumDecl", "name: str, variants: list, end: tuple")  # variants: [(name, [(field, type)])]
 EnumDecl.plain = False  # `enum .. plain`: in JSON a value stands without the name of its variant (0.19.0)
 ExternDecl = _node("ExternDecl", "adapter: str, crates: list, fns: list, end: tuple")  # crates: [(name, version, pos, features)] (X1)
+ExternDecl.package = ExternDecl.room = None  # the package it belongs to, and the Rust module that holds what is of this package (crates.py)
 Program = _node("Program", "structs: list, fns: list, enums: list")
 
 
@@ -133,6 +134,16 @@ class Named(str):
 def own_name(name):
     """What a value of this type or kind is called where it goes out: printed, or as JSON."""
     return name.own if isinstance(name, Named) else name
+
+
+def whose(name):
+    """A name as a message says it: money.Rate for one of a package."""
+    return f"{name.package}.{name.own}" if isinstance(name, Named) else name
+
+
+def told_file(x):
+    """What a person calls the Rust file of an external declaration: shop/store.rs in the package shop."""
+    return f"{x.package}/{x.adapter}" if x.package else x.adapter
 
 
 def root_var(e):

@@ -185,6 +185,13 @@ def test_what_a_package_wants_to_do_outside_comes_before_how_many_answers_change
     assert "wants network" in shown()
 
 
+def test_rust_that_changed_is_told_where_all_answers_stay_the_same(shop):
+    waiting(shop, different=0)
+    assert "every answer that was tried stays the same. Take it?" in shown()
+    waiting(shop, different=0, rust=True)
+    assert "but its Rust changed" in shown() and "Take it?" not in shown()
+
+
 def test_the_page_of_an_agents_review_waits_until_it_was_opened(shop):
     (shop / "naya-review").mkdir()
     (shop / "naya-review/result.html").write_text("<p>")
@@ -273,7 +280,7 @@ def test_without_a_terminal_nothing_is_different(shop):
     assert p.returncode == 2 and p.stderr.startswith("usage:") and not p.stdout
 
 
-@pytest.mark.skipif(os.name == "nt", reason="needs a terminal of Unix")
+@pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")
 def test_at_a_terminal(shop):
     import pty
     pid, fd = pty.fork()

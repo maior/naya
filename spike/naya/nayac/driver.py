@@ -193,7 +193,9 @@ def write(r, path, out):
     (out / "ownership.txt").write_text(r.ownership_text, encoding="utf-8")
     (out / "build" / "Cargo.toml").write_text(r.cargo_toml, encoding="utf-8")
     (out / "build" / "src" / "main.rs").write_text(r.rust, encoding="utf-8")
-    crates.prepare(r.program, re.search(r'name = "([^"]+)"', r.cargo_toml)[1], path, out / "build")
+    if not crates.prepare(r.program, re.search(r'name = "([^"]+)"', r.cargo_toml)[1], path, out / "build"):
+        for line in crates.raised(r.program):  # the versions are chosen now, and kept
+            print(line, file=sys.stderr)
     (out / "lens.json").write_text(json.dumps(r.lens, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 

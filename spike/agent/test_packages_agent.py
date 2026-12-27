@@ -1,8 +1,10 @@
 """N3: the page and the tools of the agent, with a program that uses a package."""
 import re
+import shutil
 import sys
 from pathlib import Path
 
+import pytest
 import session
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "naya"))
@@ -33,7 +35,23 @@ def test_the_page_shows_the_fence_and_its_doors(tmp_path):
     p, = s.result()["packages"]
     assert (p["name"], p["asked"], p["fetched"]) == ("money", ["plain", "wait"], False)
     assert {d["name"]: (d["open"], d["used"]) for d in p["doors"]} == {
-        "files": (True, None), "network": (False, None), "time": (True, "wait -> now"), "print": (False, None), "input": (False, None)}
+        "files": (True, None), "network": (False, None), "time": (True, "wait -> now"), "print": (False, None), "input": (False, None), "rust": (False, None)}
+
+
+@pytest.mark.skipif(not shutil.which("cargo"), reason="needs the Rust toolchain")
+def test_the_rust_of_a_package_is_named_as_a_person_knows_it(tmp_path):
+    lib = 'extern "kit.rs" {\n    fn twice(n: Int) -> Int checked by isEven\n}\nfn isEven(n: Int, answer: Int) -> Bool = answer % 2 == 0\n'
+    new = programs.make(tmp_path, "import money.twice\n\n// req R1: twice\n// test T1 R1: 8\nfn main() {\n    print(twice(4))\n}\n", '["rust"]', money=lib)
+    kit = tmp_path / "lib/kit.rs"
+    kit.write_text("pub fn twice(n: i64) -> i64 {\n    n * 2\n}\n", encoding="utf-8")
+    s = session.Session(new, None, tmp_path / "out", request="twice")
+    p, = s.result()["packages"]
+    assert p["asked"] == ["twice"] and p["doors"][-1] == {"name": "rust", "open": True, "used": "kit.rs (3 lines)"}
+    assert s.check()["external"]["money.twice"] == {"calls": 1, "held": 1, "refused": 0, "answers": [{"asked": "money.twice(4)", "answered": "8"}], "changed": []}
+    x, = s.result()["external"]
+    assert (x["name"], x["adapter"], x["checked_by"], x["calls"]) == ("money.twice", "money/kit.rs", "money.isEven", 1)
+    s.show()
+    assert "money_twice" not in (tmp_path / "out/result.html").read_text(encoding="utf-8")
 
 
 def test_a_program_without_packages_has_no_fence(tmp_path):

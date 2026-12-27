@@ -273,7 +273,6 @@ def test_my_own_code_needs_no_leave(tmp_path):
 
 @pytest.mark.parametrize("money, says", [
     ('fn f() throws {\n    serve(8000) {\n        "GET /" -> Response(200, "")\n    }?\n}\n', "a package cannot serve"),
-    ('extern "x.rs" {\n    fn f(n: Int) -> Int\n}\n', "a package cannot bring Rust yet"),
 ])
 def test_what_a_package_cannot_be_yet(tmp_path, money, says):
     p = make(tmp_path, "import money.f\nfn main() {\n}\n", money=money)

@@ -5,7 +5,7 @@ import json
 import re
 from typing import ClassVar
 
-from . import agent, ask, clock, decimals, files, jsons, prec, refusing, swap, together, web
+from . import agent, ask, clock, crates, decimals, files, jsons, prec, refusing, swap, together, web
 from .checker import elem, is_copy, is_list, is_opt, unopt
 from .codegen_types import rust_str, rust_type, snake
 from .forms import Forms, depth_of, derefs_of, form_of
@@ -301,12 +301,12 @@ class Codegen:
         """X1: a module per adapter file, and per declared function a constant of its declared type: rustc compares the
         declaration with the adapter there, also for a function that is never called."""
         self.cur_fn = None
-        out = [self.rule("extern.mod", f"mod {a[:-3]};") for a in dict.fromkeys(x.adapter for x in self.p.externs)] + [""]
+        out = [self.rule("extern.mod", ln) for ln in crates.rooms(self.p)] + [""]
         for f in self.c.externs:
             ps = ", ".join(self.o.param_rust(f, q) for q in f.params)
             ret = self.o.ret_rust(f)
             out.append(self.rule("extern.signature", f"const _: fn({ps})" + ("" if ret == "()" else f" -> {ret}")
-                                 + f" = crate::{f.extern.adapter[:-3]}::{snake(f.name)};"))
+                                 + f" = {crates.path(f)};"))
         for f in self.c.externs:
             if f.checked_by:
                 out += ["", *(self.rule("extern.checked", ln) for ln in self.checked(f))]
@@ -331,7 +331,7 @@ class Codegen:
         test = [f"    if !{snake(g.name)}({args}) {{",
                 f"        panic!({json.dumps(refusal(f))});", "    }"]
         head = [f"fn {self.names.fresh('checked_' + snake(f.name).removeprefix('r#'))}({', '.join(f'{x}: {t}' for x, t in zip(xs, types))}) -> {self.o.ret_rust(f)} {{",
-                f"    let r = crate::{f.extern.adapter[:-3]}::{snake(f.name)}({', '.join(xs)});"]
+                f"    let r = {crates.path(f)}({', '.join(xs)});"]
         if f.throws:
             return [*head, "    if let Ok(v) = &r {", *("    " + ln for ln in test), "    }", "    r", "}"]
         return [*head, "    let v = &r;", *test, "    r", "}"]
@@ -1149,10 +1149,9 @@ class Codegen:
             args = [self.item_arg(e, q, a, s) for q, a, s in zip(self.c.fns[e.name].params, e.args, args)]
             ext = getattr(self.c.fns[e.name], "extern", None)
             if ext:
-                path = self.rule("extern.path", f"crate::{ext.adapter[:-3]}::")
+                callee = self.rule("extern.path", f"crate::{crates.module(ext)}::") + snake(own_name(e.name))
             else:
-                path = self.rule("call.shadowed", "crate::") if self.names.shadowed(self.cur_fn.name, e) else ""
-            callee = path + snake(e.name)
+                callee = (self.rule("call.shadowed", "crate::") if self.names.shadowed(self.cur_fn.name, e) else "") + snake(e.name)
             if ext and self.c.fns[e.name].checked_by:
                 callee = self.rule("extern.path", f"crate::{self.names.fresh('checked_' + snake(e.name).removeprefix('r#'))}")
             temps = self.places.args_first(e)
@@ -1175,7 +1174,7 @@ STRICT = {"+": "strict_add", "-": "strict_sub", "*": "strict_mul"}
 
 def refusal(f):
     """What a run says when it stops at an answer; the interpreter says the same."""
-    return f"{f.checked_by[0]} refuses the answer of {f.name}"
+    return f"{whose(f.checked_by[0])} refuses the answer of {whose(f.name)}"
 
 
 def helper_lines(lines, name, names):

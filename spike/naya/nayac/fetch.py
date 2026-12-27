@@ -221,13 +221,13 @@ class Fetching:
         return True
 
     def _files(self, repo, base, spot, entry):
-        """Writes what the package needs: the file it offers, what that imports, what its tests find beside it, and the papers of its owner.
+        """Writes what the package needs: the file it offers, what that imports, the Rust that these call, what its tests find beside it, and the papers of its owner.
         -> the packages that it uses"""
         def put(path, data):
             to = spot / path
             to.parent.mkdir(parents=True, exist_ok=True)
             to.write_bytes(data)
-        todo, used, stem = [entry], {}, entry.removesuffix(".naya")
+        todo, used, stem, rust = [entry], {}, entry.removesuffix(".naya"), None
         for path in todo:
             data = repo.read(base + path)
             put(path, data)
@@ -240,7 +240,11 @@ class Fetching:
             for name, _ in prog.imports:
                 if (other := posixpath.join(posixpath.dirname(path), f"{name}.naya")) not in todo:
                     todo.append(other)
+            for x in prog.externs:
+                put(rust := posixpath.join(posixpath.dirname(path), x.adapter), repo.read(base + rust))
             used |= {p: True for p, *_ in prog.taken}
+        if rust and f"{base}{stem}.lock" in repo.files:  # the versions with which its owner tried it
+            put(f"{stem}.lock", repo.read(f"{base}{stem}.lock"))
         for path in repo.files:
             if path.startswith((f"{base}{stem}.web/", f"{base}{stem}.files/")) and packages.plain(path):
                 put(path.removeprefix(base), repo.read(path))
@@ -305,8 +309,8 @@ def outside(root, name):
     """(what the package offers, {a word of may: how it comes to that})"""
     p = packages.Shelf(root / "naya.toml").take(name)
     r = compile_(p.file)
-    offers = sorted(d.name for d in [*r.program.structs, *r.program.enums, *r.program.fns] if d.file == str(p.file) and d.name != "main" and not getattr(d, "given", False))
-    return offers, packages.doings(r.ownership, r.lens, r.program.names, {f.name for f in r.program.fns if f.file == str(p.file) and f.name != "main"})
+    offers = sorted(d.name for d in [*r.program.structs, *r.program.enums, *r.program.fns, *(f for x in r.program.externs for f in x.fns)] if d.file == str(p.file) and d.name != "main" and not getattr(d, "given", False))
+    return offers, packages.doings(r.ownership, r.lens, r.program.names, {f.name for f in r.program.fns if f.file == str(p.file) and f.name != "main"}, r.program.externs)
 
 
 def compile_(path):

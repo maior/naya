@@ -1323,7 +1323,7 @@ If a new version begins to ask a server, your program does not compile, and you 
 money.naya:3: the package money may not ask other servers: interest -> rate -> httpGet
 ```
 
-- What `may` can allow: `files`, `network`, `time`, `print`, and `input` for the arguments and the terminal.
+- What `may` can allow: `files`, `network`, `time`, `print`, `input` for the arguments and the terminal, and `rust` for running the Rust that came along.
 - `naya verify` runs the tests of the package too. The fence does not notice a wrong calculation; tests do.
 - The code goes to `packages/` and what came is written in `naya.lock`. Commit both. After that nothing is fetched again: it builds without the internet, and when the other repository is gone.
 - When somebody changes a letter in `packages/`, the program does not compile until it is taken back.
@@ -1331,7 +1331,22 @@ money.naya:3: the package money may not ask other servers: interest -> rate -> h
 - A version is a tag in git, `v1.2.0`. Without `--version` you get the highest. `--folder` names the project inside a bigger repository.
 - git signs in as it always does. An address with a password in it is refused.
 - `naya add ../lib` uses a folder on the same computer. It is not copied.
-- A package cannot contain Rust or a server yet.
+- A package cannot serve.
+
+#### A package with Rust in it
+
+When a package uses an external Rust library, its Rust files come along. `naya add` says which files came, how long they are and which libraries they use. It neither builds nor runs them.
+
+```text
+it can run Rust, and Naya does not see into that: store.rs (62 lines) with rusqlite 0.44.0 with bundled. It may not, unless you write that in naya.toml
+to allow it: may = ["rust"]
+```
+
+- **Once you allow `rust`, that Rust can do anything.** Naya does not see it write files or ask other servers. Allow it only for teams that you trust.
+- Rust that nobody calls needs the permission too: a Rust library may run a program of its own while it is built.
+- When two packages want near versions of one library (1.0.20 and 1.0.23), the higher one is used and you are told. When they are far apart (0.4 and 0.5), Naya says who wants what and stops.
+- `naya update` shows how many lines of Rust changed and which libraries. Answers that reach Rust cannot be compared, and it says so.
+- The first build downloads the Rust libraries, so it needs the internet or a Cargo registry of your company.
 
 #### A sample: the counsel desk of a bank
 

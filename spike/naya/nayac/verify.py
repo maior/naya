@@ -67,7 +67,7 @@ def _in_adapter(msg):
     """(file, line) when the main span is in an adapter file of the generated project (a library's own files are absolute)."""
     for s in msg.get("spans", []):
         while s is not None:
-            m = re.fullmatch(r"src[/\\](\w+\.rs)", s.get("file_name", ""))
+            m = re.fullmatch(r"src/((?:\w+/)?\w+\.rs)", s.get("file_name", "").replace("\\", "/"))
             if m and s.get("is_primary", True):
                 return m[1], s["line_start"]
             s = (s.get("expansion") or {}).get("span")
@@ -86,17 +86,22 @@ def _fn_line(text, name):
 
 def explain_externs(errors, lens, src):
     """X1: a mistake in an adapter file, or one that does not fit its declaration, is no decision's fault. Says where to look."""
-    lines, broken = (src / "main.rs").read_text(encoding="utf-8").split("\n"), False
+    rust = (src / "main.rs").read_text(encoding="utf-8")
+    lines, broken = rust.split("\n"), False
+    named = {x.get("rust_file", x["adapter"]): x["adapter"] for x in lens["symbols"] if x["kind"] == "extern_fn"}
     for e in errors:
         if "adapter" in e:
-            e.update(decisions=[], best=[], match="extern", fn=None, rules=[], where=f"{e['adapter']}:{e['line']}")
+            e.update(decisions=[], best=[], match="extern", fn=None, rules=[], where=f"{named.get(e['adapter'], e['adapter'])}:{e['line']}")
         elif any(r.startswith("rule:extern.signature") for r in e["rules"]):
             broken = True
-            m = re.search(r"const _: *(fn\(.*?) *= *crate::(\w+)::((?:r#)?\w+);", " ".join(ln.strip() for ln in lines[_const(lines, e["line"]):]))
-            x = next(x for x in lens["symbols"] if x["kind"] == "extern_fn" and (x["adapter"], x["rust_name"]) == (m[2] + ".rs", m[3]))
+            m = re.search(r"const _: *(fn\(.*?) *= *crate::((?:\w+::)+)((?:r#)?\w+);", " ".join(ln.strip() for ln in lines[_const(lines, e["line"]):]))
+            file = "/".join(m[2].split("::")[:-1]) + ".rs"
+            x = next(x for x in lens["symbols"] if x["kind"] == "extern_fn" and (x.get("rust_file", x["adapter"]), x["rust_name"]) == (file, m[3]))
+            here = dict(re.findall(r"^    pub\(crate\) use crate::(\w+) as (\w+);", rust, re.MULTILINE)) if "rust_file" in x else {}
+            shape = re.sub(r"\w+", lambda w, here=here: here.get(w[0], w[0]), m[1])  # the types as that file calls them
             e.update(decisions=[], best=[], match="extern",
-                     where=x["adapter"] + _fn_line((src / x["adapter"]).read_text(encoding="utf-8"), m[3]),
-                     message=f"{x['naya_file']}:{x['naya_span']['start'][0]} declares {x['name']}, so this file needs `pub {m[3]}: {m[1]}` ({e['message']})")
+                     where=x["adapter"] + _fn_line((src / file).read_text(encoding="utf-8"), m[3]),
+                     message=f"{x['naya_file']}:{x['naya_span']['start'][0]} declares {x['name']}, so this file needs `pub {m[3]}: {shape}` ({e['message']})")
     # where a declaration and its adapter differ, the calls fail too: tell the cause, and the rest once that is mended
     return [e for e in errors if e["match"] == "extern"] if broken else errors
 

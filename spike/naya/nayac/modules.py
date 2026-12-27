@@ -13,9 +13,10 @@ import os
 from pathlib import Path
 
 from . import agent, packages
-from .crates import ours, same
+from .crates import same, settled
 from .errors import NayaError
 from .lexer import tokenize
+from .nodes import own_name
 from .parser import parse
 from .web import given_types
 
@@ -65,6 +66,7 @@ def load(src, filename, read=on_disk, instead=None):
             prog.fns = [f for f in prog.fns if f.name != "main"]  # it tries that file, and runs with it alone
         for x in prog.externs:
             x.file = path
+            x.package = whose.get(path)
             if not (Path(path).parent / x.adapter).is_file():
                 raise NayaError(f"cannot find '{x.adapter}' (looked for {Path(path).parent / x.adapter})", *x.adapter_pos, path)
         for d in sorted(prog.structs + prog.enums + prog.fns + prog.agents + [f for x in prog.externs for f in x.fns], key=lambda d: d.pos):
@@ -87,16 +89,17 @@ def load(src, filename, read=on_disk, instead=None):
     for d in given:
         d.file, d.naya_file, d.module, d.given = filename, Path(filename).name, None, True
     entry.structs[:0] = given
-    types = {d.name for d in entry.structs + entry.enums}
-    versions, needed = {}, ours(entry)
+    entry.names.whose = whose
+    types = {(getattr(d, "package", None), own_name(d.name)) for d in entry.structs + entry.enums}
+    entry.names.taken |= {same(c) for x in entry.externs for c, *_ in x.crates}  # my own Rust files are in the text already
+    rooms = {p: entry.names.room(p) for p in dict.fromkeys(x.package for x in entry.externs) if p}
     for x in entry.externs:
-        if x.adapter[:-3] in types:
+        x.room = rooms.get(x.package)
+        if (x.package, x.adapter[:-3]) in types:
             raise NayaError(f"both the type '{x.adapter[:-3]}' and the Rust file '{x.adapter}' would get one name in Rust: rename one", *x.adapter_pos, x.file)
-        for name, version, pos, _ in x.crates:
-            if versions.setdefault(same(name), version) != version:
-                raise NayaError(f"two versions of '{name}': {versions[same(name)]} and {version}", *pos, x.file)
-            if same(name) in needed and version != needed[same(name)][0]:
-                raise NayaError(f"{needed[same(name)][3]} is built on {same(name)} {needed[same(name)][0]}: use this version of it", *pos, x.file)
+    for p in entry.packages:
+        packages.has_rust(p, entry)
+    settled(entry)
     modules = [{"file": _beside(p, root) if k else Path(filename).name, "imports": [n for n, _ in prog.imports], **({"package": whose[p]} if p in whose else {}), **({"takes": [f"{a}.{b}" for a, b, _, _ in prog.taken]} if prog.taken else {})}
                for k, (p, _, prog) in enumerate(files)]
     return entry, toks, [(p, t) for p, t, _ in files], modules

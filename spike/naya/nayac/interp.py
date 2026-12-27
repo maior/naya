@@ -302,7 +302,7 @@ class Interp:
         return Outcome("".join(self.out), DIVERGED, says, (self.asked + 1, was, says))
 
     def asking(self, f, argv):
-        return f"{f.name}({', '.join(self.debug(a, p.type) for a, p in zip(argv, f.params))})"
+        return f"{whose(f.name)}({', '.join(self.debug(a, p.type) for a, p in zip(argv, f.params))})"
 
     def extern(self, f, argv):
         """An external function is not run here: the native run's answer to the same question is given again."""
@@ -325,7 +325,7 @@ class Interp:
             raise Ended
         r = self.values.decode(c["ret"], f.ret)
         if f.checked_by and not self.holds(f, argv, r):
-            raise Panic(f"{f.checked_by[0]} refuses the answer of {f.name}")
+            raise Panic(f"{whose(f.checked_by[0])} refuses the answer of {whose(f.name)}")
         return r
 
     def holds(self, f, argv, answer):
@@ -892,7 +892,7 @@ def told(prog, calls):
                     held = it.holds(f, argv, it.values.decode(c["ret"], f.ret))
                 except (Panic, OutOfFuel, RecursionError):  # the check itself stopped the program
                     held = False
-        out.append({"fn": f.name, "asked": it.asking(f, argv), "answered": said, "held": held, "changed": c.get("changed")})
+        out.append({"fn": whose(f.name), "asked": it.asking(f, argv), "answered": said, "held": held, "changed": c.get("changed")})
     return out
 
 

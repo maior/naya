@@ -18,21 +18,23 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import lock
+from . import crates, lock
 from .codegen_types import snake
 from .errors import NayaError, meant
-from .nodes import Call, Named, Node, Serve, walk_stmts
+from .nodes import Call, Named, Node, Serve, told_file, walk_stmts
 from .stdlib import AGENT, FILES, FUNCTIONS, JSON, TIME, WEB
 
 TOML = "naya.toml"
 NAME = re.compile(r"[a-z][a-z0-9_]*")
 REMOTE = re.compile(r"\w+://|[\w.-]+@[\w.-]+:")  # an address of git, and no folder
+RUST = "rust"
 MAY = {  # a word of `may` -> (the effects it stands for, what a package does that needs it)
     "files": (("file:read", "file:write"), "read or write files"),
     "network": (("network:out", "network"), "ask other servers"),
     "time": (("time",), "look at the clock or wait"),
     "print": (("stdout",), "write to the terminal"),
     "input": (("input",), "read the arguments, or ask at the terminal"),
+    RUST: ((), "run Rust, and Naya does not see into that"),  # it can do all of the above; so it counts that some is there, called or not
 }
 EFFECT = {n: t[-1] for n, t in {**FILES, **TIME, **WEB, **AGENT, **FUNCTIONS}.items()} | {"print": "stdout"}  # what does it outside
 LANGUAGE = {*FILES, *TIME, *WEB, *AGENT, *FUNCTIONS, *JSON, "toInt", "toDecimal", "print", "mapOf", "serve"}
@@ -47,16 +49,34 @@ class Names:
         self.all = {}  # (package, name) -> Named
         self.back = {}  # the text of it -> Named
         self.seen = {}  # path of a file -> {a name that it imports: Named}, for the editor
+        self.whose = {}  # path of a file -> its package
 
     def inside(self, name, package):
         if (package, name) not in self.all:
-            new = "".join(w[:1].upper() + w[1:] for w in package.split("_")) + name if name[:1].isupper() else f"{package}_{name}"
+            new = self._joined(name, package)
             while {new, snake(new)} & self.taken:
                 new += "_"
             self.taken |= {new, snake(new)}
             n = self.all[package, name] = self.back[new] = Named(new)
             n.package, n.own = package, name
         return self.all[package, name]
+
+    def room(self, package):
+        """The Rust module for the Rust files of a package (crates.py)."""
+        new = f"{package}_rust"
+        while new in self.taken:
+            new += "_"
+        self.taken.add(new)
+        return new
+
+    def beside(self, package):
+        """{what a package calls that it takes from other packages in the project of its owner: what it is called here}"""
+        here = [by for path, by in self.seen.items() if self.whose.get(path) == package]
+        return {self._joined(n.own, n.package): n for by in here for n in by.values()}
+
+    @staticmethod
+    def _joined(name, package):
+        return "".join(w[:1].upper() + w[1:] for w in package.split("_")) + name if name[:1].isupper() else f"{package}_{name}"
 
     def asked(self, path):
         """{a name that a file asks a package for: what it is called in that file}"""
@@ -199,6 +219,8 @@ def settle(prog, scope):
         for at in ("ann", "ty", "type", "ret", "err"):
             if isinstance(getattr(n, at, None), str):
                 setattr(n, at, typed(getattr(n, at), n.pos, own))
+        if getattr(n, "checked_by", None):  # of an external function
+            n.checked_by = (scope(n.checked_by[0], "call", n.checked_by[1]), n.checked_by[1])
         if getattr(n, "err_name", None):
             n.err_name = (scope(n.err_name[0], "type", n.err_name[1]), *n.err_name[1:])
         if isinstance(n, Call):
@@ -219,7 +241,7 @@ def join(names, own, taken, asked):
     asked: {path: [(package, name, the name it gets, pos)]}, what each file imports."""
     offers = {p: set().union(*names_of([files[0][1]])) for p, files in taken.items()}
     kinds = {(p, en.name): [v for v, _ in en.variants] for p, files in taken.items() for en in files[0][1].enums}
-    mine = {d.name: (path, d.pos) for path, x in own for d in [*x.fns, *x.structs, *x.enums]}
+    mine = {d.name: (path, d.pos) for path, x in own for d in [*x.fns, *x.structs, *x.enums, *(f for e in x.externs for f in e.fns)]}
     for who, files in [(None, own), *taken.items()]:
         defined = names_of([x for _, x in files])
         for path, prog in files:
@@ -228,7 +250,7 @@ def join(names, own, taken, asked):
             settle(prog, _scope(names, path, who, defined, imports, offers, kinds, mine))
     for p, files in taken.items():
         for _, prog in files:
-            for d in prog.fns + prog.structs + prog.enums:
+            for d in prog.fns + prog.structs + prog.enums + [f for x in prog.externs for f in x.fns]:
                 d.name = names.inside(d.name, p)
             for en in prog.enums:
                 en.variants = [(names.inside(v, p), fs) for v, fs in en.variants]
@@ -292,7 +314,7 @@ def fence(own, lens, packages, names, places):
         allowed = {e for w in p.may for e in MAY[w][0]}
         for name in [n for n in todo if n in names.back and names.back[n].package == p.name]:
             for e in todo[name]["effects"]:
-                if e.startswith("mutates:") or e in allowed:
+                if e.startswith(("mutates:", "extern:")) or e in allowed:  # Rust: see `has_rust`
                     continue
                 way = _way(name, e, calls, todo, EFFECT)
                 word = next(w for w, (es, _) in MAY.items() if e in es)
@@ -304,8 +326,33 @@ def fence(own, lens, packages, names, places):
                                 "or use another version", *pos, places[holder])
 
 
-def doings(own, lens, names, mine):
-    """What these functions do outside -> {a word of may: the shortest way to it}. lens: with the names as told."""
+def comes_with(prog, package):
+    """The external declarations of a package and of those that it uses."""
+    names, todo = prog.names, [package]
+    for p in todo:
+        todo += dict.fromkeys(n.package for path, its in names.whose.items() if its == p for n in names.seen.get(path, {}).values() if n.package not in todo)
+    return [x for x in prog.externs if x.package in todo]
+
+
+def has_rust(package, prog):
+    """Rust that comes with a package has to be allowed, also when nobody calls it: the libraries of it run their own programs when they are built."""
+    if (found := comes_with(prog, package.name)) and RUST not in package.may:
+        may = [w for w in MAY if w in package.may or w == RUST]
+        raise NayaError(f"the package {package.name} may not {MAY[RUST][1]}: {rust_told(found)}. Allow it in naya.toml with may = [{', '.join(chr(34) + w + chr(34) for w in may)}], "
+                        "or use another version", *found[0].pos, found[0].file)
+
+
+def rust_told(externs, lines=False):
+    """store.rs (12 lines) with ryu 1.0.23"""
+    out = {}
+    for x in externs:
+        n = len((Path(x.file).parent / x.adapter).read_text(encoding="utf-8").splitlines()) if lines else 0
+        out.setdefault(told_file(x) + (f" ({n} line{'s' * (n != 1)})" if lines else ""), {}).update({crates.told(c, v, fs): 1 for c, v, _, fs in x.crates})
+    return ", ".join(f + (f" with {' and '.join(libs)}" if libs else "") for f, libs in out.items())
+
+
+def doings(own, lens, names, mine, externs=()):
+    """What these functions do outside -> {a word of may: the shortest way to it}. lens: with the names as told. externs: the Rust that is there."""
     fns, calls, out = {s["name"]: s for s in lens["symbols"] if s["kind"] == "fn"}, {}, {}
     for c in own.calls:
         calls.setdefault(names.told(c["caller"]), []).append((names.told(c["callee"]), c["naya_pos"]))
@@ -313,6 +360,8 @@ def doings(own, lens, names, mine):
         ways = [_way(n, e, calls, fns, EFFECT) for n in sorted(mine) for e in fns[n]["effects"] if e in effects]
         if ways:
             out[word] = " -> ".join(n for n, _ in min(ways, key=len))
+    if externs:
+        out[RUST] = rust_told(externs, lines=True)
     return out
 
 
@@ -334,8 +383,6 @@ def fits(prog, package, path):
     """What a package cannot be in this version."""
     for a in prog.agents:
         raise NayaError(f"a package cannot have an agent fn: '{a.name}' belongs into a program", *a.pos, path)
-    for x in prog.externs:
-        raise NayaError(f"a package cannot bring Rust yet: '{x.adapter}'", *x.pos, path)
     for f in prog.fns:
         for st in walk_stmts(f.body):
             if isinstance(st, Serve):

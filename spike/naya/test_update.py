@@ -134,7 +134,7 @@ def test_the_answers_along_one_number_make_the_picture(desk):
     assert f.line["param"] == "amount" and f.line["field"] == "" and [p[0] for p in f.line["points"] if p[1] != p[2]] == ["1000000"]
     page = Path("out/update-money.html").read_text(encoding="utf-8")
     waits = json.loads(Path("out/update-money.json").read_text(encoding="utf-8"))  # for the first screen (home.py)
-    assert waits == {"name": "money", "was": u.was, "now": u.now, "broken": bool(u.broken), "missing": u.missing, "different": sum(bool(f.changed) for f in u.functions) + sum(bool(w.changed) for w in u.programs.values())} and u.was != u.now
+    assert waits == {"name": "money", "was": u.was, "now": u.now, "broken": bool(u.broken), "missing": u.missing, "rust": False, "different": sum(bool(f.changed) for f in u.functions) + sum(bool(w.changed) for w in u.programs.values())} and u.was != u.now
     model = json.loads(page.partition('id="model">')[2].partition("</script>")[0])
     assert model["tried"] == u.tried and [f["different"] for f in model["functions"]] == [len(f.changed) for f in u.functions] and "out/update-money.html" in "\n".join(lines)
     assert compared._fields("Offer { rate: 570, by: Rule { days: 3 } }") == {"rate": "570", "days": "3"} and compared._fields("A { n: 1, b: B { n: 2 } }") == {} and compared._fields('"n: 1"') == {}
@@ -146,7 +146,7 @@ def test_the_picture_tells_all_that_differs_and_only_the_open_doors(desk):
     model = json.loads(Path("out/update-money.html").read_text(encoding="utf-8").partition('id="model">')[2].partition("</script>")[0])
     f = next(f for f in model["functions"] if f["name"] == "money.interest")
     assert f["different"] == len(next(f for f in u.functions if f.name == "money.interest").changed) > 12 == len(f["changed"])
-    assert model["allowed"] == [] and model["doors"] == ["files", "network", "time", "print", "input"]
+    assert model["allowed"] == [] and model["doors"] == ["files", "network", "time", "print", "input", "rust"]
 
 
 def test_a_change_far_below_what_i_use_is_not_passed_over(desk, capsys):

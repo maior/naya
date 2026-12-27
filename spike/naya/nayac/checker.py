@@ -171,7 +171,7 @@ class Checker:
             self.attempt(lambda f=f: self.signature(f))
             if f.err_name and f.err_name[0] != "String":
                 self.attempt(lambda f=f: self.err(f"external function '{f.name}' throws a String: write 'throws' alone", f.err_name[1]))
-            self.types_log.append(f"extern fn {f.name} from {f.extern.adapter}" + (f" checked by {f.checked_by[0]}" if f.checked_by else ""))
+            self.types_log.append(f"extern fn {f.name} from {told_file(f.extern)}" + (f" checked by {f.checked_by[0]}" if f.checked_by else ""))
         for f in self.externs:
             if f.checked_by:
                 self.where = f.file

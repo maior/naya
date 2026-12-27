@@ -16,7 +16,7 @@ from pathlib import Path
 from . import crates, verify
 from .codegen_types import snake
 from .driver import write
-from .nodes import own_name
+from .nodes import own_name, whose
 from .ownership import Ownership
 
 REAL = "naya_real"
@@ -175,27 +175,28 @@ def _shapes(prog, boxed):
     return "".join(out)
 
 
-def shell(prog, own: Ownership, adapter, first, serves=False):
+def shell(prog, own: Ownership, x, first, serves=False):
     """The Rust text that stands in for an adapter's module; the first one also holds the recorder."""
-    stem = adapter[:-3]
+    mine = [f for f in own.c.externs if crates.module(f.extern) == crates.module(x)]
     out = ["#![allow(warnings)]\n",
-           "use crate::*; // `super::` in the adapter still finds what the program defines\n",
-           f'#[path = "{REAL}_{adapter}"]\nmod {REAL};\npub use {REAL}::*;\n']
-    if stem == first:
+           f"use crate::{x.room + '::' if x.room else ''}*; // `super::` in the adapter still finds what the program defines\n",
+           f'#[path = "{REAL}_{x.adapter}"]\nmod {REAL};\npub use {REAL}::*;\n']
+    if x.room:  # the types are written here as the root calls them
+        words = {w for f in mine for t in (*(own.param_rust(f, q) for q in f.params), own.ret_rust(f)) for w in re.findall(r"\w+", t)}
+        out += [f"use crate::{n};\n" for n in sorted(words & {d.name for d in [*prog.structs, *prog.enums]})] + [f"use std::collections::{n};\n" for n in sorted(words & {"BTreeMap", "HashMap"})]
+    if crates.module(x) == first:
         who, pause = ("crate::naya_at::who()", "crate::naya_at::pause()") if serves else ("String::new()", "()")
         out.append(RECORDER.replace("WHO", who).replace("PAUSE", pause) + _shapes(prog, own.c.boxed) + "}\n")
     rec = f"crate::{first}::naya_rec"
-    for f in own.c.externs:
-        if f.extern.adapter != adapter:
-            continue
-        name, types = snake(f.name), [own.param_rust(f, q) for q in f.params]
+    for f in mine:
+        name, types = snake(own_name(f.name)), [own.param_rust(f, q) for q in f.params]
         ret, xs = own.ret_rust(f), [f"a{k}" for k in range(len(types))]
         out.append(f"const _: fn({', '.join(types)}) -> {ret} = {REAL}::{name};\n"
                    f"pub fn {name}({', '.join(f'{x}: {t}' for x, t in zip(xs, types))}) -> {ret} {{\n"
                    f"    let outer = {rec}::begin({json.dumps(f.name)}, {str(f.reads_only).lower()}, &[{', '.join('&' + x for x in xs)}]);\n"
                    + (f"    let before = {rec}::files();\n" if f.reads_only else "")
                    + f"    let r = {REAL}::{name}({', '.join(xs)});\n"
-                   + (f"    {rec}::kept({json.dumps(f.name)}, before);\n" if f.reads_only else "")
+                   + (f"    {rec}::kept({json.dumps(whose(f.name))}, before);\n" if f.reads_only else "")
                    + (f"    match &r {{\n        Ok(v) => {rec}::end(outer, \"ret\", v),\n        Err(e) => {rec}::end(outer, \"err\", e),\n    }}\n"
                       if f.throws else f"    {rec}::end(outer, \"ret\", &r);\n") + "    r\n}\n")
     return "\n".join(out)
@@ -210,10 +211,11 @@ def build(r, path, workdir, target=None):
     project = workdir / "project"
     write(r, path, workdir / "plain")
     shutil.copytree(workdir / "plain/build", project, dirs_exist_ok=True, ignore=shutil.ignore_patterns("target"))
-    adapters = list(dict.fromkeys(x.adapter for x in r.program.externs))
-    for a in adapters:
-        (project / "src" / a).replace(project / "src" / f"{REAL}_{a}")
-        (project / "src" / a).write_text(shell(r.program, r.ownership, a, adapters[0][:-3], "\nmod naya_at {" in r.rust), encoding="utf-8")
+    adapters = crates.files(r.program)
+    for x in adapters:
+        a = project / "src" / crates.place(x)
+        a.replace(a.with_name(f"{REAL}_{x.adapter}"))
+        a.write_text(shell(r.program, r.ownership, x, crates.module(adapters[0]), "\nmod naya_at {" in r.rust), encoding="utf-8")
     where = [] if target is None or "CARGO_TARGET_DIR" in os.environ else ["--target-dir", str(Path(target).resolve())]
     p = subprocess.run([cargo, "build", "--quiet", "--message-format=json", *crates.flags(project), *where], cwd=project,
                        capture_output=True, encoding="utf-8", errors="replace")

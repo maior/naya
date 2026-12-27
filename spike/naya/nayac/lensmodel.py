@@ -6,7 +6,20 @@ from pathlib import Path
 
 from . import agent, crates, reaching, web
 from .codegen_types import snake
-from .nodes import Call, FieldGet, Serve, Try, Var, default_text, fmt_pos, src_of, walk_exprs, walk_stmts
+from .nodes import (
+    Call,
+    FieldGet,
+    Serve,
+    Try,
+    Var,
+    default_text,
+    fmt_pos,
+    own_name,
+    src_of,
+    told_file,
+    walk_exprs,
+    walk_stmts,
+)
 from .rules import coverage
 from .stdlib import AGENT, FILES, FUNCTIONS, TIME, WEB
 
@@ -34,7 +47,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
     ext = {f.name: f for f in checker.externs}
     for caller, _, callee, _ in own.call_log:
         if callee in ext:  # what a library does is not known here, only that it is asked (X1)
-            direct[caller].add(f"extern:{ext[callee].extern.adapter[:-3]}")
+            direct[caller].add(f"extern:{told_file(ext[callee].extern)[:-3]}")
     judged = [{"caller": caller, "callee": ext[callee].checked_by[0]} for caller, _, callee, _ in own.call_log
               if callee in ext and ext[callee].checked_by]  # the check runs with the call
     effects = {k: set(v) for k, v in direct.items()}
@@ -58,7 +71,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
     def address(r):
         """What an address does (X3-4): what it reads and changes (web.changing), and all that the functions it calls do."""
         called = {e.name for e in walk_exprs(r.then) if isinstance(e, Call)}
-        does = {(FILES | TIME | WEB | FUNCTIONS).get(n, (None,))[-1] for n in called - checker.fns.keys()} | {f"extern:{ext[n].extern.adapter[:-3]}" for n in called & ext.keys()}
+        does = {(FILES | TIME | WEB | FUNCTIONS).get(n, (None,))[-1] for n in called - checker.fns.keys()} | {f"extern:{told_file(ext[n].extern)[:-3]}" for n in called & ext.keys()}
         does = does.union(*(effects[n] for n in called & effects.keys())) - {None, ""}
         return {"address": r.address, "fn": r.fn, "code": src_of(r.then[-1].value), "sets": r.sets, "reads": r.reads, "files": r.files, "outside": r.outside, "promised": r.promised, "needs": r.needs, "slow": r.slow, "effects": sorted(does), "calls": sorted(called & (effects.keys() | ext.keys())),
                 "changes": r.changes, **reaches(r), "naya_pos": list(r.pos), "naya_file": next(getattr(f, "naya_file", Path(filename).name) for f in prog.fns if f.name == r.fn)}
@@ -99,11 +112,11 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
                         "error_type": getattr(f, "err", None),  # String for plain `throws`; None if it cannot fail
                         "naya_file": getattr(f, "naya_file", Path(filename).name)})
     for f in checker.externs:
-        symbols.append({"kind": "extern_fn", "name": f.name, "rust_name": snake(f.name), "adapter": f.extern.adapter,
+        symbols.append({"kind": "extern_fn", "name": f.name, "rust_name": snake(own_name(f.name)), "adapter": told_file(f.extern), **({"rust_file": crates.place(f.extern)} if f.extern.room else {}),
                         "crates": [crates.told(n, v, fs) for n, v, _, fs in f.extern.crates],
                         "params": [{"name": q.name, "type": q.type, "mode": own.modes[(f.name, q.name)], "rust_type": own.param_rust(f, q)} for q in f.params],
                         "returns": f.ret, "returns_rust": own.ret_rust(f), "throws": f.throws, "error_type": "String" if f.throws else None,
-                        "effects": [f"extern:{f.extern.adapter[:-3]}"], "checked_by": f.checked_by and f.checked_by[0], "reads_only": f.reads_only,
+                        "effects": [f"extern:{told_file(f.extern)[:-3]}"], "checked_by": f.checked_by and f.checked_by[0], "reads_only": f.reads_only,
                         "naya_span": {"start": list(f.pos), "end": list(f.end)}, "naya_file": f.naya_file})
     calls = []
     for caller, pos, callee, log in own.call_log:
