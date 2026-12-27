@@ -33,6 +33,8 @@ export RUSTUP_HOME=/Volumes/M.2/dev-tools/rust/rustup CARGO_HOME=/Volumes/M.2/de
 | `fuzz_pieces.py` | random programs about cut texts and maps, for the two above |
 | `nayac/packages.py` | code of other teams (N3): what a name means in each file, how it is spelled in Rust, and the fence of `may` |
 | `nayac/fetch.py`, `nayac/lock.py` | `naya add`: a package out of git into `packages/`, without a checkout; `naya.lock` with the commit and a sha256 over its files, looked at in every build |
+| `nayac/update.py`, `nayac/update.html` | `naya update`: what a new version of a package changes here, in the terminal and as a picture; `--take` takes it |
+| `nayac/compared.py` | the two versions side by side in the interpreter: the whole programs, and every used function asked by itself |
 | `nayac/project.py` | `naya.toml`: `build`, `verify`, `check` and `run` without a file |
 
 ## Reproduce

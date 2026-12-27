@@ -1158,6 +1158,133 @@ money.naya:3: the package money may not ask other servers: interest -> rate -> h
 - `naya add ../lib` uses a folder on the same computer. It is not copied.
 - A package cannot contain Rust or a server yet.
 
+#### A sample: the counsel desk of a bank
+
+In [`counsel`](../samples/counsel) the rates team keeps the calculation, and the desk that talks to customers uses it.
+
+<!-- file: counsel/rates/rates.naya -->
+```text
+// What a loan costs, kept by the rates team. Money is in won, rates are in hundredths of a percent: 480 is 4.80 %.
+
+struct Offer(rate: Int, interest: Int, fee: Int)
+
+// req R1: The rate goes down with the credit score: the base rate from 900 on, 1.20 % more from 700 on, else 3.50 % more.
+fn rateOf(score: Int, base: Int) -> Int {
+    if score >= 900 {
+        return base
+    }
+    if score >= 700 {
+        return base + 120
+    }
+    return base + 350
+}
+
+// req R2: Interest for some days is rounded to the nearest won.
+fn interest(amount: Int, rate: Int, days: Int) -> Int = (amount * rate * days + 1825000) / 3650000
+
+// req R3: Paid back early it costs 0.7 % of the amount, less for every day that has passed, and nothing after three years.
+fn earlyFee(amount: Int, passed: Int) -> Int {
+    if passed >= 1095 {
+        return 0
+    }
+    return amount * 7 * (1095 - passed) / 1095000
+}
+
+fn offer(amount: Int, score: Int, base: Int, days: Int) -> Offer {
+    let rate = rateOf(score, base)
+    return Offer(rate, interest(amount, rate, days), earlyFee(amount, days))
+}
+
+// test T1 R1: 450 570 800
+// test T2 R2: 140548
+// test T3 R3: 64246 0
+fn main() {
+    print("${rateOf(900, 450)} ${rateOf(780, 450)} ${rateOf(600, 450)}")
+    print(interest(10000000, 570, 90))
+    print("${earlyFee(10000000, 90)} ${earlyFee(10000000, 1095)}")
+}
+```
+
+The desk takes two names out of it and adds its own rule.
+
+<!-- file: counsel/desk/desk.naya -->
+```text
+import rates.earlyFee
+import rates.offer
+
+struct Wish(amount: Int, score: Int, days: Int)
+
+fn percent(rate: Int) -> String {
+    let rest = rate % 100
+    if rest < 10 {
+        return "${rate / 100}.0${rest}"
+    }
+    return "${rate / 100}.${rest}"
+}
+
+// req R2: Refuses a loan below 1,000,000 or above 50,000,000 won and says why.
+fn check(w: Wish) throws {
+    if w.amount < 1000000 || w.amount > 50000000 {
+        throw "a loan is between 1000000 and 50000000 won"
+    }
+}
+
+// req R1: Tells the rate, the interest for the days asked for, and what it costs to pay back early.
+fn answer(w: Wish) -> String throws {
+    check(w)?
+    let o = offer(w.amount, w.score, 450, w.days)
+    return "rate ${percent(o.rate)} %, interest ${o.interest}, back early ${o.fee}"
+}
+
+// test T1 R1: 10000000 won, 90 days: rate 5.70 %, interest 140548, back early 64246
+// test T2 R2: 900000 won, 30 days: refused, a loan is between 1000000 and 50000000 won
+// test T3 R1: after 3 years, back early 0
+fn main() {
+    for w in [Wish(10000000, 780, 90), Wish(900000, 910, 30)] {
+        let said = answer(w) catch e -> "refused, ${e}"
+        print("${w.amount} won, ${w.days} days: ${said}")
+    }
+    print("after 3 years, back early ${earlyFee(10000000, 1095)}")
+}
+```
+
+```console
+$ cd counsel/desk && naya verify
+desk: ok, tests 3/3 passed
+packages/rates: ok, tests 3/3 passed
+```
+
+#### When there is a new version
+
+`naya update` lists the packages that have one. `naya update NAME` shows what it changes for you, and changes nothing. In the sample the rates team gives the best rate from a score of 850 on, no longer 900. The tests of the desk ask for a score of 780 and still pass.
+
+```console
+$ python3 counsel/try_update.py
+play/desk uses rates 1.0.0, and the rates team has put out 1.1.0. Now: cd play/desk && naya update rates
+$ cd counsel/play/desk && naya update rates
+rates 1.0.0 -> 1.1.0
+  rates.offer: 9 of 357 calls are answered differently
+    offer(10000000, 899, 450, 90): Offer { rate: 570, interest: 140548, fee: 64246 } -> Offer { rate: 450, interest: 110959, fee: 64246 }
+    offer(10000000, 850, 450, 90): Offer { rate: 570, interest: 140548, fee: 64246 } -> Offer { rate: 450, interest: 110959, fee: 64246 }
+    offer(10000000, 851, 450, 90): Offer { rate: 570, interest: 140548, fee: 64246 } -> Offer { rate: 450, interest: 110959, fee: 64246 }
+    offer(451, 850, 120, 50): Offer { rate: 240, interest: 1, fee: 3 } -> Offer { rate: 120, interest: 1, fee: 3 }
+    offer(351, 899, 901, 60): Offer { rate: 1021, interest: 6, fee: 2 } -> Offer { rate: 901, interest: 5, fee: 2 }
+    and 4 more
+  tried: 573 calls of 2 functions, and all that desk does
+  the picture of it: out/update-rates.html
+Nothing was changed. To take it: naya update rates --take
+```
+
+The same as a picture, in `out/update-rates.html`:
+
+![573 questions go through both versions. 564 answers are the same, 9 differ. Below, the rate over the credit score: the two lines part from 850 to 899.](images/update.png)
+
+- It tells three things: what the package does outside now and did not before, functions and types that you use and that have another shape, and answers that differ.
+- The answers: Naya runs your programs with both versions. Then it asks every function that you use by itself, with your values and with the numbers in the code and those beside them.
+- **What was not asked is not known.** When a function works in another way inside and no answer differs, that is told too.
+- `naya update rates --take` takes it. If the version wants to do something outside that `may` does not allow, it is refused until a person writes it there.
+- A version with another first number (2.0.0) is named and not proposed: `--version 2.0.0` compares it.
+
 ### Larger programs
 
 They are too long to be printed here: open the folders and read them.

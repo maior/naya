@@ -9,8 +9,8 @@ target/
 *.db
 
 # what the samples build
-/samples/*/dist/
-/samples/*/out/
+/samples/**/dist/
+/samples/**/out/
 
 # built packages: packaging/pypi/make.py and packaging/vscode/make.py
 /packaging/*/dist/
@@ -32,3 +32,9 @@ pytest*.txt
 
 # not for the public repository (yet)
 /docs/agent-in-language.md
+samples/counsel/play/
+
+# built in spike/self
+spike/self/lexer
+spike/self/front
+spike/self/out/

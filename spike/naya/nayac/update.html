@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="__LANG__">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>naya update</title>
+<style>
+:root{--ink:#0b1230;--mute:#525a78;--line:#d5dbee;--navy:#06103d;--sun:#ffd23d;--blue:#1b49d8;--red:#ff5a6e;--green:#5fe3a6;--sky:#8fd3ff}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:#fff;font:18px/1.55 system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.in{max-width:1120px;margin:0 auto;padding:44px max(18px,3vw)}
+.sky{background:var(--navy);color:#fff}
+.what{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;font-weight:800;font-size:20px;color:#c4cdf3}
+.what b{background:#fff;color:var(--ink);border-radius:8px;padding:2px 12px}.what b.new{background:var(--sun)}
+h1{font-size:clamp(30px,5vw,50px);line-height:1.18;letter-spacing:-.02em;margin:18px 0 0;max-width:22em}
+h2{font-size:clamp(23px,3vw,30px);line-height:1.3;margin:0 0 6px}
+p{margin:0;max-width:46em}
+svg{display:block;width:100%;height:auto}svg text{font-weight:700;font-family:inherit}
+#scene{margin-top:26px}
+.doors{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0 0;padding:0;list-style:none}
+.doors li{flex:1 1 150px;display:flex;align-items:center;gap:12px;border-radius:14px;padding:12px 14px;background:#12226b;color:#c4cdf3;font-weight:700;line-height:1.3}
+.doors svg{width:38px;flex:none}.doors small{display:block;font-size:15px;font-weight:600}
+.doors .open{color:#fff;box-shadow:inset 0 0 0 3px var(--green)}.doors .wants{color:#2a0008;background:var(--red)}
+.fn{border-top:3px solid var(--ink);padding:18px 0 34px}.fn>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 20px}
+.fn h3{font-size:24px;margin:0}.count{font-weight:700;color:var(--mute)}.count b{color:var(--ink);font-size:24px}
+.keys{display:flex;gap:20px;font-weight:700;margin:10px 0 0}.keys i{display:inline-block;width:26px;border-top:5px solid;vertical-align:middle;margin-right:8px}
+.calls{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.calls li{background:#f1f4fd;border-radius:14px;padding:14px 16px}.calls .own{box-shadow:inset 0 0 0 3px var(--sun)}
+.calls span{display:block;color:var(--mute);font-size:16px}.calls em{font-style:normal;display:inline-block;background:var(--sun);color:var(--ink);border-radius:7px;padding:1px 9px;font-size:15px;font-weight:700;margin-bottom:4px}
+.turn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-weight:800;font-size:21px;margin-top:4px}.turn.long{font-size:16px;display:grid;justify-items:start}
+.turn small{font-size:16px;font-weight:600;color:var(--mute)}.turn s{color:var(--mute);text-decoration-thickness:2px}.turn i{font-style:normal;color:var(--blue)}
+.shapes{list-style:none;margin:16px 0 0;padding:0}.shapes li{border-top:1px solid var(--line);padding:14px 0;font:600 16px/1.6 ui-monospace,Menlo,Consolas,monospace}
+.shapes s{color:var(--mute);display:block}.shapes b{color:var(--blue)}.shapes strong{font:800 15px/1.6 system-ui,sans-serif;background:var(--red);color:#2a0008;border-radius:7px;padding:2px 10px}
+pre{white-space:pre-wrap;background:var(--navy);color:#fff;border-radius:14px;padding:16px;font:15px/1.6 ui-monospace,Menlo,Consolas,monospace;margin:14px 0 0}
+.next{border-top:1px solid var(--line)}.next code{display:inline-block;background:var(--navy);color:#fff;border-radius:10px;padding:10px 16px;font:700 17px/1.5 ui-monospace,Menlo,Consolas,monospace;margin-top:12px}
+.mute{color:var(--mute)}.gap{margin-top:14px}
+@media(max-width:600px){.in{padding-block:32px}.doors li{flex-basis:100%}}
+@media(prefers-reduced-motion:no-preference){.wants{animation:want 1.1s 3}@keyframes want{50%{transform:scale(1.04)}}}
+</style>
+</head>
+<body>
+<main id="m"></main>
+<script type="application/json" id="model">__MODEL__</script>
+<script>
+{
+const U=JSON.parse(document.getElementById("model").textContent),KO=document.documentElement.lang==="ko",calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const el=(t,p,...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c.flat(9).filter(x=>x!==null&&x!==undefined&&x!==false));return e};
+const SLIM=innerWidth<700;
+const NS="http://www.w3.org/2000/svg",sv=(t,a,...c)=>{const e=document.createElementNS(NS,t);for(const k in a)if(a[k]!==null)e.setAttribute(k,a[k]);e.append(...c.flat(9).filter(x=>x!==null&&x!==false));return e};
+const big=n=>Number(n).toLocaleString(KO?"ko":"en"),many=(n,w)=>`${big(n)} ${w}${n===1?"":"s"}`;
+const T=KO?{
+ same:n=>`${big(n)}번 물어보았고, 답이 모두 같습니다`,diff:(n,k)=>`${big(n)}번 물어보니 ${big(k)}번 답이 다릅니다`,broken:"새 판과 내 프로그램이 맞지 않습니다",wants:w=>`새 판은 허락하지 않은 일을 하려고 합니다: ${w}`,inside:"답은 모두 같지만, 속이 달라졌습니다",shape:"쓰고 있는 것의 모양이 달라졌습니다",output:"내 프로그램이 내놓는 것이 달라집니다",can:w=>`새 판이 새로 하는 일: ${w}. 이미 허락한 일입니다`,
+ doors:{files:"파일 읽고 쓰기",network:"다른 서버에 묻기",time:"시각 보기, 기다리기",print:"화면에 쓰기",input:"입력 읽기"},shut:"하지 않음",open:"허락한 일",may:"막아 둔 일",want:"새로 하려는 일",newopen:"새로 하는 일, 허락됨",
+ before:"지금 판",after:"새 판",asks:"같은 질문",equal:"같은 답",other:"다른 답",where:"어디에서 답이 달라지나",more1:"새 판의 답이 더 큼",less1:"더 작음",gap:(p,r,f)=>`${p}만 바꿔 가며 물었을 때, 두 ${f||"답"}의 차이입니다`+(r.length?` (${r.join(", ")})`:""),line:n=>`${n}번째 줄`,words:[["(nothing)","없음"],["(not there)","없음"],["asks","묻는 것:"],["it stops:","멈춤:"],["error","거절:"],["prints","화면에:"],["makes","바꾼 것:"],["leaves","남긴 파일:"],["how it ends","끝나는 모습"],["well","잘 끝남"],["what it asks other servers","다른 서버에 묻는 것"],["the file","파일"]],along:(p,r,f)=>`${p}만 바꿔 가며 물은 ${f||"답"}입니다`+(r.length?` (${r.join(", ")})`:"")+". 물은 값을 차례로 놓았고, 간격은 실제 거리와 다릅니다",
+ count:f=>[el("b",{},big(f.different))," / "+big(f.tried)+"번"],own:"내 프로그램이 실제로 묻는 것",more:n=>`이런 답이 ${big(n)}개 더 있습니다.`,programs:"내 프로그램이 내놓는 것",
+ shapes:"모양이 달라진 것",gone:"없어짐",changes:x=>`받은 ${x}의 내용을 이제 바꿉니다`,fix:"새 판을 가져오면 고칠 곳",insides:"답으로는 드러나지 않은 변화",insideNote:f=>`${f.name}: 속의 계산이 달라졌는데, 물어본 ${big(f.tried)}번에서는 차이가 없었습니다. 바꾼 쪽에 무엇을 고쳤는지 물어보세요.`,
+ with:"함께 바뀌는 패키지",goes:"없어짐",comes:"새로 옴",untried:"물어보지 못한 것",next:"가져오려면",first:"먼저 naya.toml에 허락을 적습니다",then:"그다음",quiet:"아직 아무것도 바꾸지 않았습니다.",limit:"물어본 것 안에서의 결과입니다. 묻지 않은 값은 알 수 없습니다."
+}:{
+ same:n=>`Asked ${many(n,"time")}: every answer is the same`,diff:(n,k)=>`Asked ${many(n,"time")}: ${big(k)} answers differ`,broken:"The new version and your program do not fit",wants:w=>`The new version wants to ${w}. You have not allowed that`,inside:"Every answer is the same, but something inside is not",shape:"What you use has another shape",output:"What your program gives out is different",can:w=>`The new version begins to ${w}. You allow that already`,
+ doors:{files:"read and write files",network:"ask other servers",time:"look at the clock, wait",print:"write to the terminal",input:"read what is typed"},shut:"does not",open:"allowed",may:"kept shut",want:"wants to, now",newopen:"new, and allowed",
+ before:"your version",after:"the new one",asks:"the same questions",equal:"same answer",other:"other answer",where:"Where the answers part",more1:"the new answer is higher",less1:"lower",gap:(p,r,f)=>`How far ${f?`the two values of ${f}`:"the two answers"} are apart when only ${p} changes`+(r.length?` (${r.join(", ")})`:""),line:n=>`line ${n}`,words:[],along:(p,r,f)=>`${f?`The ${f}`:"The answers"} when only ${p} changes`+(r.length?` (${r.join(", ")})`:"")+". The values that were asked, in order; the steps are not to scale",
+ count:f=>[el("b",{},big(f.different))," of "+big(f.tried)],own:"your program asks this",more:n=>`${big(n)} more like these.`,programs:"What your program gives out",
+ shapes:"Another shape",gone:"gone",changes:x=>`now changes what you give it as ${x}`,fix:"What you would have to mend",insides:"A change that no answer shows",insideNote:f=>`${f.name}: it works in another way inside, and none of ${many(f.tried,"question")} shows a difference. Ask its owner what was changed.`,
+ with:"Packages that change with it",goes:"goes",comes:"comes",untried:"Not asked",next:"To take it",first:"First allow it in naya.toml",then:"then",quiet:"Nothing was changed yet.",limit:"This holds for what was asked. Values that were not asked are not known."};
+const said=t=>{t=String(t);if(/^-?\d+(\.\d+)?$/.test(t))return big(t);const m=/^line (\d+)$/.exec(t);if(m)return T.line(m[1]);for(const [a,b] of T.words)if(t===a||t.startsWith(a+" "))return (b+" "+(t.length>a.length?said(t.slice(a.length+1)):"")).trim();return t};
+const ICON={files:'<path d="M11 6h11l7 7v21H11z"/>',network:'<circle cx="20" cy="20" r="14"/><path d="M6 20h28M20 6c-9 9-9 19 0 28c9-9 9-19 0-28"/>',time:'<circle cx="20" cy="20" r="14"/><path d="M20 12v8l6 4"/>',print:'<rect x="6" y="8" width="28" height="19" rx="3"/><path d="M14 34h12"/>',input:'<rect x="5" y="12" width="30" height="17" rx="3"/><path d="M11 18h1m6 0h1m6 0h1M13 24h14"/>'};
+const can=Object.keys(U.can),bad=can.filter(w=>U.missing.includes(w)),told=w=>T.doors[w],list=ws=>ws.map(told).join(", ");
+const D=U.functions.reduce((a,f)=>a+f.different,0),outs=Object.entries(U.programs).filter(([,w])=>w.different),broken=Object.entries(U.broken);
+const verdict=bad.length?T.wants(list(bad)):broken.length?T.broken:D?T.diff(U.tried,D):outs.length?T.output:U.shapes.length?T.shape:can.length?T.can(list(can)):U.inside.length?T.inside:T.same(U.tried);
+
+/* the same questions run through both versions and land with those that agree or with those that differ */
+function scene(){
+ if(!U.tried)return null;
+ const k=D<=130?D:Math.min(130,Math.round(D/U.tried*260)),n=k+Math.min(U.tried-D,260-k);  // few that differ are shown one by one
+ const at=SLIM?{view:"0 0 520 676",q:[260,62],ask:[260,150],box:[[22,196],[288,196]],out:[260,350],right:20,wide:480,drop:340}:{view:"0 0 1080 330",q:[92,165],ask:[92,254],box:[[300,40],[300,198]],out:[640,165],right:680,wide:380,drop:0};
+ const s=sv("svg",{id:"scene",viewBox:at.view,role:"img","aria-label":verdict});
+ const box=([x,y],fill,ink,name,v)=>[sv("rect",{x,y,width:210,height:92,rx:16,fill}),sv("text",{x:x+105,y:y+40,"text-anchor":"middle","font-size":22,fill:ink},name),sv("text",{x:x+105,y:y+70,"text-anchor":"middle","font-size":22,fill:ink},v)];
+ s.append(sv("path",{d:SLIM?"M260 62C127 90 127 150 127 196M260 62C393 90 393 150 393 196M127 288C127 330 260 310 260 350M393 288C393 330 260 310 260 350":"M150 165H215C260 165 250 86 300 86M215 165C260 165 250 244 300 244M510 86C560 86 550 165 595 165M510 244C560 244 550 165 595 165H640",fill:"none",stroke:"#33459c","stroke-width":5}),
+  sv("circle",{cx:at.q[0],cy:at.q[1],r:58,fill:"#12226b"}),sv("text",{x:at.q[0],y:at.q[1]+9,"text-anchor":"middle","font-size":30,fill:"#fff"},big(U.tried)),sv("text",{x:at.ask[0],y:at.ask[1],"text-anchor":"middle","font-size":20,fill:"#c4cdf3"},T.asks),
+  ...box(at.box[0],"#fff","#0b1230",T.before,U.was),...box(at.box[1],"#ffd23d","#0b1230",T.after,U.now));
+ const g=sv("g",{}),spots=[],place=(count,x,y,w,h,fill)=>{if(!count)return;const step=Math.max(9,Math.min(24,Math.floor(Math.sqrt(w*h/count)))),cols=Math.floor(w/step);for(let i=0;i<count;i++)spots.push([x+step/2+(i%cols)*step,y+step/2+Math.floor(i/cols)*step,step*.36,fill])};
+ const both=k&&n-k,right=(y,text,fill,m)=>s.append(sv("text",{x:at.right,y:y+at.drop,"font-size":22,fill},text),sv("text",{x:at.right+at.wide,y:y+at.drop,"text-anchor":"end","font-size":26,fill},big(m)));
+ if(both){right(30,T.equal,"#c4cdf3",U.tried-D);place(n-k,at.right,44+at.drop,at.wide,104,"#6c7fd8");right(200,T.other,"#ffd23d",D);place(k,at.right,214+at.drop,at.wide,104,"#ffd23d")}
+ else{right(52,k?T.other:T.equal,k?"#ffd23d":"#5fe3a6",U.tried);place(n,at.right,68+at.drop,at.wide,220,k?"#ffd23d":"#5fe3a6")}
+ const dots=spots.map(([x,y,r,fill])=>sv("circle",{cx:x,cy:y,r,fill}));g.append(...dots);s.append(g);
+ if(!calm){const order=dots.map((_,i)=>i).sort((a,b)=>(a*7919)%dots.length-(b*7919)%dots.length),t0=performance.now(),each=2600/dots.length,fly=700;
+  const mix=(a,b,q)=>[a[0]+(b[0]-a[0])*q,a[1]+(b[1]-a[1])*q],way=(q,up)=>{const [x,y]=at.box[up?0:1],a=SLIM?[x+105,y]:[x,y+46],b=SLIM?[x+105,y+92]:[x+210,y+46];return q<.3?mix(at.q,a,q/.3):q<.6?mix(a,b,(q-.3)/.3):mix(b,at.out,(q-.6)/.4)};
+  const f=()=>{const t=performance.now()-t0;let live=false;order.forEach((i,j)=>{const q=(t-j*each)/fly,d=dots[i],[x,y]=spots[i];if(q<0){d.setAttribute("opacity",0);live=true}else if(q<1){live=true;d.setAttribute("opacity",1);const [a,b]=q<.75?way(q/.75,j%2):mix(at.out,[x,y],(q-.75)*4);d.setAttribute("cx",a);d.setAttribute("cy",b)}else{d.setAttribute("opacity",1);d.setAttribute("cx",x);d.setAttribute("cy",y)}});if(live)requestAnimationFrame(f)};f()}
+ return s}
+
+const doors=()=>el("ul",{className:"doors"},U.doors.map(w=>{const wants=bad.includes(w),open=U.allowed.includes(w),fresh=can.includes(w),li=el("li",{className:wants?"wants":open?"open":""});
+ const s=sv("svg",{viewBox:"0 0 40 40",fill:"none",stroke:"currentColor","stroke-width":3,"stroke-linecap":"round","stroke-linejoin":"round","aria-hidden":"true"});s.innerHTML=ICON[w]+(wants||open?"":'<path d="M5 35L35 5"/>');
+ li.append(s,el("span",{},told(w),el("small",{},wants?T.want:open?fresh?T.newopen:T.open:T.may)));return li}));
+
+/* the answers along one number, in both versions */
+function chart(f){
+ const V=f.line.points.flatMap(p=>[Number(p[1]),Number(p[2])]),wide=Math.max(...V)-Math.min(...V);
+ return Math.max(...f.line.points.map(p=>Math.abs(p[2]-p[1])))<wide*.05?gaps(f):lines(f)}
+/* too close to see as two lines: how far they are apart */
+function gaps(f){
+ const P=f.line.points,W=SLIM?520:1080,H=260,d=P.map(p=>Number((p[2]-p[1]).toFixed(9))),top=Math.max(0,...d),low=Math.min(0,...d),step=(W-32)/P.length,zero=34+(H-100)*top/(top-low),y=n=>zero-(H-100)*n/(top-low);
+ const s=sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":T.where});
+ d.forEach((n,i)=>{const x=16+i*step;s.append(n?sv("rect",{x:x+step*.14,y:Math.min(y(n),zero),width:step*.72,height:Math.abs(y(n)-zero),rx:4,fill:n>0?"#1b49d8":"#c9203a"}):sv("circle",{cx:x+step/2,cy:zero,r:3,fill:"#a4a9ba"}));const h=sv("rect",{x,y:0,width:step,height:H,fill:"transparent"});h.append(sv("title",{},`${f.line.param} ${big(P[i][0])}: ${big(P[i][1])} → ${big(P[i][2])}`));s.append(h)});
+ s.append(sv("path",{d:`M16 ${zero}H${W-16}`,stroke:"#0b1230","stroke-width":2}));
+ const say=(n,i,up)=>s.append(sv("text",{x:Math.min(Math.max(16+i*step+step/2,40),W-40),y:up?y(n)-10:y(n)+26,"text-anchor":"middle","font-size":22,fill:n>0?"#1b49d8":"#c9203a"},(n>0?"+":"−")+big(Math.abs(n))));
+ if(top)say(top,d.indexOf(top),true);if(low)say(low,d.indexOf(low),false);
+ for(const i of [0,P.length-1])s.append(sv("text",{x:i?W-16:16,y:H-8,"text-anchor":i?"end":"start","font-size":22,fill:"#0b1230"},big(P[i][0])));
+ return [el("p",{className:"mute"},T.gap(f.line.param,f.line.rest,f.line.field)),el("div",{className:"keys"},top?el("span",{style:"color:#1b49d8"},el("i",{}),T.more1):null,low?el("span",{style:"color:#c9203a"},el("i",{}),T.less1):null),s]}
+function lines(f){
+ const P=f.line.points,W=SLIM?520:1080,H=330,L=16,B=54,v=P.flatMap(p=>[Number(p[1]),Number(p[2])]),lo=Math.min(...v),hi=Math.max(...v),span=hi-lo||1;
+ const x=i=>L+20+i*(W-2*L-40)/(P.length-1||1),y=n=>30+(H-B-44)*(1-(n-lo)/span),path=c=>P.map((p,i)=>(i?"L":"M")+x(i)+" "+y(Number(p[c]))).join("");
+ const s=sv("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":T.where});let from=null;
+ const step=x(1)-x(0),band=(a,b)=>sv("rect",{x:x(a)-step/2,y:8,width:x(b)-x(a)+step,height:H-B-8,fill:"#ffd23d",opacity:.32,rx:8});
+ P.forEach((p,i)=>{const d=p[1]!==p[2];if(d&&from===null)from=i;if(from!==null&&(!d||i===P.length-1)){s.append(band(from,d?i:i-1));from=null}});
+ s.append(sv("path",{d:`M${L} ${H-B}H${W-L}`,stroke:"#d5dbee","stroke-width":2}),sv("path",{d:path(1),fill:"none",stroke:"#525a78","stroke-width":9,"stroke-linejoin":"round","stroke-linecap":"round",opacity:.45}),sv("path",{d:path(2),fill:"none",stroke:"#1b49d8","stroke-width":4,"stroke-linejoin":"round","stroke-linecap":"round"}));
+ const firstDiff=P.findIndex(p=>p[1]!==p[2]),marks=[...new Set([0,firstDiff,P.length-1])];let last=-1e9;
+ marks.sort((a,b)=>(b===firstDiff)-(a===firstDiff)).filter((i,j,a)=>a.slice(0,j).every(q=>Math.abs(x(q)-x(i))>170)).forEach(i=>s.append(sv("path",{d:`M${x(i)} ${H-B}v8`,stroke:"#525a78","stroke-width":2}),sv("text",{x:x(i),y:H-18,"font-size":22,fill:"#0b1230","text-anchor":x(i)<70?"start":x(i)>W-70?"end":"middle"},big(P[i][0]))));
+ P.forEach((p,i)=>{const h=sv("rect",{x:x(i)-step/2,y:0,width:step,height:H-B,fill:"transparent"});h.append(sv("title",{},`${f.line.param} ${big(p[0])}: ${big(p[1])} → ${big(p[2])}`));s.append(h)});
+ return [el("p",{className:"mute"},T.along(f.line.param,f.line.rest,f.line.field)),el("div",{className:"keys"},el("span",{},el("i",{style:"color:#a4a9ba"}),T.before),el("span",{style:"color:#1b49d8"},el("i",{}),T.after)),s]}
+
+/* of a struct only the fields that are other ones */
+const fields=t=>/^\w+ \{/.test(t)?[...t.matchAll(/(\w+): ("(?:[^"\\]|\\.)*"|[^,{}]+?)(?=,| \})/g)].map(m=>[m[1],m[2]]):[];
+const turn=(x,y)=>{const p=fields(String(x)),q=fields(String(y)),d=p.length===q.length&&p.every((f,i)=>f[0]===q[i][0])?p.map((f,i)=>[f[0],f[1],q[i][1]]).filter(f=>f[1]!==f[2]):[];
+ return d.length?d.slice(0,4).map(([n,a,b])=>one(a,b,n)):one(x,y)};
+const one=(x,y,name,a=said(x),b=said(y))=>el("div",{className:"turn"+(a.length+b.length>26?" long":"")},name?el("small",{},name):null,el("s",{},a),el("i",{},"→ "+b));
+const calls=(cs,own)=>el("ul",{className:"calls"},cs.map(([c,a,b,mine])=>el("li",{className:mine?"own":""},mine?el("em",{},T.own):null,el("span",{},said(c)),turn(a,b))));
+const part=(title,...c)=>el("section",{},el("div",{className:"in"},el("h2",{},title),...c)),less=(n,k)=>n>k?el("p",{className:"mute gap"},T.more(n-k)):null;
+const fns=U.functions.filter(f=>f.different),inside=U.functions.filter(f=>U.inside.includes(f.name)),untried=[...U.functions.map(f=>[f.name,f.why]),...Object.entries(U.programs).map(([n,w])=>[n,w.why])].filter(x=>x[1]);
+document.title=`${U.name} ${U.was} → ${U.now}`;
+document.getElementById("m").append(...[
+ el("section",{className:"sky"},el("div",{className:"in"},el("div",{className:"what"},U.name,el("b",{},U.was),"→",el("b",{className:"new"},U.now)),el("h1",{},verdict),scene(),doors())),
+ fns.length?part(T.where,...fns.map(f=>el("article",{className:"fn"},el("header",{},el("h3",{},f.name),el("span",{className:"count"},T.count(f))),f.line?chart(f):null,calls(f.changed.slice(0,3)),less(f.different,3)))):null,
+ outs.length?part(T.programs,...outs.map(([n,w])=>el("article",{className:"fn"},el("h3",{},n),calls(w.changed.slice(0,6)),less(w.different,6)))):null,
+ inside.length?part(T.insides,...inside.map(f=>el("p",{className:"gap"},T.insideNote(f)))):null,
+ U.shapes.length?part(T.shapes,el("ul",{className:"shapes"},U.shapes.map(([k,n,a,b])=>el("li",{},k==="gone"?[el("s",{},a),el("strong",{},T.gone)]:k==="shape"?[el("s",{},a),el("b",{},b)]:[n+" ",el("strong",{},T.changes(b))])))):null,
+ broken.length?part(T.fix,...broken.map(([n,w])=>el("pre",{},w))):null,
+ U.others.length?part(T.with,el("ul",{className:"calls"},U.others.map(([n,a,b])=>el("li",{},el("span",{},n),turn(a||T.comes,b||T.goes))))):null,
+ untried.length?part(T.untried,...untried.map(([n,w])=>el("p",{className:"gap"},n+": "+w))):null,
+ el("section",{className:"next"},el("div",{className:"in"},el("h2",{},T.next),el("p",{},T.quiet+" "+T.limit),bad.length?[el("p",{className:"gap"},T.first),el("code",{},U.may),el("p",{className:"gap"},T.then)]:null,el("code",{},`naya update ${U.name} --version ${U.now} --take`)))].filter(Boolean));
+}
+</script>
+</body>
+</html>

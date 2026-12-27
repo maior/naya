@@ -22,3 +22,20 @@ def test_the_page_of_a_program_with_a_package(tmp_path):
     page = (tmp_path / "out/result.html").read_text(encoding="utf-8")
     assert "money.interest" in page and "money_interest" not in page
     assert not re.search("MoneyRate|MoneyHeld", str(r))
+
+
+def test_the_page_shows_the_fence_and_its_doors(tmp_path):
+    """Which doors a person opened, and which of them the package goes through."""
+    lib = "fn wait(n: Int) -> Int {\n    return n + now() / 100000000000000\n}\n\nfn plain(n: Int) -> Int = n\n"
+    main = "import money.plain\nimport money.wait\n\n// req R1: seven\n// test T1 R1: 7\nfn main() {\n    print(plain(wait(7)))\n}\n"
+    new = programs.make(tmp_path, main, '["time", "files"]', money=lib)
+    s = session.Session(new, None, tmp_path / "out", request="seven")
+    p, = s.result()["packages"]
+    assert (p["name"], p["asked"], p["fetched"]) == ("money", ["plain", "wait"], False)
+    assert {d["name"]: (d["open"], d["used"]) for d in p["doors"]} == {
+        "files": (True, None), "network": (False, None), "time": (True, "wait -> now"), "print": (False, None), "input": (False, None)}
+
+
+def test_a_program_without_packages_has_no_fence(tmp_path):
+    (tmp_path / "a.naya").write_text("// req R1: one\n// test T1 R1: 1\nfn main() {\n    print(1)\n}\n", encoding="utf-8")
+    assert session.Session(tmp_path / "a.naya", None, tmp_path / "out").result()["packages"] == []

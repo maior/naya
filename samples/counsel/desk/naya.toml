@@ -1,0 +1,9 @@
+name = "desk"
+version = "0.1.0"
+
+[programs]
+desk = "desk.naya"
+
+# The code of the rates team. It only calculates: no files, no network, no clock. To allow one of them, write may = ["time"].
+[packages]
+rates = { from = "../rates" }

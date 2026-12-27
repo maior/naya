@@ -1143,6 +1143,133 @@ money.naya:3: the package money may not ask other servers: interest -> rate -> h
 - `naya add ../lib`은 같은 컴퓨터의 폴더를 씁니다. 복사하지 않습니다.
 - Rust나 서버가 든 패키지는 아직 쓸 수 없습니다.
 
+#### 샘플: 은행의 상담 창구
+
+[`counsel`](../samples/counsel)에서는 금리팀이 계산을 맡고, 손님을 만나는 창구가 그것을 가져다 씁니다.
+
+<!-- file: counsel/rates/rates.naya -->
+```text
+// What a loan costs, kept by the rates team. Money is in won, rates are in hundredths of a percent: 480 is 4.80 %.
+
+struct Offer(rate: Int, interest: Int, fee: Int)
+
+// req R1: The rate goes down with the credit score: the base rate from 900 on, 1.20 % more from 700 on, else 3.50 % more.
+fn rateOf(score: Int, base: Int) -> Int {
+    if score >= 900 {
+        return base
+    }
+    if score >= 700 {
+        return base + 120
+    }
+    return base + 350
+}
+
+// req R2: Interest for some days is rounded to the nearest won.
+fn interest(amount: Int, rate: Int, days: Int) -> Int = (amount * rate * days + 1825000) / 3650000
+
+// req R3: Paid back early it costs 0.7 % of the amount, less for every day that has passed, and nothing after three years.
+fn earlyFee(amount: Int, passed: Int) -> Int {
+    if passed >= 1095 {
+        return 0
+    }
+    return amount * 7 * (1095 - passed) / 1095000
+}
+
+fn offer(amount: Int, score: Int, base: Int, days: Int) -> Offer {
+    let rate = rateOf(score, base)
+    return Offer(rate, interest(amount, rate, days), earlyFee(amount, days))
+}
+
+// test T1 R1: 450 570 800
+// test T2 R2: 140548
+// test T3 R3: 64246 0
+fn main() {
+    print("${rateOf(900, 450)} ${rateOf(780, 450)} ${rateOf(600, 450)}")
+    print(interest(10000000, 570, 90))
+    print("${earlyFee(10000000, 90)} ${earlyFee(10000000, 1095)}")
+}
+```
+
+창구는 그 가운데 이름 둘을 가져와 자기 규칙을 더합니다.
+
+<!-- file: counsel/desk/desk.naya -->
+```text
+import rates.earlyFee
+import rates.offer
+
+struct Wish(amount: Int, score: Int, days: Int)
+
+fn percent(rate: Int) -> String {
+    let rest = rate % 100
+    if rest < 10 {
+        return "${rate / 100}.0${rest}"
+    }
+    return "${rate / 100}.${rest}"
+}
+
+// req R2: Refuses a loan below 1,000,000 or above 50,000,000 won and says why.
+fn check(w: Wish) throws {
+    if w.amount < 1000000 || w.amount > 50000000 {
+        throw "a loan is between 1000000 and 50000000 won"
+    }
+}
+
+// req R1: Tells the rate, the interest for the days asked for, and what it costs to pay back early.
+fn answer(w: Wish) -> String throws {
+    check(w)?
+    let o = offer(w.amount, w.score, 450, w.days)
+    return "rate ${percent(o.rate)} %, interest ${o.interest}, back early ${o.fee}"
+}
+
+// test T1 R1: 10000000 won, 90 days: rate 5.70 %, interest 140548, back early 64246
+// test T2 R2: 900000 won, 30 days: refused, a loan is between 1000000 and 50000000 won
+// test T3 R1: after 3 years, back early 0
+fn main() {
+    for w in [Wish(10000000, 780, 90), Wish(900000, 910, 30)] {
+        let said = answer(w) catch e -> "refused, ${e}"
+        print("${w.amount} won, ${w.days} days: ${said}")
+    }
+    print("after 3 years, back early ${earlyFee(10000000, 1095)}")
+}
+```
+
+```console
+$ cd counsel/desk && naya verify
+desk: ok, tests 3/3 passed
+packages/rates: ok, tests 3/3 passed
+```
+
+#### 새 판이 나왔을 때
+
+`naya update`는 새 판이 있는 패키지를 알려 줍니다. `naya update 이름`은 내게 무엇이 달라지는지 보여 주고, 아무것도 바꾸지 않습니다. 샘플의 금리팀은 가장 좋은 금리를 900점이 아니라 850점부터 주기로 했습니다. 창구의 시험은 780점만 묻기 때문에 그대로 통과합니다.
+
+```console
+$ python3 counsel/try_update.py
+play/desk uses rates 1.0.0, and the rates team has put out 1.1.0. Now: cd play/desk && naya update rates
+$ cd counsel/play/desk && naya update rates
+rates 1.0.0 -> 1.1.0
+  rates.offer: 9 of 357 calls are answered differently
+    offer(10000000, 899, 450, 90): Offer { rate: 570, interest: 140548, fee: 64246 } -> Offer { rate: 450, interest: 110959, fee: 64246 }
+    offer(10000000, 850, 450, 90): Offer { rate: 570, interest: 140548, fee: 64246 } -> Offer { rate: 450, interest: 110959, fee: 64246 }
+    offer(10000000, 851, 450, 90): Offer { rate: 570, interest: 140548, fee: 64246 } -> Offer { rate: 450, interest: 110959, fee: 64246 }
+    offer(451, 850, 120, 50): Offer { rate: 240, interest: 1, fee: 3 } -> Offer { rate: 120, interest: 1, fee: 3 }
+    offer(351, 899, 901, 60): Offer { rate: 1021, interest: 6, fee: 2 } -> Offer { rate: 901, interest: 5, fee: 2 }
+    and 4 more
+  tried: 573 calls of 2 functions, and all that desk does
+  the picture of it: out/update-rates.html
+Nothing was changed. To take it: naya update rates --take
+```
+
+같은 내용의 그림이 `out/update-rates.html`에 있습니다.
+
+![질문 573개가 두 판을 지난다. 답 564개는 같고 9개는 다르다. 아래는 신용 점수에 따른 금리이고, 850점부터 899점까지 두 선이 갈라진다.](images/update.ko.png)
+
+- 세 가지를 알려 줍니다. 전에 하지 않던 바깥일, 내가 쓰는 함수와 타입의 달라진 모양, 달라진 답입니다.
+- 답은 이렇게 견줍니다. 내 프로그램을 두 판으로 돌립니다. 그다음 내가 쓰는 함수마다 따로 묻습니다. 내가 주는 값, 코드에 적힌 수와 그 앞뒤의 수를 넣습니다.
+- **묻지 않은 것은 알 수 없습니다.** 함수의 속이 달라졌는데 다른 답을 찾지 못했으면, 그렇다고 알려 줍니다.
+- `naya update rates --take`가 새 판을 가져옵니다. `may`에 없는 바깥일을 하려는 판은, 사람이 거기에 적기 전에는 거절합니다.
+- 첫 숫자가 다른 판(2.0.0)은 있다고만 알려 줍니다. `--version 2.0.0`이라고 적으면 견주어 봅니다.
+
 ### 더 큰 프로그램
 
 길어서 여기에 싣지 않았습니다. 폴더를 열어 읽어 보세요.

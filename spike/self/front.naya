@@ -1,0 +1,61 @@
+extern "outside.rs" {
+    fn start(program: String, words: List<String>) -> Int throws
+    fn askLine(prompt: String) -> String?
+    fn byHand() -> Bool
+}
+
+struct Command(name: String, says: String)
+
+fn commands() -> List<Command> = [
+    Command("check", "is the program right?"),
+    Command("verify", "do both ways of running it agree, and the tests?"),
+    Command("build", "make what naya.toml names"),
+    Command("run", "run it, with its picture"),
+    Command("update", "what does a new version of a package change?"),
+]
+
+// req R1: A word that is no command is answered with the nearest one.
+fn apart(a: String, b: String) -> Int {
+    let mine = a.split("")
+    let same = mine.filter { b.contains(it) }.size
+    return a.length + b.length - 2 * same
+}
+
+fn nearest(word: String) -> String {
+    let best = commands().sortedBy { apart(word, it.name) }
+    return best[0].name
+}
+
+// req R2: Without a command it tells what there is.
+fn help() {
+    print("naya, what do you want to do?")
+    for c in commands() {
+        print("  ${c.name}  ${c.says}")
+    }
+}
+
+fn act(words: List<String>) throws {
+    let known = commands().any { it.name == words[0] }
+    if !known {
+        throw "no command ${words[0]}. Did you mean ${nearest(words[0])}?"
+    }
+    let code = start("naya", words)?
+    if code != 0 {
+        throw "${words[0]} ended with ${code}"
+    }
+}
+
+fn main() throws {
+    if args().size > 0 {
+        act(args())?
+        return
+    }
+    help()
+    while byHand() {
+        let line = askLine("naya> ") ?: "exit"
+        if line == "exit" {
+            break
+        }
+        act(line.split(" ")) catch e -> print(e)
+    }
+}

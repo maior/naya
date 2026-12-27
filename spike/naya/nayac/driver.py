@@ -89,13 +89,13 @@ def source_id(files, modules):
     return hashlib.sha256(json.dumps(sorted((m["file"], text) for m, (_, text) in zip(modules, files))).encode()).hexdigest()[:12]
 
 
-def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=True, read=on_disk, library=False, swap=False) -> Result:
+def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=True, read=on_disk, library=False, swap=False, instead=None) -> Result:
     """library: the Rust stops on an overflow by itself, for a crate that others build (library.py).
     swap: a server that can hand its ledger over to a repaired one (swap.py).
-    fmt=False skips rustfmt, for callers that only want errors or decisions; read: see modules.load.
+    fmt=False skips rustfmt, for callers that only want errors or decisions; read, instead: see modules.load.
     mutate(prog, checker, own, gen), if given, runs between ownership and codegen: the mutation harness uses it
     to flip one decision (ownership state) or set a codegen override (gen.overrides)."""
-    prog, toks, files, modules = load(src, filename, read)  # Track I4: imported files join the entry's Program
+    prog, toks, files, modules = load(src, filename, read, instead)  # Track I4: imported files join the entry's Program
     try:
         return _compiled(prog, toks, files, modules, src, filename, mutate, need_main, fmt, library, swap)
     except NayaError as e:
@@ -224,6 +224,9 @@ def main(argv=None):
     if argv[:1] == ["add"]:
         from .fetch import main as add
         return add(argv[1:])
+    if argv[:1] == ["update"]:
+        from .update import main as update
+        return update(argv[1:])
     if argv[:1] == ["lib"] and len(argv) > 1:
         from .library import main as lib
         return lib(argv[1:])
@@ -235,6 +238,7 @@ def main(argv=None):
               "       naya.py lib FILE.naya [--for rust,python] [-o DIR]   a library, in DIR/rust and DIR/python (dist)\n"
               "       naya.py check|build|verify [NAME], naya.py run [NAME]   what naya.toml names\n"
               "       naya.py add ADDRESS [--version 1.2.0]   the code of another team, out of git into packages/\n"
+              "       naya.py update [NAME] [--take]   a new version of it: what it changes here, and then take it\n"
               "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection\n"
               "       naya.py run --alone ..   a server without the picture that comes with it in a terminal",
               file=sys.stderr)

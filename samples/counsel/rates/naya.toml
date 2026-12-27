@@ -1,0 +1,6 @@
+name = "rates"
+version = "1.0.0"
+
+# the rates team offers this to the Naya programs of other teams
+[libraries]
+rates = { file = "rates.naya", for = ["naya"] }

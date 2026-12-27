@@ -1,0 +1,37 @@
+import rates.earlyFee
+import rates.offer
+
+struct Wish(amount: Int, score: Int, days: Int)
+
+fn percent(rate: Int) -> String {
+    let rest = rate % 100
+    if rest < 10 {
+        return "${rate / 100}.0${rest}"
+    }
+    return "${rate / 100}.${rest}"
+}
+
+// req R2: Refuses a loan below 1,000,000 or above 50,000,000 won and says why.
+fn check(w: Wish) throws {
+    if w.amount < 1000000 || w.amount > 50000000 {
+        throw "a loan is between 1000000 and 50000000 won"
+    }
+}
+
+// req R1: Tells the rate, the interest for the days asked for, and what it costs to pay back early.
+fn answer(w: Wish) -> String throws {
+    check(w)?
+    let o = offer(w.amount, w.score, 450, w.days)
+    return "rate ${percent(o.rate)} %, interest ${o.interest}, back early ${o.fee}"
+}
+
+// test T1 R1: 10000000 won, 90 days: rate 5.70 %, interest 140548, back early 64246
+// test T2 R2: 900000 won, 30 days: refused, a loan is between 1000000 and 50000000 won
+// test T3 R1: after 3 years, back early 0
+fn main() {
+    for w in [Wish(10000000, 780, 90), Wish(900000, 910, 30)] {
+        let said = answer(w) catch e -> "refused, ${e}"
+        print("${w.amount} won, ${w.days} days: ${said}")
+    }
+    print("after 3 years, back early ${earlyFee(10000000, 1095)}")
+}

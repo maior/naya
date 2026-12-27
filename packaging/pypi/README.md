@@ -232,6 +232,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 | `stockroom` | Oldest goods out first, profit per item, wrong lines refused with a reason |
 | `sheet` | Formulas that are parsed and computed, a program in two files |
 | `desk` | An AI works on what customers write (`agent fn`): it can only prepare a transfer, and money leaves when the customer presses the button |
+| `counsel` | A bank desk uses the interest calculation of another team, behind a fence, and sees what a new version of it changes |
 | `shop` | A backend: HTTP, JSON, SQLite and an ontology, with the rules and the server in Naya and SQLite in Rust files |
 | `stand` | A small server, and the record that it wrote while it answered 120 requests (`NAYA_EVENTS`) |
 | `loan` | One slow calculation in Python, in Rust by hand (PyO3) and in Naya, compared: answers, speed, code |
@@ -353,6 +354,7 @@ If `naya` lives in a virtual environment, give its full path as the command. In 
 | `naya setup [--yes]` | Sees whether Rust is there and can build programs. When it is missing it asks, and installs it; `--yes` does not ask. |
 | `naya new NAME` | Begins a project: `naya.toml`, a program with a test, and the files for coding agents and GitHub. |
 | `naya add ADDRESS [--version 1.2.0]` | Fetches the code of another team out of git into `packages/`. It may do nothing outside until you write it down. |
+| `naya update [NAME [--version 1.3.0] [--take]]` | Lists new versions of packages. With a name it compares: what the version does outside, other shapes, other answers, and a picture in `out/update-NAME.html`. Only `--take` changes something. |
 | `naya check`, `verify`, `build` `[NAME]` | Without a file: everything that `naya.toml` in this folder names, or one of it. `build` writes to `dist/`. |
 | `naya run [NAME] [-- ARGS]` | Runs a program of `naya.toml`. |
 | `naya samples [DIR]` | Copies the sample programs to a new folder, `naya-samples` unless you name one. |

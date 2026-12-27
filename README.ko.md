@@ -173,7 +173,8 @@ Apple 칩 Mac 한 대에서 연결 8개로 쟀고, 보내는 쪽도 같은 컴�
 - **멈출 수 있는 곳**: `naya check`가 프로그램을 돌리기 전에 멈출 수 있는 곳을 모두 알려 줍니다. AI를 쓰지 않습니다.
 - **끝자리까지 맞는 돈 계산**: `Decimal`은 0.1 + 0.2를 0.3으로 세고, 어떻게 반올림할지는 직접 정합니다.
 - **울타리 안의 남의 코드**: `import money.interest`라고 적으면 패키지에서 그 이름만 들어옵니다. 그 패키지가 파일, 네트워크, 시각에 손대도 되는지는 쓰는 쪽이 적습니다.
-  새 판이 허락 없이 다른 서버에 묻기 시작하면 컴파일되지 않고, 어디인지 보여 줍니다. `naya add`로 회사의 git에서 한 번 가져오면, 그 뒤로는 인터넷 없이 빌드됩니다. *(`main`에 있고 다음 배포에 들어갑니다.)*
+  새 판이 허락 없이 다른 서버에 묻기 시작하면 컴파일되지 않고, 어디인지 보여 줍니다. `naya add`로 회사의 git에서 한 번 가져오면, 그 뒤로는 인터넷 없이 빌드됩니다.
+  새 판이 나오면 `naya update`가 두 판에 같은 것을 물어, 바꾸기 전에 답이 갈라지는 곳을 그림으로 보여 줍니다. *(`main`에 있고 다음 배포에 들어갑니다.)*
 - **서버 안의 AI, 정해 둔 한도 안에서**: `agent fn`은 고객이 쓴 글을 AI가 처리하게 합니다. 허락한 함수만 정해 둔 한도 안에서 쓸 수 있고, 부를 때마다 프로그램이 먼저 확인합니다. *(`main`에 있고 다음 배포에 들어갑니다.)*
 - **MCP**: AI가 Naya를 짜고, 실행하고, 검증하는 도구를 MCP 서버로 제공합니다. Naya로 MCP 서버를 만들거나 다른 MCP 서버의 도구를 부를 수도 있습니다.
 - **온톨로지**: 컴파일러의 판단과 이유, 근거를 그래프로 이어 "왜 이렇게 됐는지" 따라갈 수 있습니다. 프로그램이 온톨로지에 적힌 지식으로 답하고
@@ -261,7 +262,7 @@ naya exe    hello.naya     # 실행 파일 만들기
 naya lib    pricing.naya   # Python과 Rust에서 부르는 라이브러리 만들기
 naya new    shop           # 프로젝트 시작: naya.toml에 적은 것을 naya build가 한 번에 만듦
 naya lsp                   # 편집기용 언어 서버 (VS Code 확장이 씀)
-naya samples               # 샘플 프로그램 18개와 짧은 예제 70개를 naya-samples/ 에 복사
+naya samples               # 샘플 프로그램 19개와 짧은 예제 70개를 naya-samples/ 에 복사
 ```
 
 샘플을 하나씩 따라 하는 [사용 설명서](docs/usage.ko.md)([영어](docs/usage.md))부터 보면 됩니다.
@@ -278,7 +279,7 @@ naya samples               # 샘플 프로그램 18개와 짧은 예제 70개를
 | `spike/review_m1/` | 검증 측정에 쓰는 변경 8개. 정답이 들어 있으니 검증하는 쪽에 보여 주지 않습니다 |
 | `spike/agents/` | Naya Agents: 운영 중 기록을 묶어 보여 주는 도구와 비교 시험 ([README](spike/agents/README.md)) |
 | `spike/race/` | 한꺼번에 몰리는 이체 경주와 AI가 쓴 서버 30개 ([README](spike/race/README.md)) |
-| `samples/` | 샘플 프로그램 18개와 짧은 예제 70개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
+| `samples/` | 샘플 프로그램 19개와 짧은 예제 70개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
 | `site/` | 예제를 고치고 실행해 보는 사이트: Next.js(9038)와 FastAPI(9037) ([README](site/README.md)) |
 | `packaging/` | PyPI 패키지와 VS Code 확장 |
 | `docs/` | 사용 설명서, 작업 기록([tracks.md](docs/tracks.md)), MVP와 로드맵 화면 |

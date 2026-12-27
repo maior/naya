@@ -565,8 +565,14 @@
 - 3단계를 만들었다(2026-12-27): 확인 단추 샘플 `samples/desk`, 글 하나가 지나간 길의 기록(`"event":"job"`)과 화면, 설명서. AI가 바꿀 수 있는 칸은 `nayac/reaching.py`가 프로그램에서 알아낸다. 글 1,000개의 기록이 실제와 같았다. 시험은 `spike/naya/test_agent_way.py`
 - 첫 제안의 한도는 여러 번 부르면 넘었다. 횟수(`times`)와, 프로그램이 채우는 칸을 문법에 넣었다
 
-## N3: 패키지 (2026-12-27, 2단계 완료)
+## C1: naya를 여는 네 개의 문 (2026-12-27, 설계)
+- 물음: Claude Code나 Codex 같은 CLI, 맥 앱, 클라우드, 그리고 CLI를 Naya로 짜기
+- 제안: 코딩 AI는 만들지 않는다. 사람이 보고 정하는 화면을 터미널, 브라우저, 앱, 회사 서버로 연다. 앞면은 Naya로 짠다
+- 시험: `spike/self` (앞면, 낱말 나누기). 결과와 찾은 빈틈은 [설계 문서](cli-design.md)
 
-- 설계, 합격선, 잰 값: `docs/packages-design.md`. 순서: 이름과 울타리(완료) → git에서 가져오기(완료) → 올리기와 보기 → Rust가 든 패키지
-- 만든 것: `import money.Rate`, `as`, `naya.toml`의 `[packages]`와 `may`, `for = ["naya"]`, 편집기의 찾아가기와 설명 (`nayac/packages.py`, 시험 `test_packages.py`), `naya add`와 `naya.lock` (`nayac/fetch.py`, `lock.py`, 시험 `test_fetch.py`)
+## N3: 패키지 (2026-12-27, 3단계 완료)
+
+- 설계, 합격선, 잰 값: `docs/packages-design.md`. 순서: 이름과 울타리(완료) → git에서 가져오기(완료) → 올리기와 보기(완료) → Rust가 든 패키지
+- 만든 것: `import money.Rate`, `as`, `naya.toml`의 `[packages]`와 `may`, `for = ["naya"]`, 편집기의 찾아가기와 설명 (`nayac/packages.py`, 시험 `test_packages.py`), `naya add`와 `naya.lock` (`nayac/fetch.py`, `lock.py`, 시험 `test_fetch.py`), `naya update`와 그 그림 (`nayac/update.py`, `compared.py`, `update.html`, 시험 `test_update.py`), 결과 화면의 울타리 그림, 샘플 `counsel`
 - 배운 것: 이름을 숨기는 것만으로는 모자란다. 남의 코드가 내 함수에 기대거나, 내 함수가 언어의 함수 자리를 차지한다. 이름의 뜻은 파일을 합치기 전에 정해야 한다
+- 배운 것: 묻는 값에 상한이 있으면, 관계없는 줄이 늘기만 해도 비교가 조용히 약해진다. 바뀐 곳에서 온 값을 먼저 물어야 한다

@@ -25,7 +25,7 @@ import difftest
 import onto_schema
 import ontology
 import view
-from nayac import ask, clock, look, orders, promises, trial, verify, vfs, web
+from nayac import ask, clock, look, orders, packages, promises, trial, verify, vfs, web
 from nayac.driver import build, compile_source
 from nayac.errors import NayaError
 from nayac.lensmodel import uses_time
@@ -51,7 +51,7 @@ class Version:
             self.web = {f"{self.path.stem}.web/{p.name}": hashlib.sha256(p.read_bytes()).hexdigest() for p in ask.files(self.path)}
         except (NayaError, OSError) as e:
             raise ToolError(f"{self.path.name} does not compile: {e}") from None
-        self.program = r.program
+        self.program, self.ownership = r.program, r.ownership
         self.lens, self.sha = r.lens, {k: v for k, v in r.lens["sha256"].items() if k != "main.rs"}
         for x in r.program.externs:  # the adapters are part of the program: evidence made with another one is not about it
             f = Path(x.file).parent / x.adapter
@@ -90,6 +90,17 @@ class Version:
     def relying(self, ext):
         """The requirements whose code asks this external function, directly or through other fns."""
         return sorted({r for f in [ext, *_reach(self.callers, ext)] for r in self.serves(f)})
+
+    def packages(self):
+        """The code of others that the program takes in (naya.toml): what it is asked for, what it may do outside, and what it does there."""
+        out = []
+        for p in self.program.packages:
+            its = f"{p.name}."
+            asked = sorted({c["callee"] for c in self.lens["calls"] if c["callee"].startswith(its) and c["callee"] in self.fns and not c["caller"].startswith(its)})
+            does = packages.doings(self.ownership, self.lens, self.program.names, asked)
+            out.append({"name": p.name, "version": p.version, "fetched": bool(p.seal), "asked": [a.removeprefix(its) for a in asked],
+                        "doors": [{"name": w, "open": w in p.may, "used": way.replace(its, "") if (way := does.get(w)) else None} for w in packages.MAY]})
+        return out
 
     def callers(self, fn):
         return sorted({c["caller"] for c in self.lens["calls"] if c["callee"] == fn})
@@ -476,7 +487,7 @@ class Session:
                              "answers": sorted(_once(answers), key=lambda a: "refused" not in a)[:SHOWN]})
         lang = view.language([self.request, *(r["text"] for r in reqs)], head.text)
         return {"lang": lang, "asked": asked, "program": head.path.name, "request": self.request, "summary": {**count, "questions": len(questions)},
-                "questions": questions, "requirements": reqs, "checks": ev["checks"], "promises": ev["promises"], "external": external, "defaults": _defaults(head, base), **({"addresses": _addresses(head, base, ev), "overlap": _overlap(head)} if "addresses" in head.lens else {}),
+                "questions": questions, "requirements": reqs, "checks": ev["checks"], "promises": ev["promises"], "external": external, "packages": head.packages(), "defaults": _defaults(head, base), **({"addresses": _addresses(head, base, ev), "overlap": _overlap(head)} if "addresses" in head.lens else {}),
                 **_at_once([ev["checks"] or {}, *(a["now"] for a in ev["attempts"] if "replaced_by" not in a)]), "compared": base is not None,
                 **({"clock": clock.text_of(clock.START)} if uses_time(head.lens) else {}),
                 "flow": {"nodes": [{"name": n, "change": change.get(n), "requirements": head.serves(n), "prints":

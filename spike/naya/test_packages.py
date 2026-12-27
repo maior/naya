@@ -396,5 +396,7 @@ def test_the_editor_knows_a_package(tmp_path):
     to = s.handle("textDocument/definition", at(8, "interest"))
     assert to["uri"].endswith("lib/money.naya") and to["range"]["start"]["line"] == 4
     assert s.handle("textDocument/definition", at(0, "interest"))["uri"].endswith("lib/money.naya")
+    pack = s.handle("textDocument/definition", at(0, "money"))
+    assert pack["uri"].endswith("lib/money.naya") and pack["range"]["start"] == {"line": 0, "character": 0}
     text = s.handle("textDocument/hover", at(8, "interest"))["contents"]["value"]
     assert "interest(r: " in text and "money" in text and not re.search(r"[\u16a0-\u16ff]", text)

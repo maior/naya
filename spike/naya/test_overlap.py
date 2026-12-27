@@ -40,7 +40,7 @@ fn total(shop: Shop, wait: Int) -> Response {
 
 fn halfway(shop: Shop, n: Int) -> Response {
     shop.left = shop.left - 1
-    sleep(200)
+    sleep(2000)
     shop.sold = shop.sold + 1 / n
     return Response(200, "done")
 }

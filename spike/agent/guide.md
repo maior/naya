@@ -574,6 +574,8 @@ Code of another team is a package. `naya add https://git.example.com/money.git` 
   With an enum its variants come too. In the code they stand without the package: `interest(Rate(3), 100)`.
 - A package may do nothing outside unless `may` says so: `"files"`, `"network"`, `"time"`, `"print"`, `"input"` (arguments and the terminal).
   Do not add a word there to make an error go away: tell the person what the package does, and let them decide.
+- `naya update` lists new versions, `naya update money` says what one changes: what it does outside, other shapes, other answers, and a picture in
+  `out/update-money.html`. It changes nothing. Show the person that, and run `naya update money --take` only when they say so.
 - To offer a library to others: `money = { file = "money.naya", for = ["naya"] }` under `[libraries]`. It cannot serve, have an `agent fn` or
   bring Rust.
 

@@ -6,7 +6,7 @@
 
 | 폴더 | 보여 주는 것 | 실행 |
 |---|---|---|
-| `examples` | 짧은 예제 69개. 한 번에 한 가지씩 | `naya run examples/basics/hello.naya` |
+| `examples` | 짧은 예제 70개. 한 번에 한 가지씩 | `naya run examples/basics/hello.naya` |
 | `hello` | 인자 받기, 첫 실행 파일 | `naya run hello/hello.naya` |
 | `todo` | 함수가 바꾸는 목록, 오류, 입력 읽기 | `naya run todo/todo.naya < todo/commands.txt` |
 | `orders` | 값을 담은 이넘, `match`, 직접 만든 오류 | `naya run orders/orders.naya` |
@@ -22,6 +22,7 @@
 | `limit` | 동시에 와도 한도를 지키는 서버를 Python, 직접 쓴 Rust, Naya로. 잠금을 잘못 쓰면 생기는 일 | [안내](limit/README.md)를 따라 한다 |
 | `till` | `naya.toml`: 실행 파일 하나와 Python·Rust 라이브러리 하나 | `cd till`, 그다음 `naya build` |
 | `desk` | 도는 서버에서 AI에게 일 맡기기(`agent fn`). AI는 이체를 준비만 하고, 손님이 단추를 눌러야 돈이 나간다 | `naya verify desk/desk.naya` |
+| `counsel` | 다른 팀의 금리 계산을 울타리 안에 들여 쓰고, 새 판이 나오면 달라지는 답을 먼저 보기 | [안내](counsel/README.md)를 따라 한다 |
 | `shop` | HTTP, JSON, SQLite, 온톨로지를 쓰는 백엔드 | `naya verify shop/shop.naya` |
 
 ## Naya Lens: 내보내기 전에 확인하기

@@ -62,6 +62,13 @@ pre{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);p
 .flow .node b{display:block;font-size:15px;overflow-wrap:anywhere}
 .flow .added,.flow .changed{border-color:var(--now);border-width:2.5px}
 .flow .library{border-style:dashed;border-width:2px;border-color:var(--ask)}
+.yard{background:#06103d;color:#fff;border-radius:18px;padding:26px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;margin-top:14px}
+.yard .home{background:#1b49d8;border-radius:14px;padding:22px 18px;font-weight:800;align-self:stretch;display:grid;place-items:center}
+.pens{display:grid;gap:18px}.pen{position:relative;margin-left:44px;border:4px solid #ffd23d;border-radius:18px;padding:16px;display:grid;grid-template-columns:minmax(0,220px) minmax(0,1fr);gap:16px;align-items:center}.pen::before{content:"";position:absolute;right:100%;top:50%;width:44px;border-top:4px solid #8c9bdc;margin-top:-2px}
+.pen .inside{background:#fff;color:#0b1230;border-radius:12px;padding:12px 16px;overflow-wrap:anywhere}.pen .inside b{font-size:20px}.pen .inside small{font-weight:600;color:#525a78}.pen .inside p{margin:2px 0 0;font-size:15px}
+.pen ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr));gap:8px}.pen li{display:flex;gap:9px;align-items:center;border-radius:10px;padding:8px 10px;margin:0;background:#12226b;color:#b3bfec;font-weight:700;font-size:15px;line-height:1.3}.pen li small{display:block;font-weight:600;font-size:14px}.pen li svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.pen .used{background:#5fe0a5;color:#05261a}.pen .idle{color:#fff;box-shadow:inset 0 0 0 2px #5fe0a5}
+@media(max-width:760px){.yard{grid-template-columns:minmax(0,1fr);padding:18px}.pen{margin:36px 0 0;grid-template-columns:minmax(0,1fr)}.pens{gap:0}.pen::before{right:auto;left:50%;top:auto;bottom:100%;width:0;height:36px;border-top:0;border-left:4px solid #8c9bdc;margin:0}}
 .trust{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
 .trust>div{border-radius:8px;padding:16px 18px;border:1.5px solid var(--line)}
 .trust .rely{border:2px dashed var(--ask)}
@@ -162,6 +169,7 @@ ko:{locale:"ko-KR",word:{met:"지켜짐",broken:"어긋남",unsure:"판단 못 �
  noChecks:"아직 만들어 보거나 시험하지 않았습니다.",pass:"통과",fail:"실패",found:"발견",builds:"프로그램이 실행 파일로 만들어집니다",ownTests:(n,ok)=>`작성자가 써 둔 시험 ${n}개 중 ${ok}개 통과`,
  runs:(n,bad,open)=>`검증 에이전트가 직접 실행한 ${n}건 중 ${bad}건에서 어긋난 결과를 찾음${open?`. 요구사항에 없는 경우 ${open}건은 질문으로 올림`:""}`,twoWays:(n,ok)=>`서로 따로 만든 두 가지 방식으로 ${n}번 실행해 ${ok}번 같은 결과`,
  lint:n=>n?`컴파일러의 판단 기록에 앞뒤가 맞지 않는 곳 ${n}개`:"컴파일러의 판단 기록에 앞뒤가 맞지 않는 곳 없음",real:"막대의 숫자는 모두 프로그램을 실제로 실행해 나온 값입니다.",
+ packages:"다른 팀의 코드",packagesNote:"울타리 안의 코드는 문이 열린 일만 밖에서 할 수 있습니다. 문은 쓰는 쪽이 엽니다.",mine:"내 프로그램",door:{files:"파일",network:"다른 서버",time:"시각",print:"화면",input:"입력"},shut:"닫힘",uses:"씀",idle:"열려 있지만 쓰지 않음",way:(d,w)=>`${d}: ${w}`,
  trust:"확인한 것과 믿은 것",checked:"Naya가 확인한 부분",relied:"라이브러리를 믿는 부분",library:"라이브러리",ownRust:f=>`직접 쓴 Rust 파일 ${f}`,
  judged:(n,by,k)=>`${n}의 답 ${k}개가 모두 ${by} 함수의 조건을 지켰습니다.`,refused:(n,by,k)=>`${n}의 답 ${k}개를 ${by} 함수가 거절했습니다. 프로그램은 그 답을 쓰지 않고 멈췄습니다.`,noTrust:"없습니다. 라이브러리의 답은 모두 확인 함수를 거칩니다. 보장하는 것은 그 함수에 적힌 조건까지입니다.",neverAsked:(n,by)=>`${n}은 실행하는 동안 한 번도 묻지 않아, ${by} 함수로 확인한 답이 없습니다.`,
  safe:"확인하는 동안 프로그램이 이 컴퓨터의 다른 파일을 바꾸거나 네트워크에 연결하지 못하게 막았습니다.",unsafe:"이 컴퓨터에서는 확인하는 동안 라이브러리가 다른 파일이나 네트워크를 건드리지 못하게 막을 수 없었습니다.",
@@ -201,6 +209,7 @@ en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked
  noChecks:"The program has not been built or tested yet.",pass:"Passed",fail:"Failed",found:"Found",builds:"The program builds",ownTests:(n,ok)=>`${ok} of ${n} test${n===1?"":"s"} written by the author passed`,
  runs:(n,bad,open)=>`The verifying agent checked ${n} run${n===1?"":"s"} of its own: ${bad?bad+" gave a wrong result":"none gave a wrong result"}${open?`. ${open} more, where the requirements are silent, became questions`:""}`,twoWays:(n,ok)=>`Run ${n} time${n===1?"":"s"} in two independent ways: ${ok} with the same result`,
  lint:n=>n?`${n} inconsistenc${n===1?"y":"ies"} in the compiler's record of its decisions`:"No inconsistencies in the compiler's record of its decisions",real:"Every number beside a bar comes from actually running the program.",
+ packages:"Code of other teams",packagesNote:"Code behind a fence reaches outside only where a door is open. Whoever uses it opens the doors.",mine:"this program",door:{files:"files",network:"other servers",time:"the clock",print:"the terminal",input:"what is typed"},shut:"shut",uses:"used",idle:"open, not used",way:(d,w)=>`${d}: ${w}`,
  trust:"What was checked and what was trusted",checked:"Checked by Naya",relied:"Taken on trust",library:"Library",ownRust:f=>`Rust file ${f}, written for this program`,
  judged:(n,by,k)=>`${k===1?"The 1 answer":`All ${k} answers`} of ${n} meet${k===1?"s":""} the condition of ${by}.`,refused:(n,by,k)=>`${by} refused ${k} answer${k===1?"":"s"} of ${n}. The program stopped and did not use it.`,noTrust:"Nothing. Every answer of the library goes through a check. What is guaranteed is the condition written there.",neverAsked:(n,by)=>`${n} was never asked while running, so ${by} had no answer to judge.`,
  safe:"While it was checked, the program could not change other files on this computer or use the network.",unsafe:"On this computer the library could not be kept from other files and the network while it was checked.",
@@ -356,6 +365,15 @@ function defaults(){
  const word={added:T.added,changed:T.changed,removed:T.gone};
  return [el("h2",{},T.defaults),el("p",{className:"small mute"},T.defaultsNote),el("ul",{},R.defaults.map(d=>el("li",{},el("code",{},d.field),d.value===null?null:[" = ",el("code",{},d.value)],
   d.change?[" ",el("span",{className:"tag",style:"color:var(--now)"},word[d.change])]:null,d.was!==null&&d.change?" "+T.wasDefault(d.was):null)))];
+}
+/* the packages of the program: each behind its fence, with the doors that are open */
+function fenced(){
+ if(!R.packages.length)return [];
+ const ROUND="M20 6a14 14 0 1 0 0 28a14 14 0 1 0 0-28",ICON={files:"M11 6h11l7 7v21H11z",network:ROUND+"M6 20h28M20 6c-9 9-9 19 0 28c9-9 9-19 0-28",time:ROUND+"M20 12v8l6 4",print:"M6 8h28v19H6zM14 34h12",input:"M5 12h30v17H5zM11 18h1m6 0h1m6 0h1M13 24h14"};
+ const icon=d=>{const NS="http://www.w3.org/2000/svg",s=document.createElementNS(NS,"svg"),p=document.createElementNS(NS,"path");s.setAttribute("viewBox","0 0 40 40");s.setAttribute("aria-hidden","true");p.setAttribute("d",ICON[d.name]+(d.open?"":"M5 35L35 5"));s.append(p);return s};
+ return [el("h2",{},T.packages),el("p",{className:"small mute"},T.packagesNote),el("div",{className:"yard"},el("div",{className:"home"},T.mine),el("div",{className:"pens"},R.packages.map(p=>
+  el("div",{className:"pen"},el("div",{className:"inside"},el("b",{},p.name," ",el("small",{},p.version)),el("p",{},p.asked.join(", "))),
+   el("ul",{},p.doors.map(d=>el("li",{className:!d.open?"":d.used?"used":"idle",title:d.used?T.way(T.door[d.name],d.used):""},icon(d),el("span",{},T.door[d.name],el("small",{},!d.open?T.shut:d.used?T.uses:T.idle)))))))))];
 }
 function trust(){
  if(!R.external.length)return [];
@@ -673,7 +691,7 @@ const legend=all.some(a=>a.picture)?el("p",{className:"small mute"},T.real):null
 const pic=R.promises&&R.promises.picture&&picture(R.promises);if(pic)main.before(pic);
 main.append(pic?el("header",{},el("h2",{style:"margin-top:0"},T.pic.rest),el("p",{},headline()),legend):el("header",{},R.request?el("p",{className:"mute"},T.request+R.request):null,el("h1",{},headline()),legend),...requested(),...(pic?[]:questions()),
  el("h2",{},T.perRequirement),...[...R.requirements].sort((a,b)=>["broken","unsure","unchecked","met"].indexOf(a.status)-["broken","unsure","unchecked","met"].indexOf(b.status)||b.new-a.new).map(requirement),
- ...addresses(),...meet(),...defaults(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
+ ...addresses(),...meet(),...defaults(),...fenced(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
  el("p",{className:"small mute",style:"margin-top:16px"},T.details[0],el("a",{href:"details.html"},T.details[1]),T.details[2]));
 document.title=T.title(R.program);
 }

@@ -34,6 +34,7 @@ SHELVES = [
         ("taking-over", "docs/copy-json-design.md", "칸 이어받기와 섞인 JSON", "다른 구조체의 칸을 받는 법과 정수·소수가 섞인 값"),
         ("decimal", "docs/decimal-design.md", "돈 계산용 소수", "정확하거나 멈추는 Decimal의 설계와 시험 결과"),
         ("packages", "docs/packages-design.md", "패키지", "다른 팀의 코드를 쓰되 할 수 있는 일을 정하는 방법과 잰 값"),
+        ("cli", "docs/cli-design.md", "naya를 여는 네 개의 문", "터미널, 화면, 브라우저, 회사 서버와 naya를 Naya로 짜 본 결과"),
         ("build", "docs/build-design.md", "실행 파일과 라이브러리", "naya.toml로 한 번에 빌드하기. Cargo와 비교"),
         ("picture", "docs/picture-design.md", "프로그램이 하는 일을 그림으로", "서버의 모든 순서를 해 보고 그리는 방법. 2단계까지 구현"),
         ("by-key", "docs/by-key-design.md", "같은 열쇠만 기다리게 하기", "요청이 밖의 답을 기다리는 동안 다른 계좌는 가게 하는 방법. 구현 전"),

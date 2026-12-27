@@ -55,6 +55,21 @@ def git(at, *args, may_fail=False):
     return None if p.returncode else p.stdout
 
 
+def _tags(at, url):
+    """{version: its tag}"""
+    lines = git(at, "ls-remote", "--tags", "--", url).decode("utf-8", "replace").splitlines()
+    return {m[2]: m[1] for line in lines if (m := TAG.fullmatch(line.partition("\t")[2]))}
+
+
+def versions(url):
+    """The versions that a repository offers; none when its owner sets no tags."""
+    at = tempfile.mkdtemp(prefix="naya-git-")
+    try:
+        return list(_tags(at, url))
+    finally:
+        _away(at)
+
+
 class Repository:
     """One commit of a git repository, read without a checkout."""
 
@@ -64,10 +79,7 @@ class Repository:
         self.at = tempfile.mkdtemp(prefix="naya-git-")
         try:
             git(self.at, "init", "-q", "--bare", "--template=", ".")
-            tags = {}
-            for line in git(self.at, "ls-remote", "--tags", "--", url).decode("utf-8", "replace").splitlines():
-                if m := TAG.fullmatch(line.partition("\t")[2]):
-                    tags[m[2]] = m[1]
+            tags = _tags(self.at, url)
             if tags:
                 version = version or max(tags, key=lock.number)
                 if version not in tags:
@@ -344,12 +356,8 @@ def add(root, want):
         return [f"{name}: naya.toml names the folder {want.url}. Nothing was copied"]
     if want and want.name and want.name in given:
         raise FetchError(f"{want.name} is there already, in naya.toml")
-    f = Fetching(root, Path(tempfile.mkdtemp(prefix=".naya-add-", dir=root)), given, lock.read(root))
+    f = begin(root, given)
     try:
-        for n in list(f.table):
-            if (root / lock.FOLDER / n).is_dir():
-                lock.fetched(root, n, f.table)  # changed by hand: nothing is put on top of it
-                shutil.copytree(root / lock.FOLDER / n, f.aside / lock.FOLDER / n)
         if want:
             name = f.bring(want)
             text = with_line(text, name, {"from": want.url, **({"folder": want.folder} if want.folder else {}), "version": f.table[name]["version"], "may": []})
@@ -359,25 +367,14 @@ def add(root, want):
         if not f.new:
             return ["there is nothing to fetch: all that naya.toml names is here"]
         # what will be, aside: it has to compile there first
-        aside = f.aside / "it"
-        aside.mkdir()
-        (f.aside / lock.FOLDER).rename(aside / lock.FOLDER)
-        (aside / lock.FILE).write_text(lock.text(f.table), encoding="utf-8", newline="\n")
-        (aside / "aside.naya").write_text("", encoding="utf-8")
-        (aside / "naya.toml").write_text(_only(f, want, name if want else None), encoding="utf-8")
+        there = aside(f, _names(f, want, name if want else None))
         new = list(dict.fromkeys(f.new))
         may = {n: g.get("may", ()) for n, g in given.items()}
         try:
-            told = list(_told(aside, new, f.table, may))
+            told = list(_told(there, new, f.table, may))
         except NayaError as e:
-            raise FetchError("the package does not compile, and nothing was changed\n" + shown(e, on_disk).replace(str(aside / lock.FOLDER) + os.sep, "")) from None
-        (root / lock.FOLDER).mkdir(exist_ok=True)
-        for n in new:
-            to = root / lock.FOLDER / n
-            if to.exists():  # an older version, as it came
-                to.rename(f.aside / f"old-{n}")
-            (aside / lock.FOLDER / n).rename(to)
-        (root / lock.FILE).write_text(lock.text(f.table), encoding="utf-8", newline="\n")
+            raise FetchError("the package does not compile, and nothing was changed\n" + shown(e, on_disk).replace(str(there / lock.FOLDER) + os.sep, "")) from None
+        put(root, f, there, new)
         if want:
             toml.write_bytes(text.encode())
         return [*told, f"Commit naya.toml, {lock.FILE} and {lock.FOLDER}/. Nothing is fetched again to build it"]
@@ -385,15 +382,65 @@ def add(root, want):
         f.close()
 
 
-def _only(f, want, name):
-    """A naya.toml for the folder aside: the packages, all of which are fetched ones."""
+def begin(root, given):
+    """A Fetching with all that was fetched before. given: [packages] of naya.toml"""
+    f = Fetching(root, Path(tempfile.mkdtemp(prefix=".naya-add-", dir=root)), given, lock.read(root))
+    try:
+        for n in list(f.table):
+            if (root / lock.FOLDER / n).is_dir():
+                lock.fetched(root, n, f.table)  # changed by hand: nothing is put on top of it
+                shutil.copytree(root / lock.FOLDER / n, f.aside / lock.FOLDER / n)
+    except BaseException:
+        f.close()
+        raise
+    return f
+
+
+def leave(f, name):
+    """Takes a package out, and what is here for it alone."""
+    for n in (todo := [name]):
+        f.table.pop(n, None)
+        if (f.aside / lock.FOLDER / n).is_dir():
+            _away(f.aside / lock.FOLDER / n)
+        for other, got in f.table.items():
+            if n in got.get("by", ()):
+                got["by"] = [x for x in got["by"] if x != n]
+                if not got["by"] and other not in f.given:
+                    todo.append(other)
+
+
+def aside(f, names):
+    """A folder with the packages as they will be, a naya.lock and a naya.toml with these [packages]. -> the folder"""
+    at = f.aside / "it"
+    at.mkdir()
+    (f.aside / lock.FOLDER).rename(at / lock.FOLDER)
+    (at / lock.FILE).write_text(lock.text(f.table), encoding="utf-8", newline="\n")
+    (at / "aside.naya").write_text("", encoding="utf-8")
+    lines = [_line(n, {k: v for k, v in g.items() if v}) + "\n" for n, g in names.items()]
+    (at / "naya.toml").write_text('name = "aside"\nversion = "0.0.0"\n[programs]\naside = "aside.naya"\n[packages]\n' + "".join(lines), encoding="utf-8")
+    return at
+
+
+def put(root, f, there, new, gone=()):
+    """Puts what stands aside into the project."""
+    (root / lock.FOLDER).mkdir(exist_ok=True)
+    for n in [*new, *gone]:
+        to = root / lock.FOLDER / n
+        if to.exists():  # an older version, as it came
+            to.rename(f.aside / f"old-{n}")
+        if n not in gone:
+            (there / lock.FOLDER / n).rename(to)
+    (root / lock.FILE).write_text(lock.text(f.table), encoding="utf-8", newline="\n")
+
+
+def _names(f, want, name):
+    """[packages] for the folder aside, all of which are fetched ones."""
     names = {n: g for n, g in f.given.items() if packages.REMOTE.match(g["from"])}
     if want:
         names[name] = {"from": want.url, "folder": want.folder, "version": f.table[name]["version"]}
     for n, got in f.table.items():
         names.setdefault(n, {"from": got["from"], "folder": got.get("folder", ""), "version": got["version"]})
-    lines = [_line(n, {k: v for k, v in g.items() if v}) + "\n" for n, g in names.items()]
-    return 'name = "aside"\nversion = "0.0.0"\n[programs]\naside = "aside.naya"\n[packages]\n' + "".join(lines)
+    return names
 
 
 def _missing(f):

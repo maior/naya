@@ -210,7 +210,8 @@ class Server:
                 sym = sym.base
             to, (l, c), n = path, doc.name_pos(sym, path), len(word)
         elif re.match(rf"import\s+{word}\b", doc.line(path, line)):
-            to, (l, c), n = str(Path(path).parent / f"{word}.naya"), (1, 1), 0
+            its = next((p.file for p in doc.r.program.packages if p.name == word), None) if re.match(rf"import\s+{word}\.", doc.line(path, line)) else None
+            to, (l, c), n = str(its or Path(path).parent / f"{word}.naya"), (1, 1), 0
         elif doc.line(path, line)[col - 1:col - 1 + len(word)] == word and (word in doc.names and not self.member(doc, line, col) or re.match(r"import\s+\w+\.", doc.line(path, line)) and word in doc.r.program.names.asked(path)):
             d = doc.names.get(word) or doc.names[doc.r.program.names.asked(path)[word]]
             there = doc.r.program.names.seen.get(path, {}).get(word)  # by another name than it has there

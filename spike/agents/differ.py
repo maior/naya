@@ -13,11 +13,11 @@ from urllib.parse import quote, unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "naya"))
 from nayac import web
+from nayac.compared import NUMBERS, numbers
 from nayac.interp import Interp, OutOfFuel, Panic
 
 FUEL = 2_000_000  # steps for one run: the same program gives the same result on every computer
 MOST = 600  # so many variations at most
-NUMBERS = 40
 STOPPED = (500, web.error(web.UNFINISHED))
 
 
@@ -119,14 +119,6 @@ def _holds(f, node):
 
 
 # ---------------------------------------------------------------- what is asked
-def numbers(src):
-    """Those in the code and the ones beside them; where a rule begins or ends, a repair goes wrong."""
-    code = "\n".join(re.sub(r'"(?:[^"\\]|\\.)*"', '""', ln).partition("//")[0] for ln in src.split("\n"))
-    found = dict.fromkeys(int(n.replace("_", "")) for n in re.findall(r"(?<![\w.])\d[\d_]*(?![\w.])", code))
-    near = [n + d for n in found if n < 10 ** 15 for d in (0, 1, -1)]
-    return list(dict.fromkeys([0, 1, 2, -1, 3, 10, *near]))[:NUMBERS]
-
-
 def _values(x, ns, names):
     if isinstance(x, bool):
         return [not x]

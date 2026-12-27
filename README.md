@@ -169,7 +169,7 @@ One Mac with an Apple chip, 8 connections, with the sender on the same computer.
 - **Pictures.** Whether you got what you asked for, with people and things that move from request to request, how the functions call each other, and which requests wait for each other and why. In a terminal, `naya run` of a server also opens a live picture: whether all is well, which requests are refused, and why, in words that need no code.
 - **Places where a program can stop.** `naya check` lists them before the program runs, without AI: a division by zero, a place that a list does not have, a number that is too big.
 - **Money to the last digit.** `Decimal` counts 0.1 + 0.2 as 0.3, and you say how to round.
-- **Code of other teams, behind a fence.** `import money.interest` takes one name out of a package. You write what the package may do outside: files, network, time. When a new version begins to ask a server and you did not allow it, your program does not compile, and you see where. `naya add` fetches it from your company's git once; after that it builds without the internet. *(On `main`, in the next release.)*
+- **Code of other teams, behind a fence.** `import money.interest` takes one name out of a package. You write what the package may do outside: files, network, time. When a new version begins to ask a server and you did not allow it, your program does not compile, and you see where. `naya add` fetches it from your company's git once; after that it builds without the internet. When there is a new version, `naya update` asks both the same questions and draws where the answers part, before anything is changed. *(On `main`, in the next release.)*
 - **An AI inside your server, with limits.** An `agent fn` lets a model work on what a customer writes, with the functions you allow and the limits you set. The program checks every call before it is made. *(On `main`, in the next release.)*
 - **MCP.** An AI gets tools to write, run and verify Naya. A Naya program can also be an MCP server or call the tools of another one.
 - **An ontology.** The compiler's decisions, their reasons and the facts behind them form a graph, so you can follow why something is the way it is. The sample `shop` answers from knowledge kept in an ontology and names its sources.
@@ -255,7 +255,7 @@ naya lsp                   # language server for editors (the VS Code extension 
 naya samples               # copy the samples to naya-samples/
 ```
 
-Start with the [user guide](docs/usage.md), which goes through the samples one by one. The package has 18 sample programs and 70 short examples. The [PyPI page](packaging/pypi/README.md) has the language, all commands and the MCP settings, and the [VS Code page](packaging/vscode/ext/README.md) the editor.
+Start with the [user guide](docs/usage.md), which goes through the samples one by one. The package has 19 sample programs and 70 short examples. The [PyPI page](packaging/pypi/README.md) has the language, all commands and the MCP settings, and the [VS Code page](packaging/vscode/ext/README.md) the editor.
 
 ## Folders
 

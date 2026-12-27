@@ -1,0 +1,39 @@
+// What a loan costs, kept by the rates team. Money is in won, rates are in hundredths of a percent: 480 is 4.80 %.
+
+struct Offer(rate: Int, interest: Int, fee: Int)
+
+// req R1: The rate goes down with the credit score: the base rate from 900 on, 1.20 % more from 700 on, else 3.50 % more.
+fn rateOf(score: Int, base: Int) -> Int {
+    if score >= 900 {
+        return base
+    }
+    if score >= 700 {
+        return base + 120
+    }
+    return base + 350
+}
+
+// req R2: Interest for some days is rounded to the nearest won.
+fn interest(amount: Int, rate: Int, days: Int) -> Int = (amount * rate * days + 1825000) / 3650000
+
+// req R3: Paid back early it costs 0.7 % of the amount, less for every day that has passed, and nothing after three years.
+fn earlyFee(amount: Int, passed: Int) -> Int {
+    if passed >= 1095 {
+        return 0
+    }
+    return amount * 7 * (1095 - passed) / 1095000
+}
+
+fn offer(amount: Int, score: Int, base: Int, days: Int) -> Offer {
+    let rate = rateOf(score, base)
+    return Offer(rate, interest(amount, rate, days), earlyFee(amount, days))
+}
+
+// test T1 R1: 450 570 800
+// test T2 R2: 140548
+// test T3 R3: 64246 0
+fn main() {
+    print("${rateOf(900, 450)} ${rateOf(780, 450)} ${rateOf(600, 450)}")
+    print(interest(10000000, 570, 90))
+    print("${earlyFee(10000000, 90)} ${earlyFee(10000000, 1095)}")
+}

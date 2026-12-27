@@ -75,6 +75,8 @@ money = { from = "https://git.example.com/money.git", version = "1.2.0", may = [
 
 내놓는 쪽은 `[libraries]`에 `money = { file = "money.naya", for = ["naya"] }`라고 적습니다. `naya verify`는 가져온 코드의 시험도 함께 돌립니다. 같은 컴퓨터의 폴더를 쓰려면 `naya add ../lib`입니다.
 
+새 판이 나오면 `naya update money`가 무엇이 달라지는지 먼저 보여 줍니다. 새로 하는 바깥일, 쓰고 있는 함수의 달라진 모양, 달라지는 답입니다. 그림은 `out/update-money.html`에 있습니다. 받아들일 때만 `naya update money --take`를 칩니다. 빌드 서버는 이 명령을 쓰지 않습니다. 올릴지는 사람이 정하고, 바뀐 `naya.lock`과 `packages/`를 커밋합니다.
+
 `naya run`으로 켠 서버의 그림을 원하지 않으면 `[agents]` 아래에 `watch = false`를 적습니다. 문제가 생겼을 때 누구에게 알릴지는 `[agents.alerts]`에 적습니다([사용 설명서](usage.ko.md)의 "알림").
 
 ## Cargo와 비교

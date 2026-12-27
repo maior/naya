@@ -31,8 +31,8 @@ def _beside(path, root):
         return str(path)
 
 
-def load(src, filename, read=on_disk):
-    """read(path) gives the text of an imported file (an editor passes its unsaved one).
+def load(src, filename, read=on_disk, instead=None):
+    """read(path) gives the text of an imported file (an editor passes its unsaved one). instead: {a naya.toml: the one whose packages are taken in its place} (update.py).
     -> (merged Program, entry tokens, [(path, text)] of every file, modules list for lens.json).
     What comes from packages (packages.py) is in prog.packages, their names in prog.names; their files come last, each with "package" in the modules list."""
     toks = tokenize(src, filename)
@@ -57,7 +57,7 @@ def load(src, filename, read=on_disk):
             visit(p, files[-1][2], files, seen)
 
     visit(filename, entry)
-    whose, entry.packages, entry.names = _packages(files, filename, parsed, visit)
+    whose, entry.packages, entry.names = _packages(files, filename, parsed, visit, instead or {})
     defined = {}
     for k, (path, text, prog) in enumerate(files):
         rel = _beside(path, root) if k else Path(filename).name
@@ -102,7 +102,7 @@ def load(src, filename, read=on_disk):
     return entry, toks, [(p, t) for p, t, _ in files], modules
 
 
-def _packages(files, filename, parsed, visit):
+def _packages(files, filename, parsed, visit, instead):
     """Puts the files of the packages behind those of the program. -> ({path: package}, the packages that the program itself takes, their names)"""
     asked = {p: prog.taken for p, _, prog in files if prog.taken}
     if not asked:
@@ -133,6 +133,7 @@ def _packages(files, filename, parsed, visit):
             for at, _, sub in its:
                 take(at, sub, p.root / packages.TOML)
     toml = packages.toml_of(filename)
+    toml = instead.get(toml, toml)
     for path, _, prog in list(files):
         take(path, prog, toml)
     direct = [shelves[toml].take(n) for n in dict.fromkeys(n for _, _, prog in files for n, *_ in prog.taken)]

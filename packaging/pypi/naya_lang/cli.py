@@ -19,6 +19,7 @@ USAGE = ("usage: naya check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] 
          "       naya new NAME   begin a project: naya.toml, a program with a test, and the files for agents and GitHub\n"
          "       naya check|verify|build [NAME], naya run [NAME]   what naya.toml names, or one of it\n"
          "       naya add ADDRESS [--version 1.2.0] [--folder F] [--name N]   the code of another team, out of git into packages/\n"
+         "       naya update [NAME [--version 1.3.0] [--take]]   what a new version of it changes here, as a picture too; --take takes it\n"
          "       naya lib FILE.naya [--for rust,python] [-o DIR]   a library for Rust and Python, in dist/\n       naya init    set this folder up for coding agents (AGENTS.md, CLAUDE.md, .mcp.json)\n"
          "       naya samples [DIR]   copy sample programs to DIR (naya-samples)\n"
          "       naya guide   the language, written for coding agents\n"
@@ -37,6 +38,7 @@ it before. Before you write or change any Naya, read the guide: run `naya guide`
 - Is there a `naya.toml`? Then `naya verify` runs the tests of everything it names and `naya build` makes it in `dist/`. A new program
   or library is a new line there. Do not call cargo and do not write another build script.
 - Do not edit the generated Rust in `out/`; change the Naya and build again. Do not edit `packages/` either: it is the code of others.
+  `naya update NAME` shows what a new version changes. Whether it is taken (`--take`), and what `may` allows, the person decides.
 - Have an agent that did not write the change verify it: MCP server `naya`, tool `review`. It writes a page (`result.html`) for the
   person, who decides.
 """
@@ -106,7 +108,7 @@ def naya():
     if args[:1] == ["mcp"]:
         del sys.argv[1]
         return mcp()
-    if args[:1] == ["add"]:  # needs git, and no Rust
+    if args[:1] in (["add"], ["update"]):  # needs git, and no Rust
         _use("naya")
         from nayac import main
         return main(args)

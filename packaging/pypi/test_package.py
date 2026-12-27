@@ -51,7 +51,7 @@ def run(env, tmp_path):
 
 def test_the_wheel_holds_the_program_and_nothing_private(wheel):
     names = zipfile.ZipFile(wheel).namelist()
-    assert "naya_lang/naya/nayac/codegen.py" in names and "naya_lang/lens/view.html" in names and "naya_lang/agent/result.html" in names and {"naya_lang/agents/keeper.py", "naya_lang/agents/alerts.py", "naya_lang/agents/seen.py", "naya_lang/agents/live.html"} <= set(names)
+    assert "naya_lang/naya/nayac/codegen.py" in names and "naya_lang/lens/view.html" in names and "naya_lang/agent/result.html" in names and "naya_lang/naya/nayac/update.html" in names and {"naya_lang/agents/keeper.py", "naya_lang/agents/alerts.py", "naya_lang/agents/seen.py", "naya_lang/agents/live.html"} <= set(names)
     assert not [n for n in names if "test_" in n or "/out/" in n or "__pycache__" in n or "/eval/" in n or "review_m1" in n or n.endswith(".db")]
     assert {n.split("/")[0] for n in names if not n.split("/")[0].endswith(".dist-info")} == {"naya_lang"}  # no stray `view`, `model`
     text = b"".join(zipfile.ZipFile(wheel).read(n) for n in names)
@@ -226,6 +226,19 @@ def test_the_samples_come_with_it_and_overwrite_nothing(run, tmp_path):
     p = run("naya", "samples", rust=False)
     assert p.returncode == 1 and "is there already" in p.stderr and (tmp_path / "naya-samples/hello/hello.naya").read_text() == "mine"
     assert run("naya", "samples", "other", rust=False).returncode == 0 and (tmp_path / "other/todo/todo.naya").exists()
+
+
+@pytest.mark.skipif(not shutil.which("git"), reason="needs git")
+def test_a_new_version_of_a_package_is_compared_without_rust(run, env, tmp_path):
+    """The sample, as its page tells it: another team puts out a version, and a picture shows where its answers part."""
+    assert run("naya", "samples", rust=False).returncode == 0
+    at = tmp_path / "naya-samples/counsel"
+    p = subprocess.run([sys.executable, str(at / "try_update.py")], env={**os.environ, "PATH": f"{env}{os.pathsep}{os.environ['PATH']}"}, capture_output=True, encoding="utf-8")
+    assert p.returncode == 0 and "naya update rates" in p.stdout, p.stderr
+    before = (at / "play/desk/naya.lock").read_bytes()
+    p = subprocess.run([str(env / "naya"), "update", "rates"], cwd=at / "play/desk", env={**os.environ, **OLD}, capture_output=True, encoding="utf-8")
+    assert p.returncode == 0 and "offer(10000000, 850, 450, 90)" in p.stdout, p.stderr
+    assert "<svg" not in p.stdout and (at / "play/desk/out/update-rates.html").stat().st_size > 10000 and (at / "play/desk/naya.lock").read_bytes() == before
 
 
 def test_new_begins_a_project_and_overwrites_nothing(run, tmp_path):
