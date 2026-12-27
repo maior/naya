@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.28.0
+
+- New: **the agent stops the stopping by itself**, when you allow it with `heal = "refuse"` under `[agents]` in `naya.toml` (`ai = "ask"` is needed too).
+  When a request stops the server, the agent asks the AI without anybody pressing, and tries what it offers. It puts a repair into the running server only
+  when that repair does nothing but refuse, with a reason, what would have stopped: the compiler has to prove that, and no request that was tried may get
+  another answer. What gives a new answer is a rule of your business and waits for you. You are told on the page and as an alert, and "Go back" undoes it.
+  Off by default. Your code goes to the AI, at most `ai_calls` times a day. Not on Windows yet.
+- When no repair can be proved safe, the AI is told why and gives the refusal once more. In 20 finance servers written by an AI, 14 got a refusal that may
+  be put in by itself; the others wait for a person. One running server, a card service, was tried 8 times with the real AI: it stopped stopping after
+  27 to 33 seconds each time, and the 1,065 other payments of that time were all answered.
+
 ## 0.27.0
 
 - New: **an AI inside your server, with limits that the program keeps.** An `agent fn` lets a model work on what a customer writes. You write which functions it

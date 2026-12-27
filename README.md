@@ -64,7 +64,7 @@ Naya turns those lines into a Rust program and puts in what you did not write: t
 
 ![A page that moves. Every dot is a request on its way to the server. First all is well. Then every payment is refused: the page turns red and shows the reason and the line in the program.](docs/images/live.gif)
 
-Every dot is a request. A refused one falls into the bin that says why. When something is wrong the page turns red and says what, since when, and where in the program. There is nothing to set up. It can also [tell you in Slack or by mail](docs/usage.md), and, when you turn that on, offer repairs that were tried, which you put in with a button.
+Every dot is a request. A refused one falls into the bin that says why. When something is wrong the page turns red and says what, since when, and where in the program. There is nothing to set up. It can also [tell you in Slack or by mail](docs/usage.md), and, when you turn that on, offer repairs that were tried, which you put in with a button. If you allow it, the agent puts in one kind by itself: a refusal, with a reason, of exactly what would have stopped, and only when the compiler has proved that.
 
 So when an AI writes the code, people can still see what it does and decide. Three parts work together:
 

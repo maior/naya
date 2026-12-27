@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.28.0
+
+- With `naya-lang` 0.28.0 the agent beside a running server can stop the stopping by itself, when `naya.toml` says `heal = "refuse"`: it puts in only a
+  refusal that is proved to change nothing else, and tells you.
+- Nothing else changed in the extension.
+
 ## 0.27.0
 
 - `agent fn` and its words `tell`, `may`, `times` and `steps` are coloured.
