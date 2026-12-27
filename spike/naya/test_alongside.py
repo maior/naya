@@ -278,3 +278,18 @@ def test_the_picture_of_a_server_that_stopped_stays_for_who_wants_to_know_why(fo
     assert "Traceback" not in t.said
     with pytest.raises(OSError):
         body(f"http://127.0.0.1:{picture[1]}/")
+
+
+def test_an_agent_that_nobody_hears_of_does_nothing_and_says_so(folder, monkeypatch, capsys):
+    """heal = "refuse" changes a running server: not where no person looks and nobody is told."""
+    for k in [k for k in os.environ if k.startswith(alongside.ALERTS)]:
+        monkeypatch.delenv(k)
+    f = folder / "naya.toml"
+    f.write_text(TOML + '\n[agents]\nai = "ask"\nheal = "refuse"\n')
+    assert not alongside.wanted(True, f, at_terminal=False) and "nobody would hear of it" in capsys.readouterr().err
+    assert alongside.wanted(True, f, at_terminal=True) and capsys.readouterr().err == ""
+    monkeypatch.setenv("NAYA_ALERT_COMMAND", "true")
+    assert alongside.wanted(True, f, at_terminal=False) and capsys.readouterr().err == ""
+    monkeypatch.delenv("NAYA_ALERT_COMMAND")
+    f.write_text(TOML + '\n[agents]\nai = "ask"\nheal = "ask"\n')
+    assert not alongside.wanted(True, f, at_terminal=False) and capsys.readouterr().err == ""

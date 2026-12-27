@@ -858,9 +858,27 @@ Every repair then has one more button, "Put this one in". It shows what this cus
 - When the repaired one does not start or cannot take over, the server that ran goes on.
 - "Go back" puts the old server back, together with what came in meanwhile.
 - The file of the program stays as it is, and the next start runs that one. To keep the repair, look at `shop.fix.naya` and take it over into your file.
-- Nothing is replaced or put back by itself. Who replaced what, and when, is written to `out/events.jsonl.swaps`.
+- With `heal = "ask"` nothing is replaced or put back by itself. Who replaced what, and when, is written to `out/events.jsonl.swaps`.
 - Not for a server that writes files or changes another server before `serve`, that says `serve` more than once, or that runs on Windows. The page says why.
 - A server that has ended cannot be replaced: start it again with the repaired file. It works for servers started with `naya run`.
+
+### Let the agent stop the stopping by itself
+
+```toml
+[agents]
+ai = "ask"
+heal = "refuse"
+```
+
+When a request stops the server, the agent now asks the AI without anybody pressing. It puts a repair in by itself only when that repair does nothing but
+**refuse, with a reason, what would have stopped**. The compiler has to prove that, and none of the requests that were tried may get another answer.
+
+- What gives a new answer is a rule of your business and waits for you: is a payment over 0 months refused, or paid at once? Until you choose, it is refused, and the page offers the other answers.
+- You are told: on the page and as an alert (below). "Go back" takes it back, and then the agent changes nothing by itself until the next start.
+- When no repair is safe, it changes nothing, and the page asks you to choose.
+- The code goes to the AI without a press, at most `ai_calls` times a day. Each stop is asked about once.
+- It works where somebody can hear of it: at a terminal, or with alerts set up.
+- Where the one who writes a change and the one who approves it must be two people, stay with `heal = "ask"`.
 
 ### Alerts: Slack, mail, your own systems
 

@@ -51,11 +51,20 @@ class Mend:
         self.path, self.language, self.changed = Path(program), language, changed
         self.runs, self.swap = self.path, False  # what runs may be a repaired one (heal.py)
         self.calls, self.token = Calls(f"{events}.ai", most), secrets.token_hex(16)
-        self.jobs, self.found, self.lock = {}, {}, threading.Lock()
+        self.jobs, self.found, self.lock = {}, {}, threading.Lock()  # both by (the program that ran, the key of the stop): another program may stop under the same key
 
     def state(self):
         with self.lock:
-            return {"left": self.calls.left(), "jobs": {k: dict(j) for k, j in self.jobs.items()}}
+            return {"left": self.calls.left(), "jobs": {k: dict(j) for (on, k), j in self.jobs.items() if on == self.runs}}
+
+    def job(self, key):
+        with self.lock:
+            return self.jobs.get((self.runs, key))
+
+    def get(self, key, on=None):
+        """What was found out about a stop of the program `on`, or of the one that runs."""
+        with self.lock:
+            return self.found.get((on or self.runs, key))
 
     def ask(self, key, event):
         with self.lock:
@@ -63,34 +72,35 @@ class Mend:
                 raise No(409, "it is being found out")
             if not self.calls.left():
                 raise No(429, "no more questions today")
-            self.jobs[key] = {"step": "ask"}
-        threading.Thread(target=self.work, args=(key, event), daemon=True).start()
+            on = self.runs
+            self.jobs[on, key] = {"step": "ask"}
+        threading.Thread(target=self.work, args=(on, key, event), daemon=True).start()
         self.changed()
 
-    def work(self, key, event):
+    def work(self, on, key, event):
         def told(step):
             if step == "ask" and not self.calls.take():
                 raise explain.NoAnswer("no more questions today")
-            self.step(key, {"step": step})
+            self.step(on, key, {"step": step})
         try:
-            p = explain.Program(self.runs, self.path, self.swap)
+            p = explain.Program(on, self.path, self.swap)
             x = explain.explain(p, event, language=self.language, told=told)
             with self.lock:
-                self.found[key] = x
-            self.step(key, {"step": "done", "file": self.path.name, "line": x.line, "cause": x.cause, "question": x.question, "why": x.why,
+                self.found[on, key] = x
+            self.step(on, key, {"step": "done", "file": self.path.name, "line": x.line, "cause": x.cause, "question": x.question, "why": x.why,
                             "asked": [" ".join(q).strip() for q in x.asked], "dropped": len(x.dropped), "options": [shown(p, o) for o in x.options]})
         except Exception as e:  # noqa: BLE001 - whatever it is, the picture goes on
-            self.step(key, {"step": "done", "why": f"{type(e).__name__}: {e}"[:300], "cause": None, "options": []})
+            self.step(on, key, {"step": "done", "why": f"{type(e).__name__}: {e}"[:300], "cause": None, "options": []})
 
-    def step(self, key, job):
+    def step(self, on, key, job):
         with self.lock:
-            self.jobs[key] = job
+            self.jobs[on, key] = job
         self.changed()
 
-    def keep(self, key, option):
+    def keep(self, key, option, on=None):
         """Writes the chosen program beside the one that runs; the name of the file."""
         with self.lock:
-            x = self.found.get(key)
+            x = self.found.get((on or self.runs, key))
             if x is None or type(option) is not int or not 0 <= option < len(x.options):
                 raise No(400, "no such repair")
             text = x.options[option].text

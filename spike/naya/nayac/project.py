@@ -16,7 +16,7 @@
     [agents]
     watch = false        # the picture of a running server (alongside.py) stays away
     ai = "ask"           # a person who sees that it stopped may ask a model why (agents/mend.py). Else no model takes part
-        heal = "ask"         # and may put a repair into the server that runs (agents/heal.py)
+        heal = "ask"         # and may put a repair into the server that runs (agents/heal.py). "refuse": the agent asks and puts a safe refusal in by itself
     ai_calls = 20        # so many questions a day at most
 
     [agents.alerts]      # who is told what (agents/alerts.py). The addresses are secrets, and stand in the environment
@@ -73,7 +73,7 @@ class Project:
     programs: tuple
     libraries: tuple
     watch: bool = True  # may the keeper of Naya Agents start with a server?
-    heal: str = "off"  # or "ask": may a person put a repair into the server that runs (agents/heal.py)?
+    heal: str = "off"  # or "ask": may a person put a repair into the server that runs (agents/heal.py)? Or "refuse": the agent too, if it only refuses what stopped
     ai: str = "off"  # or "ask": may a person let a model say why a server stopped?
     ai_calls: int = 20
     alerts: dict = field(default_factory=dict)  # {level: ways, "language": ..} of what is said
@@ -158,9 +158,9 @@ def read(path=FILE, there=True):
         raise ProjectError(f"watch of agents is true or false, not {watch!r}")
     if (ai := agents.get("ai", "off")) not in ("off", "ask"):
         raise ProjectError(f'ai of agents is "off" or "ask", not {ai!r}')
-    if (heal := agents.get("heal", "off")) not in ("off", "ask"):
-        raise ProjectError(f'heal of agents is "off" or "ask", not {heal!r}')
-    if heal == "ask" and ai != "ask":
+    if (heal := agents.get("heal", "off")) not in ("off", "ask", "refuse"):
+        raise ProjectError(f'heal of agents is "off", "ask" or "refuse", not {heal!r}')
+    if heal != "off" and ai != "ask":
         raise ProjectError('heal of agents puts in what a model has repaired: it needs ai = "ask" too')
     if type(calls := agents.get("ai_calls", 20)) is not int or not 1 <= calls <= 1000:
         raise ProjectError(f"ai_calls of agents is a number from 1 to 1000, not {calls!r}")

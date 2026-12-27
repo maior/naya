@@ -16,16 +16,27 @@ import pytest
 
 HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "naya")]
+import explain
 import heal
 import keeper
 import seen
 from nayac import project
 from test_alerts import Messenger
-from test_explain import CARD, SAID
+from test_explain import CARD, REFUSE, SAID, WHOLE
 from test_mend import TOML, Desk
 
 real = pytest.mark.skipif(os.name == "nt" or shutil.which("cargo") is None, reason="Windows has another way to hand over a port" if os.name == "nt" else "needs Rust")
 HEAL = TOML % 5 + 'heal = "ask"\n'
+ALONE = TOML % 5 + 'heal = "refuse"\n'
+PASS = {"old": "let p = plan(a)\n", "new": "let p = plan(a)?\n"}
+
+
+def guard(cond, how='throw "months must not be 0"'):
+    """A repair that refuses right in front of the division, when cond holds."""
+    return {**REFUSE, "title": "Refuse it", "changes": [{"old": "fn plan(a: Ask) -> Paid {\n", "new": f"fn plan(a: Ask) -> Paid throws {{\n    if {cond} {{ {how} }} // zero months\n"}, PASS]}
+
+
+SAFE = guard("a.months == 0")
 ZERO = {"id": "Z", "card": "B", "amount": 90000, "months": 0}
 
 
@@ -215,7 +226,7 @@ def test_it_is_off_unless_the_project_says_so(run):
     assert "NAYA_SWAP" not in (r.folder / "out/build/src/main.rs").read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("line, words", [('ai = "ask"\nheal = "refuse"', "heal of agents"), ('heal = "ask"', 'needs ai = "ask"'), ('ai = "ask"\nheal = true', "heal of agents")])
+@pytest.mark.parametrize("line, words", [('ai = "ask"\nheal = "always"', "heal of agents"), ('heal = "refuse"', 'needs ai = "ask"'), ('heal = "ask"', 'needs ai = "ask"'), ('ai = "ask"\nheal = true', "heal of agents")])
 def test_the_setting_is_checked(tmp_path, line, words):
     (tmp_path / "card.naya").write_text(CARD, encoding="utf-8")
     f = tmp_path / "naya.toml"
@@ -224,6 +235,8 @@ def test_the_setting_is_checked(tmp_path, line, words):
         project.read(f)
     f.write_text(HEAL, encoding="utf-8")
     assert project.read(f).heal == "ask"
+    f.write_text(ALONE, encoding="utf-8")
+    assert project.read(f).heal == "refuse"
     f.write_text(TOML % 7, encoding="utf-8")
     assert project.read(f).heal == "off"
 
@@ -279,3 +292,184 @@ def test_the_picture_follows_the_record(tmp_path):
     assert tell({"event": "end", "answered": 2})["ended"]
     whole = seen.read(tmp_path / "card.naya", f)  # who reads the record afterwards counts both, and misses no end
     assert (whole["runs"], whole["unended"], whole["answered"], whole["changed"]) == (2, 0, 3, True)
+
+
+# ---------------------------------------------------------------- heal = "refuse": what the agent does by itself
+def options(tmp_path, *repairs, src=CARD):
+    """What is left of these repairs once they were tried, and the program that they repair."""
+    (tmp_path / "card.naya").write_text(src, encoding="utf-8")
+    p = explain.Program(tmp_path / "card.naya")
+    asked = explain.read(json.dumps(SAID))["asked"]
+    stop = explain.halts(p, p.lines({"address": "POST /payments"}), asked)
+    return p, [explain.tried(p, stop, asked, r) for r in repairs]
+
+
+def test_only_a_refusal_of_what_would_have_stopped_is_safe(tmp_path):
+    p, (safe, whole, early, wider) = options(tmp_path, SAFE, WHOLE, REFUSE, guard("a.months < 1"))
+    assert heal.safe(p, safe)
+    assert not heal.safe(p, whole)  # a new answer: the business decides
+    assert not heal.safe(p, early)  # others hear another reason than before
+    assert not heal.safe(p, wider)  # -1 month had an answer
+
+
+def test_what_was_tried_and_what_was_proved_both_have_to_say_so(tmp_path):
+    p, (o,) = options(tmp_path, SAFE)
+    assert heal.safe(p, o)
+    for d in ({"changed": ["x"]}, {"other_words": ["x"]}):
+        kept = {k: getattr(o.difference, k) for k in d}
+        for k, v in d.items():
+            setattr(o.difference, k, v)
+        assert not heal.safe(p, o)
+        for k, v in kept.items():
+            setattr(o.difference, k, v)
+    o.status = 200
+    assert not heal.safe(p, o)
+
+
+@pytest.mark.parametrize("repair", [WHOLE, REFUSE, guard("a.months < 1")])
+def test_the_compiler_says_no_even_when_no_request_showed_a_difference(tmp_path, repair):
+    """The requests that are tried are some hundred: what they do not show is not shown to be the same."""
+    p, (safe, o) = options(tmp_path, SAFE, repair)
+    for x in (safe, o):
+        x.difference.changed, x.difference.other_words, x.status = [], [], 400
+    assert heal.safe(p, safe) and not heal.safe(p, o)
+
+
+class Stopped:
+    """A keeper and a desk that have a stop to show, without a server."""
+
+    def __init__(self, folder, *repairs, why=None):
+        p, found = options(folder, *repairs)
+        self.asked, self.told, self.jobs, self.no = [], [], {}, None
+        x = explain.Explained(options=found, question="What about 0 months?", program=p)
+        self.p, self.p_ended = SimpleNamespace(lens=p.compiled.lens), False
+        self.desk = SimpleNamespace(path=p.path, runs=p.path, changed=lambda: None, ask=self.ask, job=lambda key: self.jobs.get(key), get=lambda key, on=None: x, keep=lambda key, option, on=None: "card.fix.naya")
+        self.h = heal.Heal(self, self.desk, folder / "log", folder / "repaired", why, say=self.told.append)
+        self.alone = heal.Alone(self.h)
+
+    def ask(self, key, event):
+        if self.no:
+            raise heal.No(*self.no)
+        self.asked.append(key)
+        self.jobs[key] = {"step": "ask"}
+
+    def knows(self, p):
+        pass
+
+    def stop(self, key):
+        return {"event": "stop"}
+
+    def state(self):
+        return {"ended": self.p_ended, "changed": False, "groups": [{"event": "stop", "key": "K", "count": 1}, {"event": "answer"}]}
+
+    def look(self, done=True):
+        self.alone.look(self.state())
+        if done and "K" in self.jobs:
+            self.jobs["K"] = {"step": "done"}
+            self.alone.look(self.state())
+        for _ in range(100):
+            if self.told or not self.h.step:
+                break
+            time.sleep(0.05)
+        return [x["do"] for x in self.told]
+
+
+def test_the_agent_asks_once_and_puts_the_safe_one_in(tmp_path):
+    s = Stopped(tmp_path, WHOLE, SAFE)
+    assert s.look(done=False) == [] and s.look(done=False) == [] and s.asked == ["K"]
+    assert s.look() == ["swap"]
+    s.h.answer({"done": True})
+    now = s.h.state()["now"]
+    assert (now["by"], now["title"], now["question"], [o["title"] for o in now["others"]]) == ("agent", "Refuse it", "What about 0 months?", ["Pay at once"])
+    assert json.loads((tmp_path / "log").read_text())["by"] == "agent"
+
+
+def test_the_agent_leaves_a_rule_of_the_business_to_a_person(tmp_path):
+    s = Stopped(tmp_path, WHOLE, REFUSE, guard("a.months < 1"))
+    assert s.look() == [] and s.look() == [] and s.asked == ["K"]
+    assert s.h.state()["alone"] == {"rests": False, "person": ["K"]}
+
+
+def test_the_agent_puts_nothing_in_when_the_file_is_another_one_by_now(tmp_path):
+    s = Stopped(tmp_path, SAFE)
+    s.p.lens = {**s.p.lens, "source_id": "of the server that runs"}
+    assert s.look() == [] and s.h.state()["alone"]["person"] == ["K"]
+    with pytest.raises(heal.No, match="changed since"):
+        s.h.swap("K", 0)  # and a person is told
+
+
+@pytest.mark.parametrize("how", ["cannot", "ended", "spent"])
+def test_the_agent_does_not_ask_in_vain(tmp_path, how):
+    s = Stopped(tmp_path, SAFE, why="it runs on Windows" if how == "cannot" else None)
+    s.p_ended, s.no = how == "ended", (429, "no more questions today") if how == "spent" else None
+    assert s.look() == [] and s.asked == []
+
+
+def test_the_agent_waits_when_somebody_else_is_asking(tmp_path):
+    s = Stopped(tmp_path, SAFE)
+    s.no = (409, "it is being found out")
+    assert s.look() == [] and s.asked == []
+    s.no = None
+    assert s.look() == ["swap"]
+
+
+def test_the_agent_does_not_undo_what_a_person_has_undone(tmp_path):
+    s = Stopped(tmp_path, SAFE)
+    s.look()
+    s.h.answer({"done": True})
+    s.h.back()
+    s.h.answer({"done": True})
+    s.told.clear()
+    assert s.h.state()["alone"]["rests"] and s.look() == [] and s.asked == ["K"]
+
+
+@real
+def test_the_agent_stops_the_stopping_by_itself_and_a_person_decides_later(run):
+    r = run(toml=ALONE, said={**SAID, "repairs": [WHOLE, SAFE]})
+    paid = {"id": "P1", "card": "A", "amount": 90000, "months": 3}
+    assert r.ask("POST", "/payments", paid)[0] == 201
+    first = r.ask("POST", "/payments", paid)
+    begun = time.time()
+    assert r.ask("POST", "/payments", ZERO)[0] == 500
+    while (got := r.ask("POST", "/payments", ZERO))[0] == 500:  # nobody presses anything
+        assert time.time() - begun < 60, "".join(r.lines)
+        time.sleep(0.3)
+    assert got == (400, '{"error":"months must not be 0"}') and r.ask("POST", "/payments", paid) == first
+    d = Desk(r.picture, r.folder)
+    for _ in range(40):
+        if d.state["heal"]["now"]:
+            break
+        d.state = d.next()["state"]
+    now = d.state["heal"]["now"]
+    assert now["by"] == "agent" and [o["title"] for o in now["others"]] == ["Pay at once"]
+    assert d.post(do="swap", option=now["option"], key=now["key"]).status == 400  # it runs already
+    assert d.post(do="swap", option=now["others"][0]["option"], key=now["key"]).status == 202
+    assert healed(d)[1]["heal"]["now"]["by"] == "person"
+    assert r.ask("POST", "/payments", ZERO)[0] == 201
+    for by, status in (("agent", 400), (None, 500)):
+        assert d.post(do="back", key=None).status == 202
+        state = healed(d)[1]
+        assert (state["heal"]["now"] or {}).get("by") == by
+        assert r.ask("POST", "/payments", {**ZERO, "id": f"Y{status}"})[0] == status
+    time.sleep(3)
+    assert r.ask("POST", "/payments", {**ZERO, "id": "Y"})[0] == 500 and r.ask("POST", "/payments", paid) == first  # a person has put it back: it stays
+    assert json.loads(next(r.folder.glob("out*/*.ai")).read_text())["calls"] == 1
+    told = [json.loads(ln) for ln in next(r.folder.glob("out*/*.swaps")).read_text(encoding="utf-8").splitlines()]
+    assert [(x["do"], x["by"]) for x in told] == [("swap", "agent"), ("swap", "person"), ("back", "person"), ("back", "person")]
+    d.live.close()
+    r.end()
+    (alert,) = [a for a in r.own.got if a["event"] == "mended"]
+    assert alert["level"] == "warning" and "by itself" in alert["text"] and "P1" not in json.dumps(alert)
+
+
+@real
+def test_the_agent_puts_nothing_in_that_only_a_person_can_decide(run):
+    r = run(toml=ALONE, said={**SAID, "repairs": [WHOLE, REFUSE]})
+    r.ask("POST", "/payments", ZERO)
+    d = r.desk()
+    while not d.state["heal"]["alone"]["person"]:
+        d.state = d.next()["state"]
+    time.sleep(3)
+    assert r.ask("POST", "/payments", {**ZERO, "id": "Z4"})[0] == 500 and d.state["heal"]["now"] is None
+    assert d.post(do="swap", option=0).status == 202  # and the person can
+    assert healed(d)[1]["heal"]["now"]["by"] == "person"

@@ -80,6 +80,7 @@ class Option:
     status: int                  # of what the last request gets
     body: str
     difference: differ.Difference
+    bare: str = ""               # the whole program with nothing but the changes
     built: bool = False
 
 
@@ -94,6 +95,7 @@ class Explained:
     why: str | None = None       # why there is nothing to choose
     calls: int = 0               # how often the model was asked
     ms: int = 0
+    program: object = field(default=None, repr=False)  # the Program that the options repair
 
 
 class Program:
@@ -250,7 +252,7 @@ def tried(p, stop, asked, r):
         raise Wrong(f"it says {r['kind']}, and the request gets status {d.answer[0]}")
     if d.answer[0] >= 500:
         raise Wrong(f"the request gets an error ({d.answer[0]})")
-    return Option(r["title"], r["gets"], r["requirement"], handed(new, text, base, asked, stop.fn, r["requirement"], p.start), *d.answer, d)
+    return Option(r["title"], r["gets"], r["requirement"], handed(new, text, base, asked, stop.fn, r["requirement"], p.start), *d.answer, d, text)
 
 
 def handed(new, text, base, asked, fn, requirement, start):
@@ -299,7 +301,7 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
     env, begun = dict(os.environ if env is None else env), time.monotonic()
     work = Path(work or p.path.parent / "out/repairs")
     lines = p.lines(event)
-    out = Explained(min(lines) if len(lines) == 1 else None)
+    out = Explained(min(lines) if len(lines) == 1 else None, program=p)
     if not lines:
         out.why = "the record does not say where it stopped"
         return out

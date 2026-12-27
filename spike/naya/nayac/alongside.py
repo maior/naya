@@ -24,6 +24,8 @@ def wanted(serves, settings=project.FILE, at_terminal=None):
         at_terminal = sys.stderr is not None and sys.stderr.isatty()
     told = any(k.startswith(ALERTS) and v for k, v in os.environ.items())
     if not (serves and (at_terminal or told) and KEEPER.is_file()):
+        if serves and heals(settings, "refuse"):
+            print(f"agent      it does nothing: nobody would hear of it. Set {ALERTS}SLACK or another way to be told", file=sys.stderr)
         return False
     try:
         watch = project.read(settings).watch if settings.exists() else True
@@ -42,10 +44,10 @@ def asks(settings=project.FILE):
         return False
 
 
-def heals(settings=project.FILE):
-    """May a person put a repair into the server that runs (agents/heal.py)?"""
+def heals(settings=project.FILE, how=None):
+    """May a repair be put into the server that runs (agents/heal.py)?"""
     try:
-        return settings.exists() and project.read(settings).heal == "ask"
+        return settings.exists() and project.read(settings).heal in ([how] if how else ["ask", "refuse"])
     except (project.ProjectError, OSError):
         return False
 

@@ -4,7 +4,9 @@ what the picture says about it. Off unless naya.toml says
 
     [agents]
     ai = "ask"
-    heal = "ask"    # a person may press the button; nothing is replaced or put back by itself
+    heal = "ask"       # a person may press the button; nothing is replaced or put back by itself
+    heal = "refuse"    # the agent asks by itself why it stopped, and puts a repair in when it does nothing but refuse, with a reason, what would
+                       # have stopped (safe). Whatever gives a new answer waits for a person, who can also take back what the agent did
 """
 import datetime
 import getpass
@@ -16,6 +18,20 @@ from pathlib import Path
 
 import seen
 from mend import No
+from nayac.errors import NayaError
+from nayac.refusals import judge
+
+
+def safe(p, o):
+    """May this Option of the Program p be put in without a person? Only a refusal of what would have stopped anyway: the compiler has to prove it
+    (nayac/refusals.py), and none of the requests that were tried may be answered in another way."""
+    if o.difference.changed or o.difference.other_words or not 400 <= o.status < 500:
+        return False
+    try:
+        v = judge(p.compiled, p.with_text(o.bare), p.text, o.bare)
+    except NayaError:
+        return False
+    return v.no is None and bool(v.guards) and all(g.exact for g in v.guards)
 
 
 class Heal:
@@ -25,10 +41,12 @@ class Heal:
         self.say = say or (lambda words: print(json.dumps(words), flush=True))
         self.lock, self.step, self.error, self.asked = threading.Lock(), None, None, None
         self.runs = [{"path": desk.path, "now": None}]  # what ran, one after the other; the last one runs
+        self.alone, self.mended = None, lambda key: None  # alone: the agent that may act by itself. mended(key): it has
 
     def state(self):
         with self.lock:
-            return {"able": self.why is None, "why": self.why, "step": self.step, "back": bool(self.asked and self.asked["do"] == "back"), "error": self.error, "now": self.runs[-1]["now"]}
+            return {"able": self.why is None, "why": self.why, "step": self.step, "back": bool(self.asked and self.asked["do"] == "back"), "error": self.error, "now": self.runs[-1]["now"],
+                    **({"alone": self.alone.state()} if self.alone else {})}
 
     def begin(self, asked):
         """Called with the lock."""
@@ -40,12 +58,25 @@ class Heal:
             raise No(409, "the server has ended")
         self.step, self.error, self.asked = "build" if asked["do"] == "swap" else "hand", None, asked
 
-    def swap(self, key, option):
-        file = self.desk.keep(key, option)  # the developer gets it too: the next start is with the file of the program again
-        o = self.desk.found[key].options[option]
+    def waits(self, key):
+        """Has the agent refused this stop, so that a person may still decide it in another way?"""
+        now = self.runs[-1]["now"]
+        return bool(now) and now["by"] == "agent" and now["key"] == key
+
+    def swap(self, key, option, by="person"):
+        on = self.runs[-2]["path"] if self.waits(key) else None  # the other repairs are of the program that ran before
+        if on and option == self.runs[-1]["now"]["option"]:
+            raise No(400, "it runs already")
+        x = self.desk.get(key, on)
+        if x and not on and x.program.compiled.lens["source_id"] != self.keeper.p.lens["source_id"]:
+            raise No(409, "the program was changed since")  # else what somebody is still writing would run
+        file = self.desk.keep(key, option, on)  # the developer gets it too: the next start is with the file of the program again
+        o, more = x.options[option], {"by": by}
+        if by == "agent":
+            more |= {"key": key, "option": option, "question": x.question, "others": [{"option": n, "title": z.title, "gets": z.gets, "status": z.status} for n, z in enumerate(x.options) if n != option]}
         with self.lock:
             path = self.folder / hashlib.sha256(o.text.encode()).hexdigest()[:12] / self.desk.path.name
-            self.begin({"do": "swap", "path": path, "now": {"title": o.title, "gets": o.gets, "status": o.status, "file": file}})
+            self.begin({"do": "swap", "path": path, "now": {"title": o.title, "gets": o.gets, "status": o.status, "file": file, **more}})
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(o.text, encoding="utf-8")
         threading.Thread(target=self.ready, args=(path,), daemon=True).start()
@@ -81,8 +112,12 @@ class Heal:
                     self.runs.append({"path": self.asked["path"], "now": {**self.asked["now"], "at": int(datetime.datetime.now().timestamp() * 1000)}})
                 else:
                     self.runs.pop()
+                    if self.alone and old["now"]["by"] == "agent":
+                        self.alone.rests = True
                 self.step, self.desk.runs = None, self.runs[-1]["path"]
                 self.write(old, self.runs[-1])
+                if self.asked["do"] == "swap" and self.asked["now"]["by"] == "agent":
+                    self.mended(self.asked["now"]["key"])
         self.desk.changed()
 
     def write(self, old, new):
@@ -93,9 +128,67 @@ class Heal:
             user = getpass.getuser()
         except (OSError, KeyError, ImportError):
             user = None
-        kept = {"at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "do": self.asked["do"], "user": user, "from": sha(old), "to": sha(new), "repair": (new if self.asked["do"] == "swap" else old)["now"]}
+        kept = {"at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "do": self.asked["do"], "by": self.asked["now"]["by"] if self.asked["do"] == "swap" else "person", "user": user, "from": sha(old), "to": sha(new), "repair": {k: v for k, v in (new if self.asked["do"] == "swap" else old)["now"].items() if k in ("title", "gets", "status", "file", "at")}}
         try:
             with open(self.log, "a", encoding="utf-8") as f:
                 f.write(json.dumps(kept, ensure_ascii=False) + "\n")
         except OSError as e:
             print(f"cannot write {self.log}: {e}", file=sys.stderr)
+
+
+class Alone:
+    """heal = "refuse": what a person would press for a stop that only needs a refusal. Each stop of a program is looked into once, and what a person
+    has put back is not put in again until the next start."""
+
+    def __init__(self, healer):
+        self.heal, self.rests, self.person = healer, False, []  # person: the stops that somebody has to decide
+        self.on, self.seen = None, set()  # on: the (program, key) that is being found out
+        healer.alone = self
+
+    def state(self):
+        return {"rests": self.rests, "person": [key for run, key in self.person if run == self.heal.desk.runs]}
+
+    def look(self, state):
+        """Called again and again with what the picture shows."""
+        h, desk = self.heal, self.heal.desk
+        if self.rests or h.why is not None or h.step or state["ended"]:
+            return
+        if self.on:
+            key = self.on[1]
+            if self.on[0] == desk.runs:  # else a person was faster
+                if (desk.job(key) or {}).get("step") != "done":
+                    return
+                self.decide(key)
+            self.on = None
+            return
+        for g in state["groups"]:
+            this = (desk.runs, g.get("key"))
+            if g["event"] != "stop" or this in self.seen or state["changed"]:
+                continue
+            if not desk.job(this[1]):  # else a person has asked already
+                try:
+                    desk.ask(this[1], h.keeper.stop(this[1]))
+                except No as no:
+                    if no.args[0] == 409:  # something else is being found out
+                        return
+                    self.leave(this)
+                    continue
+            self.seen.add(this)
+            self.on = this
+            return
+
+    def decide(self, key):
+        desk = self.heal.desk
+        x = desk.get(key)
+        n = next((n for n, o in enumerate(x.options if x else ()) if safe(x.program, o)), None)
+        try:
+            if n is None:
+                raise No(409, "a person has to decide")
+            self.heal.swap(key, n, by="agent")
+        except No:
+            self.leave((desk.runs, key))
+
+    def leave(self, this):
+        self.seen.add(this)
+        self.person.append(this)
+        self.heal.desk.changed()

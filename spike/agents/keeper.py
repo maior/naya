@@ -380,6 +380,8 @@ class Answer(BaseHTTPRequestHandler):
             if said.get("do") == "back" and s.heal:
                 s.heal.back()
                 event = None
+            elif not event and said.get("do") == "swap" and s.heal and s.heal.waits(said.get("key")):  # the agent refuses it so far
+                event = said["key"]
             elif not event or said.get("do") not in ("ask", "keep", *(["swap"] if s.heal else [])):
                 raise mend.No(400, "no such stop")
             if said["do"] in ("back", "swap"):
@@ -469,7 +471,7 @@ def main(argv=None):
         return alerts.tried(os.environ, korean)
     if not a.events:
         parser.error("the program and its record are needed: naya watch shop.naya shop.events")
-    over, gone, healer = threading.Event(), threading.Event(), []
+    over, gone, healer, alone = threading.Event(), threading.Event(), [], None
     if a.held:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)  # who ends a service tells every process: this one still has to say so
 
@@ -499,6 +501,8 @@ def main(argv=None):
             desk.swap = bool(a.heal)
             healer.append(heal.Heal(k, desk, f"{a.events}.swaps", a.heal, a.no_heal))
             s.heal = healer[0]
+            if settings.heal == "refuse":
+                alone = heal.Alone(s.heal)
         s.may_ask(desk)
     # only now: a page that came before all was ready would never be told the token of its buttons
     where = Path(f"{a.events}.page")  # for the first screen of naya (nayac/home.py)
@@ -511,6 +515,13 @@ def main(argv=None):
         print(f"alerts     {', '.join(ways)}", file=sys.stderr, flush=True)
         teller.tell("info", "started")
         teller.look(state)
+    stopped = {}  # the last that was seen of each stop, for the alert that the agent has mended it
+
+    def mended(key):
+        if teller and key in stopped:
+            teller.tell("warning", "mended", [teller.item(stopped[key])])
+    if healer:
+        healer[0].mended = mended
 
     def end():
         nonlocal teller
@@ -536,6 +547,9 @@ def main(argv=None):
                         teller.tell("info", "ended")
                         teller.close()
                         teller = None
+            if alone and not k.over:
+                stopped.update({g["key"]: g for g in s.state["groups"] if g["event"] == "stop"})
+                alone.look(s.state)
         if not k.over:
             end()
         time.sleep(0.3)  # for the pages to hear it
