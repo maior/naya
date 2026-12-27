@@ -279,7 +279,7 @@ class Order:
         self.modes, self.reach = new.ownership.modes, web.Reach(new.program)
         self.params = {g.name: [p.name for p in g.params] for g in new.program.fns}
         self.fresh = {id(s.sym) for s in walk_stmts(f.body) if isinstance(s, Let) and isinstance(s.init, ListLit)}
-        self.before = {}
+        self.before, self.loops = {}, []  # loops: what was changed when a turn was cut short
         self.block(f.body, False)
 
     def block(self, body, d):
@@ -299,9 +299,16 @@ class Order:
             return d
         if isinstance(s, (For, While)):
             d = self.expr(s.iter if isinstance(s, For) else s.cond, d)
-            again = d or any(self.changes(x) for x in [*walk_stmts(s.body), *walk_exprs(s.body)])
-            self.block(s.body, again)
-            return again
+            self.loops.append({Continue: False, Break: False})
+            end = self.block(s.body, d)
+            if again := d or bool(end) or self.loops[-1][Continue]:  # a turn that returns or throws has none after it
+                self.block(s.body, True)
+                if isinstance(s, While):
+                    self.expr(s.cond, True)
+            return self.loops.pop()[Break] or again
+        if isinstance(s, (Break, Continue)):
+            self.loops[-1][type(s)] |= d
+            return None
         if isinstance(s, If):
             d = self.expr(s.cond, d)
             ways = [w for w in (self.block(s.then, d), self.block(s.else_, d)) if w is not None]
@@ -309,7 +316,7 @@ class Order:
         for x in (getattr(s, f.name) for f in fields(s) if f.name != "pos"):
             if isinstance(x, Node):
                 d = self.expr(x, d)
-        return None if isinstance(s, (Return, Throw, Break, Continue)) else d or self.changes(s)
+        return None if isinstance(s, (Return, Throw)) else d or self.changes(s)
 
     def expr(self, e, d):
         if isinstance(e, Match):

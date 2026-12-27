@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
 
-**쉽게 쓰고, Rust로 돌리고, 눈으로 봅니다.**
+**간단하게 코딩하고, Rust로 실행하고, 눈으로 확인합니다.**
 
 [English](README.md) | 한국어
 
@@ -10,7 +10,7 @@ Naya는 Kotlin처럼 쓰고 Rust로 번역되는 작은 언어입니다. 서버�
 
 > **지금은 프리알파입니다.** 연구 중인 프로젝트이고 언어가 아직 바뀝니다. 어디에 써 볼 만하고 어디에 쓰면 안 되는지는 [도입 안내](docs/adoption.md)에 적었습니다.
 
-## 쉽게 쓰고
+## 간단하게 코딩하고
 
 이체 요청을 받는 서버입니다. Rust로는 그 부분을 이렇게 씁니다.
 

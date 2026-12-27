@@ -60,6 +60,10 @@ repairs: 2 or 3 different answers to that question, each complete by itself, the
   changes: each "old" is text of the program, copied exactly, that stands there only once; "new" takes its place. No line with
   "// req", "// test" or "// call" may change. A refusal has a comment behind it that says why, as the other refusals do.
   No other request may be answered differently than before, not even one that is refused: put the change where only the stop is reached.
+  The last repair is always the plain refusal, of the kind "refuse", for the server may put it in by itself until the business has decided: one `if`,
+  in the function that stops, directly in front of the statement that stops and before anything is changed. It is true exactly when that statement
+  would stop, only compares values and calls no function, and holds nothing but a throw or the return of a refusal with a reason. The statement
+  itself stays as it is. Besides, only `throws`, `?` and `catch` are added, where the refusal has to pass on its way to the answer.
 """
 
 

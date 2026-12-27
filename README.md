@@ -3,7 +3,7 @@
 [![tests](https://github.com/maior/naya/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/maior/naya/actions/workflows/test.yml)
 [![PyPI](https://img.shields.io/pypi/v/naya-lang)](https://pypi.org/project/naya-lang/)
 
-**Write it simply. Run it as Rust. See what it does.**
+**Write simple code. Run it as Rust. See what it does.**
 
 English | [한국어](README.ko.md)
 

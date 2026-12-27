@@ -360,3 +360,86 @@ def compared(seeds):
 def test_an_exact_guard_changes_no_answer():
     passed, certain, refused = compared(range(200))
     assert passed >= 25 and certain >= 5 and refused >= 20, (passed, certain, refused)
+
+
+# ---------------------------------------------------------------- what an earlier turn of a loop did
+LOOP = """struct Item(name: String, stock: Int, held: Int, seen: Int)
+
+fn told(why: String) -> Response = Response(409, why)
+
+fn rate(items: List<Item>, name: String) -> Response {
+    for g in items {
+        BEFORE
+        if g.name == name {
+            IN
+            return Response(200, "${g.held * 100 / g.stock}")
+        }
+        AFTER
+    }
+    return told("unknown")
+}
+
+fn main() throws {
+    var items = [Item("a", 0, 0, 0)]
+    serve(0) {
+        "GET /{name}" -> rate(items, name)
+    }?
+}
+"""
+
+
+def loop(before="", inside="", after=""):
+    src = LOOP.replace("BEFORE", before).replace("IN\n", inside + "\n").replace("AFTER", after)
+    last = '            return Response(200, "${g.held'
+    text = src.replace(last, '            if g.stock == 0 {\n                return told("nothing in stock")\n            }\n' + last)
+    return judge(compile_source(src), compile_source(text), src, text)
+
+
+def test_a_turn_that_ends_the_function_is_no_earlier_turn():
+    """`return told(name)` hands a text over, and nothing comes after it."""
+    v = loop()
+    assert v.no is None and [g.exact for g in v.guards] == [True]
+
+
+@pytest.mark.parametrize("where", [{"before": "g.seen = 1"}, {"inside": "g.seen = 1"}, {"after": "g.seen = 1"},
+                                   {"before": 'if g.name == "b" {\n            g.seen = 1\n            continue\n        }'}],
+                         ids=["before", "inside", "after", "continue"])
+def test_what_an_earlier_turn_changed_counts(where):
+    assert "already changed" in loop(**where).no
+
+
+def test_a_change_before_break_counts_after_the_loop_only():
+    src = LOOP.replace("BEFORE", 'if g.name == "b" {\n            g.seen = 1\n            break\n        }').replace("IN\n", "\n").replace("AFTER", "")
+    last, end = '            return Response(200, "${g.held', '    return told("unknown")'
+    refuse = 'if items.isEmpty() {\n        return told("nothing")\n    }\n'
+    one = src.replace(last, '            if g.stock == 0 {\n                return told("nothing in stock")\n            }\n' + last)
+    assert judge(compile_source(src), compile_source(one), src, one).no is None
+    two = one.replace(end, "    " + refuse + end)
+    assert "already changed" in judge(compile_source(src), compile_source(two), src, two).no
+
+
+def test_the_condition_of_a_loop_is_asked_again_after_each_turn():
+    src = """struct Till(sums: List<Int>, by: Int)
+
+fn part(till: Till, at: Int) -> Int = 100 / till.sums[at]
+
+fn count(till: Till) -> Response throws {
+    var i = 0
+    while part(till, i) > 1 {
+        till.sums[i] = 5
+        i = i + 1
+        if i > 2 { return Response(200, "far") }
+    }
+    return Response(200, "${i}")
+}
+
+fn main() throws {
+    var till = Till([1, 2, 0], 1)
+    serve(0) {
+        "GET /" -> count(till) catch e -> Response(409, e)
+    }?
+}
+"""
+    text = src.replace("-> Int = 100 / till.sums[at]", '-> Int throws {\n    if at >= 0 && at < till.sums.size && till.sums[at] == 0 {\n        throw "nothing there"\n    }\n    return 100 / till.sums[at]\n}') \
+        .replace("while part(till, i) > 1", "while part(till, i)? > 1")
+    assert "already changed" in judge(compile_source(src), compile_source(text), src, text).no

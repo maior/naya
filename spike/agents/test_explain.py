@@ -78,6 +78,12 @@ def test_what_is_handed_over_holds_the_decision_and_a_test_of_it(why):
     assert all(ln in text for ln in CARD.split("\n") if ln.startswith("// "))
 
 
+def test_a_plain_refusal_is_always_asked_for(why):
+    """It is the one that the agent may put in by itself (heal.safe)."""
+    why(SAID)
+    assert "The last repair is always the plain refusal" in (why.at / "asked0").read_text(encoding="utf-8")
+
+
 def test_the_program_itself_is_not_touched(why):
     why(SAID)
     assert (why.at / "card.naya").read_text(encoding="utf-8") == CARD
