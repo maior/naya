@@ -11,7 +11,7 @@ from .errors import NayaError, raise_all
 from .nodes import *
 from .pieces import Pieces, is_lent
 from .places import Places
-from .stdlib import JSON
+from .stdlib import FUNCTIONS, JSON
 from .together import NAME
 from .web import SERVE
 
@@ -514,7 +514,7 @@ class Ownership:
         elif isinstance(e, Call) and e.name in JSON:
             log = [(src_of(a), "s", "borrow", self.borrow(a, "String") if e.name != "toJson" else self.lend_generic(a)) for a in e.args]
             self.call_log.append((self.cur.name, e.pos, e.name, log))
-        if isinstance(e, Call) and (e.name in self.fns or e.name in BUILTINS or e.name in JSON or e.name == "print"):
+        if isinstance(e, Call) and (e.name in self.fns or e.name in BUILTINS or e.name in JSON or e.name in FUNCTIONS or e.name == "print"):
             self.calls.append({"caller": self.cur.name, "callee": e.name, "naya_pos": list(e.pos)})
         for f in fields(e) if is_dataclass(e) else []:
             v = getattr(e, f.name)

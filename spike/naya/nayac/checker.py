@@ -929,7 +929,9 @@ class Checker:
             self.err(f"match needs an enum value, found {t}", e.subject.pos)
         variants = dict(self.enums[t].variants)
         seen, types = set(), []
+        written = {own_name(v): v for v in variants}
         for arm in e.arms:
+            arm.variant = written.get(arm.variant, arm.variant)  # of a package: known by the name it has there
             if arm.variant == "_" and set(variants) <= seen or arm.variant in seen:
                 self.err(f"unreachable match arm '{arm.variant}' (already covered)", arm.pos)
             scope, arm.syms = {}, []

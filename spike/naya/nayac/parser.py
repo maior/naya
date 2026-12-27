@@ -66,11 +66,21 @@ class Parser:
         return self.t[self.i - 1]
 
     def program(self):
-        structs, fns, enums, imports, externs, agents = [], [], [], [], [], []
+        structs, fns, enums, imports, externs, agents, taken = [], [], [], [], [], [], []
         while self.at("KW", "import"):  # Track I4: `import util` loads util.naya (nayac/modules.py)
             self.i += 1
             name = self.eat("IDENT")
-            imports.append((name.value, (name.line, name.col)))
+            if not self.at("DOT"):
+                imports.append((name.value, (name.line, name.col)))
+                continue
+            self.i += 1  # `import money.Rate as BankRate`: one name of a package (nayac/packages.py)
+            what, called = self.eat("IDENT"), None
+            if self.at("IDENT", "as"):
+                self.i += 1
+                called = self.eat("IDENT")
+                if called.value[:1].isupper() != what.value[:1].isupper():
+                    self.err(f"'{called.value}' and '{what.value}' begin alike, with a {'capital' if what.value[:1].isupper() else 'small'} letter", called)
+            taken.append((name.value, what.value, (called or what).value, (name.line, name.col)))
         errors = []
         while not self.at("EOF"):
             start = self.i
@@ -96,7 +106,7 @@ class Parser:
                     self.i += 1
         raise_all(errors)
         prog = Program(structs, fns, enums, pos=(1, 1))
-        prog.imports, prog.externs, prog.agents = imports, externs, agents
+        prog.imports, prog.externs, prog.agents, prog.taken = imports, externs, agents, taken
         return prog
 
     def at_extern(self):

@@ -226,6 +226,7 @@ class Interp:
         self.structs = {s.name: s.fields for s in prog.structs}
         self.defaults = {s.name: s.defaults for s in prog.structs}
         self.variants = {v: (en.name, flds) for en in prog.enums for v, flds in en.variants}
+        self.called = {n: own_name(n) for n in [*self.structs, *self.variants]}
         self.enums = {en.name: jsons.Variants(en.variants) for en in prog.enums}
         for en in prog.enums:
             self.enums[en.name].plain = en.plain
@@ -275,9 +276,9 @@ class Interp:
             return "{" + ", ".join(f"{self.debug(k, kt)}: {self.debug(v[k], vt)}" for k in sorted(v)) + "}"
         if isinstance(v, Rec):
             if v.variant is None:
-                decl, name = self.structs[v.type], v.type
+                decl, name = self.structs[v.type], self.called[v.type]
             else:
-                decl, name = self.variants[v.variant][1], v.variant
+                decl, name = self.variants[v.variant][1], self.called[v.variant]
             if not decl:
                 return name
             return f"{name} {{ " + ", ".join(f"{f}: {self.debug(v.fields[f], ft)}" for f, ft in decl) + " }"

@@ -16,6 +16,7 @@ from pathlib import Path
 from . import crates, verify
 from .codegen_types import snake
 from .driver import write
+from .nodes import own_name
 from .ownership import Ownership
 
 REAL = "naya_real"
@@ -166,7 +167,7 @@ def _shapes(prog):
         out.append(f"    impl Rec for crate::{s.name} {{\n        fn rec(&self, o: &mut String) {{ "
                    + (f"list([{fields}].into_iter(), o)" if s.fields else 'o.push_str("[]")') + " }\n    }\n")
     for en in prog.enums:
-        arms = "".join(f"                crate::{en.name}::{v}{' { ' + ', '.join(f'{snake(n)}: x{k}' for k, (n, _) in enumerate(fs)) + ' }' if fs else ''}"
+        arms = "".join(f"                crate::{en.name}::{own_name(v)}{' { ' + ', '.join(f'{snake(n)}: x{k}' for k, (n, _) in enumerate(fs)) + ' }' if fs else ''}"
                        f" => list([{', '.join([f'&{json.dumps(v)} as &dyn Rec', *(f'x{k} as &dyn Rec' for k in range(len(fs)))])}].into_iter(), o),\n"
                        for v, fs in en.variants)
         out.append(f"    impl Rec for crate::{en.name} {{\n        fn rec(&self, o: &mut String) {{\n            match self {{\n{arms}            }}\n        }}\n    }}\n")

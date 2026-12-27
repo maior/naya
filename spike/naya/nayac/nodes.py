@@ -125,6 +125,16 @@ def dump_ast(node, indent=0) -> str:
     return out
 
 
+class Named(str):
+    """A name of a package (packages.py). As a text it is the one that Rust gets; own is the one that the package wrote."""
+    package = own = ""
+
+
+def own_name(name):
+    """What a value of this type or kind is called where it goes out: printed, or as JSON."""
+    return name.own if isinstance(name, Named) else name
+
+
 def root_var(e):
     while isinstance(e, (FieldGet, Index)):
         e = e.obj

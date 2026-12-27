@@ -15,7 +15,7 @@ import math
 from . import decimals
 from .checker import elem, is_list, is_opt, kind_of, unopt
 from .codegen_types import rust_str, snake
-from .nodes import Call, ListLit, NoneLit, StrLit, src_of
+from .nodes import Call, ListLit, NoneLit, StrLit, own_name, src_of
 from .stdlib import is_map, map_kv
 
 DEEPEST = 128
@@ -558,10 +558,11 @@ def _writes(name, structs, enums):
     if name in structs:
         body = fields([(n, f"self.{snake(n)}") for n, _ in structs[name].fields])
     elif enums[name].plain:
-        body = ["match self {", *(f"    crate::{name}::{v} {{ {snake(n)}: x0 }} => x0.write(out)," for v, ((n, _),) in enums[name].variants), "}"]
+        body = ["match self {", *(f"    crate::{name}::{own_name(v)} {{ {snake(n)}: x0 }} => x0.write(out)," for v, ((n, _),) in enums[name].variants), "}"]
     else:
         body = ["match self {"]
         for v, fs in enums[name].variants:
+            v = own_name(v)
             if fs:
                 inner = fields([(n, f"x{k}") for k, (n, _) in enumerate(fs)])
                 body += [f"    crate::{name}::{v} {{ {', '.join(f'{snake(n)}: x{k}' for k, (n, _) in enumerate(fs))} }} => {{",
@@ -580,7 +581,7 @@ def _default(e, t, enums):
         return f"{rust_str(''.join(e.parts))}.to_string()" if any(e.parts) else "String::new()"
     if unopt(t) == "Decimal":
         return decimals.rust_literal(e)
-    return "Vec::new()" if isinstance(e, ListLit) else f"crate::{t}::{e.name}" if isinstance(e, Call) else src_of(e)
+    return "Vec::new()" if isinstance(e, ListLit) else f"crate::{t}::{own_name(e.name)}" if isinstance(e, Call) else src_of(e)
 
 
 def _made(path, fs, at, defaults, enums):
@@ -600,13 +601,13 @@ def _reads(name, structs, enums):
         for v, ((n, t),) in sorted(enums[name].variants, key=lambda x: x[1][0][1] == "Float"):
             when = " if !n.contains(['.', 'e', 'E'])" if both and t == "Int" else ""
             kind = RUST_KIND[kind_of(t)]
-            body.append(f"    Json::{kind}({'n' if when else '_'}){when} => Ok(crate::{name}::{v} {{ {snake(n)}: Read::read(value)? }}),")
+            body.append(f"    Json::{kind}({'n' if when else '_'}){when} => Ok(crate::{name}::{own_name(v)} {{ {snake(n)}: Read::read(value)? }}),")
         body += [f"    other => not({json.dumps(_kinds(enums[name].variants))}, other),", "}"]
     else:
         wrong = _one_of(enums[name].variants)
         body = ["match value {"]
-        plain = [v for v, fs in enums[name].variants if not fs]
-        full = [(v, fs) for v, fs in enums[name].variants if fs]
+        plain = [own_name(v) for v, fs in enums[name].variants if not fs]
+        full = [(own_name(v), fs) for v, fs in enums[name].variants if fs]
         body += ["    Json::Text(name) => match name.as_str() {", *(f"        {json.dumps(v)} => Ok(crate::{name}::{v})," for v in plain),
                  *(f"        {json.dumps(v)} => bad({json.dumps(wrong + _as_object(v, fs))}.to_string())," for v, fs in full),
                  f"        _ => bad({json.dumps(wrong)}.to_string()),", "    },"]
@@ -639,7 +640,7 @@ def _kinds(variants):
 
 
 def _one_of(variants):
-    return "must name one of " + ", ".join(v for v, _ in variants)
+    return "must name one of " + ", ".join(own_name(v) for v, _ in variants)
 
 
 def _as_object(v, fs):
@@ -737,7 +738,8 @@ def write(v, t, enums, structs, float_text):
             fs = enums[t][v.variant]
             if enums[t].plain:
                 return w(v.fields[fs[0][0]], fs[0][1])
-            return f"{{{quoted(v.variant)}:{fields(v, fs)}}}" if fs else quoted(v.variant)
+            name = quoted(own_name(v.variant))
+            return f"{{{name}:{fields(v, fs)}}}" if fs else name
         if t == "Float":
             return float_text(v) if math.isfinite(v) else "null"
         return {"Bool": lambda: "true" if v else "false", "Int": lambda: str(v), "Decimal": lambda: str(v), "String": lambda: quoted(v)}[t]()
@@ -846,16 +848,16 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
                 if _kind(j) == kind_of(ft) and not (both and ft in ("Int", "Float") and (ft == "Float") != bool(set(j) & set(".eE"))):
                     return make(t, v, {n: r(j, ft)})
             need(False, _kinds(list(fs.items())), j)
-        wrong = _one_of(list(fs.items()))
-        if isinstance(j, str) and not isinstance(j, _Number) and j in fs:
-            if fs[j]:
-                raise Bad(wrong + _as_object(j, fs[j]))
-            return make(t, j, {})
-        if isinstance(j, _Object) and len(j) == 1 and j[0][0] in fs:
+        wrong, called = _one_of(list(fs.items())), {own_name(v): v for v in fs}
+        if isinstance(j, str) and not isinstance(j, _Number) and j in called:
+            if fs[called[j]]:
+                raise Bad(wrong + _as_object(j, fs[called[j]]))
+            return make(t, called[j], {})
+        if isinstance(j, _Object) and len(j) == 1 and j[0][0] in called:
             v, inner = j[0]
-            if not fs[v]:
+            if not (its := fs[called[v]]):
                 raise Bad(wrong + _as_text(v))
-            return make(t, v, under("." + v, lambda: fields(inner, fs[v])))
+            return make(t, called[v], under("." + v, lambda: fields(inner, its)))
         raise Bad(wrong)
 
     def r(j, t):

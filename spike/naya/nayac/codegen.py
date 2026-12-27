@@ -198,20 +198,20 @@ class Codegen:
             self.emit(f"enum {en.name} {{")
             for v, flds in en.variants:
                 body = " { " + ", ".join(f"{snake(n)}: {self.rust_type(t)}" for n, t in flds) + " }" if flds else ""
-                self.emit(f"{v}{body},", 1)
+                self.emit(f"{own_name(v)}{body},", 1)
             self.emit("}")
             self.spans[en.name] = (start, len(self.lines))
             self.emit("")
             if renamed:
-                arms = [f"{en.name}::{v} {{ {', '.join(snake(n) for n, _ in flds)} }} => f.debug_struct({rust_str(v)})"
+                arms = [f"{en.name}::{own_name(v)} {{ {', '.join(snake(n) for n, _ in flds)} }} => f.debug_struct({rust_str(own_name(v))})"
                         + "".join(f".field({rust_str(n)}, {snake(n)})" for n, _ in flds) + ".finish(),"
-                        if flds else f"{en.name}::{v} => f.write_str({rust_str(v)})," for v, flds in en.variants]
+                        if flds else f"{en.name}::{own_name(v)} => f.write_str({rust_str(own_name(v))})," for v, flds in en.variants]
                 self.debug_impl(en.name, ["match self {", *("    " + a for a in arms), "}"])
         for s in self.p.structs:
             self.origin(s)
             start = len(self.lines) + 1
             self.main_err_note(s.name, main_err)
-            renamed = any(snake(n) != n for n, _ in s.fields)
+            renamed = own_name(s.name) != s.name or any(snake(n) != n for n, _ in s.fields)
             self.emit(self.derive(s.name, renamed))
             self.emit(f"struct {s.name} {{")
             for n, t in s.fields:
@@ -220,7 +220,7 @@ class Codegen:
             self.spans[s.name] = (start, len(self.lines))
             self.emit("")
             if renamed:
-                self.debug_impl(s.name, [f"f.debug_struct({rust_str(s.name)})"
+                self.debug_impl(s.name, [f"f.debug_struct({rust_str(own_name(s.name))})"
                                          + "".join(f".field({rust_str(n)}, &self.{snake(n)})" for n, _ in s.fields)
                                          + ".finish()"])
         for f in self.p.fns:
@@ -895,7 +895,7 @@ class Codegen:
         enum = self.c.variants[e.arms[0].variant][0] if e.arms[0].variant != "_" else e.subject.ty
         arms = []
         for arm in e.arms:
-            pat = "_" if arm.variant == "_" else self.rule("match.arm", f"{enum}::{arm.variant}")
+            pat = "_" if arm.variant == "_" else self.rule("match.arm", f"{enum}::{own_name(arm.variant)}")
             if arm.variant != "_" and self.c.variants[arm.variant][1]:
                 used = [x for x in arm.syms if x.uses]  # unused bindings are left out (no unused-variable warning)
                 parts = [snake(x.field) if x.name == x.field else f"{snake(x.field)}: {snake(x.name)}" for x in used]
@@ -1063,8 +1063,8 @@ class Codegen:
                 enum, flds = self.c.variants[e.name]
                 inits = [self.field_init(fname, a) for (fname, _), a in zip(flds, e.args)]
                 if not inits:
-                    return self.rule("enum.variant", f"{enum}::{e.name}")
-                return self.glue("enum.variant", f"{enum}::{e.name} {{ § }}", ", ".join(inits))
+                    return self.rule("enum.variant", f"{enum}::{own_name(e.name)}")
+                return self.glue("enum.variant", f"{enum}::{own_name(e.name)} {{ § }}", ", ".join(inits))
             if e.name in self.c.structs:
                 inits = [self.field_init(fname, a) for (fname, _), a in zip(self.c.structs[e.name].fields, e.args)]
                 return self.glue("struct.new", f"{e.name} {{ § }}", ", ".join(inits))

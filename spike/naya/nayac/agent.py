@@ -252,7 +252,7 @@ def shape(t, structs, enums, deep=0):
     if t.startswith("List<"):
         return [shape(t[5:-1], structs, enums, deep)]
     if t in enums and not any(fs for _, fs in enums[t].variants):
-        return {"one of": [v for v, _ in enums[t].variants]}
+        return {"one of": [own_name(v) for v, _ in enums[t].variants]}
     if t in structs and deep < 6:
         return {n: shape(x, structs, enums, deep + 1) for n, x in structs[t].fields}
     return t
@@ -278,7 +278,7 @@ def schema(t, structs, enums, deep=0):
     if t in structs:
         return members(structs[t].fields, structs, enums, deep)
     if t in enums:
-        bare, full = [v for v, fs in enums[t].variants if not fs], [(v, fs) for v, fs in enums[t].variants if fs]
+        bare, full = [own_name(v) for v, fs in enums[t].variants if not fs], [(own_name(v), fs) for v, fs in enums[t].variants if fs]
         ways = [{"type": "string", "enum": bare}] * bool(bare) + [{"type": "object", "properties": {v: members(fs, structs, enums, deep + 1)}, "required": [v], "additionalProperties": False} for v, fs in full]
         return ways[0] if len(ways) == 1 else {"anyOf": ways}
     return {}
@@ -631,6 +631,7 @@ def bad(prog, rnd):
             return "{" + ",".join(f'"{n}":{value(x, deep + 1)}' for n, x in structs[t].fields) + "}"
         if t in enums:
             v, fs = rnd.choice(enums[t].variants)
+            v = own_name(v)
             return f'{{"{v}":{{' + ",".join(f'"{n}":{value(x, deep + 1)}' for n, x in fs) + "}}" if fs else f'"{v}"'
         return "{}"
 

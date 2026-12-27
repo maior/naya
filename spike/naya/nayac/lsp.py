@@ -20,7 +20,7 @@ from .driver import compile_source
 from .errors import NayaError, word_at
 from .habits import advice
 from .modules import on_disk
-from .nodes import Var, struct_text, walk_exprs, walk_stmts
+from .nodes import Var, own_name, struct_text, walk_exprs, walk_stmts
 
 CAPABILITIES = {"textDocumentSync": 1, "hoverProvider": True, "definitionProvider": True, "documentSymbolProvider": True}
 SYMBOL = {"StructDecl": 23, "EnumDecl": 10, "FnDecl": 12}  # the protocol's numbers for struct, enum, function
@@ -46,7 +46,11 @@ class Doc:
         self.path, self.r, self.texts = path, result, texts
         p = result.program
         self.decls = sorted((d for d in p.structs + p.enums + p.fns + [f for x in p.externs for f in x.fns]), key=lambda d: d.pos)
-        self.names = {d.name: d for d in self.decls} | {v: e for e in p.enums for v, _ in e.variants}
+        every = {d.name: d for d in self.decls} | {v: e for e in p.enums for v, _ in e.variants}
+        self.names = {n: d for n, d in every.items() if n not in p.names.back}
+        for n, there in p.names.seen.get(path, {}).items():  # of a package: with an enum its kinds are known too
+            if (d := every.get(there)) is not None:
+                self.names |= {own_name(v): d for v, _ in getattr(d, "variants", ()) if own_name(v) not in self.names} | {n: d}
         here = [f for f in p.fns if f.file == path]
         self.words = {}  # (line, col) -> Sym, in this file
         for f in here:
@@ -180,7 +184,7 @@ class Server:
             more = [f"{q['name']}: {q['text']}" for q in doc.r.lens["requirements"] if d.name in q["fns"]]
         if head is None:
             return None
-        text = f"```naya\n{head}\n```"
+        text = f"```naya\n{doc.r.program.names.told(head)}\n```"
         for q in more:
             text += f"\n\n{plain(q)}"
         for p in sorted(places):
@@ -207,8 +211,10 @@ class Server:
             to, (l, c), n = path, doc.name_pos(sym, path), len(word)
         elif re.match(rf"import\s+{word}\b", doc.line(path, line)):
             to, (l, c), n = str(Path(path).parent / f"{word}.naya"), (1, 1), 0
-        elif doc.line(path, line)[col - 1:col - 1 + len(word)] == word and word in doc.names and not self.member(doc, line, col):
-            d = doc.names[word]
+        elif doc.line(path, line)[col - 1:col - 1 + len(word)] == word and (word in doc.names and not self.member(doc, line, col) or re.match(r"import\s+\w+\.", doc.line(path, line)) and word in doc.r.program.names.asked(path)):
+            d = doc.names.get(word) or doc.names[doc.r.program.names.asked(path)[word]]
+            there = doc.r.program.names.seen.get(path, {}).get(word)  # by another name than it has there
+            word = own_name(there) if there else word
             if not (at := self.name_at(doc, d, word)):
                 return None
             to, (l, c), n = d.file, at, len(word)
@@ -219,7 +225,7 @@ class Server:
     @staticmethod
     def name_at(doc, d, name):
         """Where a declaration says its name, or that of one of its kinds. None: it is one of the language's own (Request, Response), which stand in no file."""
-        for line in range(d.pos[0], d.end[0] + 1 if name != d.name else d.pos[0] + 1):
+        for line in range(d.pos[0], d.end[0] + 1 if name != own_name(d.name) else d.pos[0] + 1):
             row = doc.line(d.file, line)
             for m in re.finditer(rf"\b{re.escape(name)}\b", row):
                 if m.start() >= (d.pos[1] - 1 if line == d.pos[0] else 0):

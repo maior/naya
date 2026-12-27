@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from . import agent
+from . import agent, packages
 from .crates import ours, same
 from .errors import NayaError
 from .lexer import tokenize
@@ -24,16 +24,28 @@ def on_disk(path):
     return Path(path).read_text(encoding="utf-8")
 
 
+def _beside(path, root):
+    try:
+        return os.path.relpath(path, root)
+    except ValueError:  # Windows: a package on another drive
+        return str(path)
+
+
 def load(src, filename, read=on_disk):
     """read(path) gives the text of an imported file (an editor passes its unsaved one).
-    -> (merged Program, entry tokens, [(path, text)] of every file, modules list for lens.json)."""
+    -> (merged Program, entry tokens, [(path, text)] of every file, modules list for lens.json).
+    What comes from packages (packages.py) is in prog.packages, their names in prog.names; their files come last, each with "package" in the modules list."""
     toks = tokenize(src, filename)
     entry = parse(toks, filename)
     root = Path(filename).parent
     files = [(filename, src, entry)]
     seen = {os.path.abspath(filename)}
 
-    def visit(path, prog):  # depth-first, in import order: the order files appear in lens.json
+    def parsed(p):
+        text = read(p)
+        return p, text, parse(tokenize(text, p), p)
+
+    def visit(path, prog, files=files, seen=seen):  # depth-first, in import order: the order files appear in lens.json
         for name, pos in prog.imports:
             p = str(Path(path).parent / f"{name}.naya")
             if os.path.abspath(p) in seen:
@@ -41,15 +53,14 @@ def load(src, filename, read=on_disk):
             if not os.path.isfile(p):
                 raise NayaError(f"cannot find module '{name}' (looked for {p})", pos[0], pos[1], path)
             seen.add(os.path.abspath(p))
-            text = read(p)
-            sub = parse(tokenize(text, p), p)
-            files.append((p, text, sub))
-            visit(p, sub)
+            files.append(parsed(p))
+            visit(p, files[-1][2], files, seen)
 
     visit(filename, entry)
+    whose, entry.packages, entry.names = _packages(files, filename, parsed, visit)
     defined = {}
     for k, (path, text, prog) in enumerate(files):
-        rel = os.path.relpath(path, root) if k else Path(filename).name
+        rel = _beside(path, root) if k else Path(filename).name
         if k:
             prog.fns = [f for f in prog.fns if f.name != "main"]  # it tries that file, and runs with it alone
         for x in prog.externs:
@@ -59,6 +70,7 @@ def load(src, filename, read=on_disk):
         for d in sorted(prog.structs + prog.enums + prog.fns + prog.agents + [f for x in prog.externs for f in x.fns], key=lambda d: d.pos):
             d.file, d.naya_file, d.module = path, rel, (rel if k else None)
             d.about = agent.above(text, d.pos[0])
+            d.package = whose.get(path)
             if d.name in defined:
                 f, (line, col) = defined[d.name]
                 raise NayaError(f"'{d.name}' is already defined at {f}:{line}:{col}", d.pos[0], d.pos[1], path)
@@ -85,6 +97,50 @@ def load(src, filename, read=on_disk):
                 raise NayaError(f"two versions of '{name}': {versions[same(name)]} and {version}", *pos, x.file)
             if same(name) in needed and version != needed[same(name)][0]:
                 raise NayaError(f"{needed[same(name)][3]} is built on {same(name)} {needed[same(name)][0]}: use this version of it", *pos, x.file)
-    modules = [{"file": os.path.relpath(p, root) if k else Path(filename).name, "imports": [n for n, _ in prog.imports]}
+    modules = [{"file": _beside(p, root) if k else Path(filename).name, "imports": [n for n, _ in prog.imports], **({"package": whose[p]} if p in whose else {}), **({"takes": [f"{a}.{b}" for a, b, _, _ in prog.taken]} if prog.taken else {})}
                for k, (p, _, prog) in enumerate(files)]
     return entry, toks, [(p, t) for p, t, _ in files], modules
+
+
+def _packages(files, filename, parsed, visit):
+    """Puts the files of the packages behind those of the program. -> ({path: package}, the packages that the program itself takes, their names)"""
+    asked = {p: prog.taken for p, _, prog in files if prog.taken}
+    if not asked:
+        return {}, [], packages.Names([])
+    shelves, taken, whose = {}, {}, {}
+
+    def take(path, prog, toml):
+        for name, wanted, _, pos in prog.taken:
+            try:
+                if toml is None:
+                    raise NayaError(f"import {name}.{wanted} takes a package, and packages stand in naya.toml: there is none here", *pos, path)
+                if toml not in shelves:
+                    shelves[toml] = packages.Shelf(toml)
+                p = shelves[toml].take(name)
+            except packages.ShelfError as e:
+                raise NayaError(str(e), *pos, path) from None
+            if name in taken:
+                if taken[name][0].file != p.file:
+                    raise NayaError(f"two packages are called {name}: {taken[name][0].root} and {p.root}", *pos, path)
+                continue
+            its, seen = [parsed(str(p.file))], {str(p.file)}
+            taken[name] = (p, its)
+            visit(str(p.file), its[0][2], its, seen)
+            for at, _, sub in its:
+                packages.fits(sub, name, at)
+                sub.fns = [f for f in sub.fns if f.name != "main"]
+                asked[at], whose[at] = sub.taken, name
+            for at, _, sub in its:
+                take(at, sub, p.root / packages.TOML)
+    toml = packages.toml_of(filename)
+    for path, _, prog in list(files):
+        take(path, prog, toml)
+    direct = [shelves[toml].take(n) for n in dict.fromkeys(n for _, _, prog in files for n, *_ in prog.taken)]
+    names = packages.Names([t for _, t, _ in files] + [t for _, its in taken.values() for _, t, _ in its])
+    try:
+        packages.join(names, [(p, x) for p, _, x in files], {n: [(p, x) for p, _, x in its] for n, (_, its) in taken.items()}, asked)
+    except NayaError as e:
+        raise names.error(e) from None
+    for _, its in taken.values():
+        files += its
+    return whose, direct, names

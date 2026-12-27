@@ -567,6 +567,15 @@ letter, those of structs, enums and variants with an upper-case one. Order does 
 `util.helper(1)`, and define each name once. Only `main` may be in several files: the one of an imported file is there to try that
 file by itself, and stays out together with its `// test` comments.
 
+Code of another team is a package, written under `[packages]` in `naya.toml`: `money = { from = "../lib", may = [] }`.
+
+- `import money.interest` takes one function, struct, enum or variant out of it, `import money.Rate as BankRate` gives it another name.
+  With an enum its variants come too. In the code they stand without the package: `interest(Rate(3), 100)`.
+- A package may do nothing outside unless `may` says so: `"files"`, `"network"`, `"time"`, `"print"`, `"input"` (arguments and the terminal).
+  Do not add a word there to make an error go away: tell the person what the package does, and let them decide.
+- To offer a library to others: `money = { file = "money.naya", for = ["naya"] }` under `[libraries]`. It cannot serve, have an `agent fn` or
+  bring Rust.
+
 ## Answering requests
 
 `serve` starts an HTTP server and answers requests until it is told to end (Ctrl+C). There is no `async` and no lock to write.

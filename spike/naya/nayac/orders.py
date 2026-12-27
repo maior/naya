@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from . import ask, web
 from .clock import Clock
 from .interp import Interp, OutOfFuel, Panic, Rec, copy
-from .nodes import called
+from .nodes import called, own_name
 from .stdlib import TIME
 
 FUEL = 200_000  # steps of the interpreter for one request. Not seconds: the same program gives the same orders on every computer
@@ -360,7 +360,7 @@ def _plain(v):
     """A value for people and JSON: a struct as an object, a variant as its name, or as its name with what it holds."""
     if isinstance(v, Rec):
         fields = {k: _plain(x) for k, x in v.fields.items()}
-        return fields if v.variant is None else {v.variant: fields} if fields else v.variant
+        return fields if v.variant is None else {own_name(v.variant): fields} if fields else own_name(v.variant)
     if isinstance(v, list):
         return [_plain(x) for x in v]
     if isinstance(v, dict):

@@ -9,6 +9,9 @@
     [libraries]
     pricing = { file = "pricing.naya", for = ["rust", "python"] }
 
+    [packages]           # the code of others, and what it may do outside (packages.py)
+    money = { from = "../lib", may = ["time"] }
+
     [agents]
     watch = false        # the picture of a running server (alongside.py) stays away
     ai = "ask"           # a person who sees that it stopped may ask a model why (agents/mend.py). Else no model takes part
@@ -36,11 +39,13 @@ from pathlib import Path
 from . import library
 from .errors import NayaError, meant, shown
 from .modules import on_disk
+from .packages import MAY, Shelf, ShelfError
 
 FILE = Path("naya.toml")
 PROGRAM = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 DIST = Path("dist")
+NAYA = "naya"  # a library for other Naya programs: they take its source
 LEVELS, WAYS = ("urgent", "warning", "info"), ("slack", "email", "webhook", "command")  # of an alert
 
 
@@ -71,6 +76,7 @@ class Project:
     ai: str = "off"  # or "ask": may a person let a model say why a server stopped?
     ai_calls: int = 20
     alerts: dict = field(default_factory=dict)  # {level: ways, "language": ..} of what is said
+    packages: dict = field(default_factory=dict)  # {name: its table}: code of other teams (packages.py)
 
 
 def known(table, names, where):
@@ -110,16 +116,34 @@ def told(table):
     return {k: tuple(v) if k in LEVELS else v for k, v in table.items()}
 
 
+def taken(table):
+    """[packages]: where the code of others comes from, and what it may do."""
+    for n, given in table.items():
+        if why := library.bad_name(n, ()):
+            raise ProjectError(f"'{n}' cannot be the name of a package: {why}")
+        if not isinstance(given, dict) or not isinstance(given.get("from"), str):
+            raise ProjectError(f"'{n}' needs where it comes from: {n} = {{ from = \"../{n}\", may = [] }}")
+        known(given, ("from", "version", "may"), f"the package '{n}'")
+        if re.match(r"\w+://|[\w.-]+@", given["from"]):
+            raise ProjectError(f"'{n}': naya cannot fetch a package yet. Get {given['from']} into a folder and write that folder")
+        may = given.get("may", [])
+        if not isinstance(may, list) or [w for w in may if w not in MAY]:
+            raise ProjectError(f"may of '{n}' is a list of {', '.join(MAY)}, not {may!r}")
+        if "version" in given and not (isinstance(given["version"], str) and VERSION.fullmatch(given["version"])):
+            raise ProjectError(f"version of '{n}' has three numbers, as in \"0.1.0\", not {given['version']!r}")
+    return table
+
+
 def read(path=FILE):
     try:
         table = tomllib.loads(path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
         raise ProjectError(f"cannot be read: {e}") from None
-    known(table, ("name", "version", "programs", "libraries", "agents"), "the project")
+    known(table, ("name", "version", "programs", "libraries", "packages", "agents"), "the project")
     name, version, root = text(table, "name", ""), text(table, "version", ""), path.parent
     if not VERSION.fullmatch(version):
         raise ProjectError(f'version has three numbers, as in "0.1.0", not "{version}"')
-    for part in ("programs", "libraries", "agents"):
+    for part in ("programs", "libraries", "packages", "agents"):
         if not isinstance(table.get(part, {}), dict):
             raise ProjectError(f"{part} is a table: write [{part}] and the names below it")
     agents = table.get("agents", {})
@@ -145,8 +169,8 @@ def read(path=FILE):
             raise ProjectError(f"'{n}' needs its file: {n} = \"{n}.naya\"")
         known(given, ("file", "for"), f"the library '{n}'")
         targets = given.get("for", list(library.TARGETS))
-        if not isinstance(targets, list) or not targets or [t for t in targets if t not in library.TARGETS]:
-            raise ProjectError(f"for of '{n}' is a list of {', '.join(library.TARGETS)}, not {targets!r}")
+        if not isinstance(targets, list) or not targets or [t for t in targets if t not in (*library.TARGETS, NAYA)]:
+            raise ProjectError(f"for of '{n}' is a list of {', '.join((*library.TARGETS, NAYA))}, not {targets!r}")
         if why := library.bad_name(n, targets):
             raise ProjectError(f"'{n}' cannot be the name of a library: {why}")
         libraries.append(Library(n, source(root, n, given.get("file")), tuple(dict.fromkeys(targets))))
@@ -154,7 +178,7 @@ def read(path=FILE):
         raise ProjectError("there is nothing to make: write [programs] or [libraries] with a name and its file")
     if twice := {p.name for p in programs} & {p.name for p in libraries}:
         raise ProjectError(f"'{min(twice)}' is a program and a library: give one of them another name")
-    return Project(name, version, tuple(programs), tuple(libraries), watch, heal, ai, calls, told(agents.get("alerts", {})))
+    return Project(name, version, tuple(programs), tuple(libraries), watch, heal, ai, calls, told(agents.get("alerts", {})), taken(table.get("packages", {})))
 
 
 # ---------------------------------------------------------------- the commands
@@ -167,6 +191,9 @@ def build(part, version):
     from .driver import main
     out = Path("out") / part.name
     if isinstance(part, Library):
+        if part.targets == (NAYA,):
+            print(f"{part.name}: for other Naya programs, which take its source: there is nothing to build")
+            return check(part, version)
         return library.told(lambda: library.make(part.file, part.name, part.targets, DIST, out, version))
     return main(["exe", str(part.file), "--out", str(out), "-o", str(DIST / part.name)])
 
@@ -191,7 +218,7 @@ def verify(part, version):
         else:
             said.append("it has no test: write a main that calls its functions, with // test comments")
         if lib:
-            library.make(part.file, part.name, part.targets, out / "dist", out, version)
+            library.make(part.file, part.name.rpartition("/")[2], part.targets, out / "dist", out, version)
             if "python" in part.targets:
                 got = library.compared(part.file, out / "dist/python" / part.name)
                 if got.wrong:
@@ -240,4 +267,11 @@ def main(word, names, rest, alone=False):
             print(f"which one? naya run NAME, with one of: {', '.join(x.name for x in p.programs)}" if parts else f"{FILE} has no program to run", file=sys.stderr)
             return 1
         return on_file(["run", str(parts[0].file), "--out", str(Path("out") / parts[0].name), *["--alone"] * alone, "--", *rest])
+    if word == "verify" and not names:  # the code of others is tried by its own tests, where it runs with mine
+        shelf = Shelf(FILE.resolve())
+        try:
+            parts += [Library(f"packages/{n}", shelf.take(n).file, (NAYA,)) for n in p.packages]
+        except ShelfError as e:
+            print(e, file=sys.stderr)
+            return 1
     return max([{"check": check, "build": build, "verify": verify}[word](x, p.version) for x in parts])

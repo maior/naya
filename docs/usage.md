@@ -1111,6 +1111,41 @@ not an item: items[0].price must be a whole number, not a text
 
 A struct is a dict and `throw` is an exception. In Rust the library is a crate. The guide for agents (`naya guide`) lists every rule under "Building and releasing".
 
+### Code of another team
+
+You learn: taking a calculation from another project, and deciding what it may do.
+
+The team that offers it names Naya in its `naya.toml`.
+
+```toml
+[libraries]
+money = { file = "money.naya", for = ["naya"] }
+```
+
+You write where it is, and what it may do outside. An empty list means: calculate, and nothing else.
+
+```toml
+[packages]
+money = { from = "../lib", may = [] }
+```
+
+Then you take the names that you need, one on a line. Nothing else comes in, so names of theirs never meet yours. If two are alike, give one another name.
+
+```text
+import money.interest
+import money.Rate as BankRate
+```
+
+If a new version begins to ask a server, your program does not compile, and you see where it happens:
+
+```text
+money.naya:3: the package money may not ask other servers: interest -> rate -> httpGet
+```
+
+- What `may` can allow: `files`, `network`, `time`, `print`, and `input` for the arguments and the terminal.
+- `naya verify` runs the tests of the package too. The fence does not notice a wrong calculation; tests do.
+- For now a package comes from a folder on the same computer, and cannot contain Rust or a server.
+
 ### Larger programs
 
 They are too long to be printed here: open the folders and read them.

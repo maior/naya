@@ -8,7 +8,7 @@ from . import agent, crates, reaching, web
 from .codegen_types import snake
 from .nodes import Call, FieldGet, Serve, Try, Var, default_text, fmt_pos, src_of, walk_exprs, walk_stmts
 from .rules import coverage
-from .stdlib import AGENT, FILES, TIME, WEB
+from .stdlib import AGENT, FILES, FUNCTIONS, TIME, WEB
 
 
 def uses_files(lens):
@@ -26,7 +26,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
     for c in own.calls:
         if c["callee"] == "print":
             direct[c["caller"]].add("stdout")
-        elif c["callee"] not in checker.fns and (effect := (FILES | TIME | WEB | AGENT).get(c["callee"], (None,))[-1]):
+        elif c["callee"] not in checker.fns and (effect := (FILES | TIME | WEB | AGENT | FUNCTIONS).get(c["callee"], (None,))[-1]):
             direct[c["caller"]].add(effect)
     for f in prog.fns:
         if any(isinstance(st, Serve) for st in walk_stmts(f.body)):
@@ -58,7 +58,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
     def address(r):
         """What an address does (X3-4): what it reads and changes (web.changing), and all that the functions it calls do."""
         called = {e.name for e in walk_exprs(r.then) if isinstance(e, Call)}
-        does = {(FILES | TIME | WEB).get(n, (None,))[-1] for n in called - checker.fns.keys()} | {f"extern:{ext[n].extern.adapter[:-3]}" for n in called & ext.keys()}
+        does = {(FILES | TIME | WEB | FUNCTIONS).get(n, (None,))[-1] for n in called - checker.fns.keys()} | {f"extern:{ext[n].extern.adapter[:-3]}" for n in called & ext.keys()}
         does = does.union(*(effects[n] for n in called & effects.keys())) - {None, ""}
         return {"address": r.address, "fn": r.fn, "code": src_of(r.then[-1].value), "sets": r.sets, "reads": r.reads, "files": r.files, "outside": r.outside, "promised": r.promised, "needs": r.needs, "slow": r.slow, "effects": sorted(does), "calls": sorted(called & (effects.keys() | ext.keys())),
                 "changes": r.changes, **reaches(r), "naya_pos": list(r.pos), "naya_file": next(getattr(f, "naya_file", Path(filename).name) for f in prog.fns if f.name == r.fn)}

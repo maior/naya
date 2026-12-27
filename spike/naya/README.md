@@ -31,6 +31,7 @@ export RUSTUP_HOME=/Volumes/M.2/dev-tools/rust/rustup CARGO_HOME=/Volumes/M.2/de
 | `nayac/maps.py` | which Rust map stands for each Map type: hashed where nothing shows the order of the keys, else sorted (0.21.0) |
 | `nayac/pieces.py` | whether `split` and `trim` point into the text or copy (0.21.0) |
 | `fuzz_pieces.py` | random programs about cut texts and maps, for the two above |
+| `nayac/packages.py` | code of other teams (N3): what a name means in each file, how it is spelled in Rust, and the fence of `may` |
 | `nayac/project.py` | `naya.toml`: `build`, `verify`, `check` and `run` without a file |
 
 ## Reproduce
@@ -187,6 +188,7 @@ that does not build unmutated is listed in `DIR/skipped.json`, not counted (none
 | `naya.py exe FILE.naya [-o PATH]` | `cargo build --release`, binary copied to `out/<name>` | the original goal: a native executable that runs without naya or cargo |
 | `naya.py run FILE.naya -- a b` | arguments after `--` go to the program | |
 | `import util` (I4, before any declaration) | `util.naya` from the importing file's folder joins the program; still one `main.rs`, each imported item preceded by `// from util.naya` | transitive, a shared module loads once, cycles allowed; one namespace, so a name defined twice (also within one file) is an error naming both places (an imported file keeps its own `main` and its tests to itself, 0.20.0); errors and every decision carry their file (`naya_file`), lens.json lists `modules` |
+| `import money.Rate`, `import money.Rate as BankRate` (N3) | `struct MoneyRate`, `fn money_interest`; an item preceded by `// from ../lib/money.naya` | names of a package never meet those of the program: each file is settled by itself (`nayac/packages.py`), and what a package does not define it does not find; printed values and JSON keep the name that the package wrote, errors and lens.json say `money.Rate`; an effect that `may` in naya.toml does not name is an error with the way to it |
 | `var out: List<String> = []` | `Vec::new()` (with the Rust type written when needed) | `[]` / `mapOf()` take their type from the annotation; without one it is an error that shows the fix |
 | `fn largest<T>(xs: List<T>, first: T) -> T` (I5) | `fn largest<T: Clone + PartialOrd>(xs: &[T], first: T) -> T` | Rust bounds are inferred from the body (`>` → PartialOrd, `==` → PartialEq, printed → Debug, Clone always) and recorded as decision `bound` with the use that needs each; T is inferred per call from the arguments; a type that lacks a bound (a struct where T is compared) is a Naya error naming the use; a T param that is only read becomes `&T` |
 | `fn parse(s: String) -> Int throws AgeError`, `throw Negative(n)` (I6) | `-> Result<i64, AgeError>`, `return Err(AgeError::Negative { n })` | the error type is an enum, a struct or String (plain `throws`); `throw` must match it; `?` passes an error on only into a fn that throws the same type (else an error that points to `catch`); `fn main() throws E` ends with Rust's `Error: Bad { n: 5 }` (that type gets `#[allow(dead_code)]` with a comment: dead_code ignores the Debug report that reads its fields) |

@@ -22,13 +22,23 @@ PRICING = "// req R1: twice is two times\nfn twice(n: Int) -> Int = n * 2\n\n// 
 
 
 def block(text, kind):
-    found = re.findall(rf"```{kind}\n(.*?)```", text, re.DOTALL)
+    """The only block of its kind. Of naya.toml, the only whole one: a part of it, such as [packages], has no name = above it."""
+    found = [b for b in re.findall(rf"```{kind}\n(.*?)```", text, re.DOTALL) if kind != "toml" or b.startswith("name = ")]
     assert len(found) == 1, kind
     return found[0]
 
 
 def test_the_page_and_the_guide_show_the_same_project():
     assert tomllib.loads(block(PAGE, "toml")) == tomllib.loads(block(GUIDE, "toml"))
+
+
+def test_every_part_of_naya_toml_that_is_shown_is_understood(tmp_path):
+    parts = [b for b in re.findall(r"```toml\n(.*?)```", PAGE, re.DOTALL) if not b.startswith("name = ")]
+    assert parts
+    (tmp_path / "a.naya").write_text(STAND, encoding="utf-8")
+    for part in parts:
+        (tmp_path / "naya.toml").write_text(f'name = "a"\nversion = "0.1.0"\n[programs]\na = "a.naya"\n{part}', encoding="utf-8")
+        assert project.read(tmp_path / "naya.toml").packages
 
 
 def test_the_workflow_shown_is_the_one_that_new_writes():

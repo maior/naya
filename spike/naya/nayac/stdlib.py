@@ -100,10 +100,10 @@ def method(t, name):
     return None
 
 
-# free functions: name -> (args, ret, rust)
+# free functions: name -> (args, ret, rust, effect)
 FUNCTIONS = {
-    "args": ((), "List<String>", "std::env::args().skip(1).collect::<Vec<String>>()"),
-    "readLines": ((), "List<String>", "std::io::stdin().lines().map_while(Result::ok).collect::<Vec<String>>()"),
+    "args": ((), "List<String>", "std::env::args().skip(1).collect::<Vec<String>>()", "input"),
+    "readLines": ((), "List<String>", "std::io::stdin().lines().map_while(Result::ok).collect::<Vec<String>>()", "input"),
 }
 
 # files (Track X2): name -> (args, ret, throws, effect); the Rust behind them is in files.py

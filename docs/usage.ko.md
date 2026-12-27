@@ -1096,6 +1096,41 @@ not an item: items[0].price must be a whole number, not a text
 
 구조체는 dict, `throw`는 예외입니다. 파일 형식과 GitHub에서 자동으로 빌드하는 방법은 [한 번에 빌드하기](build-scripts.md)에 있습니다.
 
+### 다른 팀의 코드 쓰기
+
+배울 것: 다른 프로젝트의 계산을 가져다 쓰고, 그 코드가 해도 되는 일을 정하기.
+
+내놓는 팀은 자기 `naya.toml`에 Naya용이라고 적습니다.
+
+```toml
+[libraries]
+money = { file = "money.naya", for = ["naya"] }
+```
+
+쓰는 쪽은 어디에 있는지와, 바깥에 무엇을 해도 되는지를 적습니다. 비워 두면 계산만 할 수 있습니다.
+
+```toml
+[packages]
+money = { from = "../lib", may = [] }
+```
+
+그다음 필요한 이름을 한 줄에 하나씩 적습니다. 적은 것만 들어오므로 남의 이름과 내 이름이 섞이지 않습니다. 같은 이름이 있으면 다른 이름을 붙입니다.
+
+```text
+import money.interest
+import money.Rate as BankRate
+```
+
+새 판이 몰래 다른 서버에 묻기 시작하면 내 프로그램은 컴파일되지 않고, 어디에서 묻는지 나옵니다.
+
+```text
+money.naya:3: the package money may not ask other servers: interest -> rate -> httpGet
+```
+
+- `may`에 적을 수 있는 것: `files`(파일), `network`(다른 서버), `time`(시각), `print`(화면), `input`(실행할 때 준 인자와 입력).
+- `naya verify`는 가져온 코드의 시험도 함께 돌립니다. 틀린 계산은 이 울타리가 아니라 시험이 찾습니다.
+- 지금은 같은 컴퓨터의 폴더에서만 가져오고, Rust나 서버가 든 패키지는 쓸 수 없습니다.
+
 ### 더 큰 프로그램
 
 길어서 여기에 싣지 않았습니다. 폴더를 열어 읽어 보세요.

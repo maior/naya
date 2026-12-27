@@ -20,7 +20,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import ask, crates, jsons
+from . import ask, crates, jsons, packages
 from .checker import elem, holds_decimal, is_list, is_opt, unopt
 from .codegen_types import RUST_KEYWORDS, snake
 from .driver import compile_source, unreadable
@@ -46,8 +46,8 @@ def bad_name(name, targets=TARGETS):
     return None
 
 
-def exported(prog, path):
-    """The functions that others may call; refuses a file that cannot be a library."""
+def exported(prog, path, outside=True):
+    """The functions that others may call; refuses a file that cannot be a library. outside: for Rust or Python, not for other Naya programs alone."""
     for f in prog.fns:
         for st in walk_stmts(f.body):
             if isinstance(st, Serve):
@@ -55,7 +55,11 @@ def exported(prog, path):
     fns = [f for f in prog.fns if not f.module and f.name != "main"]
     if not fns:
         raise NayaError("a library needs a function besides main: there is no function here that others could call", 1, 1, path)
-    for f in fns:
+    for f in fns if outside else ():
+        direct = [*(q.type for q in f.params), f.ret, f.err or "Unit"]
+        for t in sorted(jsons.reached(direct, {s.name: s for s in prog.structs}, {e.name: e for e in prog.enums}), key=lambda t: t not in direct):
+            if t in prog.names.back:
+                raise NayaError(f"'{f.name}' takes or gives {prog.names.told(t)}, a type of a package: others would not know it. Give it a type of your own", *f.pos, f.file)
         if bad := holds_decimal([*(q.type for q in f.params), f.ret], {s.name: s for s in prog.structs}, {e.name: e for e in prog.enums}):
             raise NayaError(f"'{f.name}' cannot take or give a Decimal ({bad}) in a library yet: pass its text, x.text(places)", *f.pos, getattr(f, "file", None) or path)
     return fns
@@ -325,7 +329,9 @@ def make(path, name, targets, dest, out, version="0.1.0"):
         raise NayaError(f"'{name}' cannot be the name of a library: {why}", 1, 1, str(path))
     src = path.read_text(encoding="utf-8")
     r = compile_source(src, str(path), library=True)
-    fns, made = exported(r.program, str(path)), {}
+    fns, made = exported(r.program, str(path), bool({*targets} & {*TARGETS})), {}
+    if "naya" in targets:
+        packages.fits(r.program, name, str(path))
     if crates.same(name) in {crates.same(c) for c in crates.wanted(r.program)}:
         raise NayaError(f"'{name}' cannot be the name of this library: it uses a Rust library of that name", 1, 1, str(path))
     if "python" in targets:

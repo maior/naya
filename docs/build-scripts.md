@@ -54,6 +54,25 @@ dist/python/pricing/   Python에서 import pricing. 설치할 것이 없다
 
 `naya.toml` 없이 하나만 만들 때는 `naya exe stand.naya -o stand`와 `naya lib pricing.naya --for python`을 씁니다. 모르는 낱말이 적혀 있으면 넘어가지 않고 오류를 냅니다.
 
+### 다른 팀의 코드 쓰기: `[packages]`
+
+```toml
+[packages]
+money = { from = "../lib", may = [] }
+```
+
+`import money.interest`라고 적으면 그 이름만 들어옵니다. `may`는 그 코드가 해도 되는 일입니다. 적지 않은 일을 하면 컴파일되지 않습니다.
+
+| `may`에 적는 말 | 허락하는 일 |
+|---|---|
+| `files` | 파일을 읽고 쓰기 |
+| `network` | 다른 서버에 묻기 |
+| `time` | 지금 시각을 보거나 기다리기 |
+| `print` | 화면에 쓰기 |
+| `input` | 실행할 때 준 인자와 입력 읽기 |
+
+내놓는 쪽은 `[libraries]`에 `money = { file = "money.naya", for = ["naya"] }`라고 적습니다. `naya verify`는 가져온 코드의 시험도 함께 돌립니다. 지금은 같은 컴퓨터의 폴더에서만 가져옵니다.
+
 `naya run`으로 켠 서버의 그림을 원하지 않으면 `[agents]` 아래에 `watch = false`를 적습니다. 문제가 생겼을 때 누구에게 알릴지는 `[agents.alerts]`에 적습니다([사용 설명서](usage.ko.md)의 "알림").
 
 ## Cargo와 비교

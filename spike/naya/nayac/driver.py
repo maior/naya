@@ -11,7 +11,7 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import agent, ask, crates, maps, refusing, stops, together, touched, web
+from . import agent, ask, crates, maps, packages, refusing, stops, together, touched, web
 from . import swap as handing
 from .checker import Checker
 from .codegen import Codegen
@@ -96,7 +96,14 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     mutate(prog, checker, own, gen), if given, runs between ownership and codegen: the mutation harness uses it
     to flip one decision (ownership state) or set a codegen override (gen.overrides)."""
     prog, toks, files, modules = load(src, filename, read)  # Track I4: imported files join the entry's Program
-    reqs = requirements_of(files)
+    try:
+        return _compiled(prog, toks, files, modules, src, filename, mutate, need_main, fmt, library, swap)
+    except NayaError as e:
+        raise prog.names.error(e) from None
+
+
+def _compiled(prog, toks, files, modules, src: str, filename="<src>", mutate=None, need_main=True, fmt=True, library=False, swap=False) -> Result:
+    reqs = requirements_of([f for f, m in zip(files, modules) if "package" not in m])  # those of a package are its own
     named = {path: m["file"] for (path, _), m in zip(files, modules)}
     for q in [*reqs[0], *reqs[1]]:
         q["naya_file"] = named[q.pop("file")]
@@ -149,8 +156,12 @@ def compile_source(src: str, filename="<src>", mutate=None, need_main=True, fmt=
     types = "\n".join(checker.types_log) + "\n\n-- expression types\n" + "".join(
         f"  {fmt_pos(e.pos)}  {src_of(e)} : {e.ty}\n" for f in prog.fns for e in walk_exprs(f.body)
         if isinstance(e, (Var, FieldGet, Call, StrLit)))
+    lens = lens_model(prog, checker, own, gen, filename, reqs, modules)
+    if prog.packages:
+        packages.fence(own, lens, prog.packages, prog.names, {f.name: f.file for f in prog.fns})
+    lens = prog.names.model(lens)
     return Result(toks, prog, dump_ast(prog), types, dict(own.modes), own.report(), rust, cargo,
-                  {**lens_model(prog, checker, own, gen, filename, reqs, modules),
+                  {**lens,
                    "stops": [{**s.model(), "rust_lines": lines_of(s, gen)} for s in can_stop], "refusals": refusing.model(gen.refusing, prog, Path(filename).name), "sha256": checksums(files, modules, rust), "source_id": gen.source_id}, formatted,
                   [{k: (list(v) if isinstance(v, tuple) else v) for k, v in c.items() if k != "node"}
                    | {"pos": list(c["node"].pos), "alts": [list(a) if isinstance(a, tuple) else a for a in c["alts"]]}
