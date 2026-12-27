@@ -324,6 +324,169 @@ Error: "expected REGION,AMOUNT but got: north 120"
 
 An error that leaves `main` is printed and the exit code is 1.
 
+### Is this loan allowed? A program that asks
+
+Shows: a value that holds values of its own kind, asking one line at a time, leaving early, an exit code of your own.
+
+A rule of a bank is made of smaller rules. An enum may hold itself, so the rule stands in the code as it is meant:
+
+<!-- file: approve/rule.naya -->
+```naya
+// Is a loan allowed? A rule is made of rules, and the program asks only for what it still has to know.
+enum Rule {
+    AtLeast(what: String, amount: Int)
+    AtMost(what: String, amount: Int)
+    Not(rule: Rule)
+    Either(one: Rule, other: Rule)
+    All(rules: List<Rule>)
+}
+
+struct Answers(known: Map<String, Int>)
+
+fn rules() -> Rule = All([
+    AtLeast("age", 19),
+    Either(AtLeast("income", 3000), AtLeast("savings", 20000)),
+    Not(AtLeast("loans", 3)),
+    AtMost("amount", 50000),
+])
+
+// req R1: Nothing is asked twice.
+fn ask(answers: Answers, what: String) -> Int throws {
+    let before = answers.known.get(what)
+    if before != none {
+        return before
+    }
+    let line = readLine("${what}? ")
+    if line == none {
+        throw "no answer for ${what}"
+    }
+    let n = toInt(line)?
+    answers.known.put(what, n)
+    return n
+}
+
+// req R2: A refusal says which rule it was. None: the rule holds.
+fn against(rule: Rule, answers: Answers) -> String? throws {
+    match rule {
+        AtLeast(what, amount) -> {
+            let n = ask(answers, what)?
+            if n < amount {
+                return "${what} is ${n}, and at least ${amount} is needed"
+            }
+        }
+        AtMost(what, amount) -> {
+            let n = ask(answers, what)?
+            if n > amount {
+                return "${what} is ${n}, and at most ${amount} is allowed"
+            }
+        }
+        Not(inner) -> {
+            if against(inner, answers)? == none {
+                return "not allowed: ${text(inner)}"
+            }
+        }
+        Either(one, other) -> {
+            let first = against(one, answers)?
+            if first == none {
+                return none
+            }
+            let second = against(other, answers)?
+            if second == none {
+                return none
+            }
+            return "${first}, and ${second}"
+        }
+        All(rules) -> {
+            for r in rules {
+                let why = against(r, answers)?
+                if why != none {
+                    return why
+                }
+            }
+        }
+    }
+    return none
+}
+
+fn text(rule: Rule) -> String {
+    return match rule {
+        AtLeast(what, amount) -> "${what} of ${amount} or more"
+        AtMost(what, amount) -> "${what} of ${amount} or less"
+        Not(inner) -> "no ${text(inner)}"
+        Either(one, other) -> "(${text(one)} or ${text(other)})"
+        All(rules) -> rules.map { text(it) }.joinToString(", ")
+    }
+}
+```
+
+After `if before == none { .. }` that leaves the function (`return`, `throw`, or `break` and `continue` in a loop), `before` is a value and needs no more
+asking. Naya says so when that does not hold because the variable changes or is asked again further down.
+
+`readLine("age? ")` writes the question and waits for one line. `none`: nothing more will come.
+
+<!-- file: approve/approve.naya -->
+```naya
+import rule
+
+// req R3: Another program can tell the answers apart: 0 is yes, 2 is no.
+fn main() -> Int throws {
+    var answers = Answers(mapOf())
+    let why = against(rules(), answers)?
+    if why == none {
+        print("allowed")
+        return 0
+    }
+    print("refused: ${why}")
+    return 2
+}
+```
+
+```console
+$ naya run approve/approve.naya < approve/answers.txt
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+age? income? savings? loans? amount? allowed
+```
+
+`main` may return an `Int`: the exit code, a number from 0 to 255. Another number stops the program. At a terminal the questions come one by one, and only as
+many as the rule needs: with an income of 3000 nobody is asked for savings.
+
+`naya verify` answers no questions, so the rule is checked with answers that are known beforehand:
+
+<!-- file: approve/cases.naya -->
+```naya
+// The rule with answers that are known beforehand: naya verify cases.naya
+import rule
+
+fn told(age: Int, income: Int, savings: Int, loans: Int, amount: Int) -> String {
+    var answers = Answers(mapOf())
+    answers.known.put("age", age)
+    answers.known.put("income", income)
+    answers.known.put("savings", savings)
+    answers.known.put("loans", loans)
+    answers.known.put("amount", amount)
+    return (against(rules(), answers) catch e -> e) ?: "allowed"
+}
+
+fn main() {
+    print(told(35, 2000, 25000, 1, 40000))
+    print(told(18, 9000, 0, 0, 1))
+    print(told(35, 2000, 100, 0, 1))
+    print(told(35, 4000, 0, 3, 1))
+    print(told(35, 4000, 0, 2, 50001))
+}
+
+// test T1 R1: allowed
+// test T2 R2: age is 18, and at least 19 is needed
+// test T3 R2: income is 2000, and at least 3000 is needed, and savings is 100, and at least 20000 is needed
+// test T4 R2: not allowed: loans of 3 or more
+// test T5 R2: amount is 50001, and at most 50000 is allowed
+```
+
+```console
+$ naya verify approve/cases.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 5/5 passed -> out/rustc_check.json
+```
+
 ### Finding order numbers in messages, with an external Rust library
 
 Shows: `extern`, a library with its exact version, a Rust file next to the program.

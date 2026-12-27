@@ -204,15 +204,15 @@ def check_build(out, ran=None, start=None):
 
 def run_tests(cargo, out, tests, built, caged=None, start=None):
     """Run the program once; stdout test k passes when stdout line k equals its expectation, an exit test when
-    the exit code is the one it names. caged: the built program when it uses external Rust code or files; it runs isolated, on a copy of the start files."""
+    the exit code is the one it names. Nothing is typed in: a program that asks is told that nothing more comes. caged: the built program when it uses external Rust code or files; it runs isolated, on a copy of the start files."""
     if not built:
         return {"exit": None, "tests": [{"id": t["id"], "expect": t["expect"], "actual": None, "pass": None}
                                         for t in tests]}
     if caged:
         with cage.Run(start=start) as r:
-            p = subprocess.run([*r.prefix, caged], cwd=r.folder, capture_output=True, encoding="utf-8", errors="replace", env=r.env, timeout=60)
+            p = subprocess.run([*r.prefix, caged], cwd=r.folder, capture_output=True, stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace", env=r.env, timeout=60)
         return {**judged(tests, p.stdout, p.returncode), "isolated": r.isolated}
-    p = subprocess.run([cargo, "run", "--quiet", *crates.flags(out / "build")], cwd=out / "build", capture_output=True, encoding="utf-8", errors="replace",
+    p = subprocess.run([cargo, "run", "--quiet", *crates.flags(out / "build")], cwd=out / "build", capture_output=True, stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace",
                        env=dict(os.environ), timeout=60)
     return judged(tests, p.stdout, p.returncode)
 

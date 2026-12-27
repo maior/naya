@@ -1,6 +1,5 @@
 extern "outside.rs" {
     fn start(program: String, words: List<String>) -> Int throws
-    fn askLine(prompt: String) -> String?
     fn byHand() -> Bool
 }
 
@@ -34,28 +33,37 @@ fn help() {
     }
 }
 
-fn act(words: List<String>) throws {
+// req R3: What a command ended with is what naya ends with.
+fn act(words: List<String>) -> Int throws {
     let known = commands().any { it.name == words[0] }
     if !known {
         throw "no command ${words[0]}. Did you mean ${nearest(words[0])}?"
     }
-    let code = start("naya", words)?
-    if code != 0 {
-        throw "${words[0]} ended with ${code}"
-    }
+    return start("naya", words)?
 }
 
-fn main() throws {
+fn told(why: String) -> Int {
+    print(why)
+    return 1
+}
+
+fn main() -> Int throws {
     if args().size > 0 {
-        act(args())?
-        return
+        return act(args())?
     }
     help()
     while byHand() {
-        let line = askLine("naya> ") ?: "exit"
+        let line = readLine("naya> ")
+        if line == none {
+            break
+        }
         if line == "exit" {
             break
         }
-        act(line.split(" ")) catch e -> print(e)
+        let code = act(line.split(" ")) catch e -> told(e)
+        if code != 0 {
+            print("it ended with ${code}")
+        }
     }
+    return 0
 }

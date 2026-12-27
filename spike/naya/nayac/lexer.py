@@ -21,7 +21,7 @@ SYMBOLS = [("?.", "QDOT"), ("?:", "ELVIS"), ("?", "QUESTION"), ("->", "ARROW"), 
            ("[", "LBRACKET"), ("]", "RBRACKET"), ("<", "LT"), (">", "GT"), (",", "COMMA"), (":", "COLON"),
            ("..", "DOTDOT"), (".", "DOT"), ("=", "ASSIGN"), ("+", "PLUS"), ("-", "MINUS"), ("*", "STAR"), ("/", "SLASH"),
            ("%", "PERCENT"), ("!", "NOT")]
-ESCAPES = {"n": "\n", "t": "\t", '"': '"', "\\": "\\", "$": "$"}
+ESCAPES = {"n": "\n", "t": "\t", "r": "\r", '"': '"', "\\": "\\", "$": "$"}
 
 
 def tokenize(src: str, filename="<src>") -> list[Token]:
@@ -54,8 +54,10 @@ def tokenize(src: str, filename="<src>") -> list[Token]:
             if ch == '"':
                 adv()
                 break
-            if ch == "\\" and i + 1 < len(src):
-                buf += ESCAPES.get(src[i + 1], src[i + 1])
+            if ch == "\\" and i + 1 < len(src) and src[i + 1] != "\n":
+                if src[i + 1] not in ESCAPES:  # read as the bare letter, it was wrong without a word
+                    raise NayaError(f"unknown sign \\{src[i + 1]} in a text: there are \\n, \\r, \\t, \\\", \\\\ and \\$. A backslash itself is written \\\\", line, col, filename)
+                buf += ESCAPES[src[i + 1]]
                 adv(2)
             elif ch == "$" and src.startswith("${", i):
                 interp = True

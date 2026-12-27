@@ -104,6 +104,7 @@ def method(t, name):
 FUNCTIONS = {
     "args": ((), "List<String>", "std::env::args().skip(1).collect::<Vec<String>>()", "input"),
     "readLines": ((), "List<String>", "std::io::stdin().lines().map_while(Result::ok).collect::<Vec<String>>()", "input"),
+    "readLine": (("String",), "String?", "", "input"),  # the text is the question; none: nothing more will come
 }
 
 # files (Track X2): name -> (args, ret, throws, effect); the Rust behind them is in files.py

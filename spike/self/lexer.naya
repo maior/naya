@@ -46,14 +46,20 @@ fn skip(x: Lexer) {
     }
 }
 
-fn escape(c: String) -> String {
+fn escape(c: String, line: Int, col: Int) -> String throws {
     if c == "n" {
         return "\n"
     }
     if c == "t" {
         return "\t"
     }
-    return c
+    if c == "r" {
+        return "\r"
+    }
+    if c == "\"" || c == "\\" || c == "$" {
+        return c
+    }
+    throw "${line}:${col}: unknown sign \\${c} in a text"
 }
 
 fn text(x: Lexer, out: List<Token>, symbols: List<Symbol>, words: List<String>) throws {
@@ -74,8 +80,8 @@ fn text(x: Lexer, out: List<Token>, symbols: List<Symbol>, words: List<String>) 
             adv(x, 1)
             break
         }
-        if ch == "\\" && x.i + 1 < x.src.size {
-            buf = "${buf}${escape(at(x, x.i + 1))}"
+        if ch == "\\" && at(x, x.i + 1) != "\n" && x.i + 1 < x.src.size {
+            buf = "${buf}${escape(at(x, x.i + 1), x.line, x.col)?}"
             adv(x, 2)
         } else if ch == "$" && at(x, x.i + 1) == "{" {
             open = true

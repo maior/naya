@@ -547,6 +547,15 @@ READ_MAP = r'''
 '''
 
 
+READ_BOX = '''
+    impl<T: Read> Read for Box<T> {
+        fn read(value: &Json) -> Result<Self, Bad> {
+            T::read(value).map(Box::new)
+        }
+    }
+'''
+
+
 def _writes(name, structs, enums):
     """How Rust writes a struct or an enum of the program."""
     def fields(pairs):
@@ -651,7 +660,7 @@ def _as_text(v):
     return f", and {v} as a text"
 
 
-def rust(name, written, read, structs, enums, picked=(), exact=False):
+def rust(name, written, read, structs, enums, picked=(), exact=False, boxed=()):
     """The lines of the module for the types that a program writes and reads. exact: also with every Float as it was (swap.py)."""
     out = [f"mod {name} {{"]
 
@@ -679,6 +688,8 @@ def rust(name, written, read, structs, enums, picked=(), exact=False):
             add(READ_MAP)
         if any(n in structs and structs[n].defaults for n in types):
             add(READ_DEFAULT)
+        if any(owner in types for owner, _, _ in boxed):
+            add(READ_BOX)
         for n in types:
             out.extend(_reads(n, structs, enums))
     if exact:

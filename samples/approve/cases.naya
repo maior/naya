@@ -1,0 +1,26 @@
+// The rule with answers that are known beforehand: naya verify cases.naya
+import rule
+
+fn told(age: Int, income: Int, savings: Int, loans: Int, amount: Int) -> String {
+    var answers = Answers(mapOf())
+    answers.known.put("age", age)
+    answers.known.put("income", income)
+    answers.known.put("savings", savings)
+    answers.known.put("loans", loans)
+    answers.known.put("amount", amount)
+    return (against(rules(), answers) catch e -> e) ?: "allowed"
+}
+
+fn main() {
+    print(told(35, 2000, 25000, 1, 40000))
+    print(told(18, 9000, 0, 0, 1))
+    print(told(35, 2000, 100, 0, 1))
+    print(told(35, 4000, 0, 3, 1))
+    print(told(35, 4000, 0, 2, 50001))
+}
+
+// test T1 R1: allowed
+// test T2 R2: age is 18, and at least 19 is needed
+// test T3 R2: income is 2000, and at least 3000 is needed, and savings is 100, and at least 20000 is needed
+// test T4 R2: not allowed: loans of 3 or more
+// test T5 R2: amount is 50001, and at most 50000 is allowed

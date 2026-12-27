@@ -200,7 +200,7 @@ fn products(path: String) -> List<Product> throws reads only checked by areSound
 - 옮겨 간 주소는 머리글 없는 `httpGet`만 따라간다. `httpSend`가 따라가면 열쇠와 본문이 이름을 대지 않은 서버로 간다.
 - `httpSend`는 바깥을 바꾸는 일로 본다: 답하다 멈추면 서버를 끝낸다. 라이브러리는 ureq 3.6.0(rustls).
 - MCP(2026-07-28 판)를 양쪽으로 시험했다: Naya 클라이언트 → 공식 Python SDK 2.4.0 서버, 공식 클라이언트 → Naya 서버, Naya끼리.
-- 샘플을 쓰다 찾은 부족한 것: 글자 자르기(`substring`, `removePrefix`), `catch` 뒤의 블록, `if x == none { return }` 뒤에 x를 바로 쓰기.
+- 샘플을 쓰다 찾은 부족한 것: 글자 자르기(`substring`, `removePrefix`), `catch` 뒤의 블록, `if x == none { return }` 뒤에 x를 바로 쓰기(2026-12-27에 넣었다).
 
 구현하며 정한 것(X3-4)
 

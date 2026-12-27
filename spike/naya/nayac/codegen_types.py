@@ -59,4 +59,4 @@ def rust_param_type(t, mode, lifetime="", slice=False, hashed=frozenset()):
 
 
 def rust_str(s):
-    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\t", "\\t") + '"'
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + '"'

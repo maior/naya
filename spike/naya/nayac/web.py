@@ -212,7 +212,7 @@ class Reach:
         self.bodies, self.last = {f.name: f.body for f in prog.fns}, None
         self.built_in = {n: how for n, how in [*((n, ("files", "changes" if f[3] == "file:write" else "reads")) for n, f in FILES.items()),
                                                ("httpGet", ("outside", "reads")), ("httpSend", ("outside", "changes")),
-                                               ("print", ("terminal", "changes")), ("readLines", ("terminal", "changes"))] if n not in self.names and n not in self.externs}
+                                               ("print", ("terminal", "changes")), ("readLines", ("terminal", "changes")), ("readLine", ("terminal", "changes"))] if n not in self.names and n not in self.externs}
 
     def reached(self, todo):
         seen, todo = set(), set(todo)

@@ -160,15 +160,16 @@ class ExternError(RuntimeError):
     """The adapter or a library is at fault, not the program and not the compiler: the message says where."""
 
 
-def _shapes(prog):
+def _shapes(prog, boxed):
     out = []
     for s in prog.structs:
-        fields = ", ".join(f"&self.{snake(n)} as &dyn Rec" for n, _ in s.fields)
+        fields = ", ".join(f"&{'*' if (s.name, None, n) in boxed else ''}self.{snake(n)} as &dyn Rec" for n, _ in s.fields)
         out.append(f"    impl Rec for crate::{s.name} {{\n        fn rec(&self, o: &mut String) {{ "
                    + (f"list([{fields}].into_iter(), o)" if s.fields else 'o.push_str("[]")') + " }\n    }\n")
     for en in prog.enums:
+        given = {v: [f"{'&**' if (en.name, v, n) in boxed else ''}x{k} as &dyn Rec" for k, (n, _) in enumerate(fs)] for v, fs in en.variants}
         arms = "".join(f"                crate::{en.name}::{own_name(v)}{' { ' + ', '.join(f'{snake(n)}: x{k}' for k, (n, _) in enumerate(fs)) + ' }' if fs else ''}"
-                       f" => list([{', '.join([f'&{json.dumps(v)} as &dyn Rec', *(f'x{k} as &dyn Rec' for k in range(len(fs)))])}].into_iter(), o),\n"
+                       f" => list([{', '.join([f'&{json.dumps(v)} as &dyn Rec', *given[v]])}].into_iter(), o),\n"
                        for v, fs in en.variants)
         out.append(f"    impl Rec for crate::{en.name} {{\n        fn rec(&self, o: &mut String) {{\n            match self {{\n{arms}            }}\n        }}\n    }}\n")
     return "".join(out)
@@ -182,7 +183,7 @@ def shell(prog, own: Ownership, adapter, first, serves=False):
            f'#[path = "{REAL}_{adapter}"]\nmod {REAL};\npub use {REAL}::*;\n']
     if stem == first:
         who, pause = ("crate::naya_at::who()", "crate::naya_at::pause()") if serves else ("String::new()", "()")
-        out.append(RECORDER.replace("WHO", who).replace("PAUSE", pause) + _shapes(prog) + "}\n")
+        out.append(RECORDER.replace("WHO", who).replace("PAUSE", pause) + _shapes(prog, own.c.boxed) + "}\n")
     rec = f"crate::{first}::naya_rec"
     for f in own.c.externs:
         if f.extern.adapter != adapter:

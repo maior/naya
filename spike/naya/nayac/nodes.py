@@ -258,7 +258,7 @@ def default_text(e):
     """A default value as one writes it in Naya."""
     if isinstance(e, StrLit) and all(isinstance(p, str) for p in e.parts):
         text = "".join(e.parts)
-        for a, b in (("\\", "\\\\"), ('"', '\\"'), ("\n", "\\n"), ("\t", "\\t"), ("${", "\\${")):
+        for a, b in (("\\", "\\\\"), ('"', '\\"'), ("\n", "\\n"), ("\r", "\\r"), ("\t", "\\t"), ("${", "\\${")):
             text = text.replace(a, b)
         return f'"{text}"'
     return e.name if isinstance(e, Call) else src_of(e)

@@ -51,7 +51,7 @@ def cases_for(prog, stdins=None, argsets=None):
     """(args, stdin) pairs to run prog on: only what it can read is varied."""
     called = {e.name for f in prog.fns for e in walk_exprs(f.body) if isinstance(e, Call)}
     user = {f.name for f in prog.fns}
-    stdins = (STDINS if stdins is None else stdins) if "readLines" in called and "readLines" not in user else [""]
+    stdins = (STDINS if stdins is None else stdins) if {"readLines", "readLine"} & called - user else [""]
     argsets = (ARGSETS if argsets is None else argsets) if "args" in called and "args" not in user else [()]
     return [(a, s) for a in argsets for s in stdins]
 
@@ -210,13 +210,13 @@ def _told(o):
     return {k: v for k, v in asdict(o).items() if k not in ("call", "files", "asked", "sent", "served", "took", "given", "alone", "unsure")}  # the difference tells about them
 
 
-def diff_program(path, workdir, target=None):
+def diff_program(path, workdir, target=None, **inputs):
     """Records for every input case of one program: both outcomes and their difference (None = agree)."""
     r = compile_source(Path(path).read_text(encoding="utf-8"), str(path))
     start = vfs.start_files(path)
     exe = native(r, path, workdir, target)
     recs = []
-    for args, stdin in cases_for(r.program):
+    for args, stdin in cases_for(r.program, **inputs):
         rust, mine, calls = run_both(r.program, exe, args, stdin, start)
         recs.append({"program": str(path), "args": list(args), "stdin": stdin, "rust": _told(rust),
                      "interp": _told(mine), "diff": (d := compare(rust, mine)), **at_once(rust, d), **({"served": mine.served} if mine.served is not None else {}), **({"external": told(r.program, calls), "isolated": cage.works()} if r.program.externs else {})})

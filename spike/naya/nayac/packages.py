@@ -32,7 +32,7 @@ MAY = {  # a word of `may` -> (the effects it stands for, what a package does th
     "network": (("network:out", "network"), "ask other servers"),
     "time": (("time",), "look at the clock or wait"),
     "print": (("stdout",), "write to the terminal"),
-    "input": (("input",), "read the arguments or the terminal"),
+    "input": (("input",), "read the arguments, or ask at the terminal"),
 }
 EFFECT = {n: t[-1] for n, t in {**FILES, **TIME, **WEB, **AGENT, **FUNCTIONS}.items()} | {"print": "stdout"}  # what does it outside
 LANGUAGE = {*FILES, *TIME, *WEB, *AGENT, *FUNCTIONS, *JSON, "toInt", "toDecimal", "print", "mapOf", "serve"}

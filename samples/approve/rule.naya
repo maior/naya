@@ -1,0 +1,85 @@
+// Is a loan allowed? A rule is made of rules, and the program asks only for what it still has to know.
+enum Rule {
+    AtLeast(what: String, amount: Int)
+    AtMost(what: String, amount: Int)
+    Not(rule: Rule)
+    Either(one: Rule, other: Rule)
+    All(rules: List<Rule>)
+}
+
+struct Answers(known: Map<String, Int>)
+
+fn rules() -> Rule = All([
+    AtLeast("age", 19),
+    Either(AtLeast("income", 3000), AtLeast("savings", 20000)),
+    Not(AtLeast("loans", 3)),
+    AtMost("amount", 50000),
+])
+
+// req R1: Nothing is asked twice.
+fn ask(answers: Answers, what: String) -> Int throws {
+    let before = answers.known.get(what)
+    if before != none {
+        return before
+    }
+    let line = readLine("${what}? ")
+    if line == none {
+        throw "no answer for ${what}"
+    }
+    let n = toInt(line)?
+    answers.known.put(what, n)
+    return n
+}
+
+// req R2: A refusal says which rule it was. None: the rule holds.
+fn against(rule: Rule, answers: Answers) -> String? throws {
+    match rule {
+        AtLeast(what, amount) -> {
+            let n = ask(answers, what)?
+            if n < amount {
+                return "${what} is ${n}, and at least ${amount} is needed"
+            }
+        }
+        AtMost(what, amount) -> {
+            let n = ask(answers, what)?
+            if n > amount {
+                return "${what} is ${n}, and at most ${amount} is allowed"
+            }
+        }
+        Not(inner) -> {
+            if against(inner, answers)? == none {
+                return "not allowed: ${text(inner)}"
+            }
+        }
+        Either(one, other) -> {
+            let first = against(one, answers)?
+            if first == none {
+                return none
+            }
+            let second = against(other, answers)?
+            if second == none {
+                return none
+            }
+            return "${first}, and ${second}"
+        }
+        All(rules) -> {
+            for r in rules {
+                let why = against(r, answers)?
+                if why != none {
+                    return why
+                }
+            }
+        }
+    }
+    return none
+}
+
+fn text(rule: Rule) -> String {
+    return match rule {
+        AtLeast(what, amount) -> "${what} of ${amount} or more"
+        AtMost(what, amount) -> "${what} of ${amount} or less"
+        Not(inner) -> "no ${text(inner)}"
+        Either(one, other) -> "(${text(one)} or ${text(other)})"
+        All(rules) -> rules.map { text(it) }.joinToString(", ")
+    }
+}

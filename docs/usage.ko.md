@@ -324,6 +324,169 @@ Error: "expected REGION,AMOUNT but got: north 120"
 
 `main` 밖으로 나간 오류는 화면에 표시되고 종료 코드는 1입니다.
 
+### 대출해도 되는가? 묻고 답하는 프로그램
+
+배울 것: 자기와 같은 종류를 품는 값, 한 줄씩 묻기, 먼저 거르고 나가기, 내가 정하는 종료 코드.
+
+은행의 규칙은 작은 규칙이 모인 것입니다. enum이 자기를 품을 수 있어서, 규칙을 뜻 그대로 적습니다.
+
+<!-- file: approve/rule.naya -->
+```naya
+// Is a loan allowed? A rule is made of rules, and the program asks only for what it still has to know.
+enum Rule {
+    AtLeast(what: String, amount: Int)
+    AtMost(what: String, amount: Int)
+    Not(rule: Rule)
+    Either(one: Rule, other: Rule)
+    All(rules: List<Rule>)
+}
+
+struct Answers(known: Map<String, Int>)
+
+fn rules() -> Rule = All([
+    AtLeast("age", 19),
+    Either(AtLeast("income", 3000), AtLeast("savings", 20000)),
+    Not(AtLeast("loans", 3)),
+    AtMost("amount", 50000),
+])
+
+// req R1: Nothing is asked twice.
+fn ask(answers: Answers, what: String) -> Int throws {
+    let before = answers.known.get(what)
+    if before != none {
+        return before
+    }
+    let line = readLine("${what}? ")
+    if line == none {
+        throw "no answer for ${what}"
+    }
+    let n = toInt(line)?
+    answers.known.put(what, n)
+    return n
+}
+
+// req R2: A refusal says which rule it was. None: the rule holds.
+fn against(rule: Rule, answers: Answers) -> String? throws {
+    match rule {
+        AtLeast(what, amount) -> {
+            let n = ask(answers, what)?
+            if n < amount {
+                return "${what} is ${n}, and at least ${amount} is needed"
+            }
+        }
+        AtMost(what, amount) -> {
+            let n = ask(answers, what)?
+            if n > amount {
+                return "${what} is ${n}, and at most ${amount} is allowed"
+            }
+        }
+        Not(inner) -> {
+            if against(inner, answers)? == none {
+                return "not allowed: ${text(inner)}"
+            }
+        }
+        Either(one, other) -> {
+            let first = against(one, answers)?
+            if first == none {
+                return none
+            }
+            let second = against(other, answers)?
+            if second == none {
+                return none
+            }
+            return "${first}, and ${second}"
+        }
+        All(rules) -> {
+            for r in rules {
+                let why = against(r, answers)?
+                if why != none {
+                    return why
+                }
+            }
+        }
+    }
+    return none
+}
+
+fn text(rule: Rule) -> String {
+    return match rule {
+        AtLeast(what, amount) -> "${what} of ${amount} or more"
+        AtMost(what, amount) -> "${what} of ${amount} or less"
+        Not(inner) -> "no ${text(inner)}"
+        Either(one, other) -> "(${text(one)} or ${text(other)})"
+        All(rules) -> rules.map { text(it) }.joinToString(", ")
+    }
+}
+```
+
+`if before == none { .. }`가 함수를 떠나면(`return`, `throw`, 반복 안에서는 `break`, `continue`도) 그 뒤의 `before`는 값입니다. 다시 묻지 않아도 됩니다.
+아래에서 변수를 바꾸거나 다시 물어서 그럴 수 없을 때는 Naya가 까닭을 말합니다.
+
+`readLine("age? ")`는 물음을 쓰고 한 줄을 기다립니다. `none`이면 더 들어올 것이 없다는 뜻입니다.
+
+<!-- file: approve/approve.naya -->
+```naya
+import rule
+
+// req R3: Another program can tell the answers apart: 0 is yes, 2 is no.
+fn main() -> Int throws {
+    var answers = Answers(mapOf())
+    let why = against(rules(), answers)?
+    if why == none {
+        print("allowed")
+        return 0
+    }
+    print("refused: ${why}")
+    return 2
+}
+```
+
+```console
+$ naya run approve/approve.naya < approve/answers.txt
+ok: wrote out/ (tokens, ast, types, ownership, lens.json, build/)
+age? income? savings? loans? amount? allowed
+```
+
+`main`은 `Int`를 돌려줄 수 있습니다. 0에서 255까지의 종료 코드이고, 다른 수면 프로그램이 멈춥니다. 터미널에서는 물음이 하나씩 나오고, 규칙에 필요한
+만큼만 묻습니다. 소득이 3000이면 저축은 묻지 않습니다.
+
+`naya verify`는 물음에 답하지 않습니다. 그래서 규칙은 미리 아는 답으로 확인합니다.
+
+<!-- file: approve/cases.naya -->
+```naya
+// The rule with answers that are known beforehand: naya verify cases.naya
+import rule
+
+fn told(age: Int, income: Int, savings: Int, loans: Int, amount: Int) -> String {
+    var answers = Answers(mapOf())
+    answers.known.put("age", age)
+    answers.known.put("income", income)
+    answers.known.put("savings", savings)
+    answers.known.put("loans", loans)
+    answers.known.put("amount", amount)
+    return (against(rules(), answers) catch e -> e) ?: "allowed"
+}
+
+fn main() {
+    print(told(35, 2000, 25000, 1, 40000))
+    print(told(18, 9000, 0, 0, 1))
+    print(told(35, 2000, 100, 0, 1))
+    print(told(35, 4000, 0, 3, 1))
+    print(told(35, 4000, 0, 2, 50001))
+}
+
+// test T1 R1: allowed
+// test T2 R2: age is 18, and at least 19 is needed
+// test T3 R2: income is 2000, and at least 3000 is needed, and savings is 100, and at least 20000 is needed
+// test T4 R2: not allowed: loans of 3 or more
+// test T5 R2: amount is 50001, and at most 50000 is allowed
+```
+
+```console
+$ naya verify approve/cases.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 5/5 passed -> out/rustc_check.json
+```
+
 ### 외부 Rust 라이브러리로 문장에서 주문 번호 찾기
 
 배울 것: `extern`, 정확한 라이브러리 버전, 옆에 두는 Rust 파일.

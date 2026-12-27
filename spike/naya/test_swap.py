@@ -86,8 +86,9 @@ def test_nothing_is_added_unless_it_is_asked_for():
     (OLD.replace("// before", "note()?").replace("fn main()", 'fn note() throws {\n    appendFile("a.txt", "x")?\n}\n\nfn main()'), "note"),
     (OLD.replace("// before", 'print("up")'), None),
     (OLD.replace("// before", "let xs = readLines()"), "readLines"),
+    (OLD.replace("// before", 'let x = readLine("?")'), "terminal (readLine)"),
     ("fn main() {\n    print(1)\n}\n", "serve"),
-], ids=["plain", "card", "writes", "writes behind a call", "prints", "reads lines", "no server"])
+], ids=["plain", "card", "writes", "writes behind a call", "prints", "reads lines", "asks", "no server"])
 def test_why_a_program_cannot_hand_over(src, words):
     said = swap.reason(compile_source(src, "card.naya").program)
     assert said is None if words is None else words in said, said

@@ -15,6 +15,8 @@ from .stdlib import FUNCTIONS, JSON
 from .together import NAME
 from .web import SERVE
 
+HOLDS_WHOLE = ("loop", "bind", "lambda")  # a reference to the whole T? (&Option<T>), where a parameter is an Option<&T>
+
 
 class Ownership:
     """Decides param modes (fixpoint) and per-expression coercions (&, &mut, clone, to_string)."""
@@ -80,6 +82,7 @@ class Ownership:
         # ---- phase 2: coercions at every use site
         for f in self.p.fns:
             self.cur = f
+            self.still_lent = self.lent_beside(f)
             Pieces(self).run(f)
             self.stmts(f.body)
         raise_all(list(self.refused.values()))
@@ -276,7 +279,7 @@ class Ownership:
             lt = d["lifetime"] if d["lifetime"] != "elided" else ""
             ref = rust_ref_type(unopt(f.ret), lt, self.hashed)
             return f"Option<{ref}>" if is_opt(f.ret) else ref
-        t = "()" if f.ret == "Unit" else rust_type(f.ret, self.hashed)
+        t = "()" if f.ret == "Unit" else "std::process::ExitCode" if f.name == "main" else rust_type(f.ret, self.hashed)
         return f"Result<{t}, {rust_type(getattr(f, 'err', None) or 'String', self.hashed)}>" if f.throws else t
 
     def param_rust(self, f, q):
@@ -451,6 +454,29 @@ class Ownership:
         a.item = True  # `it` may be an owned item or a reference to one: codegen reads its depth from forms
         return how
 
+    def lent_beside(self, f):
+        """The uses of a variable that stands further left in the same expression too, where Rust only lends it until the whole is
+        worked out: `s == keep(s)`, `"${s} ${keep(s)}"`, `both(s, keep(s))`. The last use is no move there (E0505)."""
+        out = set()
+        for e in walk_exprs(f.body):
+            if isinstance(e, Binary) and e.op in ("==", "!=", "<", ">", "<=", ">="):
+                row = [(e.left, True), (e.right, True)]
+            elif isinstance(e, StrLit):
+                row = [(p, True) for p in e.parts if not isinstance(p, str)]
+            elif isinstance(e, Call) and e.name in self.fns:
+                row = [(a, self.modes[(e.name, q.name)] != "move") for a, q in zip(e.args, self.fns[e.name].params)]
+            elif isinstance(e, MethodCall) and e.args:
+                row = [(e.obj, True), *((a, e.method.effect != "mut") for a in e.args)]
+            else:
+                continue
+            lent = set()
+            for a, lends in row:
+                inside = [x for x in walk_exprs(a) if isinstance(x, Var)]
+                out |= {id(x) for x in inside if x.sym in lent}
+                if lends and not is_copy(a.ty):
+                    lent |= {x.sym for x in inside}
+        return out
+
     def visit(self, e):
         if isinstance(e, Elvis):
             self.owned(e.left, "left side of ?:")
@@ -547,13 +573,13 @@ class Ownership:
         else:
             later = [p for p, _ in root.sym.uses if p > subj.pos]
             in_loop = any(p == subj.pos and d > root.sym.loop_depth for p, d in root.sym.uses)
-            e.mode = "move" if subj is root and not later and not in_loop else "ref"
+            e.mode = "move" if subj is root and not later and not in_loop and id(subj) not in self.still_lent else "ref"
             if e.mode == "move":
                 self.mutations.append((root.sym, subj.pos, "moved"))
                 e.mode_reason = f"'{root.name}' is not used afterwards: its fields are moved out"
             else:
                 why = (f"'{root.name}' is used again at {fmt_pos(later[0])}" if later else
-                       f"'{root.name}' is matched inside a loop" if in_loop else f"only part of '{root.name}' is matched")
+                       f"'{root.name}' is matched inside a loop" if in_loop else f"'{root.name}' is still lent to the left of it" if subj is root else f"only part of '{root.name}' is matched")
                 e.mode_reason = f"{why}: match by reference, bindings become references (String fields are &String)"
         for s in used:
             s.bound_by = e  # a compare on this binding depends on how the match binds it
@@ -605,7 +631,8 @@ class Ownership:
                 later = [p for p, _ in s.uses if p > e.pos]
                 in_loop = any(p == e.pos and d > s.loop_depth for p, d in s.uses)
                 why = (f"'{s.name}' used again at {fmt_pos(later[0])}" if later
-                       else f"'{s.name}' moved inside a loop" if in_loop else None)
+                       else f"'{s.name}' moved inside a loop" if in_loop
+                       else f"'{s.name}' is still lent to the left of it" if id(e) in self.still_lent else None)
                 if not why:
                     self.mutations.append((s, e.pos, "moved"))
                     self.moves.append((self.cur.name, e.pos, src_of(e),
@@ -631,7 +658,7 @@ class Ownership:
                 self.owned(e, "lent to a type parameter")
                 e.lend = ".as_ref()"
                 return SUFFIX[e.coerce] + e.lend
-            if isinstance(e, Var) and e.sym.ref != "owned" and e.sym.kind not in ("loop", "bind") or self.ref_expr(e):
+            if isinstance(e, Var) and e.sym.ref != "owned" and e.sym.kind not in HOLDS_WHOLE or self.ref_expr(e):
                 return "as-is (already Option<&T>)"
             e.coerce = "as_ref"
             return ".as_ref()"
@@ -642,7 +669,7 @@ class Ownership:
                 return "None"
             if getattr(e, "some", False):
                 return f"Some({self.borrow(e)})"
-            if isinstance(e, Var) and e.sym.ref != "owned":
+            if isinstance(e, Var) and e.sym.ref != "owned" and e.sym.kind not in HOLDS_WHOLE:
                 return "as-is (already Option<&T>)"
             inner = unopt(e.ty)
             e.coerce = optional_ref(inner)

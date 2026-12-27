@@ -120,7 +120,7 @@ are not in the language either: they are reached through an external function (s
 | `T?` | A `T` or `none`. A plain `T` is accepted where `T?` is expected. |
 
 `let` is fixed, `var` can change. Types are inferred; annotate `[]`, `mapOf()` and `none`: `var m: Map<String, Int> = mapOf()`.
-Text is built with `"${expr}"` only; write a literal dollar-brace as `\${`. `\n`, `\t`, `\"` and `\\` work.
+Text is built with `"${expr}"` only; write a literal dollar-brace as `\${`. `\n`, `\r`, `\t`, `\"` and `\\` work; any other sign after a backslash is an error.
 `print(x)` takes exactly one value and ends the line. Print structs, lists and optionals field by field: printed whole they
 appear in Rust's debug form (`Some(3)`, `P { x: 1 }`).
 
@@ -306,8 +306,12 @@ no parent
 b
 ```
 
-Only `if x != none { .. }` with a plain variable makes `x` a `T`, and only inside that block: an early `if x == none { return }`
-does not. The right side of `?:` is a value, never `return` or `throw`.
+Two ways make a plain variable `x` a `T`: inside `if x != none { .. }`, and in the rest of the block after an `if x == none { .. }` without `else` that always
+leaves (`return`, `throw`, `break`, `continue`). The second not when `x` is changed or asked for `none` again further down (`x == none`, `x ?: d`, `x?.f`): then write
+`let now = x` first and go on with `now`. The right side of `?:` is a value, also a `T?` (`a ?: b ?: "none of both"`), never `return` or `throw`.
+
+A struct or an enum may hold its own kind, straight (`enum Expr { Num(n: Int), Add(a: Expr, b: Expr) }`), as `T?` or in a List or Map. Somewhere it must be able to
+end: a variant without it, a `T?` or a list. A function that calls itself reads it. In external Rust such a field is a `Box`.
 
 ## Errors
 
@@ -363,7 +367,7 @@ cannot fail, `?.` reads a field of an optional. `find(x)??.name` does both: `fin
 
 What follows `catch e ->` is one expression of the same type as the call's result, or `throw ..`; not a block. For a call without
 a result it may be `print(..)`. `fn main() throws`: an error that reaches `main` prints `Error: ".."` to standard error and exits
-with code 1. There is no other way to choose the exit code.
+with code 1. `fn main() -> Int` (also with `throws`) returns the exit code, 0 to 255; another number stops the program.
 
 Amounts of money are Int (won, cents); rates, exchange and fees are Decimal, never Float:
 
@@ -393,7 +397,7 @@ A Decimal cannot go to an external Rust function or out of a library yet: pass `
 | `Int` | `n.toFloat()`, `n.toDecimal()`; the bits: `a.and(b)`, `a.or(b)`, `a.xor(b)`, `n.shl(k)`, `n.shr(k)` (keeps the sign). Bits that leave on the left are gone, which is no overflow; a shift by fewer than 0 or more than 63 places stops the program |
 | `Float` | `x.toInt()`, `x.round()` (Int; a half goes to the even number: `2.5` gives 2, `3.5` gives 4; stops the program when it fits no Int), `x.roundTo(2)` (Float, to two places), `x.pow(y)` (`y` is a Float: `x.pow(2.0)`; a root is `x.pow(0.5)`) |
 | `Decimal` | `x.round(2)` (a half goes away from 0), `x.roundDown(2)` (cuts off), `x.roundEven(2)`; below 0 for tens: `x.roundDown(-1)`; `a.divide(b, 4)`, `a.divideDown(b, 4)` (cuts off); `x.toInt()` (drops the fraction); `x.text(2)` (`"1.10"`). A result that does not fit and a division by 0 stop the program |
-| free | `print(x)`, `toInt(s)`, `toDecimal(s)` (both throw), `args()`, `readLines()`, `mapOf()` |
+| free | `print(x)`, `toInt(s)`, `toDecimal(s)` (both throw), `args()`, `readLines()` (all that is typed or piped in), `readLine(question)` (`String?`: asks, waits for one line; `none` when nothing more comes), `mapOf()` |
 | files | `readFile(path)` (String), `writeFile(path, text)`, `appendFile(path, text)`, `removeFile(path)`, `listFiles(folder)` (`List<String>`, sorted): all throw; `fileExists(path)` (Bool, false for a folder) |
 | JSON | `toJson(value)` (String), `fromJson(text)` (throws; reads the type that the place asks for), `pickJson(text)` (the same, but passes over fields that the type does not name) |
 | other servers | `httpGet(url)`, `httpSend(method, url, headers, body)` (both throw and give a `Response`), `urlPart(text)` (String) |

@@ -334,7 +334,9 @@ class Interp:
     def outcome(self):
         main = self.fns["main"]
         try:
-            self.call(main, [])
+            code = self.call(main, []) or 0
+            if not 0 <= code <= 255:
+                raise Panic(f"an exit code is a number from 0 to 255, not {code}")
         except Thrown as t:
             return Outcome("".join(self.out), 1, "Error: " + self.debug(t.value, main.err or "String"))
         except Panic as p:
@@ -347,7 +349,7 @@ class Interp:
             return Outcome("".join(self.out), TIMEOUT, "out of fuel")
         except RecursionError:
             return Outcome("".join(self.out), CRASH, "stack exhausted")
-        return Outcome("".join(self.out), 0, "")
+        return Outcome("".join(self.out), code, "")
 
     def call(self, f, argv):
         if getattr(f, "agent", None) == "step":
@@ -385,12 +387,14 @@ class Interp:
         elif isinstance(st, ExprStmt):
             self.expr(st.expr, frame)
         elif isinstance(st, If):
+            n, guard = getattr(st, "narrow", None), getattr(st, "guard", False)
             if self.expr(st.cond, frame):
-                n = getattr(st, "narrow", None)
-                if n is not None:
+                if n is not None and not guard:
                     frame[n] = frame[n.base]
                 self.block(st.then, frame)
             else:
+                if guard:  # what follows the if has the value
+                    frame[n] = frame[n.base]
                 self.block(st.else_, frame)
         elif isinstance(st, Serve):
             self.serve(st, frame)
@@ -487,8 +491,8 @@ class Interp:
         elif isinstance(target, FieldGet):
             self.expr(target.obj, frame).fields[target.name] = v
         elif isinstance(target, Index):
-            xs = self.expr(target.obj, frame)
-            xs[self.index(xs, self.expr(target.index, frame))] = v
+            xs, i = self.in_turn(target, [target.index], frame)
+            xs[self.index(xs, *i)] = v
         else:
             raise TypeError(type(target))
 
@@ -688,7 +692,12 @@ class Interp:
             lines = text.split("\n")
             if lines and lines[-1] == "":
                 lines.pop()
-            return [ln.removesuffix("\r") for ln in lines]
+            ended = len(lines) if text.endswith("\n") else len(lines) - 1  # Rust takes a \r away only in front of a \n
+            return [ln.removesuffix("\r") if k < ended else ln for k, ln in enumerate(lines)]
+        if name == "readLine":
+            self.out.append(argv[0])
+            line, end, self.stdin = self.stdin.partition("\n")
+            return line.removesuffix("\r") if end else line or None
         if name == "toInt":
             v, why = parse_int(argv[0])
             if why:

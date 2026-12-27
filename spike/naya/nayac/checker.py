@@ -18,7 +18,9 @@ from .web import SERVE
 
 COPY = {"Int", "Bool", "Float", "Decimal"}
 # built-in fns: name -> (param types, return type, throws)
-BUILTINS = {"toInt": (["String"], "Int", True), "toDecimal": (["String"], "Decimal", True), **{n: f[:3] for n, f in (FILES | TIME | WEB | AGENT).items()}}
+BUILTINS = {"toInt": (["String"], "Int", True), "toDecimal": (["String"], "Decimal", True), **{n: f[:3] for n, f in (FILES | TIME | WEB | AGENT).items()},
+            "readLine": (["String"], "String?", False)}
+UNWRAP = "unwrap it with 'if x != none { ... }' or 'x ?: default'"
 HELD = {"EmptyList": "an empty list", "EmptyMap": "'mapOf()'", "None": "'none'"}  # values whose type comes from where they go
 
 
@@ -153,11 +155,14 @@ class Checker:
             self.types_log.append(struct_text(s))
         if not self.errors:
             self.endless()
+        self.boxed = self.boxes()
         for f in self.p.fns:
             self.where = getattr(f, "file", None)
             self.tvars = tuple(t.name for t in getattr(f, "tparams", []))
             f.err = None
             self.attempt(lambda f=f: self.signature(f))
+            if f.name == "main" and f.ret not in ("Unit", "Int"):
+                self.attempt(lambda f=f: self.err(f"main returns nothing, or an Int: the exit code of the program, not {f.ret}", f.pos))
             self.types_log.append(f"fn {f.name}(" + ", ".join(f"{q.name}: {q.type}" for q in f.params)
                                   + f") -> {f.ret}" + (" throws" if f.throws else ""))
         self.tvars = ()
@@ -263,12 +268,45 @@ class Checker:
         e.args = args
         e.taken_over = {"struct": e.name, "from": src, "type": t, "taken": taken, "named": [n for n in want if n in named], "dropped": [n for n in have if n not in taken]}
 
+    def boxes(self):
+        """The fields that Rust has to put behind a pointer, because the value they hold may hold one of the owner's kind again: a Box
+        for as few as close every circle, in the order of the program. {(type, variant or None, field)}"""
+        fields = [(d.name, v, n, unopt(t)) for d, vs in [*((s, [(None, s.fields)]) for s in self.p.structs), *((en, en.variants) for en in self.p.enums)]
+                  for v, fs in vs for n, t in fs if unopt(t) in self.structs or unopt(t) in self.enums]
+        holds, boxed = {}, set()
+        for owner, _, _, t in fields:
+            holds.setdefault(owner, []).append(t)
+
+        def reaches(t, owner):
+            seen, todo = set(), [t]
+            while todo:
+                if (x := todo.pop()) == owner:
+                    return True
+                if x not in seen:
+                    seen.add(x)
+                    todo += holds.get(x, [])
+            return False
+        for owner, v, n, t in fields:
+            if reaches(t, owner):
+                holds[owner].remove(t)
+                boxed.add((owner, v, n))
+        return boxed
+
     def endless(self):
-        """A value that holds one of its own kind, which holds one again: only a list or a map between them can end that."""
-        holds = {d.name: [unopt(t) for _, t in fs if not is_list(unopt(t)) and not is_map(unopt(t))] for d, fs in
+        """A value that holds one of its own kind, which holds one again, and nothing between them that can be empty (a list, a map,
+        a T? or an enum with another variant): nobody could ever make the first one."""
+        made, more = set(), True
+
+        def fine(fs):
+            return all(is_opt(t) or is_list(t) or is_map(t) or t in made or t not in self.structs and t not in self.enums for _, t in fs)
+        while more:
+            more = {s.name for s in self.p.structs if fine(s.fields)} | {en.name for en in self.p.enums if any(fine(fs) for _, fs in en.variants)}
+            more -= made
+            made |= more
+        holds = {d.name: [t for _, t in fs if t not in made and (t in self.structs or t in self.enums)] for d, fs in
                  [(s, s.fields) for s in self.p.structs] + [(en, [f for _, fs in en.variants for f in fs]) for en in self.p.enums]}
         told = set()
-        for d in sorted([*self.p.structs, *self.p.enums], key=lambda d: d.pos):
+        for d in sorted([d for d in [*self.p.structs, *self.p.enums] if d.name not in made], key=lambda d: d.pos):
             ways, seen = [[d.name]], set()
             while ways and d.name not in told:
                 way = ways.pop(0)
@@ -277,7 +315,7 @@ class Checker:
                         told.update(way)
                         self.where = getattr(d, "file", None)
                         self.attempt(lambda d=d, way=way: self.err(f"a value of '{d.name}' would hold itself without an end ({' -> '.join([*way, d.name])}): "
-                                                                   f"put a List or a Map in between, like List<{d.name}>", d.pos))
+                                                                   f"let it be empty somewhere, like {d.name}? or List<{d.name}>", d.pos))
                         break
                     if t in holds and t not in seen:
                         seen.add(t)
@@ -392,8 +430,38 @@ class Checker:
 
     def block(self, stmts, scopes):
         scopes = scopes + [{}]
-        for st in stmts:
+        for k, st in enumerate(stmts):
             self.guarded(st, scopes)
+            if st.ok and (n := self.passed(st, stmts[k + 1:])):
+                scopes.append({n.name: n})
+                self.block_rest(st, n, stmts[k + 1:], scopes)
+                return
+
+    def block_rest(self, st, n, rest, scopes):
+        """What follows `if x == none { return }`: x is the value there. (Rust: let Some(x) = x else { return };)"""
+        self.block(rest, scopes)
+        if n.uses:
+            self.syms.append(n)
+            st.narrow, st.guard = n, True
+            self.types_log.append(f"  {st.pos[0]}:{st.pos[1]}  from here on {n.name}: {n.ty}")
+
+    def passed(self, st, rest):
+        """`if x == none { .. }` that always leaves: the x of the rest of the block. Not when the rest changes x or asks it again
+        whether it is none: such a program was right before this was understood."""
+        c = getattr(st, "cond", None)
+        if not (type(st) is If and isinstance(c, Binary) and c.op == "==" and isinstance(c.left, Var) and isinstance(c.right, NoneLit)
+                and not st.else_ and leaves(st.then)):
+            return None
+        x = c.left.sym
+        is_x = lambda e: isinstance(e, Var) and e.name == x.name
+        asked = any(isinstance(e, Elvis) and is_x(e.left) or isinstance(e, SafeNav) and is_x(e.obj)
+                    or isinstance(e, Binary) and isinstance(e.right, NoneLit) and is_x(e.left) for e in walk_exprs(rest))
+        changed = any(isinstance(s, Assign) and is_x(s.target) for s in walk_stmts(rest))
+        if asked or changed:
+            x.still = f"the 'if {x.name} == none' at {fmt_pos(st.pos)} settles it only where {x.name} is not {'changed' if changed else 'asked for none'} again further down: " \
+                      f"write let now = {x.name} before it, and go on with now"
+            return None
+        return Sym(x.name, unopt(x.ty), "narrow", c.left.pos, self.cur.name, self.depth, base=x)
 
     def guarded(self, st, scopes):
         """Check one statement; after a mistake in it the next ones are still checked."""
@@ -419,7 +487,7 @@ class Checker:
         if is_opt(want) and got == unopt(want):
             e.some = True
             return got
-        hint = " (it may be none: unwrap it with 'if x != none { ... }' or 'x ?: default')" \
+        hint = f" (it may be none: {self.still(e) or UNWRAP})" \
             if is_opt(got) and unopt(got) == want else self.exact_hint(e, unopt(want), unopt(got))
         self.err(mismatch.format(want=want, got=opt_name(got)) + hint, e.pos)
 
@@ -615,13 +683,18 @@ class Checker:
         e.ty = t = self._expr(e, scopes)
         return t
 
+    @staticmethod
+    def still(e):
+        """Why a variable may still be none behind an `if x == none { return }`: see passed."""
+        return getattr(e.sym, "still", None) if isinstance(e, Var) else None
+
     def field_type(self, t, name, pos, obj):
         st = self.structs.get(t)
         fd = dict(st.fields) if st else {}
         if is_opt(t) and unopt(t) in self.structs:
             o = src_of(obj)
-            self.err(f"type {t} has no field '{name}' (the value may be none: use {o}?.{name} "
-                     f"or check '{o} != none' first)", pos)
+            self.err(f"type {t} has no field '{name}' (the value may be none: "
+                     + (self.still(obj) or f"use {o}?.{name} or check '{o} != none' first") + ")", pos)
         if name not in fd:
             self.err(f"type {t} has no field '{name}'" + meant(name, fd), pos)
         return fd[name]
@@ -683,7 +756,11 @@ class Checker:
             lt = self.expr(e.left, scopes)
             if not is_opt(lt):
                 self.err(f"left side of '?:' must be optional, found {lt}", e.pos)
-            self.accept(e.right, unopt(lt), scopes, "right side of '?:' must be {want}, found {got}")
+            self.expects(e.right, unopt(lt))
+            rt = self.expr(e.right, scopes)
+            if rt == lt:  # both may be none, and so may the result
+                return lt
+            self.accept(e.right, unopt(lt), scopes, "right side of '?:' must be {want}, found {got}", got=rt)
             return unopt(lt)
         if isinstance(e, ListLit):
             if not e.items:
@@ -824,6 +901,8 @@ class Checker:
                              e.pos)
                 expected, result = self.generic_call(e, self.fns[e.name], scopes)
             elif e.name in self.fns:
+                if e.name == "main" and self.fns["main"].ret != "Unit":
+                    self.err("what main returns is the exit code of the program, so nobody else can ask for it: put the work into a function of its own", e.pos)
                 expected = [p.type for p in self.fns[e.name].params]
                 result = self.fns[e.name].ret
             elif e.name in JSON:
@@ -951,9 +1030,7 @@ class Checker:
                         self.syms.append(s)
                         arm.syms.append(s)
                         scope[b] = s
-            inner = scopes + [scope]
-            for st in arm.body:
-                self.guarded(st, inner)
+            self.block(arm.body, scopes + [scope])
             last = arm.body[-1] if arm.body else None
             if last is not None and not last.ok:
                 raise Known(arm.variant, *arm.pos)
@@ -1007,6 +1084,12 @@ def ends(st):
     if isinstance(st, ExprStmt) and isinstance(st.expr, Match):
         return all(always_ends(a.body) for a in st.expr.arms)
     return False
+
+
+def leaves(body):
+    """Does nothing ever go on behind body: does it return, throw, break or continue on every path?"""
+    return any(ends(st) or isinstance(st, (Break, Continue)) or isinstance(st, If) and bool(st.else_) and leaves(st.then) and leaves(st.else_)
+               or isinstance(st, ExprStmt) and isinstance(st.expr, Match) and all(leaves(a.body) for a in st.expr.arms) for st in body)
 
 
 def breaks(body):

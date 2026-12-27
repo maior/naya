@@ -54,6 +54,7 @@ class Places:
         self.overrides = overrides or {}   # codegen's (kind, fn, pos) -> value: a mutant's choice counts here too
         self.accesses: dict = {}           # fn name -> [Access] in source order
         self.loops_at: dict = {}           # (fn, pos) -> enclosing loops
+        self.written = {id(e) for f in prog.fns for e in own.written(f)}  # the indexes that name a place to change
 
     def run(self):
         mutated = {(s.fn, tuple(p)): what for s, p, what in self.o.mutations}
@@ -131,12 +132,36 @@ class Places:
 
     def index_first(self, fn, e):
         """Does the index change the list it indexes (`xs[tick(xs)]`)? Rust lends the list before it runs the index
-        (E0499, E0502); Naya only then reads the list, so the index goes into a temporary (Track J4)."""
-        return self.changed_by(fn, e.obj, [e.index])
+        (E0499, E0502); Naya only then reads the list, so the index goes into a temporary (Track J4).
+        An index that only reads the list is the same when the place is changed: `p.xs[p.xs.size - 1] = 5`."""
+        return self.changed_by(fn, e.obj, [e.index]) or id(e) in self.written and self.read_by(fn, e.obj, [e.index])
 
     def receiver_last(self, fn, e):
-        """Do a method's arguments change its receiver (`xs.add(tick(xs))`)? The same, for the arguments."""
-        return self.changed_by(fn, e.obj, e.args)
+        """Do a method's arguments change its receiver (`xs.add(tick(xs))`)? The same, for the arguments: and
+        `g[0].add(g.size)` lends g for the item before it reads its size."""
+        if self.changed_by(fn, e.obj, e.args):
+            return True
+        at = e.obj
+        while isinstance(at, FieldGet):
+            at = at.obj
+        return e.method.effect == "mut" and isinstance(at, Index) and self.read_by(fn, e.obj, e.args)
+
+    def read_by(self, fn, place, exprs):
+        """Do exprs use the variable of the place, at the place or above or below it?"""
+        root = root_var(place)
+        if root is None:
+            return False
+        path, e = [], place
+        while isinstance(e, (FieldGet, Index)):
+            path = [] if isinstance(e, Index) else [e.name, *path]
+            e = e.obj
+        inside = {id(x) for x in walk_exprs(exprs)}
+        for a in self.accesses[fn]:
+            if a.sym is root.sym and id(a.node) in inside:
+                read = a.path[:a.path.index("[]")] if "[]" in a.path else a.path
+                if all(x == y for x, y in zip(read, path)):
+                    return True
+        return False
 
     def changed_by(self, fn, place, exprs):
         root = root_var(place)

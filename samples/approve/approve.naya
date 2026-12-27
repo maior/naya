@@ -1,0 +1,13 @@
+import rule
+
+// req R3: Another program can tell the answers apart: 0 is yes, 2 is no.
+fn main() -> Int throws {
+    var answers = Answers(mapOf())
+    let why = against(rules(), answers)?
+    if why == none {
+        print("allowed")
+        return 0
+    }
+    print("refused: ${why}")
+    return 2
+}

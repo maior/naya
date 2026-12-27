@@ -2,6 +2,7 @@
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -11,6 +12,11 @@ from nayac.errors import NayaError
 from nayac.lexer import tokenize
 
 files = [f for d in ("samples", "spike/naya/examples", "spike/self") for f in sorted((ROOT / d).rglob("*.naya"))]
+signs = [f'let s = "a\\{c}b"' for c in 'ntr"\\$qR0{'] + ['"a\\\nb"', '"a\\', '"\\r\\n${x}\\r"']  # what stands behind a backslash
+box = tempfile.TemporaryDirectory()
+for k, text in enumerate(signs):
+    (Path(box.name) / f"sign{k}.naya").write_text(text, encoding="utf-8", newline="")
+files += sorted(Path(box.name).iterdir())
 words, other = 0, []
 for f in files:
     try:

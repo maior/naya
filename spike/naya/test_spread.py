@@ -160,8 +160,10 @@ def test_a_program_without_it_has_an_empty_list():
 def test_a_type_that_holds_itself_without_an_end_is_refused():
     """Found by test_spread_random.py: rustc said E0072."""
     main = "\n\nfn main() {\n    print(1)\n}\n"
-    for types, way in (("struct A(b: A?)", "A -> A"), ("struct A(n: Int, b: B)\n\nstruct B(a: A?)", "A -> B -> A"), ("enum E { X(e: E), Y }", "E -> E"),
-                       ("struct A(s: S)\n\nenum S { X(a: A), Y } ", "A -> S -> A")):
+    for types, way in (("struct A(b: A)", "A -> A"), ("struct A(n: Int, b: B)\n\nstruct B(a: A)", "A -> B -> A"), ("enum E { X(e: E), Y(n: Int, e: E) }", "E -> E"),
+                       ("struct A(s: S)\n\nenum S { X(a: A), Y(a: A) } ", "A -> S -> A")):
         said = says(types + main, "")
         assert way in said and "List" in said, said
+    for ends in ("struct A(b: A?)", "struct A(n: Int, b: B)\n\nstruct B(a: A?)", "enum E { X(e: E), Y }", "struct A(s: S)\n\nenum S { X(a: A), Y } "):
+        assert "Box<" in compile_source(ends + main, "p.naya").rust  # all four were refused as well, until 2026-12-27
     compile_source("struct A(n: Int, more: List<A>)\n\nstruct B(m: Map<String, B>, a: A, c: A?)" + main, "p.naya")

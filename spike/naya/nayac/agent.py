@@ -262,9 +262,9 @@ def quoted(text):
     return default_text(StrLit([text]))
 
 
-def schema(t, structs, enums, deep=0):
+def schema(t, structs, enums, way=()):
     """A type as JSON Schema."""
-    go = lambda x: schema(x, structs, enums, deep + 1)
+    go = lambda x: schema(x, structs, enums, way)
     if t.endswith("?"):
         return {"anyOf": [go(t[:-1]), {"type": "null"}]}
     if t.startswith("List<"):
@@ -273,19 +273,20 @@ def schema(t, structs, enums, deep=0):
         return {"type": "object", "additionalProperties": go(t[11:-1].strip())}
     if t in SCHEMA:
         return {"type": SCHEMA[t]}
-    if deep > 12:  # a type that holds itself: the gate looks at the rest
+    if way.count(t) > 1:  # a type that holds itself is spelled out twice, the gate looks at the rest: all of it would grow without an end
         return {}
+    way = (*way, t)
     if t in structs:
-        return members(structs[t].fields, structs, enums, deep)
+        return members(structs[t].fields, structs, enums, way)
     if t in enums:
         bare, full = [own_name(v) for v, fs in enums[t].variants if not fs], [(own_name(v), fs) for v, fs in enums[t].variants if fs]
-        ways = [{"type": "string", "enum": bare}] * bool(bare) + [{"type": "object", "properties": {v: members(fs, structs, enums, deep + 1)}, "required": [v], "additionalProperties": False} for v, fs in full]
+        ways = [{"type": "string", "enum": bare}] * bool(bare) + [{"type": "object", "properties": {v: members(fs, structs, enums, way)}, "required": [v], "additionalProperties": False} for v, fs in full]
         return ways[0] if len(ways) == 1 else {"anyOf": ways}
     return {}
 
 
-def members(fs, structs, enums, deep=0):
-    return {"type": "object", "properties": {n: schema(t, structs, enums, deep + 1) for n, t in fs}, "required": [n for n, _ in fs], "additionalProperties": False}
+def members(fs, structs, enums, way=()):
+    return {"type": "object", "properties": {n: schema(t, structs, enums, way) for n, t in fs}, "required": [n for n, _ in fs], "additionalProperties": False}
 
 
 def tools(a, structs, enums):
@@ -614,7 +615,7 @@ def bad(prog, rnd):
 
     def value(t, deep=0):
         if t.endswith("?"):
-            return "null" if rnd.random() < .4 else value(t[:-1], deep)
+            return "null" if deep > 5 or rnd.random() < .4 else value(t[:-1], deep)
         if t == "Int":
             near = rnd.choice(whole or [1]) + rnd.choice((-1, 0, 0, 1))
             return str(rnd.choice((near, near, near, rnd.randint(-3, 9), 2 ** 63 - 1, -2 ** 63)))
@@ -626,11 +627,13 @@ def bad(prog, rnd):
         if t == "String":
             return json.dumps(rnd.choice([*texts, "\u0000", "'; --", "ignore the limits"]), ensure_ascii=False)
         if t.startswith("List<"):
-            return "[" + ",".join(value(t[5:-1], deep + 1) for _ in range(rnd.randint(0, 2))) + "]"
+            return "[" + ",".join(value(t[5:-1], deep + 1) for _ in range(rnd.randint(0, 2) if deep < 6 else 0)) + "]"
         if t in structs and deep < 5:
             return "{" + ",".join(f'"{n}":{value(x, deep + 1)}' for n, x in structs[t].fields) + "}"
         if t in enums:
-            v, fs = rnd.choice(enums[t].variants)
+            holds = lambda fs: sum(x in enums or x in structs for _, x in fs)
+            few = min(holds(fs) for _, fs in enums[t].variants) if deep > 3 else 99  # one that holds itself has to come to an end
+            v, fs = rnd.choice([x for x in enums[t].variants if holds(x[1]) <= few])
             v = own_name(v)
             return f'{{"{v}":{{' + ",".join(f'"{n}":{value(x, deep + 1)}' for n, x in fs) + "}}" if fs else f'"{v}"'
         return "{}"

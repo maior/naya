@@ -16,6 +16,7 @@
 | `planner` | 서로 기다리는 일을 사람에게 나누기 | `naya verify planner/planner.naya` |
 | `stockroom` | 먼저 들어온 것부터 내보내기, 이익 계산 | `naya verify stockroom/stockroom.naya` |
 | `sheet` | 식을 읽어 계산하기 | `naya verify sheet/sheet.naya` |
+| `approve` | 자기를 품는 규칙, 한 줄씩 묻기, 종료 코드 | `naya run approve/approve.naya` |
 | `messages` | 외부 Rust 라이브러리(`regex`) 부르기 | `naya verify messages/messages.naya` |
 | `loan` | 같은 계산을 Python, 직접 쓴 Rust, Naya로. 답, 속도, 코드 양을 비교 | [안내](loan/README.md)를 따라 한다 |
 | `settle` | 거래 100만 줄 정산 배치를 Python, 직접 쓴 Rust, Naya로. 직접 쓴 Rust가 이기는 예 | [안내](settle/README.md)를 따라 한다 |

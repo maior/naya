@@ -70,7 +70,7 @@ class Codegen:
     def stdlib_call(self, e):
         """recv.name(args) through stdlib.rust_method, with placeholders so only the method's own Rust is marked."""
         given = e.name == "toDecimal" or e.name in HELPERS and e.obj.ty != "Decimal"  # the receiver becomes an argument
-        recv = self.expr(e.obj, OPERAND) if isinstance(e.obj, IntLit) else self.pin(e.obj, 0 if given else OPERAND)  # 7.toFloat() is 7_f64
+        recv = self.expr(e.obj, OPERAND) if isinstance(e.obj, IntLit) else self.pin(e.obj) if given else self.base(e.obj)  # 7.toFloat() is 7_f64
         args = [self.pin(a, OPERAND if e.name in BITS else 0) for a in e.args]  # getOrNull(9223372036854775807): a bare literal would be i32 there
         if e.name in ("contains", "startsWith", "endsWith") or is_map(e.obj.ty) and e.name in ("get", "containsKey") \
                 and e.args[0].ty == "String":
@@ -197,7 +197,7 @@ class Codegen:
             self.emit(self.derive(en.name, renamed))
             self.emit(f"enum {en.name} {{")
             for v, flds in en.variants:
-                body = " { " + ", ".join(f"{snake(n)}: {self.rust_type(t)}" for n, t in flds) + " }" if flds else ""
+                body = " { " + ", ".join(f"{snake(n)}: {self.field_type((en.name, v, n), t)}" for n, t in flds) + " }" if flds else ""
                 self.emit(f"{own_name(v)}{body},", 1)
             self.emit("}")
             self.spans[en.name] = (start, len(self.lines))
@@ -215,7 +215,7 @@ class Codegen:
             self.emit(self.derive(s.name, renamed))
             self.emit(f"struct {s.name} {{")
             for n, t in s.fields:
-                self.emit(f"{snake(n)}: {self.rust_type(t)},", 1)
+                self.emit(f"{snake(n)}: {self.field_type((s.name, None, n), t)},", 1)
             self.emit("}")
             self.spans[s.name] = (start, len(self.lines))
             self.emit("")
@@ -263,12 +263,16 @@ class Codegen:
         called = {c["callee"] for c in self.o.calls} - set(self.c.fns)
         for name in files.needed(called):
             self.lines += helper("helper.files", [re.sub(r"\bfile_error\b", self.names.fresh("file_error"), ln) for ln in helper_lines(files.RUST[name], name, self.names)])
+        if "readLine" in called:
+            self.lines += helper("helper.read_line", helper_lines(READ_LINE, "read_line", self.names))
+        if getattr(self, "uses_exit_code", False):
+            self.lines += helper("main.code", helper_lines(EXIT_CODE, "exit_code", self.names))
         for name in clock.needed(called):
             self.lines += helper("helper.time", helper_lines(clock.RUST[name], name, self.names))
         if self.uses_decimal():
             self.lines += helper("helper.decimal", decimals.rust(self.decimal_mod))
         if any(self.json_types.values()):
-            self.lines += helper("helper.json", jsons.rust(self.json_mod, self.json_types["toJson"], self.json_types["fromJson"], self.c.structs, self.c.enums, self.json_types["pickJson"], exact=self.exact_json))
+            self.lines += helper("helper.json", jsons.rust(self.json_mod, self.json_types["toJson"], self.json_types["fromJson"], self.c.structs, self.c.enums, self.json_types["pickJson"], exact=self.exact_json, boxed=self.c.boxed))
         if "urlPart" in called:
             self.lines += helper("helper.ask", helper_lines(ask.URL_PART, "url_part", self.names))
         if ask.asks(self.p):
@@ -417,8 +421,12 @@ class Codegen:
                     elif not last:
                         self.emit("return;", ind)
                 else:
-                    v = self.glue("error.result", "Ok(§)", self.expr(st.value)) if ok else self.expr(st.value)
-                    self.emit((v if ok else self.lead(st.value, v)) if last else f"return {v};", ind)
+                    v = self.expr(st.value)
+                    if code := self.cur_fn.name == "main":
+                        self.uses_exit_code = True
+                        v = self.glue("main.code", f"{self.names.fresh('exit_code')}(§)", v)
+                    v = self.glue("error.result", "Ok(§)", v) if ok else v
+                    self.emit((v if ok or code else self.lead(st.value, v)) if last else f"return {v};", ind)
             elif isinstance(st, Throw):
                 if id(st) in self.refusing:
                     self.emit(self.refused(st), ind)
@@ -433,14 +441,15 @@ class Codegen:
                                   "the optional already holds a reference (or a Copy value): match it as is" if held
                                   else "the optional owns its value: match through & so it is not moved out")
                     src = ("&" if v == "&x" else "*" if self.behind(st.cond.left) else "") + x
-                    self.emit(self.picked("narrow", st, f"if let Some({x}) = {src}") + " {", ind)
+                    guard = getattr(st, "guard", False)  # the rest of the block has the value
+                    self.emit(self.picked("narrow", st, f"let Some({x}) = {src} else" if guard else f"if let Some({x}) = {src}") + " {", ind)
                 else:
                     self.emit(f"if {self.head(st.cond)} {{", ind)
                 self.block(st.then, ind + 1)
                 if st.else_:
                     self.emit("} else {", ind)
                     self.block(st.else_, ind + 1)
-                self.emit("}", ind)
+                self.emit("};" if getattr(st, "guard", False) else "}", ind)
             elif isinstance(st, For):
                 self.emit(f"for {self.for_head(st)} {{", ind)
                 self.block(st.body, ind + 1)
@@ -659,7 +668,16 @@ class Codegen:
         pat = ("&" if self.places.whole(fn, st.sym, c.cond) else "") + snake(st.var) if used else "_"
         return self.glue("idiom.find", "§.iter().find(|§| §)", self.expr(st.iter, OPERAND), pat, self.expr(c.cond))
 
-    def field_init(self, fname, a):
+    def field_type(self, at, t):
+        """A field that may hold one of its owner's kind again stands behind a pointer (checker.boxes)."""
+        return self.rule("type.box", "Box<") + self.rust_type(t) + self.rule("type.box", ">") if at in self.c.boxed else self.rust_type(t)
+
+    def is_boxed(self, e):
+        return isinstance(e, FieldGet) and (e.obj.ty, None, e.name) in self.c.boxed
+
+    def field_init(self, fname, a, at):
+        if at in self.c.boxed:
+            return f"{snake(fname)}: " + self.glue("type.box", "Box::new(§)", self.expr(a))
         v = self.expr(a)  # the field shorthand `P { name }`: a bare variable of the field's name
         bare = isinstance(a, Var) and a.name == fname and not a.sym.deref and not getattr(a, "some", False) \
             and getattr(a, "coerce", None) is None and not self.behind(a)
@@ -835,7 +853,10 @@ class Codegen:
         c = getattr(e, "coerce", None)
         # `&a % b` is `(&a) % b` and `&n as i64` casts the reference: what a coercion is written on is an operand (J4)
         lent = c in ("ref", "mutref") and self.behind(e)  # it is a reference already
-        s = snake(e.name) if lent else self._expr(e, OPERAND if c else parent_prec)
+        if c in ("ref", "mutref") and self.is_boxed(e) and not is_opt(e.ty) and not getattr(e, "item", False):
+            s = f"{self.base(e.obj)}.{snake(e.name)}"  # `&e.left` is taken for a `&Expr` as it is, but not where a type parameter reads it
+        else:
+            s = snake(e.name) if lent else self._expr(e, OPERAND if c else parent_prec)
         if id(e) in self.stopping:  # a running server tells the line of the Rust where it stopped
             s = self.marked(("stop", id(e)), s)
         if isinstance(e, Var):  # every use of a variable is located, so an error on it finds its binding decision
@@ -903,8 +924,13 @@ class Codegen:
                     parts.append("..")
                 pat += " { " + ", ".join(parts) + " }"
             value = not getattr(e, "is_stmt", False)
-            body = self.inline_block(arm.body, value) if arm.is_block else self.lead(
+            boxed = [snake(x.name) for x in arm.syms if x.uses and (enum, arm.variant, x.field) in self.c.boxed]
+            body = self.inline_block(arm.body, value) if arm.is_block else self.expr(arm.body[0].expr) if boxed else self.lead(
                 arm.body[0].expr, self.expr(arm.body[0].expr))
+            if boxed:  # what the arm works with is the value itself, or a reference to it, as for every other field
+                opened = "".join(f"let {x} = {'*' if mode == 'move' else '&**'}{x}; " for x in boxed)
+                body = self.rule("type.box", "{ " + opened) + body.removeprefix("{ ").removesuffix(" }") + self.rule("type.box", " }") if arm.is_block \
+                    else self.rule("type.box", "{ " + opened) + self.lead(arm.body[0].expr, body) + self.rule("type.box", " }")
             arms.append(f"{pat} => {body},")
         self.match_log[id(e)] = {"fn": self.cur_fn.name, "node": e, "rust": plain(f"match {s} {{")}
         return self.marked(("match", id(e)), f"match {s}") + " { " + " ".join(arms) + " }"
@@ -919,6 +945,20 @@ class Codegen:
                 args.append(self.pin(p))
         return rust_str(text), args
 
+    def index_first(self, e, ix):
+        """A reference to the item, whose index is worked out before the list is lent."""
+        at, ref = self.names.fresh_prefix("at"), "&mut" if id(e) in self.written else "&"
+        return self.glue("index.first", f"{{ let {at} = {ix}(§); {ref} §[{at}] }}", self.expr(e.index), self.base(e.obj))
+
+    def base(self, e):
+        """What stands before a dot or a bracket: Rust looks through a reference there by itself (clippy::explicit_auto_deref)."""
+        if isinstance(e, Index) and getattr(e, "coerce", None) is None and self.places.index_first(self.cur_fn.name, e):
+            self.uses_ix = True
+            return self.rule("index.first", "(") + self.index_first(e, self.names.fresh("ix")) + self.rule("index.first", ")")
+        if self.is_boxed(e) and getattr(e, "coerce", None) is None and not is_opt(e.ty):
+            return f"{self.base(e.obj)}.{snake(e.name)}"
+        return self.pin(e, OPERAND)
+
     def _expr(self, e, parent_prec):
         if isinstance(e, IntLit):
             return self.rule("int.i64", f"{e.value}_i64") if getattr(self, "i64_lits", False) else str(e.value)
@@ -929,11 +969,9 @@ class Codegen:
             self.uses_ix = True
             ix = self.names.fresh("ix")
             if self.places.index_first(self.cur_fn.name, e):  # xs[tick(xs)]: the index changes the list it indexes
-                at, ref = self.names.fresh_prefix("at"), "&mut" if id(e) in self.written else "&"
-                s = self.glue("index.first", f"*{{ let {at} = {ix}(§); {ref} §[{at}] }}", self.expr(e.index),
-                              self.expr(e.obj, OPERAND))
+                s = self.rule("index.first", "*") + self.index_first(e, ix)
                 return self.rule("index.first", "(") + s + self.rule("index.first", ")") if parent_prec == OPERAND else s
-            return self.glue("index.ix", f"§[{ix}(§)]", self.expr(e.obj, OPERAND), self.expr(e.index))
+            return self.glue("index.ix", f"§[{ix}(§)]", self.base(e.obj), self.expr(e.index))
         if isinstance(e, BoolLit):
             return "true" if e.value else "false"
         if isinstance(e, NoneLit):
@@ -948,11 +986,14 @@ class Codegen:
             recv = self.picked("safe_nav", e, self.expr(o, OPERAND) + (".as_ref()" if how == "as_ref" else ""))
             ft = dict(self.c.structs[unopt(o.ty)].fields)[e.name]
             body = f"{v}.{snake(e.name)}" + ("" if is_copy(ft) else ".clone()")
+            if (unopt(o.ty), None, e.name) in self.c.boxed:
+                body = self.rule("type.box", "(*") + f"{v}.{snake(e.name)}" + self.rule("type.box", ")") + ".clone()"
             return recv + self.rule("safe_nav", f".{'and_then' if is_opt(ft) else 'map'}(|{v}| {body})")
         if isinstance(e, Elvis):
             right = self.expr(e.right)
             cheap = isinstance(e.right, (IntLit, BoolLit, NoneLit)) or (
                 isinstance(e.right, (Var, Unary)) and not getattr(e.right, "coerce", None))
+            both = is_opt(e.ty)  # the default may be none as well
             # Kotlin evaluates the default lazily; keep that unless the default is trivially cheap
             how = self.pick("elvis", e, "match", ["unwrap_or_else"],
                             "an error can leave from the default: a closure cannot return from the fn, so match") if fails(e.right) else \
@@ -961,8 +1002,9 @@ class Codegen:
                             "the default is a literal or a plain variable: evaluate it eagerly" if cheap else
                             "the default does work (a call or a copy): evaluate it lazily, as Kotlin does")
             if how == "match":
-                return self.picked("elvis", e, f"match {self.head(e.left)} {{ Some(v) => v, None => {right} }}")
+                return self.picked("elvis", e, f"match {self.head(e.left)} {{ Some(v) => {'Some(v)' if both else 'v'}, None => {right} }}")
             tail = f"unwrap_or({right})" if how == "unwrap_or" else f"unwrap_or_else(|| {right})"
+            tail = tail.removeprefix("unwrap_") if both else tail
             return f"{self.expr(e.left, OPERAND)}.{self.picked('elvis', e, tail)}"
         if isinstance(e, StrLit):
             if len(e.parts) == 1 and isinstance(e.parts[0], str):
@@ -985,7 +1027,10 @@ class Codegen:
         if isinstance(e, Catch):
             return self.catch(e)
         if isinstance(e, FieldGet):
-            return f"{self.expr(e.obj, OPERAND)}.{snake(e.name)}"
+            s = f"{self.base(e.obj)}.{snake(e.name)}"
+            if not self.is_boxed(e):
+                return s
+            return self.rule("type.box", "(*") + s + self.rule("type.box", ")") if parent_prec == OPERAND else self.rule("type.box", "*") + s
         if isinstance(e, ListLit) and not e.items:
             return self.rule("list.empty", "Vec::new()")  # not vec![]: clippy useless_vec
         if isinstance(e, ListLit):
@@ -1057,16 +1102,18 @@ class Codegen:
                 kind = "HashMap" if e.ty in self.o.hashed else "BTreeMap"
                 self.pick("map_kind", e, kind, [], self.o.maps[e.ty] or HASHED)
                 return self.picked("map_kind", e, f"{kind}::new()")
+            if e.name == "readLine" and e.name not in self.c.fns:
+                return self.glue("helper.read_line", f"{self.names.fresh('read_line')}(§)", self.str_arg(e.args[0], self.expr(e.args[0])))
             if e.name in FUNCTIONS and e.name not in self.c.fns:
                 return self.rule("fn.builtin", FUNCTIONS[e.name][2])
             if e.name in self.c.variants:
                 enum, flds = self.c.variants[e.name]
-                inits = [self.field_init(fname, a) for (fname, _), a in zip(flds, e.args)]
+                inits = [self.field_init(fname, a, (enum, e.name, fname)) for (fname, _), a in zip(flds, e.args)]
                 if not inits:
                     return self.rule("enum.variant", f"{enum}::{own_name(e.name)}")
                 return self.glue("enum.variant", f"{enum}::{own_name(e.name)} {{ § }}", ", ".join(inits))
             if e.name in self.c.structs:
-                inits = [self.field_init(fname, a) for (fname, _), a in zip(self.c.structs[e.name].fields, e.args)]
+                inits = [self.field_init(fname, a, (e.name, None, fname)) for (fname, _), a in zip(self.c.structs[e.name].fields, e.args)]
                 return self.glue("struct.new", f"{e.name} {{ § }}", ", ".join(inits))
             if e.name == "toInt" and e.name not in self.c.fns:
                 return self.glue("helper.to_int", f"{self.names.fresh('to_int')}(§)", self.str_arg(e.args[0], self.expr(e.args[0])))
@@ -1168,6 +1215,18 @@ SORTED_BY_FLOAT = ["fn sorted_by_float<T: Clone>(xs: &[T], key: impl FnMut(&T) -
                    "    keyed.into_iter().map(|(_, i)| xs[i].clone()).collect()", "}", ""]
 
 # Rust side of the built-in `toInt(s: String) -> Int throws`, appended only when a program uses it.
+READ_LINE = ["fn read_line(question: &str) -> Option<String> {",
+             "    use std::io::Write;",
+             '    print!("{question}");',
+             "    let _ = std::io::stdout().flush();",
+             "    std::io::stdin().lines().next()?.ok()",
+             "}", ""]
+EXIT_CODE = ["fn exit_code(code: i64) -> std::process::ExitCode {",
+             "    match u8::try_from(code) {",
+             "        Ok(code) => code.into(),",
+             '        Err(_) => panic!("an exit code is a number from 0 to 255, not {code}"),',
+             "    }",
+             "}", ""]
 TO_INT = ["fn to_int(s: &str) -> Result<i64, String> {",
           "    s.trim()",
           "        .parse::<i64>()",

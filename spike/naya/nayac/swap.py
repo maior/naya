@@ -42,8 +42,8 @@ def reason(prog):
     if any(x.fns for x in prog.externs):
         return "it calls external functions, and nobody knows what they remember"
     reach, (f, at) = web.Reach(prog), places[0]
-    if "readLines" in {n for g in prog.fns for n in reach.names[g.name]}:
-        return "it reads from the terminal (readLines)"
+    if asks := {"readLines", "readLine"} & {n for g in prog.fns for n in reach.names[g.name]}:
+        return f"it reads from the terminal ({min(asks)})"
     seen = set()
     while True:  # from serve back to main: what ran before it would run a second time
         seen.add(f.name)

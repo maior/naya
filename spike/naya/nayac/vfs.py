@@ -61,8 +61,9 @@ def left_in(folder):
 def same_name():
     """How this system decides that two names are one file: on a Mac a.txt is usually A.TXT, on Linux it is not."""
     with tempfile.TemporaryDirectory() as d:
-        (Path(d) / "a\u00e9").touch()
-        case, form = os.path.exists(f"{d}/A\u00e9"), os.path.exists(f"{d}/ae\u0301")
+        named = lambda name: os.path.join(os.fsencode(d), name.encode())  # as bytes, as Rust does: a Linux set to ASCII refuses the text
+        open(named("a\u00e9"), "x").close()
+        case, form = os.path.exists(named("A\u00e9")), os.path.exists(named("ae\u0301"))
 
     def key(name):
         name = name.casefold() if case else name

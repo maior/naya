@@ -208,15 +208,15 @@ fn main() {
 }
 ```
 
-Also there: optionals (`T?`, `none`, `?.`, `?:`), `Float`, `Decimal` for exact money, generic functions (`fn largest<T>(xs: List<T>, first: T) -> T`),
-error types of your own (`throws ParseError`), list indexing, `while`, ranges (`0 until n`, `1..n`), `args()`, and
+Also there: optionals (`T?`, `none`, `?.`, `?:`), types that hold their own kind (`enum Expr { Num(n: Int), Add(a: Expr, b: Expr) }`), `Float`, `Decimal` for exact money, generic functions (`fn largest<T>(xs: List<T>, first: T) -> T`),
+error types of your own (`throws ParseError`), list indexing, `while`, ranges (`0 until n`, `1..n`), `args()`, `readLine(question)`, an exit code (`fn main() -> Int`), and
 programs in several files (`import util`).
 
 Integers are 64-bit and overflow stops the program; it never wraps silently.
 
 ## Samples
 
-`naya samples` copies sixteen programs to `naya-samples/`, and 70 short examples that show one thing each:
+`naya samples` copies twenty programs to `naya-samples/`, and 70 short examples that show one thing each:
 
 | Folder | Shows |
 |---|---|
@@ -226,6 +226,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 | `orders` | Enums that carry data, `match`, an error type of your own |
 | `wordcount` | A program in two files, `Map`, sorting |
 | `report` | Reading a CSV file, sums, `Float` |
+| `approve` | Is a loan allowed? A rule made of rules (an enum that holds itself), questions one line at a time, an exit code of its own |
 | `messages` | A function from an external Rust library (`regex`), written in a Rust file next to the program |
 | `orderbook` | Orders kept in a file with the time at which they came in |
 | `planner` | Jobs that wait for one another, shared among workers; the program checks its own plan |
