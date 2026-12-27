@@ -116,29 +116,29 @@ An AI wrote this server and we put the mistake in on purpose. Naya tried the ord
 
 ## Why Naya exists
 
-Rust is fast and safe, and it is hard. Without knowing ownership, borrowing and lifetimes it is difficult even to read, and many people never start.
+Rust is fast and safe, and it is hard. Ownership, borrowing and lifetimes keep many people from ever starting. Watching a server that runs is hard too, and takes tools of its own.
 
-That an AI can write the code does not solve this. As soon as a person wants to step in, to read a part, change it or steer it another way, they are looking at Rust again.
+That an AI can write the code does not solve this. Hardly anybody will read what it wrote, and still somebody has to say whether it is right. So Naya shows what the code does in pictures: what was asked for, what really happened, and what is happening now.
 
-So Naya works like a **precompiler**. With Pro*C you write SQL inside a C program, the precompiler turns it into C, and the C compiler does the rest. Naya stands in the same place.
+Underneath, Naya works like a **precompiler**. With Pro*C you write SQL inside a C program, the precompiler turns it into C, and the C compiler does the rest. Naya stands in the same place.
 
-| | People read and write | Translated by | Into | Finished by |
+| | Written in | Translated by | Into | Finished by |
 |---|---|---|---|---|
 | Pro*C | C with SQL in it | the Pro*C precompiler | C | the C compiler |
 | Naya | Naya | `naya` | Rust | the Rust compiler |
 
-The AI and the people work on the same short program. What runs is Rust.
+The AI writes the short program, people see it in pictures, and what runs is Rust.
 
 ### Who it is for
 
-Companies that need the speed and safety of Rust and have few people who read it. The AI may write the code, but whether it is right is still for a person to say. That is the goal; today Naya is a pre-alpha.
+Companies that need the speed and safety of Rust and have few people who know it, above all where money is at stake. The AI may write the code, but whether it is right is still for a person to say. That is the goal; today Naya is a pre-alpha.
 
 ### How it differs from other ways
 
 | | Let an AI write Rust | [Rattle](https://github.com/anthropics/rattle) | Naya |
 |---|---|---|---|
 | The aim | write it fast | **prove** that AI-written code is correct | let **people see and decide** what AI-written code does |
-| What people see | Rust | a syntax close to Rust, with contracts for the proof (`requires`, `ensures`) | short code like Kotlin, promises in plain words, pictures |
+| What people see | Rust | a syntax close to Rust, with contracts for the proof (`requires`, `ensures`) | pictures, promises in plain words, and short code like Kotlin below them |
 | Why trust it | tests, review | a proof checked by a machine, **the strongest of the three** | tests that really ran, a check by a second AI; not a proof |
 | While it runs | bring your own | not mentioned in its README | stops and growing refusals, tied to the code and its promises |
 | With existing Rust | as it is | its own compiler | gives ordinary Rust, which stays when you stop using Naya |
@@ -168,6 +168,9 @@ One Mac with an Apple chip, 8 connections, with the sender on the same computer.
 
 - **Pictures.** Whether you got what you asked for, with people and things that move from request to request, how the functions call each other, and which requests wait for each other and why. In a terminal, `naya run` of a server also opens a live picture: whether all is well, which requests are refused, and why, in words that need no code.
 - **Places where a program can stop.** `naya check` lists them before the program runs, without AI: a division by zero, a place that a list does not have, a number that is too big.
+- **Money to the last digit.** `Decimal` counts 0.1 + 0.2 as 0.3, and you say how to round.
+- **Code of other teams, behind a fence.** `import money.interest` takes one name out of a package. You write what the package may do outside: files, network, time. When a new version begins to ask a server and you did not allow it, your program does not compile, and you see where. *(On `main`, in the next release. For now a package comes from a folder on the same computer.)*
+- **An AI inside your server, with limits.** An `agent fn` lets a model work on what a customer writes, with the functions you allow and the limits you set. The program checks every call before it is made. *(On `main`, in the next release.)*
 - **MCP.** An AI gets tools to write, run and verify Naya. A Naya program can also be an MCP server or call the tools of another one.
 - **An ontology.** The compiler's decisions, their reasons and the facts behind them form a graph, so you can follow why something is the way it is. The sample `shop` answers from knowledge kept in an ontology and names its sources.
 
