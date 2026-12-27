@@ -789,7 +789,9 @@ a person will answer you, lee
 - Or an address that speaks like the Messages API of Claude: `NAYA_AI_URL` (`https://api.anthropic.com/v1/messages`), `NAYA_AI_MODEL` and, from the
   environment alone, `NAYA_AI_KEY`. `NAYA_AI_CALLS` is the most questions of a day (1000). When one of them fails, it is told on stderr and `else` answers.
 - The comment right above an `agent fn` and above the functions that it may call is told to the AI: say there what they do and what the units are.
-- A limit does not tell a wish from a trick when both lie within it. For money, let the function only prepare and the customer confirm.
+- A limit does not tell a wish from a trick when both lie within it. For money, let the function only prepare and the customer confirm at an address
+  of its own: the sample `desk`. The picture of the running server draws which fields of its variables the AI can change, and names every function by the
+  first words of the comment above it, so begin that comment with what it does: `// Prepares a transfer`.
 
 ## External Rust libraries
 

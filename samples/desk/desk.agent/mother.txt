@@ -1,0 +1,5 @@
+help
+has send mother
+says {"payees":{}}
+says {"prepare":{"to":"Lee Sun","amount":30000}}
+says {"answer":"Prepared: 30000 won for Lee Sun. Press the button to send it."}

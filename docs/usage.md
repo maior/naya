@@ -577,7 +577,17 @@ NAYA_EVENTS=shop.events ./shop
 was asked, the body and the words of an error are not written. A file that cannot be opened keeps the server from starting. At 10 MB it writes
 `full` and nothing more; the server goes on.
 
-Beside it stands `shop.events.counts`: how many good answers, refusals and stops each address had. It is written anew once a second at most, so it does
+A message that an AI worked on (`agent fn`) is one line more:
+
+```text
+{"event":"job","agent":"help","ms":4100,"path":[["prepare","if"],["prepare","done"]],"end":"else","why":"gone","at":1798078300000}
+```
+
+`path` is what the AI called, one after the other, and what came of it: `done`, held back by the condition (`if`) or by the number of `times`, refused by the function (`threw`), or
+`[null,"words"]` when nobody could read it. `end` is `answer`, `else` or `stop`. `why` tells what led to `else`: the AI was `gone`, used up its `steps`, or its answer was `checked` and did not hold.
+No name, amount or word of anybody is in it. These lines take up half of the file at most, so that troubles still find a place. The time an AI takes is no slow answer.
+
+Beside it stands `shop.events.counts`: how many good answers, refusals and stops each address had, and how the messages of each `agent fn` ended. It is written anew once a second at most, so it does
 not grow.
 
 #### The picture of a running server
@@ -884,6 +894,71 @@ the tool failed: only 3 fig left
 and `naya run mcp.naya` in another to see both talk. The two follow the version 2026-07-28 of MCP, which needs no session; servers that know
 only older versions want a greeting (`initialize`) first, which the program does not send. Nor does it repeat arguments as headers (`Mcp-Param-..`),
 which a few servers ask for.
+
+### An AI that prepares, a customer who presses the button
+
+[`desk`](../samples/desk/desk.naya) is the desk of a bank: a customer writes what they want, and an AI works it out while the server runs. What the AI may do stands
+in the program, and the program checks every call before it is made:
+
+```text
+agent fn help(bank: Bank, me: String, message: String) -> String {
+    tell message
+    may balance(bank, me)
+    may payees(bank, me)
+    may prepare(bank, me, to, amount) if amount <= 500000 && known(bank, me, to), 2 times
+    steps 6
+} else -> later(done)
+```
+
+| Written | What it means |
+|---|---|
+| `tell message` | only this goes to the AI, and the answers of the functions it calls |
+| `may balance(bank, me)` | it may call this one. `me` is a parameter, so the program fills it in: nobody can look into the account of another |
+| `to, amount` | any other name is chosen by the AI |
+| `if amount <= 500000 && ..` | what does not hold is sent back to the AI with the reason; the function is not called |
+| `2 times` | so often for one message. A function that changes something needs it |
+| `steps 6` | the AI is asked so often at most |
+| `else -> later(done)` | the answer when there is no AI, or it comes to no end. `done` is what it had done until then |
+
+**The button.** A limit holds back what is too much. It cannot hold back a wrong transfer that lies within it: when a real AI (Claude Sonnet 5.6) worked on 100 messages
+twice, none went over a limit, but one transfer that nobody had asked for was among them. So here the AI can only *prepare*. The function that moves money, `confirm`, is not in
+its list. The customer sees what waits and presses the button, which is an address of its own:
+
+```text
+        "POST /customers/{me}/messages"               -> Response(200, toJson(help(bank, me, request.body)))
+        "POST /customers/{me}/transfers/{id}/confirm" -> pressed(bank, me, id) catch e -> Response(409, toJson(Problem(e)))
+```
+
+Pressed twenty times at once, it sends the money once.
+
+```console
+$ naya verify desk/desk.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 10/10 passed, bad AI: 102 jobs, 0 over a limit, 0 differences (292 calls done, 156 sent back) -> out/rustc_check.json
+```
+
+`naya verify` asks no real AI. It holds the prepared conversations in `desk.agent/`, and then plays an AI that tries to go over every limit.
+
+**Switching the AI on.** The settings come from the environment:
+
+```bash
+naya run desk/desk.naya                                         # without an AI: every message goes to `else`
+export NAYA_AI_URL=https://api.anthropic.com/v1/messages        # or an address in your company that speaks the same
+export NAYA_AI_MODEL=claude-sonnet-5-6
+export NAYA_AI_KEY=...                                          # from the environment alone
+export NAYA_AI_CALLS=1000                                       # the most questions of a day
+naya run desk/desk.naya
+```
+
+A message may cost several questions. When the AI cannot be asked, that is told on the terminal and `else` answers. What is told to the AI goes to whoever runs it:
+whether it may is for you to decide. An AI inside your company needs only `NAYA_AI`, the name of a program that gets the question as JSON and writes the answer.
+
+**Seeing it.** The picture of the running server (see "The picture of a running server" above) shows the way of every message:
+
+![The desk while it runs. From the customer a line goes to the AI, through a gate, to three functions. The yellow lines from "Prepares a transfer" end at the drafts and the last number. Only the dotted line of the button reaches the accounts.](images/agent-way.png)
+
+- Yellow lines are what the AI can change. They come from the compiler, which looks at what every function changes: here no yellow line reaches `accounts`.
+- Below it are the last messages. A circle only looked, a square changed something, a red cross was held at the gate, a grey one refused by the function. Press one to see its way.
+- The page does not know what a customer wrote, how much they asked for or what the AI answered. The names are the first words of the comments above your functions.
 
 ### Executables and libraries in one go
 

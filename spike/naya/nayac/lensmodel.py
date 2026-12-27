@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from . import agent, crates, web
+from . import agent, crates, reaching, web
 from .codegen_types import snake
 from .nodes import Call, FieldGet, Serve, Try, Var, default_text, fmt_pos, src_of, walk_exprs, walk_stmts
 from .rules import coverage
@@ -45,13 +45,23 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
             if c["callee"] in effects and not effects[c["callee"]] <= effects[c["caller"]]:
                 effects[c["caller"]] |= effects[c["callee"]]
                 changed = True
+    found = reaching.parts(prog, own)
+    def reaches(r):
+        """The parts of the server's variables that an address changes; and the agent fn that it asks, with what it hands over to it."""
+        served = {e.name: e.sym for e in walk_exprs(r.then) if isinstance(e, Var) and e.name in r.sets}
+        asked = getattr(r, "agent", None)
+        out = {"reaches": sorted(x for n, sym in served.items() for x in reaching.named(n, reaching.within(r.then, sym, found, prog) or {reaching.ALL}))}
+        if asked:
+            f = next(f for f in prog.fns if f.name == asked.name)
+            out["agent"] = {"name": asked.name, "ledger": {q.name: a.name for q, a in zip(f.params, asked.args) if isinstance(a, Var) and a.name in {*r.sets, *r.reads}}}
+        return out
     def address(r):
         """What an address does (X3-4): what it reads and changes (web.changing), and all that the functions it calls do."""
         called = {e.name for e in walk_exprs(r.then) if isinstance(e, Call)}
         does = {(FILES | TIME | WEB).get(n, (None,))[-1] for n in called - checker.fns.keys()} | {f"extern:{ext[n].extern.adapter[:-3]}" for n in called & ext.keys()}
         does = does.union(*(effects[n] for n in called & effects.keys())) - {None, ""}
         return {"address": r.address, "fn": r.fn, "code": src_of(r.then[-1].value), "sets": r.sets, "reads": r.reads, "files": r.files, "outside": r.outside, "promised": r.promised, "needs": r.needs, "slow": r.slow, "effects": sorted(does), "calls": sorted(called & (effects.keys() | ext.keys())),
-                "changes": r.changes, "naya_pos": list(r.pos), "naya_file": next(getattr(f, "naya_file", Path(filename).name) for f in prog.fns if f.name == r.fn)}
+                "changes": r.changes, **reaches(r), "naya_pos": list(r.pos), "naya_file": next(getattr(f, "naya_file", Path(filename).name) for f in prog.fns if f.name == r.fn)}
     addresses = [address(r) for f in prog.fns for st in walk_stmts(f.body) if isinstance(st, Serve) for r in st.body]
     pages = [{"fn": f.name, "code": src_of(at), "kind": web.kind_of(at), "naya_pos": list(at.pos)} for f in prog.fns for st in walk_stmts(f.body) if isinstance(st, Serve)
              for at in [(st.start.expr if isinstance(st.start, Try) else st.start.call).args[2]]]
@@ -103,7 +113,7 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
                "effect": "stdout"} for c in own.calls if c["callee"] == "print"]
     decs = with_files(decisions(prog, checker, own, gen), prog, filename)
     made = {f.name for f in prog.fns if getattr(f, "made", None)}  # behind an agent fn (A10): nobody wrote them, so they are not told as the program
-    agents = agent.model(prog)
+    agents = agent.model(prog, found)
     symbols = [s for s in symbols if s["name"] not in made or any(a["name"] == s["name"] for a in agents)]
     calls = [c for c in calls if c["caller"] not in made] + [{"caller": a["name"], "callee": m["fn"], "naya_pos": a["naya_span"]["start"], "args": []} for a in agents for m in a["may"]]
     rule_instances = rules_of(gen)

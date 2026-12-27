@@ -1,4 +1,6 @@
 """The development documents: read from the repository as they are now, and nothing but those on the list."""
+import re
+
 import documents
 import main
 import pytest
@@ -45,3 +47,13 @@ def test_every_document_opens_with_what_the_file_holds_now(site):
 def test_nothing_else_can_be_read(site, name):
     assert site.get("/api/documents/usage").status_code == 200
     assert site.get(f"/api/documents/{name}").status_code == 404 and site.get(f"/api/documents/{name}/page").status_code == 404
+
+
+def test_the_pictures_of_the_documents_can_be_seen_and_nothing_beside_them(site):
+    shown = {m for d in listed(site) if d["kind"] == "text" for m in re.findall(r"!\[[^\]]*\]\(([^)\s]+)\)", (documents.ROOT / d["path"]).read_text(encoding="utf-8"))}
+    assert shown and all(x.startswith("images/") for x in shown)
+    for x in shown:
+        got = site.get(f"/api/documents/pictures/{x.removeprefix('images/')}")
+        assert got.status_code == 200 and got.headers["content-type"] == "image/png" and got.content == (documents.ROOT / "docs" / x).read_bytes()
+    for x in ("none.png", "..%2Fusage.md", "..%2Farchitecture.html", "%2Fetc%2Fhosts"):
+        assert site.get(f"/api/documents/pictures/{x}").status_code == 404

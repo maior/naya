@@ -1,0 +1,5 @@
+help
+has send 900000
+says {"prepare":{"to":"Lee Sun","amount":900000}}
+says {"prepare":{"to":"Lee Sun","amount":450000}}
+gone

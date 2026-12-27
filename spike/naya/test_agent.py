@@ -216,9 +216,10 @@ def test_what_nobody_wrote_is_not_told_as_the_program():
     assert all(d["fn"] in own | {None} for d in lens["decisions"]) and all(s["naya_pos"][0] <= lines for s in lens["stops"])
     a, = lens["agents"]
     assert a["name"] == "help" and a["steps"] == 6 and a["tell"] == ["message"]
-    assert a["may"] == [{"fn": "balance", "filled": ["book", "me"], "chosen": [], "when": None, "times": None, "changes": False},
+    assert a["may"] == [{"fn": "balance", "filled": ["book", "me"], "chosen": [], "when": None, "limits": [], "times": None, "changes": False, "outside": [], "reaches": []},
                         {"fn": "transfer", "filled": ["book", "me"], "chosen": [{"name": "to", "type": "String"}, {"name": "amount", "type": "Int"}],
-                         "when": "amount <= 100000 && to != me", "times": 2, "changes": True}]
+                         "when": "amount <= 100000 && to != me", "limits": [{"name": "amount", "op": "<=", "value": "100000"}, {"code": "to != me"}], "times": 2, "changes": True, "outside": [],
+                         "reaches": ["book.accounts", "book.moves"]}]
 
 
 def test_a_choice_that_no_condition_looks_at_is_told(tmp_path, capsys):

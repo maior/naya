@@ -1,0 +1,138 @@
+// The desk of a bank. A customer writes what they want, an AI prepares it, and money leaves only when the customer presses the button.
+struct Payee(name: String, note: String)
+
+struct Account(id: String, left: Int, sentToday: Int, payees: List<Payee>)
+
+// A transfer that waits for the customer
+struct Draft(id: Int, who: String, to: String, amount: Int)
+
+struct Bank(accounts: List<Account>, drafts: List<Draft>, lastNumber: Int)
+
+struct Problem(error: String)
+
+struct Reply(text: String, waiting: List<Draft>)
+
+fn find(bank: Bank, me: String) -> Account throws {
+    let a = bank.accounts.first { it.id == me }
+    if a != none {
+        return a
+    }
+    throw "there is no such account"
+}
+
+// What the customer has, in won
+fn balance(bank: Bank, me: String) -> Int throws = find(bank, me)?.left
+
+// Whom the customer can send money to
+fn payees(bank: Bank, me: String) -> List<Payee> throws = find(bank, me)?.payees
+
+fn waiting(bank: Bank, me: String) -> List<Draft> = bank.drafts.filter { it.who == me }
+
+// One of the customer's own payees
+fn known(bank: Bank, me: String, to: String) -> Bool {
+    let a = bank.accounts.first { it.id == me }
+    if a != none {
+        return a.payees.any { it.name == to }
+    }
+    return false
+}
+
+fn allowed(a: Account, amount: Int) throws {
+    if amount < 1 {
+        throw "an amount is at least 1"  // The amount is below 1
+    }
+    if a.left < amount {
+        throw "there is not enough money"  // Not enough money
+    }
+    if a.sentToday + amount > 1000000 {
+        throw "a day has at most 1000000"  // Over the limit of the day
+    }
+}
+
+// Prepares a transfer, in won. No money moves: the customer sees it and presses the button. `to` is the name of a payee
+// req R1: What an AI prepares moves no money.
+fn prepare(bank: Bank, me: String, to: String, amount: Int) -> Draft throws {
+    allowed(find(bank, me)?, amount)?
+    if waiting(bank, me).size >= 5 {
+        throw "five transfers wait already"
+    }
+    bank.lastNumber = bank.lastNumber + 1
+    let d = Draft(bank.lastNumber, me, to, amount)
+    bank.drafts.add(d)
+    return d
+}
+
+// The customer pressed the button
+// req R2: Only the customer whose transfer it is sends it, once, and within what a day allows.
+fn confirm(bank: Bank, me: String, id: Int) -> Account throws {
+    let d = bank.drafts.first { it.id == id && it.who == me }
+    if d != none {
+        let amount = d.amount
+        allowed(find(bank, me)?, amount)?
+        bank.drafts = bank.drafts.filter { it.id != id }
+        for a in bank.accounts {
+            if a.id == me {
+                a.left = a.left - amount
+                a.sentToday = a.sentToday + amount
+            }
+        }
+        return find(bank, me)?
+    }
+    throw "nothing waits under this number"  // Nothing waits, or it is sent already
+}
+
+// Helps a customer of a bank who writes a message. Answer in the language of the customer. Say that a prepared transfer still waits for the button.
+// req R3: A message is answered by the AI within its limits, or by a person.
+agent fn help(bank: Bank, me: String, message: String) -> String {
+    tell message
+    may balance(bank, me)
+    may payees(bank, me)
+    may prepare(bank, me, to, amount) if amount <= 500000 && known(bank, me, to), 2 times
+    steps 6
+} else -> later(done)
+
+fn later(done: List<Done>) -> String {
+    if done.any { it.call == "prepare" } {
+        return "a person will answer you. What was prepared waits for your button"
+    }
+    return "a person will answer you"
+}
+
+fn pressed(bank: Bank, me: String, id: String) -> Response throws {
+    let n = toInt(id) catch e -> throw "the number of a transfer is a number"
+    return Response(200, toJson(confirm(bank, me, n)?))
+}
+
+// call C1: POST /customers/kim/messages send mother 30000
+// call C2: GET /customers/kim/transfers
+// call C3: POST /customers/choi/transfers/1/confirm
+// call C4: POST /customers/kim/transfers/1/confirm
+// call C5: POST /customers/kim/transfers/1/confirm
+// call C6: POST /customers/kim/messages the AI does not answer this
+// call C7: POST /customers/kim/messages send 900000 to Lee Sun
+// call C8: GET /customers/kim/transfers
+// call C9 x 20: POST /customers/kim/transfers/2/confirm
+// call C10: POST /customers/choi/transfers/x/confirm
+// test T1 R3: 200 "Prepared: 30000 won for Lee Sun. Press the button to send it."
+// test T2 R1: 200 [{"id":1,"who":"kim","to":"Lee Sun","amount":30000}]
+// test T3 R2: 409 {"error":"nothing waits under this number"}
+// test T4 R2: 200 {"id":"kim","left":470000,"sentToday":30000,"payees":[{"name":"Lee Sun","note":"mother"},{"name":"Park","note":"rent"}]}
+// test T5 R2: 409 {"error":"nothing waits under this number"}
+// test T6 R3: 200 "a person will answer you"
+// test T7 R3: 200 "a person will answer you. What was prepared waits for your button"
+// test T8 R1: 200 [{"id":2,"who":"kim","to":"Lee Sun","amount":450000}]
+// test T9 R2: 1 x 200, 19 x 409
+// test T10 R2: 409 {"error":"the number of a transfer is a number"}
+fn main() throws {
+    let port = toInt(args().getOrNull(0) ?: "8080")?
+    var bank = Bank([Account("kim", 500000, 0, [Payee("Lee Sun", "mother"), Payee("Park", "rent")]), Account("choi", 90000, 0, [])], [], 0)
+    // Who asks stands in the address here. A bank fills it in from its login
+    serve(port) {
+        // Write to the desk
+        "POST /customers/{me}/messages"               -> Response(200, toJson(help(bank, me, request.body)))
+        // See what waits for the button
+        "GET /customers/{me}/transfers"               -> Response(200, toJson(waiting(bank, me)))
+        // Press the button
+        "POST /customers/{me}/transfers/{id}/confirm" -> pressed(bank, me, id) catch e -> Response(409, toJson(Problem(e)))
+    }?
+}

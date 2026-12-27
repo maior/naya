@@ -20,7 +20,7 @@ import socketserver
 import sys
 import threading
 import time
-from collections import Counter
+from collections import Counter, deque
 from dataclasses import dataclass
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -39,6 +39,7 @@ FEWEST, TIMES, CHANCE = 5, 3, 1e-7  # it is told when it came so often among the
 ROW = 10  # or so often in a row
 NOTE = re.compile(r"\s*//(?!\s*(req|test|call)\b)\s*(.+)")
 CODE = re.compile(r'(?:[^"/]|"(?:[^"\\]|\\.)*"|/(?!/))*')  # a line up to its comment
+WAYS = 12  # so many of the last messages of an agent fn can be looked at
 SPAN, BARS = 5, 60  # what came is kept in steps of so many seconds, and so many of them
 
 
@@ -69,6 +70,36 @@ def reason(p, place):
     return beside(lines[place["line"] - 1]) or r["words"] or (None if r["by"] else says(lines, place["line"])), r["by"]
 
 
+def called(text):
+    """What the author wrote above a function, as the name of its place in a picture: the first thing that it says."""
+    return text and re.split(r"[.,:;(](?:\s|$)", text)[0]
+
+
+def agents(p, addresses):
+    """The agent fns (A10) with the doors that an AI finds, and the parts of the server's ledger: which of them an AI can change, and which
+    addresses do it without one. "" is what lies outside the server: a file, another server, a library."""
+    out, lines = [], lambda s: p.lines[s["naya_file"]]
+    for a in p.lens.get("agents", ()):
+        mine = [x["id"] for x in addresses if (p.addresses[x["id"]].get("agent") or {}).get("name") == a["name"]]
+        if not mine:
+            continue
+        real = p.addresses[mine[0]]["agent"]["ledger"]  # what a parameter is called where the server keeps it
+        there = lambda parts, real=real: [".".join([real.get(n, n), *rest]) for n, *rest in (x.split(".") for x in parts)]
+        doors = [{"fn": m["fn"], "say": called(says(lines(f), f["naya_span"]["start"][0])) if (f := p.fns.get(m["fn"])) else None, "limits": [asks(p, x) for x in m["limits"]],
+                  "times": m["times"], "changes": m["changes"], "reaches": there(m["reaches"]) + ([""] if m["outside"] else [])} for m in a["may"]]
+        ai = {x for d in doors for x in d["reaches"]}
+        by = {x["id"]: [r for r in p.addresses[x["id"]]["reaches"] if r.split(".")[0] in real.values()] for x in addresses if x["id"] not in mine}
+        every = sorted(ai | {r for rs in by.values() for r in rs}, key=lambda r: (not r, r))
+        out.append({"id": a["name"], "say": called(says(lines(a), a["naya_span"]["start"][0])), "tell": a["tell"], "steps": a["steps"], "checked": a["checked_by"], "addresses": mine, "doors": doors,
+                    "ledger": [{"id": r, "ai": r in ai, "by": [k for k, rs in by.items() if r in rs]} for r in every]})
+    return out
+
+
+def asks(p, limit):
+    f = p.fns.get(limit.get("fn"))
+    return {**limit, "say": called(says(p.lines[f["naya_file"]], f["naya_span"]["start"][0]))} if f else limit
+
+
 def drawn(p):
     """Addresses -> functions -> requirements, as p.lens (the compiler) has them. A function that no request reaches is left out."""
     reqs = p.lens["requirements"]
@@ -96,7 +127,7 @@ def drawn(p):
                 fns[n] = {"id": n, "say": says(lines, first), "code": "\n".join(lines[first - 1:last]), "file": s["naya_file"], "line": first, "reqs": keeps[n]}
     order = [q for f in fns.values() for q in f["reqs"]] + [q for a in addresses for q in a["reqs"]]
     texts = {q["name"]: q["text"] for q in reqs}
-    return {"addresses": addresses, "fns": list(fns.values()), "reqs": [{"id": q, "text": texts[q]} for q in dict.fromkeys(order)]}
+    return {"addresses": addresses, "agents": agents(p, addresses), "fns": list(fns.values()), "reqs": [{"id": q, "text": texts[q]} for q in dict.fromkeys(order)]}
 
 
 # ---------------------------------------------------------------- when it speaks up
@@ -163,6 +194,9 @@ def chance(first, old, new):
     return sum(math.exp(ways(RECENT, i) + ways(old, k - i) - ways(old + RECENT, k)) for i in range(max(new, k - old), min(RECENT, k) + 1))
 
 
+ENDS = [["answer", None], ["stop", None], ["else", "gone"], ["else", "steps"], ["else", "checked"]]
+
+
 class Keeper:
     """Reads what is new in the record. look() -> all that the page shows, or None when nothing has changed."""
 
@@ -172,6 +206,7 @@ class Keeper:
         self.file, self.at = Path(file), start
         self.rest, self.got, self.broken = b"", [], 0
         self.counts, self.last, self.over = None, None, False  # over: the server is gone, whatever the record says
+        self.ways = {}  # agent fn -> what is known of the messages that went through it
         self.past = {}  # address -> {step: [good, refused, stopped, slow]}
 
     def shows(self, p):
@@ -179,6 +214,7 @@ class Keeper:
         self.picture = {"name": self.name, **drawn(p)}
         self.drawn_fns = {f["id"] for f in self.picture["fns"]}
         self.others[p.lens["source_id"]] = p
+        self.doors = {a["name"]: {m["fn"] for m in a["may"]} for a in p.lens.get("agents", ())}
 
     def knows(self, p):
         """This program may take over: when the record says that it has, the picture is of that one."""
@@ -200,11 +236,30 @@ class Keeper:
                 if e["event"] == "start" and self.got and self.got[-1]["event"] == "handed":  # what was before is of another program
                     self.got = []
                     self.shows(self.others.get(e.get("source"), self.p))
-                self.got.append(e)
+                    self.ways = {}
+                if e["event"] == "job":  # there can be very many, and none of them is a trouble
+                    self.went(e)
+                else:
+                    self.got.append(e)
         try:
             self.counts = json.loads(Path(f"{self.file}.counts").read_text(encoding="utf-8"))
         except (OSError, ValueError):  # there is none, or it is being written: the next look gets it
             pass
+
+    def went(self, e):
+        """A message has gone through an agent fn. Only what the server can have written gets into the page."""
+        path, may = e.get("path"), self.doors.get(e.get("agent")) if isinstance(e.get("agent"), str) else None
+        right = lambda x: isinstance(x, list) and len(x) == 2 and (x == [None, "words"] or isinstance(x[0], str) and x[0] in may and x[1] in ("times", "if", "threw", "done"))
+        if may is None or not isinstance(path, list) or not all(map(right, path)) or [e.get("end"), e.get("why")] not in ENDS or type(e.get("ms")) is not int or type(e["at"]) is not int:
+            self.broken += 1
+            return
+        w = self.ways.setdefault(e["agent"], {"written": 0, "ends": [0, 0, 0], "doors": {}, "last": deque(maxlen=WAYS)})
+        w["written"] += 1
+        w["ends"][("answer", "else", "stop").index(e["end"])] += 1
+        for fn, how in path:
+            door = w["doors"].setdefault(fn or "", {})
+            door[how] = door.get(how, 0) + 1
+        w["last"].append({"nth": w["written"], "at": e["at"], "ms": e["ms"], "path": path, "end": e["end"], "why": e.get("why")})
 
     def remember(self, before, slow, now):
         """What came since the last look, by the clock of this computer: the page has the same one."""
@@ -227,7 +282,7 @@ class Keeper:
         if known:  # what was before the first look came at a time that nobody knows
             slow = Counter(e["address"] or "" for e in self.got[seen_before:] if e["event"] == "slow")
             self.remember(known.get("counts") or {}, slow, time.time() if at is None else at)
-        now = (self.got[0]["at"] if self.got else None, len(self.got), self.broken, self.counts)
+        now = (self.got[0]["at"] if self.got else None, len(self.got), sum(w["written"] for w in self.ways.values()), self.broken, self.counts)
         if now == self.last:
             return None
         self.last = now
@@ -244,6 +299,7 @@ class Keeper:
         g = seen.gathered(self.p, self.name, self.got, self.broken) if starts else {"groups": [], "changed": False, "full": False}
         c = self.counts or {}
         return {"port": c.get("port"), "answered": c.get("answered", ends[-1]["answered"] if ends else None), "counts": c.get("counts"), "changed": g["changed"], "full": g["full"],
+                "jobs": {n: {**w, "last": list(w["last"]), "total": (c.get("jobs") or {}).get(n) or w["ends"]} for n, w in self.ways.items()},
                 "broken": self.broken, "flow": {"span": SPAN, "bars": BARS, "past": self.past}, "ended": self.over or bool(ends) and len(ends) >= len(starts), "groups": [self.shown(x) for x in g["groups"]]}
 
     def shown(self, g):

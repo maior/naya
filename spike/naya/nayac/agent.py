@@ -17,6 +17,7 @@ from copy import copy
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import reaching
 from .errors import NayaError, meant
 from .lexer import tokenize
 from .nodes import *
@@ -29,6 +30,10 @@ FAR = 10 ** 6  # the lines of what nobody wrote begin here, behind every line of
 SIMPLE = ("Int", "Float", "Decimal", "Bool", "String")
 SCHEMA = dict(zip(SIMPLE, ("integer", "number", "number", "boolean", "string")))
 MOST_STEPS = 1000
+# what became of the last words of the AI, in `way` of a talk: 0 they could not be read, 4 * k + 1 .. 4 * k + 4 how far they came at the k-th
+# function that it may call, or how the message ended. The server writes it down for the picture (JOB)
+WAY = ("times", "if", "threw", "done")
+ENDS = {"answer": -1, "checked": -2, "steps": -3, "gone": -4}
 
 May = _node("May", "fn: str, args: list, when: object, times: object")  # args: [(name, pos)]
 AgentDecl = _node("AgentDecl", "name: str, params: list, ret: str, tell: list, mays: list, steps: int, other: Node, end: tuple")
@@ -345,28 +350,30 @@ def written(a, names, structs, enums):
     out = [f"struct {names['Told']}({', '.join(f'{t}: {kinds[t]}' for t in told)})"]
     out += [f"struct {names[m.fn + '!']}({', '.join(f'{c}: {t}' for c, t in chosen)})" for m, chosen in zip(a.mays, a.chosen)]
     out += [f"struct {names['Said']}({', '.join(f'{m.fn}: {names[m.fn + chr(33)]}?' for m in a.mays)}, answer: {a.ret}?)", f"struct {names['Refused']}(refused: String)",
-            f"struct {names['Talk']}(told: String, past: List<String>, done: List<{DONE}>, steps: Int{''.join(f', {m.fn}Times: Int' for m in limited)})"]
-    for m, chosen in zip(a.mays, a.chosen):
+            f"struct {names['Talk']}(told: String, past: List<String>, done: List<{DONE}>, steps: Int, way: Int{''.join(f', {m.fn}Times: Int' for m in limited)})"]
+    for k, (m, chosen) in enumerate(zip(a.mays, a.chosen)):
         mine = {c for c, _ in chosen}
+        at = lambda what, first=4 * k + 1: f"{talk}.way = {first + WAY.index(what)}"
         args = ", ".join(f"{x}.{c}" if c in mine else c for c, _ in m.args)
         lines = [f"fn {names[m.fn]}({head}{talk}: {names['Talk']}, {x}: {names[m.fn + '!']}) -> String throws {{"]
         if m.times:
-            lines += [f"if {talk}.{m.fn}Times >= {m.times} {{", f"throw {quoted(f'{m.fn}: no more than {m.times} times')}", "}"]
+            lines += [at("times"), f"if {talk}.{m.fn}Times >= {m.times} {{", f"throw {quoted(f'{m.fn}: no more than {m.times} times')}", "}"]
         if m.when is not None:
-            lines += [f"if !{names[m.fn + '?']}({pass_on}{', '.join(f'{x}.{c}' for c, _ in chosen)}) {{", f"throw {quoted(f'{m.fn}: only if {src_of(m.when)}')}", "}"]
+            lines += [at("if"), f"if !{names[m.fn + '?']}({pass_on}{', '.join(f'{x}.{c}' for c, _ in chosen)}) {{", f"throw {quoted(f'{m.fn}: only if {src_of(m.when)}')}", "}"]
         if m.times:
             lines += [f"{talk}.{m.fn}Times = {talk}.{m.fn}Times + 1"]
+        lines += [at("threw")]
         fails = ("?" if m.throws == "String" else f' catch {e} -> throw "${{{e}}}"') if m.throws else ""
         lines += [f"{m.fn}({args}){fails}", f'let {text} = "null"'] if m.ret == "Unit" else [f"let {got} = {m.fn}({args}){fails}", f"let {text} = toJson({got})"]
-        out.append("\n".join([*lines, f"{talk}.done.add({DONE}({quoted(m.fn)}, toJson({x}), {text}))", f"return {text}", "}"]))
+        out.append("\n".join([*lines, f"{talk}.done.add({DONE}({quoted(m.fn)}, toJson({x}), {text}))", at("done"), f"return {text}", "}"]))
     count = [f"let {n}{k} = {said}.{w}\nif {n}{k} != none {{\n{n} = {n} + 1\n}}" for k, w in enumerate([*(m.fn for m in a.mays), "answer"])]
     each = [f"if {n}{k} != none {{\n{talk}.past.add({names[m.fn]}({pass_on}{talk}, {n}{k})?)\nreturn none\n}}" for k, m in enumerate(a.mays)]
     last = f"{n}{len(a.mays)}"
-    ends = [f"return {last}"] if not a.checked_by else [f"if {last} != none {{\nif {a.checked_by[0]}({pass_on}{talk}.done, {last}) {{\nreturn {last}\n}}\nreturn {names['else']}({pass_on}{talk}.done)\n}}", "return none"]
+    ends = [f"if {last} != none {{\n{talk}.way = {ENDS['answer']}\n}}", f"return {last}"] if not a.checked_by else [f"if {last} != none {{\n{talk}.way = {ENDS['answer']}\nif {a.checked_by[0]}({pass_on}{talk}.done, {last}) {{\nreturn {last}\n}}\n{talk}.way = {ENDS['checked']}\nreturn {names['else']}({pass_on}{talk}.done)\n}}", "return none"]
     every = ", ".join([*(m.fn for m in a.mays), "answer"])
-    out.append("\n".join([f"fn {names['turn']}({head}{talk}: {names['Talk']}, {words}: String) -> {a.ret}? throws {{", f"let {said}: {names['Said']} = fromJson({words})?", f"var {n} = 0", *count,
+    out.append("\n".join([f"fn {names['turn']}({head}{talk}: {names['Talk']}, {words}: String) -> {a.ret}? throws {{", f"{talk}.way = 0", f"let {said}: {names['Said']} = fromJson({words})?", f"var {n} = 0", *count,
                           f"if {n} != 1 {{\nthrow {quoted(f'say one of these, and only one: {every}')}\n}}", *each, *ends, "}"]))
-    begin, zeros, told_head = ", ".join(told), ", 0" * (1 + len(limited)), ", ".join(f"{t}: {kinds[t]}" for t in told)
+    begin, zeros, told_head = ", ".join(told), ", 0" * (2 + len(limited)), ", ".join(f"{t}: {kinds[t]}" for t in told)
     other = f"return {names['else']}({pass_on}{talk}.done)"
     fixed = quoted("{" + question(a, structs, enums) + ",")[1:-1]
 
@@ -379,10 +386,10 @@ def written(a, names, structs, enums):
     fn(f"{names['start']}({told_head}) -> {names['Talk']}",
        f"return {names['Talk']}(toJson({names['Told']}({begin})), [], []{zeros})")
     fn(f"{names['ask']}(talk: {names['Talk']}) -> String?",
-       f"if talk.steps >= {a.steps} {{", "return none", "}", "talk.steps = talk.steps + 1",
+       f"if talk.steps >= {a.steps} {{", f"talk.way = {ENDS['steps']}", "return none", "}", "talk.steps = talk.steps + 1",
        'let question = "' + fixed + '\\"told\\":${talk.told},\\"past\\":${toJson(talk.past)}}"',
        f"let words = askAgent({quoted(a.name)}, talk.told, question, talk.past.size) catch e -> \"\"",
-       'if words == "" {', "return none", "}", "return words")
+       'if words == "" {', f"talk.way = {ENDS['gone']}", "return none", "}", "return words")
     fn(f"{a.name}({head[:-2]}) -> {a.ret}",
        f"var {talk} = {names['start']}({begin})", f"for {n} in 0..{a.steps} {{", f"let {said} = {names['ask']}({talk})", f"let {r} = {names['step']}({pass_on}{talk}, {said})",
        f"if {r} != none {{", f"return {r}", "}", "}", other)
@@ -432,7 +439,7 @@ def check(prog, own, reach):
         for m in a.mays:
             if asks(m.fn):
                 raise NayaError(f"'{m.fn}' leads to an agent fn: an AI does not ask another one", *m.at, a.file)
-            m.changes = changes(m.fn)
+            m.changes, m.outside = changes(m.fn), sorted(reach.reached({m.fn}) & changers)
             if m.changes and not m.times:
                 raise NayaError(f"'{m.fn}' changes something, so say how often one job may do it: may {m.fn}(..){' if ..' if m.when is not None else ''}, 2 times", *m.at, a.file)
             if m.when is not None and (changes(a.names[f"{m.fn}?"]) or asks(a.names[f"{m.fn}?"])):
@@ -492,11 +499,25 @@ def notices(prog):
     return out
 
 
-def model(prog):
-    """For lens.json."""
+def limits(e):
+    """A condition in the parts that all have to hold, as a picture can show them: a number that is not passed, a question of the program
+    ({"fn": ..}), or how it is written."""
+    if e is None:
+        return []
+    if isinstance(e, Binary) and e.op == "&&":
+        return limits(e.left) + limits(e.right)
+    if isinstance(e, Binary) and e.op in ("<", "<=", ">", ">=") and isinstance(e.left, Var) and isinstance(e.right, (IntLit, FloatLit)):
+        return [{"name": e.left.name, "op": e.op, "value": str(e.right.value)}]
+    return [{"fn": e.name}] if isinstance(e, Call) else [{"code": src_of(e)}]
+
+
+def model(prog, found):
+    """For lens.json. found: what reaching.parts says."""
+    fns = {f.name: f for f in [*prog.fns, *(x for e in prog.externs for x in e.fns)]}
     return [{"name": a.name, "naya_file": a.naya_file, "naya_span": {"start": list(a.pos), "end": list(a.end)}, "tell": [t for t, _ in a.tell], "steps": a.steps,
              "may": [{"fn": m.fn, "filled": [n for n, _ in m.args if n not in {c for c, _ in chosen}], "chosen": [{"name": n, "type": t} for n, t in chosen],
-                      "when": src_of(m.when) if m.when is not None else None, "times": m.times, "changes": m.changes} for m, chosen in zip(a.mays, a.chosen)],
+                      "when": src_of(m.when) if m.when is not None else None, "limits": limits(m.when), "times": m.times, "changes": m.changes, "outside": m.outside,
+                      "reaches": sorted(x for c, q in zip(m.args, fns[m.fn].params) for x in reaching.named(c[0], found.get((m.fn, q.name), ())))} for m, chosen in zip(a.mays, a.chosen)],
              "else": src_of(a.other), "checked_by": a.checked_by and a.checked_by[0], "returns": a.ret} for a in prog.agents]
 
 
@@ -1068,6 +1089,43 @@ mod naya_agent {
 }
 '''
 
+JOB = r'''
+    /// The way of a message through the gate, for the record of the server (NAYA_EVENTS): names and numbers, and no word of anybody.
+    pub struct Job {
+        name: &'static str,
+        may: &'static [&'static str],
+        since: std::time::Instant,
+        way: Vec<i64>,
+    }
+    impl Job {
+        pub fn begin(name: &'static str, may: &'static [&'static str]) -> Job {
+            Job { name, may, since: std::time::Instant::now(), way: Vec::new() }
+        }
+        pub fn step(&mut self, way: i64) {
+            self.way.push(way);
+        }
+    }
+    impl Drop for Job {
+        // here, and not at the end of the address: a function that stops ends the message too, and by now every lock is let go
+        fn drop(&mut self) {
+            let one = |w: &i64| match *w {
+                0 => "[null,\"words\"]".to_string(),
+                w => format!("[\"{}\",\"{}\"]", self.may[(w as usize - 1) / 4], ["times", "if", "threw", "done"][(w as usize - 1) % 4]),
+            };
+            let path = self.way.iter().filter(|w| **w >= 0).map(one).collect::<Vec<_>>().join(",");
+            let (end, says) = match self.way.last() {
+                Some(-1) => (0, "\"answer\""),
+                Some(-2) => (1, "\"else\",\"why\":\"checked\""),
+                Some(-3) => (1, "\"else\",\"why\":\"steps\""),
+                Some(-4) => (1, "\"else\",\"why\":\"gone\""),
+                _ => (2, "\"stop\""),
+            };
+            let ms = self.since.elapsed().as_millis();
+            crate::WEB::job(self.name, end, &format!("\"job\",\"agent\":\"{}\",\"ms\":{ms},\"path\":[{path}],\"end\":{says}", self.name));
+        }
+    }
+
+'''
 TRIED = r'''mod out {
         use std::io::Write;
         use std::sync::{RwLock, RwLockReadGuard, RwLockWriteGuard};
@@ -1113,17 +1171,59 @@ WAY_OUT = re.compile(r"(// the way out to an AI\n\s*)mod out \{.*?\n(    // the 
 STOPPING = "        fn stop() -> bool {\n"
 
 
-def rust(module, web_module, told, rust_str):
-    """web_module: the name of the server's module, or None for a program without one. told: see told_ai."""
+IN_RECORD = (
+    ("    fn settled(r: Response) -> Reply {\n", """    /// A message has gone through an agent fn. end: 0 the AI answered, 1 what stands after `else` did, 2 it stopped.
+    pub fn job(name: &'static str, end: usize, text: &str) {
+        line::job(name, end, text);
+    }
+    fn settled(r: Response) -> Reply {
+"""),
+    ("        static EVENTS: Mutex<Option<Events>>", "        thread_local!(static ASKED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) }); // did this answer wait for an AI?\n        static EVENTS: Mutex<Option<Events>>"),
+    ("            events.answered += 1;\n", "            events.answered += 1;\n            let asked = ASKED.take(); // an AI takes its time, and how long stands in the line of the job\n"),
+    ("                _ if ms >= SLOW => \"slow\",\n", "                _ if ms >= SLOW && !asked => \"slow\",\n"),
+    ("            beside: std::path::PathBuf,\n", "            jobs: Vec<(&'static str, [u64; 3])>, // of each agent fn: answered by the AI, by what stands after `else`, stopped\n            beside: std::path::PathBuf,\n"),
+    ("counts: Vec::new(), beside:", "counts: Vec::new(), jobs: Vec::new(), beside:"),
+    ("""                let _ = std::fs::write(&events.beside, format!("{{\\"port\\":{},\\"answered\\":{},\\"counts\\":{{{all}}}}}", events.port, events.answered));
+""", """                let jobs = events.jobs.iter().map(|(name, n)| format!("\\"{name}\\":[{},{},{}]", n[0], n[1], n[2])).collect::<Vec<_>>().join(",");
+                let _ = std::fs::write(&events.beside, format!("{{\\"port\\":{},\\"answered\\":{},\\"counts\\":{{{all}}},\\"jobs\\":{{{jobs}}}}}", events.port, events.answered));
+"""),
+    ("        fn address(r: &Route) -> String {\n", """        pub fn job(name: &'static str, end: usize, text: &str) {
+            let mut events = EVENTS.lock().unwrap();
+            let Some(events) = events.as_mut() else {
+                return;
+            };
+            ASKED.set(true);
+            match events.jobs.iter_mut().find(|(n, _)| *n == name) {
+                Some((_, n)) => n[end] += 1,
+                None => {
+                    let mut n = [0; 3];
+                    n[end] = 1;
+                    events.jobs.push((name, n));
+                }
+            }
+            if events.size < FULL / 2 {
+                write(events, text);
+            }
+        }
+        fn address(r: &Route) -> String {
+"""),
+)
+
+
+def rust(module, web_module, told, rust_str, asked):
+    """web_module: the name of the server's module, or None for a program without one. told: see told_ai. asked: does an address call an agent fn?"""
     jobs = ", ".join(f"({rust_str(name)}, {rust_str(says)}, {rust_str(may)}, {str(wrapped).lower()})" for name, says, may, wrapped in told)
-    return RUST.strip("\n").replace("mod naya_agent {", f"mod {module} {{", 1).replace("ENDING", f"crate::{web_module}::ending()" if web_module else "false").replace("TOLD_AI", jobs).split("\n") + [""]
+    text = RUST.strip("\n").replace("    // the way out to an AI\n", (JOB.lstrip("\n").replace("WEB", web_module) if asked else "") + "    // the way out to an AI\n", 1)
+    return text.replace("mod naya_agent {", f"mod {module} {{", 1).replace("ENDING", f"crate::{web_module}::ending()" if web_module else "false").replace("TOLD_AI", jobs).split("\n") + [""]
 
 
-def in_server(lines):
-    """The module of web.py for a server with an agent fn: whoever waits for the AI can see that the server ends."""
+def in_server(lines, asked):
+    """The module of web.py for a server with an agent fn: whoever waits for the AI can see that the server ends, and the way of a message
+    gets into the record. Only the first half of the record is for that: what goes wrong must still find a place, and .counts has all."""
     text = "\n".join(lines)
     for old, new in (("    fn settled(r: Response) -> Reply {\n", "    pub fn ending() -> bool {\n        line::ending()\n    }\n    fn settled(r: Response) -> Reply {\n"),
-                     ("        /// Ctrl+C or a request to end:", "        pub fn ending() -> bool {\n            STOP.lock().unwrap().is_none()\n        }\n        /// Ctrl+C or a request to end:")):
+                     ("        /// Ctrl+C or a request to end:", "        pub fn ending() -> bool {\n            STOP.lock().unwrap().is_none()\n        }\n        /// Ctrl+C or a request to end:"),
+                     *(IN_RECORD if asked else ())):
         assert text.count(old) == 1, old
         text = text.replace(old, new)
     return text.split("\n")
@@ -1136,4 +1236,4 @@ def tried(text, given, rust_str):
     out = TRIED.replace("WHO", who).replace("GIVEN", ", ".join(f"({rust_str(n)}, {every(has)}, {every(says)})" for n, has, says in given.talks))
     text, k = WAY_OUT.subn(lambda m: m[1] + out + m[2], text)
     assert k == 1
-    return text.replace("        line::ending()\n", "        false\n")
+    return text.replace("        line::ending()\n", "        false\n").replace("        line::job(name, end, text);\n", "        let _ = (name, end, text);\n")

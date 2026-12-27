@@ -2,7 +2,7 @@
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 
 ROOT = Path(__file__).resolve().parents[2]
 # (name, file, title, what it is); .html files are whole pages with drawings
@@ -82,6 +82,14 @@ def text_of(name, page):
 @router.get("")
 def documents():
     return [{"title": shelf, "items": [told(*d) for d in items]} for shelf, items in SHELVES]
+
+
+@router.get("/pictures/{file}")
+def picture(file: str):
+    there = {p.name: p for p in (ROOT / "docs/images").iterdir() if p.suffix in (".png", ".gif")}
+    if file not in there:
+        raise HTTPException(404, "그런 그림이 없습니다.")
+    return FileResponse(there[file])
 
 
 @router.get("/{name}")

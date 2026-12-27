@@ -572,7 +572,16 @@ NAYA_EVENTS=shop.events ./shop
 `source`는 프로그램 글의 지문입니다. `lens.json`의 `source_id`와 다르면 그 뒤에 코드가 바뀐 것입니다. `nth`는 몇 번째 답이었는지입니다. `threw`는 그 요청을 거절한 줄입니다: 마지막으로 오류를 던진 줄이나, 거절하는 답을 돌려준 줄(`return failed(..)`).  멈췄을 때는 `rust`에 만들어진 Rust의 줄이 나옵니다. 개인정보가 남지 않도록 실제 경로, 본문,
 오류 문장은 적지 않습니다. 파일을 열 수 없으면 서버가 시작하지 않습니다. 10 MB가 되면 더 적지 않고 `full`이라고 남깁니다. 서버는 계속 돕니다.
 
-그 옆의 `shop.events.counts`에는 주소마다 잘된 답, 거절, 멈춤이 몇 번인지 있습니다. 1초에 한 번까지 덮어쓰므로 커지지 않습니다.
+AI에게 맡긴 글(`agent fn`)은 한 줄이 더 남습니다.
+
+```text
+{"event":"job","agent":"help","ms":4100,"path":[["prepare","if"],["prepare","done"]],"end":"else","why":"gone","at":1798078300000}
+```
+
+`path`는 AI가 차례로 부른 함수와 그 결과입니다. `done`은 됨, `if`와 `times`는 조건과 횟수로 막힘, `threw`는 함수가 거절함, `[null,"words"]`는 알아들을 수 없는 말입니다. `end`는 `answer`, `else`, `stop` 가운데 하나입니다.
+`why`는 `else`로 간 까닭입니다: AI가 답하지 않음(`gone`), 횟수를 다 씀(`steps`), 답이 확인을 넘지 못함(`checked`). 이름, 금액, 글은 적지 않습니다. 이런 줄은 파일의 절반까지만 차지해서, 문제가 적힐 자리는 남습니다. AI가 생각한 시간은 느린 답으로 세지 않습니다.
+
+그 옆의 `shop.events.counts`에는 주소마다 잘된 답, 거절, 멈춤이 몇 번인지, `agent fn`마다 어떻게 끝났는지 있습니다. 1초에 한 번까지 덮어쓰므로 커지지 않습니다.
 
 #### 도는 서버의 그림
 
@@ -871,6 +880,70 @@ the tool failed: only 3 fig left
 같은 폴더의 `mcpserver.naya`는 반대쪽입니다. Naya 함수를 도구로 내놓는 서버입니다. 한 터미널에서 `naya run mcpserver.naya`, 다른 터미널에서
 `naya run mcp.naya`를 실행하면 둘이 주고받는 것을 볼 수 있습니다. 둘 다 세션이 필요 없는 MCP 2026-07-28 판을 따릅니다. 옛 판만 아는 서버는
 먼저 인사(`initialize`)를 받아야 하는데, 이 프로그램은 보내지 않습니다. 인자를 머리글로도 보내 달라는 일부 서버(`Mcp-Param-..`)도 다루지 않습니다.
+
+### AI는 준비하고, 손님이 단추를 누르기
+
+[`desk`](../samples/desk/desk.naya)는 은행의 창구입니다. 손님이 글로 부탁하면 서버가 도는 동안 AI가 처리합니다. AI가 해도 되는 일은 프로그램에 적혀 있고,
+프로그램이 부르기 전에 매번 확인합니다.
+
+```text
+agent fn help(bank: Bank, me: String, message: String) -> String {
+    tell message
+    may balance(bank, me)
+    may payees(bank, me)
+    may prepare(bank, me, to, amount) if amount <= 500000 && known(bank, me, to), 2 times
+    steps 6
+} else -> later(done)
+```
+
+| 적은 것 | 뜻 |
+|---|---|
+| `tell message` | AI에게 가는 것은 이것과, AI가 부른 함수의 답뿐입니다 |
+| `may balance(bank, me)` | 이 함수를 불러도 됩니다. `me`는 매개변수라 프로그램이 채웁니다. 그래서 남의 계좌는 볼 수 없습니다 |
+| `to, amount` | 그 밖의 이름은 AI가 고릅니다 |
+| `if amount <= 500000 && ..` | 맞지 않으면 함수를 부르지 않고 까닭과 함께 AI에게 돌려보냅니다 |
+| `2 times` | 글 하나에 이만큼까지. 무언가를 바꾸는 함수에는 꼭 적어야 합니다 |
+| `steps 6` | AI에게 묻는 횟수의 끝 |
+| `else -> later(done)` | AI가 없거나 끝을 내지 못했을 때의 답. `done`은 그때까지 한 일입니다 |
+
+**확인 단추.** 한도는 너무 큰 것을 막습니다. 한도 안의 잘못된 이체는 막지 못합니다. 진짜 AI(Claude Sonnet 5.6)에게 글 100개를 두 번 맡겼을 때, 한도를 넘은 일은 없었지만
+시키지 않은 이체가 하나 있었습니다. 그래서 여기서는 AI가 **준비만** 합니다. 돈을 옮기는 `confirm`은 AI의 목록에 없습니다. 손님이 기다리는 이체를 보고 단추를 누르며, 단추는 따로 있는 주소입니다.
+
+```text
+        "POST /customers/{me}/messages"               -> Response(200, toJson(help(bank, me, request.body)))
+        "POST /customers/{me}/transfers/{id}/confirm" -> pressed(bank, me, id) catch e -> Response(409, toJson(Problem(e)))
+```
+
+한꺼번에 스무 번 눌러도 돈은 한 번만 나갑니다.
+
+```console
+$ naya verify desk/desk.naya
+ok: 0 rustc error(s), 0 attributed to decisions, tests 10/10 passed, bad AI: 102 jobs, 0 over a limit, 0 differences (292 calls done, 156 sent back) -> out/rustc_check.json
+```
+
+`naya verify`는 진짜 AI를 부르지 않습니다. `desk.agent/`에 준비한 대화로 돌려 보고, 한도를 모두 넘어 보려는 나쁜 AI도 흉내 냅니다.
+
+**AI 켜기.** 설정은 환경 변수에서 읽습니다.
+
+```bash
+naya run desk/desk.naya                                         # without an AI: every message goes to `else`
+export NAYA_AI_URL=https://api.anthropic.com/v1/messages        # or an address in your company that speaks the same
+export NAYA_AI_MODEL=claude-sonnet-5-6
+export NAYA_AI_KEY=...                                          # from the environment alone
+export NAYA_AI_CALLS=1000                                       # the most questions of a day
+naya run desk/desk.naya
+```
+
+글 하나에 여러 번 물을 수 있습니다. AI에게 물을 수 없으면 터미널에 까닭이 나오고 `else`가 답합니다. AI에게 보내는 것은 그 AI를 운영하는 곳으로 갑니다. 보내도 되는지는
+회사가 정해야 합니다. 회사 안의 AI라면 `NAYA_AI`에 프로그램 이름만 적으면 됩니다. 질문을 JSON으로 받아 답을 쓰는 프로그램입니다.
+
+**눈으로 보기.** 위의 "도는 서버의 그림"에 글 하나하나가 지나간 길이 나옵니다.
+
+![도는 창구. 손님에게서 나온 선이 AI와 문을 지나 함수 셋으로 간다. "Prepares a transfer"의 노란 선은 drafts와 last number에서 끝난다. accounts에는 단추의 점선만 닿는다.](images/agent-way.ko.png)
+
+- 노란 선은 AI가 바꿀 수 있는 것입니다. 컴파일러가 함수마다 무엇을 바꾸는지 보고 그립니다. 여기서는 `accounts`에 닿는 노란 선이 없습니다.
+- 그 아래는 최근의 글입니다. 동그라미는 보기만 한 것, 네모는 무언가를 바꾼 것, 빨간 ✕는 문이 막은 것, 회색 ✕는 함수가 거절한 것입니다. 누르면 지나간 길이 나옵니다.
+- 화면은 손님이 쓴 글도, 금액도, AI의 답도 모릅니다. 이름은 함수 위에 적은 주석의 첫마디입니다.
 
 ### 실행 파일과 라이브러리를 한 번에
 

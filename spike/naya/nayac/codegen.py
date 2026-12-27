@@ -273,11 +273,12 @@ class Codegen:
             self.lines += helper("helper.ask", helper_lines(ask.URL_PART, "url_part", self.names))
         if ask.asks(self.p):
             self.lines += helper("helper.ask", ask.rust(self.ask_mod))
+        asked = any(getattr(r, "agent", None) for f in self.p.fns for st in walk_stmts(f.body) if isinstance(st, Serve) for r in st.body)
         if web.serves(self.p):
             lines = web.rust(self.web_mod, rust_str(self.started()), swap.rust if getattr(self, "swap", False) else None)
-            self.lines += helper("helper.web", ["", *(agent.in_server(lines) if self.p.agents else lines)])
+            self.lines += helper("helper.web", ["", *(agent.in_server(lines, asked) if self.p.agents else lines)])
         if self.p.agents:
-            self.lines += helper("helper.agent", ["", *agent.rust(self.agent_mod, self.web_mod if web.serves(self.p) else None, agent.told_ai(self.p), rust_str)])
+            self.lines += helper("helper.agent", ["", *agent.rust(self.agent_mod, self.web_mod if web.serves(self.p) else None, agent.told_ai(self.p), rust_str, asked)])
         if any(c["callee"] == "toInt" for c in self.o.calls):
             self.lines += helper("helper.to_int", helper_lines(TO_INT, "to_int", self.names))
         while self.lines and self.lines[-1] == "":
@@ -579,6 +580,8 @@ class Codegen:
         said, step, _ = loop.body
         talk = snake(first.name)
         alias = {name: self.names.fresh(f"the_{snake(name).removeprefix('r#')}") for name in {*ledger.values()}}
+        way = self.names.fresh("way")
+        may = ", ".join(rust_str(m.fn) for m in next(a for a in self.p.agents if a.name == e.name).mays)
         take = "".join(f"let _{name} = {name}.{'write' if how == 'changes' else 'read'}(){after}; " for what, name in things.items() if (how := getattr(r, what)))
         for name in held:
             for q in f.params:
@@ -591,8 +594,8 @@ class Codegen:
         if told:
             begins = lock("{ " + take) + begins + lock(" }")
         params = ", ".join(("mut " if self.o.modes[(f.name, q.name)] == "move" and self.param_reassigned(f, q) else "") + f"{snake(q.name)}: {self.o.param_rust(f, q)}" for q, _ in own)
-        out = rule("{ " + "".join(f"let {new} = &{snake(name)}; " for name, new in alias.items()) + f"(|{params}| {{ let mut {talk} = ") + begins + rule(f"; loop {{ let {snake(said.name)} = ") + self.expr(said.init) + rule("; ")
-        out += lock(take) + rule(f"let _{turn} = {begin}()?; let {snake(step.name)} = ") + self.expr(step.init) + rule(f"; if {snake(step.name)}.is_some() {{ return {snake(step.name)}; }} }} }})(") + ", ".join(args) + rule(")? }")
+        out = rule("{ " + "".join(f"let {new} = &{snake(name)}; " for name, new in alias.items()) + f"(|{params}| {{ let mut {way} = {self.agent_mod}::Job::begin({rust_str(e.name)}, &[{may}]); let mut {talk} = ") + begins + rule(f"; loop {{ let {snake(said.name)} = ") + self.expr(said.init) + rule("; ")
+        out += lock(take) + rule(f"let _{turn} = {begin}()?; let {snake(step.name)} = ") + self.expr(step.init) + rule(f"; {way}.step({talk}.way); if {snake(step.name)}.is_some() {{ return {snake(step.name)}; }} }} }})(") + ", ".join(args) + rule(")? }")
         self.cur_fn, self.asking = was, e
         return out
 

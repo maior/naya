@@ -21,6 +21,7 @@
 | `settle` | 거래 100만 줄 정산 배치를 Python, 직접 쓴 Rust, Naya로. 직접 쓴 Rust가 이기는 예 | [안내](settle/README.md)를 따라 한다 |
 | `limit` | 동시에 와도 한도를 지키는 서버를 Python, 직접 쓴 Rust, Naya로. 잠금을 잘못 쓰면 생기는 일 | [안내](limit/README.md)를 따라 한다 |
 | `till` | `naya.toml`: 실행 파일 하나와 Python·Rust 라이브러리 하나 | `cd till`, 그다음 `naya build` |
+| `desk` | 도는 서버에서 AI에게 일 맡기기(`agent fn`). AI는 이체를 준비만 하고, 손님이 단추를 눌러야 돈이 나간다 | `naya verify desk/desk.naya` |
 | `shop` | HTTP, JSON, SQLite, 온톨로지를 쓰는 백엔드 | `naya verify shop/shop.naya` |
 
 ## Naya Lens: 내보내기 전에 확인하기

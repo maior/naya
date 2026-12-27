@@ -231,6 +231,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 | `planner` | Jobs that wait for one another, shared among workers; the program checks its own plan |
 | `stockroom` | Oldest goods out first, profit per item, wrong lines refused with a reason |
 | `sheet` | Formulas that are parsed and computed, a program in two files |
+| `desk` | An AI works on what customers write (`agent fn`): it can only prepare a transfer, and money leaves when the customer presses the button |
 | `shop` | A backend: HTTP, JSON, SQLite and an ontology, with the rules and the server in Naya and SQLite in Rust files |
 | `stand` | A small server, and the record that it wrote while it answered 120 requests (`NAYA_EVENTS`) |
 | `loan` | One slow calculation in Python, in Rust by hand (PyO3) and in Naya, compared: answers, speed, code |

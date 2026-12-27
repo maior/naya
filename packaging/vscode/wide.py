@@ -3,7 +3,7 @@ import random
 import re
 
 CALL = re.compile(r"(?<![\w.])([a-z]\w*)(?=\()")
-TOP = re.compile(r"^(?:fn|struct|enum)\s+(\w+)", re.MULTILINE)
+TOP = re.compile(r"^(?:(?:agent )?fn|struct|enum)\s+(\w+)", re.MULTILINE)
 
 
 def bare(src):

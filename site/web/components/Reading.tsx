@@ -13,6 +13,8 @@ export function Reading({ doc, text, shelves }: { doc: Doc; text: string; shelve
       if ("path" in to) return <span title={to.path}>{children}</span>;
       return to.outside ? <a href={to.href} rel="noreferrer">{children}</a> : <Link href={to.href}>{children}</Link>;
     },
+    // eslint-disable-next-line @next/next/no-img-element -- it comes from the repository as it is now
+    img: ({ src, alt }) => <img src={`/api/documents/pictures/${String(src).split("/").pop()}`} alt={alt ?? ""} loading="lazy" style={{ maxWidth: "100%", height: "auto" }} />,
     code({ className, children }) {
       const text = String(children);
       return <code className={className}>{/language-(naya|rust)/.test(className ?? "") ? <Code text={text} /> : text}</code>;
