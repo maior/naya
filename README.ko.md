@@ -256,6 +256,7 @@ code --install-extension naya-lang.naya-lang      # 또는 VS Code 확장 탭에
 
 ```bash
 naya                       # 터미널에서 이것만: 도는 것, 마지막 확인, 내가 정할 것
+naya home                  # 같은 내용을 브라우저에서 그림으로 (0.28 다음 버전부터)
 naya check  hello.naya     # 오류만 검사. 파일을 만들지 않음
 naya run    hello.naya     # 번역, 빌드, 실행
 naya verify hello.naya     # 코드 옆에 적은 시험(// test)까지 확인
@@ -265,6 +266,10 @@ naya new    shop           # 프로젝트 시작: naya.toml에 적은 것을 nay
 naya lsp                   # 편집기용 언어 서버 (VS Code 확장이 씀)
 naya samples               # 샘플 프로그램 20개와 짧은 예제 70개를 naya-samples/ 에 복사
 ```
+
+**설치하지 않고 브라우저에서.** 이 저장소를 받아 `site/run.sh`를 켜면(Python과 Node.js가 있어야 합니다) 내 컴퓨터에서만 열리는 사이트가 뜹니다. `http://localhost:9038/try`에서는
+카드 결제 서버가 브라우저 안에서 돕니다. 단추로 요청을 보내면 무엇이 통과하고 무엇이 거절되는지 그림으로 보입니다. 코드를 고치거나 예제 70개를 골라 볼 수도 있습니다.
+이 화면은 다른 주소로 연결할 수 없어서 코드가 내 컴퓨터 밖으로 나가지 않습니다. [자세히](site/README.md)
 
 샘플을 하나씩 따라 하는 [사용 설명서](docs/usage.ko.md)([영어](docs/usage.md))부터 보면 됩니다.
 언어 소개, 전체 명령, MCP 설정은 [PyPI 설명서(영어)](packaging/pypi/README.md)에,
@@ -281,7 +286,7 @@ naya samples               # 샘플 프로그램 20개와 짧은 예제 70개를
 | `spike/agents/` | Naya Agents: 운영 중 기록을 묶어 보여 주는 도구와 비교 시험 ([README](spike/agents/README.md)) |
 | `spike/race/` | 한꺼번에 몰리는 이체 경주와 AI가 쓴 서버 30개 ([README](spike/race/README.md)) |
 | `samples/` | 샘플 프로그램 20개와 짧은 예제 70개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
-| `site/` | 예제를 고치고 실행해 보는 사이트: Next.js(9038)와 FastAPI(9037) ([README](site/README.md)) |
+| `site/` | 예제를 고치고 실행해 보는 사이트: Next.js(9038)와 FastAPI(9037). `site/try`는 브라우저 안에서 Naya를 돌리는 화면 ([README](site/README.md)) |
 | `packaging/` | PyPI 패키지와 VS Code 확장 |
 | `docs/` | 사용 설명서, 작업 기록([tracks.md](docs/tracks.md)), MVP와 로드맵 화면 |
 
@@ -290,7 +295,7 @@ naya samples               # 샘플 프로그램 20개와 짧은 예제 70개를
 ```bash
 (cd spike/naya && python3 -m pytest -q) ; (cd spike/lens && python3 -m pytest -q) ; (cd spike/agent && python3 -m pytest -q)
 (cd packaging && python3 -m pytest -q test_docs.py test_usage.py test_shop.py test_examples.py) ; (cd packaging/pypi && python3 -m pytest -q) ; (cd packaging/vscode && python3 -m pytest -q)
-(cd site/api && ../.venv/bin/python -m pytest -q) ; (cd site/web && npm test && npm run lint)
+(cd site/api && ../.venv/bin/python -m pytest -q) ; (cd site/try && ../.venv/bin/python -m pytest -q) ; (cd site/web && npm test && npm run lint)
 ```
 
 예제를 고치면 `python3 packaging/examples.py`로 `docs/examples.md`, `docs/examples.html`, `site/api/examples.json`을 다시 만듭니다.

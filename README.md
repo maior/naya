@@ -246,6 +246,7 @@ code --install-extension naya-lang.naya-lang      # or search for "Naya" in the 
 
 ```bash
 naya                       # alone, at a terminal: what runs, what was checked, and what waits for you
+naya home                  # the same as a picture in the browser (from the version after 0.28)
 naya check  hello.naya     # look for errors only, writes no files
 naya run    hello.naya     # translate, build and run
 naya verify hello.naya     # also check the tests next to the code (// test)
@@ -255,6 +256,8 @@ naya new    shop           # begin a project: naya build makes all that naya.tom
 naya lsp                   # language server for editors (the VS Code extension uses it)
 naya samples               # copy the samples to naya-samples/
 ```
+
+**In the browser, without installing Naya.** `site/run.sh` in a copy of this repository starts a site on your own computer (Python and Node.js are needed). At `http://localhost:9038/try` a card payment server runs inside the browser itself. Buttons send requests to it, and you see which pass and which are refused. You can change its code, or pick one of the 70 examples. The page can connect to no other address, so your code stays on your computer. The page is in Korean so far. [More](site/README.md) (Korean).
 
 Start with the [user guide](docs/usage.md), which goes through the samples one by one. The package has 20 sample programs and 70 short examples. The [PyPI page](packaging/pypi/README.md) has the language, all commands and the MCP settings, and the [VS Code page](packaging/vscode/ext/README.md) the editor.
 
@@ -269,7 +272,7 @@ Start with the [user guide](docs/usage.md), which goes through the samples one b
 | `spike/race/` | the races of payments that come at once, and the 30 servers written by an AI ([README](spike/race/README.md), Korean) |
 | `spike/review_m1/` | eight changes used to measure verification. It holds the answers, so do not show it to the one who verifies |
 | `samples/` | the samples, also in the package |
-| `site/` | a site to change and run the examples: Next.js (9038) and FastAPI (9037) ([README](site/README.md), Korean) |
+| `site/` | a site to change and run the examples: Next.js (9038) and FastAPI (9037). `site/try` runs Naya inside the browser ([README](site/README.md), Korean) |
 | `packaging/` | the PyPI package and the VS Code extension |
 | `docs/` | user guides, designs and the work log ([tracks.md](docs/tracks.md), Korean) |
 
@@ -278,7 +281,7 @@ Start with the [user guide](docs/usage.md), which goes through the samples one b
 ```bash
 (cd spike/naya && python3 -m pytest -q) ; (cd spike/lens && python3 -m pytest -q) ; (cd spike/agent && python3 -m pytest -q)
 (cd packaging && python3 -m pytest -q test_docs.py test_usage.py test_shop.py test_examples.py) ; (cd packaging/pypi && python3 -m pytest -q) ; (cd packaging/vscode && python3 -m pytest -q)
-(cd site/api && ../.venv/bin/python -m pytest -q) ; (cd site/web && npm test && npm run lint)
+(cd site/api && ../.venv/bin/python -m pytest -q) ; (cd site/try && ../.venv/bin/python -m pytest -q) ; (cd site/web && npm test && npm run lint)
 ```
 
 After changing an example, `python3 packaging/examples.py` makes `docs/examples.md`, `docs/examples.html` and `site/api/examples.json` again.

@@ -1,0 +1,31 @@
+// 카드 결제 서버. 한 카드로 300만 원까지 쓸 수 있습니다.
+struct Pay(card: String, amount: Int, months: Int)
+
+struct Paid(card: String, monthly: Int, left: Int)
+
+struct Problem(error: String)
+
+fn limit() -> Int = 3000000
+
+// req R1: 카드는 한도까지만 쓸 수 있다. 거절된 결제는 세지 않는다.
+fn pay(used: Map<String, Int>, body: String) -> Response throws {
+    let p: Pay = fromJson(body)?
+    let before = used.get(p.card) ?: 0
+    if p.amount < 1 {
+        throw "금액은 1원부터입니다"
+    }
+    if before + p.amount > limit() {
+        throw "한도를 넘습니다"
+    }
+    let monthly = p.amount / p.months
+    used.put(p.card, before + p.amount)
+    return Response(201, toJson(Paid(p.card, monthly, limit() - before - p.amount)))
+}
+
+fn main() throws {
+    var used: Map<String, Int> = mapOf()
+    serve(8080) {
+        "POST /pay" -> pay(used, request.body) catch e -> Response(409, toJson(Problem(e)))
+    }?
+}
+// call C1: POST /pay {"card": "A", "amount": 100000, "months": 3}

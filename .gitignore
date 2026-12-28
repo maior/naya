@@ -8,6 +8,9 @@ node_modules/
 target/
 *.db
 
+# made by site/try/make.py
+/site/web/public/try/
+
 # what the samples build
 /samples/**/dist/
 /samples/**/out/
