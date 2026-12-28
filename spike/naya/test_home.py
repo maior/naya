@@ -179,11 +179,61 @@ def swap(at, by="agent", key="POST /pay src/main.rs:9", first=None):
 BACK = {"do": "back", "by": "person", "repair": {}}
 
 
-def test_an_agent_that_watches_is_seen_and_one_that_is_off_is_not(picture):
+def test_beside_every_server_that_runs_its_agent_is_seen(picture):
     picture.now = {**NOW, "agent": {**NOW["agent"], "state": "watch"}}
-    assert "╭─────╮" in shown() and "watching" in shown()
-    picture.now = NOW
-    assert "╭─────╮" not in shown() and "running" in shown()
+    assert "╭─────╮" in shown() and "watching" in shown() and "leaves repairs to you" not in shown()
+    for state in ("off", "cannot", "rests"):  # it watches there too, and says what it does not do
+        picture.now = {**NOW, "agent": {**NOW["agent"], "state": state}}
+        assert "╭─────╮" in shown() and "watching, and leaves repairs to you" in shown()
+    picture.now = {**NOW, "stops": 1, "where": "Pay"}
+    assert "╭─────╮" in shown() and "waiting for you" in shown() and "watching" not in shown()
+    for now in ({**NOW, "ended": True}, None):  # nobody watches a server that is gone, and nobody knows of one that does not say
+        picture.now = now
+        assert "╭─────╮" not in shown() and picture.url in shown()
+
+
+def test_agents_that_say_the_same_stand_together(picture):
+    f = home.facts(Path.cwd())
+    r = f["running"][0]
+    f["running"] = [r, {**r, "name": "till"}, {**r, "name": "desk", "stops": 1}]
+    assert [(x["name"], x["say"]) for x in home.screen(f)["robots"]] == [("stand, till", "watching, and leaves repairs to you"), ("desk", "waiting for you")]
+
+
+# ---------------------------------------------------------------- what was made: a server, a program that ends, or a library
+SERVER = 'fn main() throws {\n    serve(8080) {\n        "GET /" -> Response(200, "a")\n    }?\n}\n'
+
+
+def kinds():
+    return {t["name"]: (t["kind"], t["what"]) for t in home.decided("picture", home.facts(Path.cwd()))["tiles"]}
+
+
+def test_what_was_made_is_read_from_the_code(shop):
+    assert kinds() == {"stand": ("once", "runs once and ends"), "pricing": ("library", "used by other programs")}
+    (shop / "stand.naya").write_text("// serve(8080) is only talked about\n" + STAND)
+    assert kinds()["stand"][0] == "once"
+    (shop / "stand.naya").write_text(SERVER)
+    assert kinds()["stand"] == ("server", "server, switched off") and "server, switched off" in shown()
+
+
+def test_a_server_whose_code_is_in_another_file_is_one(shop):
+    (shop / "stand.naya").write_text("import door\n\nfn main() throws {\n    open()?\n}\n")
+    (shop / "door.naya").write_text(SERVER.replace("main", "open"))
+    assert kinds()["stand"][0] == "server"
+    (shop / "door.naya").write_text("fn open() throws {\n    print(1)\n}\n")  # only the other file has changed
+    assert kinds()["stand"][0] == "once"
+
+
+def test_what_is_being_written_and_does_not_compile_yet_keeps_its_kind(shop):
+    (shop / "stand.naya").write_text(SERVER + "fn half(")
+    assert kinds()["stand"][0] == "server"
+    (shop / "stand.naya").write_text(STAND + "fn half(")
+    assert kinds()["stand"][0] == "once"
+
+
+def test_a_server_that_runs_says_so(picture):
+    assert kinds()["stand"] == ("server", "server, running")
+    picture.now = {**NOW, "ended": True}
+    assert kinds()["stand"] == ("server", "server, switched off")
 
 
 def test_an_agent_at_work_walks_from_step_to_step_and_nobody_is_called(picture):

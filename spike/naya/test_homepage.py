@@ -178,7 +178,8 @@ def drawn(tmp_path, shop, picture):
         board = homepage.Board(shop, SAYS)
         state = {**board.look(), "token": "t"}
         board.close()
-        state["bars"]["stand"]["mended"] = mended
+        if mended:
+            state["bars"]["stand"]["mended"] = mended
         stub = "class EventSource{constructor(){setTimeout(()=>this.onmessage({data:JSON.stringify(" + json.dumps(state).replace("<", "\\u003c") + ")}),50)}}\n"
         (tmp_path / "drawn.html").write_text(Path(homepage.PAGE).read_text(encoding="utf-8").replace("<script>", "<script>" + stub), encoding="utf-8")
         p = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp_path / 'chrome'}", "--virtual-time-budget=2000",
@@ -199,6 +200,28 @@ def test_the_robot_is_drawn_at_its_step(drawn, picture):
     picture.now = walking(3)
     dom = drawn()
     assert dom.count('class="at was"') == 3 and dom.count('class="at on"') == 1 and "left: 70%" in dom and "--at: 3" in dom
+
+
+def test_every_kind_has_its_own_picture(drawn, picture, shop):
+    kinds = {}
+    for code in ("fn main() {\n    print(1)\n}\n", None):
+        if code:
+            url = picture.note.read_text()
+            picture.note.unlink()
+            (shop / "stand.naya").write_text(code)
+        else:
+            picture.note.write_text(url)
+        dom = drawn()
+        kinds |= {re.search(r'data-kind="(\w+)"', t)[1]: (t, re.search(r"<svg.*?</svg>", t, re.DOTALL)[0]) for t in re.findall(r"<article.*?</article>", dom, re.DOTALL)}
+    assert set(kinds) == {"server", "once", "library"} and len({p for _, p in kinds.values()}) == 3
+    assert "server, running" in kinds["server"][0] and "runs once and ends" in kinds["once"][0] and "used by other programs" in kinds["library"][0]
+
+
+def test_the_agent_that_watches_is_drawn(drawn, picture):
+    dom = drawn()
+    assert "box rest" in dom and "watching, and leaves repairs to you" in dom
+    picture.note.unlink()
+    assert "box rest" not in drawn()
 
 
 def test_words_from_outside_are_words_on_the_page(drawn, picture):

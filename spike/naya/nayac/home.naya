@@ -13,7 +13,8 @@ struct Running(name: String, page: String, known: Bool, ended: Bool, stops: Int,
 // What the agent has stopped by itself, and nobody took back. page is "" when the server runs no more.
 struct Did(name: String, page: String, where: String, clock: String, seconds: Int, file: String)
 
-struct Part(name: String, file: String, record: String, state: String, passed: Int, tests: Int, stops: Int)
+// kind: "server", "once" (it runs and ends) or "library".
+struct Part(name: String, kind: String, file: String, record: String, state: String, passed: Int, tests: Int, stops: Int)
 
 struct Update(name: String, was: String, now: String, different: Int, broken: Bool, missing: List<String>, rust: Bool, page: String)
 
@@ -29,7 +30,7 @@ struct Row(number: Int, tone: String, name: String, share: Int, say: String)
 
 struct Section(title: String, rows: List<Row>)
 
-// The agent of a server as a figure that walks from step to step. at is -1 while it only watches.
+// The agent of a server as a figure that walks from step to step. at is -1 while it only watches; name may then be of several servers.
 struct Robot(name: String, say: String, at: Int, time: String, steps: List<String>)
 
 struct Screen(title: String, under: String, head: Row?, robots: List<Robot>, parts: List<Section>, foot: String)
@@ -180,13 +181,18 @@ fn row(f: Facts, p: Part) -> Row {
     return Row(0, tone, p.name, share, text)
 }
 
+fn told(f: Facts, p: Part) -> Row {
+    let r = row(f, p)
+    return Row(0, r.tone, r.name, r.share, "${r.say} · ${what(f, p)}")
+}
+
 fn screen(f: Facts) -> Screen {
     let all = choices(f)
     var parts: List<Section> = []
     parts.add(Section(say(f, "에이전트가 한 일", "what the agent did"), rows(all, "did")))
     parts.add(Section(say(f, "꼭 사람이 필요한 것", "what needs you"), rows(all, "need")))
     parts.add(Section(say(f, "돌고 있는 것", "running"), rows(all, "live")))
-    parts.add(Section(say(f, "마지막 확인", "last check"), f.parts.map { row(f, it) }))
+    parts.add(Section(say(f, "마지막 확인", "last check"), f.parts.map { told(f, it) }))
     var title = say(f, "시간 날 때 볼 것", "when you have time")
     if f.files.size > 0 {
         title = say(f, "여기 있는 프로그램", "programs here")
@@ -245,17 +251,66 @@ fn robots(f: Facts) -> List<Robot> {
     for r in f.running {
         if r.agent.state == "work" {
             some.add(Robot(r.name, r.agent.say, r.agent.at, say(f, "${r.agent.seconds}초", "${r.agent.seconds} s"), r.agent.steps))
-        } else if r.agent.state == "watch" && !needs(r) {
-            some.add(Robot(r.name, say(f, "지켜보고 있습니다", "watching"), -1, "", r.agent.steps))
+        }
+    }
+    let still = f.running.filter { it.known && !it.ended && it.agent.state != "work" }
+    for words in [idle(f, "watch"), idle(f, "off"), idle(f, "need")] {
+        let same = still.filter { idle(f, mood(it)) == words }.map { it.name }
+        if same.size > 0 {
+            some.add(Robot(same.joinToString(", "), words, -1, "", []))
         }
     }
     return some
 }
 
+// The agent watches every server that runs. Whether it may also repair is for the company to say, so "off", "cannot" and "rests" are the same here.
+fn mood(r: Running) -> String {
+    if needs(r) {
+        return "need"
+    }
+    if r.agent.state == "watch" {
+        return "watch"
+    }
+    return "off"
+}
+
+fn idle(f: Facts, mood: String) -> String {
+    if mood == "need" {
+        return say(f, "봐 주시기를 기다립니다", "waiting for you")
+    }
+    if mood == "watch" {
+        return say(f, "지켜보고 있습니다", "watching")
+    }
+    return say(f, "지켜보고 있습니다. 고치는 일은 사람에게 맡깁니다", "watching, and leaves repairs to you")
+}
+
+// req R6: What runs is a server. What does not is what its code says.
+fn kind(f: Facts, p: Part) -> String {
+    if f.running.any { it.name == p.name } {
+        return "server"
+    }
+    return p.kind
+}
+
+fn live(f: Facts, p: Part) -> Bool = f.running.any { it.name == p.name && !it.ended }
+
+fn what(f: Facts, p: Part) -> String {
+    if kind(f, p) == "library" {
+        return say(f, "다른 프로그램이 불러 씁니다", "used by other programs")
+    }
+    if kind(f, p) == "once" {
+        return say(f, "한 번 돌고 끝납니다", "runs once and ends")
+    }
+    if live(f, p) {
+        return say(f, "서버, 켜져 있음", "server, running")
+    }
+    return say(f, "서버, 꺼져 있음", "server, switched off")
+}
+
 // The same as a picture: every choice with what it does, in the order of the numbers.
 struct Card(number: Int, kind: String, tone: String, name: String, say: String, act: Act)
 
-struct Tile(name: String, say: String, tone: String, live: Bool, share: Int)
+struct Tile(name: String, kind: String, what: String, say: String, tone: String, live: Bool, share: Int)
 
 struct Picture(title: String, under: String, head: Row?, robots: List<Robot>, cards: List<Card>, tiles: List<Tile>)
 
@@ -267,12 +322,11 @@ fn picture(f: Facts) -> Picture {
     var tiles: List<Tile> = []
     for p in f.parts {
         let r = row(f, p)
-        let live = f.running.any { it.name == p.name && !it.ended }
         var tone = r.tone
         if p.stops > 0 || f.running.any { it.name == p.name && needs(it) } {
             tone = "bad"
         }
-        tiles.add(Tile(p.name, r.say, tone, live, r.share))
+        tiles.add(Tile(p.name, kind(f, p), what(f, p), r.say, tone, live(f, p), r.share))
     }
     return Picture(f.project, under(f), head(f, choices(f)), robots(f), cards, tiles)
 }

@@ -94,10 +94,10 @@ Type `naya` alone at a terminal, and the first screen comes up. It shows the pro
 - **what the agent did**: the [stops that it has stopped by itself](#let-the-agent-stop-the-stopping-by-itself), and how long that took
 - **what needs you**: a stop that the agent could not stop, tests that do not pass. When there is nothing, it is not there
 - **running**: the servers that were started with their picture (`naya run`), and the address of that picture
-- **last check**: one bar for each program. It is what `naya verify` found, and turns into "changed since" when a file changes later
+- **last check**: one bar for each program. It is what `naya verify` found, and turns into "changed since" when a file changes later. Beside it stands what was made: a server, a program that runs once and ends, or a library that other programs use. Naya reads that from the code
 - **when you have time**: a new version of a package to take or not, an agent's review that nobody opened yet, programs that were not checked
 
-When an agent is on, a robot shows what it is doing. The screen follows by itself when something happens (on a Mac and Linux).
+While a server runs, a robot shows what the agent that watches it is doing. It repairs only where you [let it](#let-the-agent-stop-the-stopping-by-itself). The screen follows by itself when something happens (on a Mac and Linux).
 
 Type a number and it is done: a picture opens, or a command runs. You can also type a command, such as `verify stand`; a misspelt one is answered with the nearest name. `exit` leaves. It needs no Rust. When a script or an agent calls `naya` alone, it gets the usage and no screen.
 
@@ -109,7 +109,7 @@ What this screen shows, and what comes first, is [written in Naya](../spike/naya
 naya home
 ```
 
-The browser shows the same as a picture. While the agent works, a robot walks along its five steps: it saw the stop, asks the AI, tries and proves, builds the repaired server, puts it in.
+The browser shows the same as a picture. A server, a program that runs once and a library each have a picture of their own. While the agent works, a robot walks along its five steps: it saw the stop, asks the AI, tries and proves, builds the repaired server, puts it in.
 
 - The buttons begin only a check (`verify`) and the picture of a record (`watch`). For all else the page shows the command to type.
 - Only this computer can open it. With `--no-open` it only prints the address. Ctrl+C ends the page, and servers that run go on.

@@ -5,6 +5,7 @@ interpreter, so it needs no Rust. This file does what lies outside: it collects 
 """
 from __future__ import annotations
 
+import contextlib
 import datetime
 import functools
 import hashlib
@@ -27,8 +28,9 @@ try:
 except ImportError:  # Windows
     termios = None
 
-from . import lock, project
+from . import lock, project, web
 from .checker import Checker
+from .errors import NayaError
 from .interp import run_program
 from .modules import load
 
@@ -85,6 +87,29 @@ def noted(path):
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return None
+
+
+# ---------------------------------------------------------------- what was made
+def kind(program):
+    """"server", "once" (it runs and ends) or "library"."""
+    if isinstance(program, project.Library):
+        return "library"
+    beside = []
+    for p in sorted(program.file.parent.glob("*.naya")):
+        with contextlib.suppress(OSError):  # gone since
+            s = p.stat()
+            beside.append((p.name, s.st_mtime_ns, s.st_size))
+    return "server" if serves(program.file, tuple(beside)) else "once"
+
+
+@functools.lru_cache(maxsize=256)
+def serves(file, beside):
+    """beside: the files next to it as they are now, so that it is read again only after one of them has changed."""
+    src = text(file)
+    try:
+        return web.serves(load(src, str(file))[0])
+    except (NayaError, OSError, UnicodeDecodeError):  # somebody is writing it
+        return re.search(r"^\s*serve\(", src, re.MULTILINE) is not None
 
 
 # ---------------------------------------------------------------- the facts
@@ -228,7 +253,7 @@ def facts(root, bars=None):
                 bars[x.name] = {"bars": came, "mended": max((r["at"] for r in mended), default=None)}
         f["did"] += [{"name": x.name, "page": url or "", "where": r["where"], "clock": clock(r["at"], f["korean"]), "seconds": max(1, round((r["at"] - r["first"]) / 1000)), "file": r["file"]} for r in mended]
         state, passed, tests = checked(out)
-        f["parts"].append({"name": x.name, "file": str(x.file), "record": str(record), "state": state, "passed": passed, "tests": tests, "stops": 0 if url else stops(record, mended)})
+        f["parts"].append({"name": x.name, "kind": kind(x), "file": str(x.file), "record": str(record), "state": state, "passed": passed, "tests": tests, "stops": 0 if url else stops(record, mended)})
     f["updates"] = updates(root)
     return f
 
