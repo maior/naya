@@ -84,5 +84,6 @@ def test_links_and_the_two_languages_match():
     assert not re.search("[가-힣]", en.replace("한국어", ""))
     assert re.findall(r"```\w+\n.*?```", en, re.DOTALL) == re.findall(r"```\w+\n.*?```", ko, re.DOTALL)
     for t in (en, ko):
-        heads = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(r"^## (.+)$", t, re.MULTILINE)}
-        assert {a for a in re.findall(r"\]\(#([^)]+)\)", t)} == heads
+        big, small = ({re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in re.findall(rf"^{mark} (.+)$", t, re.MULTILINE)} for mark in ("##", "###"))
+        links = set(re.findall(r"\]\(#([^)]+)\)", t))
+        assert big <= links <= big | small  # every chapter is in the contents, and every link leads somewhere

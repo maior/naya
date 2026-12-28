@@ -3,13 +3,21 @@
 
 // ---- what is known
 
-struct Running(name: String, page: String)
+// What the agent of a server is up to: "watch", "work", "off", "cannot" or "rests". Of its five steps `at` is the last one that began; how it
+// ended is "done" or "person", and `say` is the sentence for it (agents/walk.py).
+struct Agent(state: String, at: Int, end: String, say: String, seconds: Int, steps: List<String>)
+
+// known: did the server say how it is? stops: the places at which it stops now; alarms: what goes wrong far more often than before.
+struct Running(name: String, page: String, known: Bool, ended: Bool, stops: Int, alarms: Int, where: String, agent: Agent)
+
+// What the agent has stopped by itself, and nobody took back. page is "" when the server runs no more.
+struct Did(name: String, page: String, where: String, clock: String, seconds: Int, file: String)
 
 struct Part(name: String, file: String, record: String, state: String, passed: Int, tests: Int, stops: Int)
 
 struct Update(name: String, was: String, now: String, different: Int, broken: Bool, missing: List<String>, rust: Bool, page: String)
 
-struct Facts(korean: Bool, project: String, trouble: String, running: List<Running>, parts: List<Part>, updates: List<Update>,
+struct Facts(korean: Bool, project: String, trouble: String, running: List<Running>, did: List<Did>, parts: List<Part>, updates: List<Update>,
              reviews: List<String>, files: List<String>, words: List<String> = [])
 
 // ---- what is shown, and what can be done
@@ -21,9 +29,12 @@ struct Row(number: Int, tone: String, name: String, share: Int, say: String)
 
 struct Section(title: String, rows: List<Row>)
 
-struct Screen(title: String, under: String, parts: List<Section>, foot: String)
+// The agent of a server as a figure that walks from step to step. at is -1 while it only watches.
+struct Robot(name: String, say: String, at: Int, time: String, steps: List<String>)
 
-struct Choice(tone: String, name: String, say: String, act: Act)
+struct Screen(title: String, under: String, head: Row?, robots: List<Robot>, parts: List<Section>, foot: String)
+
+struct Choice(kind: String, tone: String, name: String, say: String, act: Act)
 
 fn say(f: Facts, korean: String, english: String) -> String {
     if f.korean {
@@ -32,35 +43,72 @@ fn say(f: Facts, korean: String, english: String) -> String {
     return english
 }
 
-// req R1: What a person can choose has a number. What runs comes first, then what went wrong, then what waits.
+// req R1: What a person can choose has a number. What the agent did comes first, then what needs a person, then what runs, then what waits.
 fn choices(f: Facts) -> List<Choice> {
     var all: List<Choice> = []
+    for d in f.did {
+        var does = Open(d.page)
+        if d.page == "" {
+            does = Say(say(f, "고친 프로그램: ${d.file}", "the repaired program: ${d.file}"))
+        }
+        all.add(Choice("did", "good", d.name, did(f, d), does))
+    }
     for r in f.running {
-        all.add(Choice("live", r.name, r.page, Open(r.page)))
+        if needs(r) {
+            all.add(Choice("need", "bad", r.name, trouble(f, r), Open(r.page)))
+        }
     }
     for p in f.parts {
         if p.stops > 0 {
-            all.add(Choice("bad", p.name, stopped(f, p.stops), Do(["watch", p.file, p.record])))
+            all.add(Choice("need", "bad", p.name, stopped(f, p.stops), Do(["watch", p.file, p.record])))
         }
     }
     for p in f.parts.filter { it.state == "failed" } {
-        all.add(Choice("bad", p.name, failed(f, p), Do(["verify", p.name])))
+        all.add(Choice("need", "bad", p.name, failed(f, p), Do(["verify", p.name])))
+    }
+    for r in f.running {
+        if !needs(r) {
+            all.add(Choice("live", "live", r.name, r.page, Open(r.page)))
+        }
     }
     for u in f.updates {
-        all.add(Choice("wait", "${u.name} ${u.was} → ${u.now}", asked(f, u), Open(u.page)))
+        all.add(Choice("wait", "wait", "${u.name} ${u.was} → ${u.now}", asked(f, u), Open(u.page)))
     }
     for page in f.reviews {
-        all.add(Choice("wait", say(f, "AI의 확인 결과", "an agent's review"), say(f, "아직 열어 보지 않았습니다", "not opened yet"), Open(page)))
+        all.add(Choice("wait", "wait", say(f, "AI의 확인 결과", "an agent's review"), say(f, "아직 열어 보지 않았습니다", "not opened yet"), Open(page)))
     }
     let open = f.parts.filter { it.state == "never" || it.state == "changed" }
     if open.size > 0 {
         let names = open.map { it.name }.joinToString(", ")
-        all.add(Choice("wait", names, unchecked(f, open), Do(["verify"])))
+        all.add(Choice("wait", "wait", names, unchecked(f, open), Do(["verify"])))
     }
     for file in f.files {
-        all.add(Choice("wait", file, say(f, "돌려 보기", "run it"), Do(["run", file])))
+        all.add(Choice("wait", "wait", file, say(f, "돌려 보기", "run it"), Do(["run", file])))
     }
     return all
+}
+
+// While the agent is at it nobody else has to do anything.
+fn needs(r: Running) -> Bool = r.agent.state != "work" && (r.stops > 0 || r.alarms > 0 && !r.ended)
+
+fn did(f: Facts, d: Did) -> String {
+    if d.page == "" {
+        return say(f, "다시 켜면 고치기 전 프로그램이 돕니다 (막은 것: ${d.where}, ${d.clock})", "The next start runs the program as it was (it stopped: ${d.where}, ${d.clock})")
+    }
+    return say(f, "멈춤을 ${d.seconds}초 만에 막음 · ${d.where}, ${d.clock}", "stopped the stopping after ${d.seconds} s: ${d.where}, ${d.clock}")
+}
+
+fn trouble(f: Facts, r: Running) -> String {
+    if r.ended {
+        return say(f, "돌다가 멈췄고, 지금은 꺼져 있습니다. 왜 그런지 보세요: ${r.where}", "stopped, and is gone now. See why: ${r.where}")
+    }
+    if r.stops > 0 && r.agent.end == "person" {
+        return "${r.where}: ${r.agent.say}"
+    }
+    if r.stops > 0 {
+        return say(f, "이 요청에서 멈춥니다. 왜 그런지 보세요: ${r.where}", "stops at this request. See why: ${r.where}")
+    }
+    return say(f, "평소보다 훨씬 자주 거절합니다: ${r.where}", "refuses far more often than before: ${r.where}")
 }
 
 fn failed(f: Facts, p: Part) -> String {
@@ -134,32 +182,99 @@ fn row(f: Facts, p: Part) -> Row {
 
 fn screen(f: Facts) -> Screen {
     let all = choices(f)
-    var live: List<Row> = []
-    var open: List<Row> = []
-    for c in all {
-        let r = Row(live.size + open.size + 1, c.tone, c.name, -1, c.say)
-        if c.tone == "live" {
-            live.add(r)
-        } else {
-            open.add(r)
-        }
-    }
-    if open.size == 0 && f.parts.size > 0 && f.trouble == "" {
-        open.add(Row(0, "good", say(f, "지금은 정할 것이 없습니다", "nothing to decide now"), -1, ""))
-    }
     var parts: List<Section> = []
-    parts.add(Section(say(f, "돌고 있는 것", "running"), live))
+    parts.add(Section(say(f, "에이전트가 한 일", "what the agent did"), rows(all, "did")))
+    parts.add(Section(say(f, "꼭 사람이 필요한 것", "what needs you"), rows(all, "need")))
+    parts.add(Section(say(f, "돌고 있는 것", "running"), rows(all, "live")))
     parts.add(Section(say(f, "마지막 확인", "last check"), f.parts.map { row(f, it) }))
-    var title = say(f, "정할 것", "for you to decide")
+    var title = say(f, "시간 날 때 볼 것", "when you have time")
     if f.files.size > 0 {
         title = say(f, "여기 있는 프로그램", "programs here")
     }
-    parts.add(Section(title, open))
+    parts.add(Section(title, rows(all, "wait")))
     var foot = say(f, "번호나 명령을 적으세요. 나가기: exit", "Type a number or a command. To leave: exit")
     if all.size == 0 {
         foot = say(f, "명령을 적으세요. 나가기: exit", "Type a command. To leave: exit")
     }
-    return Screen(f.project, under(f), parts.filter { it.rows.size > 0 }, foot)
+    return Screen(f.project, under(f), head(f, all), robots(f), parts.filter { it.rows.size > 0 }, foot)
+}
+
+fn rows(all: List<Choice>, kind: String) -> List<Row> {
+    var some: List<Row> = []
+    var number = 0
+    for c in all {
+        number = number + 1
+        if c.kind == kind {
+            some.add(Row(number, c.tone, c.name, -1, c.say))
+        }
+    }
+    return some
+}
+
+// req R4: The first line says whether all is well. It never says so when a server did not say how it is, or before anything was checked.
+fn head(f: Facts, all: List<Choice>) -> Row? {
+    if f.project == "" || f.trouble != "" {
+        return none
+    }
+    let need = all.filter { it.kind == "need" }.size
+    let wait = all.filter { it.kind == "wait" }.size
+    if need == 1 {
+        return Row(0, "bad", say(f, "하나를 봐 주세요", "One thing needs you"), -1, "")
+    }
+    if need > 1 {
+        return Row(0, "bad", say(f, "${need}가지를 봐 주세요", "${need} things need you"), -1, "")
+    }
+    if f.running.any { it.agent.state == "work" } {
+        return Row(0, "work", say(f, "에이전트가 고치고 있습니다", "The agent is at work"), -1, say(f, "하실 일이 없습니다", "nothing for you to do"))
+    }
+    if f.running.any { !it.known } {
+        return Row(0, "wait", say(f, "서버가 어떤지 알 수 없습니다", "A server does not say how it is"), -1, "")
+    }
+    if wait > 0 {
+        return Row(0, "good", say(f, "급한 일은 없습니다", "Nothing is urgent"), -1, say(f, "시간 날 때 볼 것이 있습니다", "something waits until you have time"))
+    }
+    if f.parts.size == 0 {
+        return none
+    }
+    return Row(0, "good", say(f, "모두 괜찮습니다", "All is well"), -1, say(f, "하실 일이 없습니다", "nothing for you to do"))
+}
+
+// req R5: Whoever has an agent sees it, also while it only watches.
+fn robots(f: Facts) -> List<Robot> {
+    var some: List<Robot> = []
+    for r in f.running {
+        if r.agent.state == "work" {
+            some.add(Robot(r.name, r.agent.say, r.agent.at, say(f, "${r.agent.seconds}초", "${r.agent.seconds} s"), r.agent.steps))
+        } else if r.agent.state == "watch" && !needs(r) {
+            some.add(Robot(r.name, say(f, "지켜보고 있습니다", "watching"), -1, "", r.agent.steps))
+        }
+    }
+    return some
+}
+
+// The same as a picture: every choice with what it does, in the order of the numbers.
+struct Card(number: Int, kind: String, tone: String, name: String, say: String, act: Act)
+
+struct Tile(name: String, say: String, tone: String, live: Bool, share: Int)
+
+struct Picture(title: String, under: String, head: Row?, robots: List<Robot>, cards: List<Card>, tiles: List<Tile>)
+
+fn picture(f: Facts) -> Picture {
+    var cards: List<Card> = []
+    for c in choices(f) {
+        cards.add(Card(cards.size + 1, c.kind, c.tone, c.name, c.say, c.act))
+    }
+    var tiles: List<Tile> = []
+    for p in f.parts {
+        let r = row(f, p)
+        let live = f.running.any { it.name == p.name && !it.ended }
+        var tone = r.tone
+        if p.stops > 0 || f.running.any { it.name == p.name && needs(it) } {
+            tone = "bad"
+        }
+        tiles.add(Tile(p.name, r.say, tone, live, r.share))
+    }
+    return Picture(f.project, under(f), head(f, choices(f)), robots(f), cards, tiles)
 }
 
 fn under(f: Facts) -> String {
@@ -175,7 +290,7 @@ fn under(f: Facts) -> String {
 
 // ---- what a typed line means
 
-fn commands() -> List<String> = ["verify", "run", "check", "build", "update", "add", "watch", "new", "samples", "exe", "lib", "setup", "init", "guide"]
+fn commands() -> List<String> = ["verify", "run", "check", "build", "update", "add", "watch", "new", "samples", "exe", "lib", "home", "setup", "init", "guide"]
 
 // req R3: A word that is no command is answered with the nearest one, and nothing is started.
 fn less(a: Int, b: Int) -> Int {
@@ -253,6 +368,8 @@ fn main() throws {
     let f: Facts = fromJson(readLines().joinToString("\n"))?
     if args()[0] == "act" {
         print(toJson(act(f)))
+    } else if args()[0] == "picture" {
+        print(toJson(picture(f)))
     } else {
         print(toJson(screen(f)))
     }

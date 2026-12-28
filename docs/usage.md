@@ -89,15 +89,30 @@ Hello, Naya!
 
 ### `naya` alone
 
-Type `naya` alone at a terminal, and the first screen comes up. It shows the project in the folder where you are.
+Type `naya` alone at a terminal, and the first screen comes up. It shows the project in the folder where you are. Its first line says whether all is well.
 
+- **what the agent did**: the [stops that it has stopped by itself](#let-the-agent-stop-the-stopping-by-itself), and how long that took
+- **what needs you**: a stop that the agent could not stop, tests that do not pass. When there is nothing, it is not there
 - **running**: the servers that were started with their picture (`naya run`), and the address of that picture
 - **last check**: one bar for each program. It is what `naya verify` found, and turns into "changed since" when a file changes later
-- **for you to decide**: a server that stopped, tests that do not pass, a new version of a package to take or not, an agent's review that nobody opened yet
+- **when you have time**: a new version of a package to take or not, an agent's review that nobody opened yet, programs that were not checked
+
+When an agent is on, a robot shows what it is doing. The screen follows by itself when something happens (on a Mac and Linux).
 
 Type a number and it is done: a picture opens, or a command runs. You can also type a command, such as `verify stand`; a misspelt one is answered with the nearest name. `exit` leaves. It needs no Rust. When a script or an agent calls `naya` alone, it gets the usage and no screen.
 
 What this screen shows, and what comes first, is [written in Naya](../spike/naya/nayac/home.naya).
+
+### The same as a picture: `naya home`
+
+```bash
+naya home
+```
+
+The browser shows the same as a picture. While the agent works, a robot walks along its five steps: it saw the stop, asks the AI, tries and proves, builds the repaired server, puts it in.
+
+- The buttons begin only a check (`verify`) and the picture of a record (`watch`). For all else the page shows the command to type.
+- Only this computer can open it. With `--no-open` it only prints the address. Ctrl+C ends the page, and servers that run go on.
 
 ## 3. Samples
 
@@ -875,6 +890,7 @@ When a request stops the server, the agent now asks the AI without anybody press
 
 - What gives a new answer is a rule of your business and waits for you: is a payment over 0 months refused, or paid at once? Until you choose, it is refused, and the page offers the other answers.
 - You are told: on the page and as an alert (below). "Go back" takes it back, and then the agent changes nothing by itself until the next start.
+- You see what it does, step by step: a line for each step in the terminal of `naya run`, and a moving robot in the picture of the server and in `naya home`.
 - When no repair is safe, it changes nothing, and the page asks you to choose.
 - The code goes to the AI without a press, at most `ai_calls` times a day. Each stop is asked about once. When no repair of the answer can be proved safe, the AI is told why
   and gives the refusal once more; that is a second question.

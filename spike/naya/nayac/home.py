@@ -5,19 +5,27 @@ interpreter, so it needs no Rust. This file does what lies outside: it collects 
 """
 from __future__ import annotations
 
+import datetime
 import functools
 import hashlib
 import json
 import os
 import re
+import select
 import shlex
 import shutil
 import subprocess
 import sys
+import time
 import unicodedata
 import urllib.request
 import webbrowser
 from pathlib import Path
+
+try:
+    import termios
+except ImportError:  # Windows
+    termios = None
 
 from . import lock, project
 from .checker import Checker
@@ -31,7 +39,10 @@ RECORD, PAGE = "events.jsonl", ".page"  # what a server writes (alongside.py), a
 REVIEW = Path("naya-review/result.html")  # agent/author.py
 MOST = 9  # programs shown of a folder without a project
 BAR = 12
-TONES = {"good": ("●", "32"), "bad": ("✕", "31"), "wait": ("◆", "33"), "live": ("▶", "36"), "quiet": ("○", "90")}
+TONES = {"good": ("●", "32"), "bad": ("✕", "31"), "wait": ("◆", "33"), "live": ("▶", "36"), "quiet": ("○", "90"), "work": ("◆", "33")}
+STATES = {"watch", "work", "off", "cannot", "rests"}
+NOBODY = {"state": "off", "at": 0, "end": "", "say": "", "seconds": 0, "steps": []}  # an agent
+EYES = ("● ●", "● ●", "● ●", "─ ─", "● ●", " ●●", "● ●", "●● ")  # of the robot, one after the other
 
 
 # ---------------------------------------------------------------- what was checked
@@ -90,12 +101,63 @@ def picture(record):
         return None
 
 
-def stops(record):
+def now(url, korean):
+    """What the picture of a server says about it (agents/keeper.py), and its bars. known: False when it does not say."""
+    none = {"known": False, "ended": False, "stops": 0, "alarms": 0, "where": "", "agent": NOBODY}, []
     try:
-        with open(record, "rb") as f:
-            return sum(ln.startswith(b'{"event":"stop"') for ln in f)
+        direct = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with direct.open(url + "/now", timeout=0.5) as r:
+            n = json.loads(r.read(200_000))
+        a, told, walk = n["agent"], n["agent"]["ko" if korean else "en"], n["agent"]["walk"]
+        if a["state"] not in STATES:
+            return none
+        agent = {"state": a["state"], "at": int(walk["at"]) if walk else 0, "end": (walk["end"] or "") if walk else "", "say": str(told["say"]),
+                 "seconds": max(0, round(((walk["until"] or time.time() * 1000) - walk["since"]) / 1000)) if walk else 0, "steps": [str(s) for s in told["steps"]]}
+        return {"known": True, "ended": n["ended"] is True, "stops": int(n["stops"]), "alarms": int(n["alarms"]), "where": str(n["where"]), "agent": agent}, n["bars"]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return none
+
+
+def lines(path):
+    """The lines of a record that can be read."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                try:
+                    e = json.loads(ln)
+                except ValueError:  # cut off when the computer went down
+                    continue
+                if isinstance(e, dict):
+                    yield e
     except OSError:
-        return 0
+        return
+
+
+def did(record):
+    """The stops that the agent has stopped by itself in the last run, and nobody has taken back or decided since (agents/heal.py)."""
+    begun = next((e.get("at") for e in lines(record) if e.get("event") == "start"), None)
+    ran = []
+    for e in lines(f"{record}.swaps"):
+        try:
+            if e["do"] == "back":
+                ran = ran[:-1]
+            elif type(begun) is int and e["repair"]["at"] >= begun:
+                ran.append({"by": e["by"], "at": e["repair"]["at"], "file": e["repair"]["file"], "key": e["repair"]["stop"]["key"], "where": e["repair"]["stop"].get("where", ""), "first": e["repair"]["stop"].get("first", e["repair"]["at"])})
+        except (KeyError, TypeError, AttributeError):
+            continue
+    return [r for n, r in enumerate(ran) if r["by"] == "agent" and all(x["key"] != r["key"] for x in ran[n + 1:])]
+
+
+def stops(record, mended=()):
+    """How often it stopped in its last run, without what the agent has stopped since."""
+    until = {r["key"]: r["at"] for r in mended}
+    return sum(e.get("event") == "stop" and not (type(e.get("at")) is int and e["at"] <= until.get(f"{e.get('address') or ''} {e.get('threw') or e.get('rust')}", -1)) for e in lines(record))
+
+
+def clock(ms, korean, today=None):
+    t, today = datetime.datetime.fromtimestamp(ms / 1000), today or datetime.date.today()
+    day = "" if t.date() == today else f"{t.month}월 {t.day}일 " if korean else f"{t:%b} {t.day} "
+    return f"{day}{t:%H:%M}"
 
 
 def updates(root):
@@ -138,10 +200,11 @@ def text(path):
         return ""
 
 
-def facts(root):
-    """All that home.naya has to know of the project in this folder."""
+def facts(root, bars=None):
+    """All that home.naya has to know of the project in this folder. bars: a dict that gets what each running server answered of late, and when
+    the agent stopped the last stop."""
     f = {"korean": (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").startswith("ko"),
-         "project": "", "trouble": "", "running": [], "parts": [], "updates": [], "reviews": reviews(root), "files": []}
+         "project": "", "trouble": "", "running": [], "did": [], "parts": [], "updates": [], "reviews": reviews(root), "files": []}
     if not (root / project.FILE).exists():
         found = [(p.name, text(p)) for p in sorted(root.glob("*.naya"))]
         f["files"] = [n for n, t in found if re.search(r"^\s*fn\s+main\b", t, re.MULTILINE)][:MOST]
@@ -157,10 +220,15 @@ def facts(root):
         out = Path("out") / x.name
         record = out / RECORD
         url = picture(record) if Path(f"{record}{PAGE}").exists() else None
+        mended = did(record)
         if url:
-            f["running"].append({"name": x.name, "page": url})
+            says, came = now(url, f["korean"])
+            f["running"].append({"name": x.name, "page": url, **says})
+            if bars is not None:
+                bars[x.name] = {"bars": came, "mended": max((r["at"] for r in mended), default=None)}
+        f["did"] += [{"name": x.name, "page": url or "", "where": r["where"], "clock": clock(r["at"], f["korean"]), "seconds": max(1, round((r["at"] - r["first"]) / 1000)), "file": r["file"]} for r in mended]
         state, passed, tests = checked(out)
-        f["parts"].append({"name": x.name, "file": str(x.file), "record": str(record), "state": state, "passed": passed, "tests": tests, "stops": 0 if url else stops(record)})
+        f["parts"].append({"name": x.name, "file": str(x.file), "record": str(record), "state": state, "passed": passed, "tests": tests, "stops": 0 if url else stops(record, mended)})
     f["updates"] = updates(root)
     return f
 
@@ -207,13 +275,17 @@ def cut(s, room):
     return s + "…"
 
 
-def painted(s, colour, width):
-    """The lines of a screen."""
+def painted(s, colour, width, tick=0):
+    """The lines of a screen. tick: the robot looks somewhere else each time."""
     def ink(code, words):
         return f"\x1b[{code}m{words}\x1b[0m" if colour and words else words
     lines = ["", "  " + ink("1", plain(s["title"] or "naya"))]
     if s["under"]:
         lines += ["  " + ln for given in s["under"].splitlines() for ln in [plain(given)]]
+    if h := s.get("head"):
+        lines += ["", "  " + ink(TONES[h["tone"]][1], TONES[h["tone"]][0]) + " " + ink("1", plain(h["name"])) + (f"  {plain(h['say'])}" if h["say"] else "")]
+    for r in s.get("robots", ()):
+        lines += ["", *robot(r, ink, width, tick)]
     rows = [r for p in s["parts"] for r in p["rows"]]
     column = min(max([wide(plain(r["name"])) for r in rows], default=0), max(16, width // 3))
     for p in s["parts"]:
@@ -231,6 +303,22 @@ def painted(s, colour, width):
     return [*lines, *(["", "  " + ink("90", plain(s["foot"]))] if s["foot"] else []), ""]
 
 
+def robot(r, ink, width, tick):
+    """The agent: which server it looks after, what it is doing, and how far it is."""
+    yellow, eyes = functools.partial(ink, "33"), EYES[tick % len(EYES)]
+    body = [yellow("  ╭─────╮"), yellow("  │ ") + ink("32", eyes) + yellow(" │"), yellow("  ╰─────╯")]
+    room = max(8, width - 12)
+    since = f"  {r['time']}" if r["time"] else ""
+    names = [plain(n) for n in r["steps"]]
+    if r["at"] < 0:
+        way = ""
+    elif wide("   ".join(names)) + 2 * len(names) <= room:
+        way = "   ".join(ink("32", "✓ " + n) if k < r["at"] else ink("1;33", "◉ " + n) if k == r["at"] else ink("90", "○ " + n) for k, n in enumerate(names))
+    else:
+        way = ink("33", "●" * (r["at"] + 1)) + ink("90", "○" * (len(names) - 1 - r["at"]))
+    return [body[0] + "   " + ink("1", cut(plain(r["name"]), room)), body[1] + "   " + cut(plain(r["say"]), room - len(since)) + ink("90", since), (body[2] + "   " + way).rstrip()]
+
+
 # ---------------------------------------------------------------- the terminal
 def wanted():
     """Is there a person? For a script or an agent `naya` alone stays what it was: how to use it."""
@@ -239,19 +327,22 @@ def wanted():
 
 def main(command):
     """command: how to start naya itself."""
+    live = termios is not None and os.environ.get("TERM") != "dumb"
     try:
         import readline  # noqa: F401  the arrow keys, where there is one
     except ImportError:
-        pass
+        live = False  # only readline shows what was typed before it was asked
     if os.name == "nt":
         os.system("")  # an old window of Windows understands colours only after this
     colour = not os.environ.get("NO_COLOR") and os.environ.get("TERM") != "dumb"
     root, show = Path.cwd(), True
     while True:
         f = facts(root)
-        if show:
-            print("\n".join(painted(screen(f), colour, shutil.get_terminal_size().columns)))
         try:
+            if show:
+                print("\n".join(painted(screen(f), colour, shutil.get_terminal_size().columns)))
+                if live:
+                    f = waited(root, f, colour)
             line = input("naya> ")
             words = shlex.split(line, posix=os.name != "nt")
         except ValueError as e:
@@ -277,6 +368,41 @@ def main(command):
             code = started([*command, *given["words"]])
             if code:
                 print(f"  it ended with {code}" if not f["korean"] else f"  {code}번으로 끝났습니다 (it ended with {code})")
+
+
+def waited(root, f, colour):
+    """Until a key is pressed the screen follows what happens, and the robot moves. The facts that are on the screen then."""
+    fd, tick, size, s = sys.stdin.fileno(), 0, shutil.get_terminal_size(), screen(f)
+    stands, at = painted(s, colour, size.columns), time.monotonic()
+
+    def fits():
+        """May what stands there be painted over? Else a part of it has gone up, out of sight."""
+        return shutil.get_terminal_size() == size and height(stands, size.columns) < size.lines
+
+    before, mode = termios.tcgetattr(fd), termios.tcgetattr(fd)
+    mode[3] &= ~(termios.ICANON | termios.ECHO)  # a key is heard at once; Ctrl+C stays what it is
+    termios.tcsetattr(fd, termios.TCSADRAIN, mode)
+    try:
+        print("naya> ", end="", flush=True)
+        while not select.select([fd], [], [], 0.4 if s["robots"] else 1)[0]:
+            tick, new = tick + 1, s
+            if time.monotonic() - at >= 1:
+                f, at = facts(root), time.monotonic()
+                new = screen(f)
+            if new == s and not (s["robots"] and fits()):
+                continue
+            up = f"\x1b[{height(stands, size.columns)}A" if fits() else "\n"
+            s, size = new, shutil.get_terminal_size()
+            stands = painted(s, colour, size.columns, tick)
+            print("\r\x1b[K" + up + "\x1b[J" + "\n".join(stands) + "\nnaya> ", end="", flush=True)
+        return f
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, before)
+        print("\r\x1b[K", end="", flush=True)
+
+
+def height(lines, columns):
+    return sum(max(1, -(-wide(re.sub(r"\x1b\[[0-9;]*m", "", ln)) // columns)) for ln in lines)
 
 
 def look(root, page):

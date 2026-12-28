@@ -51,6 +51,7 @@ class Heal:
         self.say = say or (lambda words: print(json.dumps(words), flush=True))
         self.lock, self.step, self.error, self.asked = threading.Lock(), None, None, None
         self.runs = [{"path": desk.path, "now": None}]  # what ran, one after the other; the last one runs
+        self.about = lambda key: {}  # where a stop is and when it first came, for the log
         self.alone, self.mended = None, lambda key: None  # alone: the agent that may act by itself. mended(key): it has
 
     def state(self):
@@ -81,7 +82,7 @@ class Heal:
         if x and not on and x.program.compiled.lens["source_id"] != self.keeper.p.lens["source_id"]:
             raise No(409, "the program was changed since")  # else what somebody is still writing would run
         file = self.desk.keep(key, option, on)  # the developer gets it too: the next start is with the file of the program again
-        o, more = x.options[option], {"by": by}
+        o, more = x.options[option], {"by": by, "stop": self.runs[-1]["now"]["stop"] if on else {"key": key, **self.about(key)}}
         if by == "agent":
             more |= {"key": key, "option": option, "question": x.question, "others": [{"option": n, "title": z.title, "gets": z.gets, "status": z.status} for n, z in enumerate(x.options) if n != option]}
         with self.lock:
@@ -138,7 +139,7 @@ class Heal:
             user = getpass.getuser()
         except (OSError, KeyError, ImportError):
             user = None
-        kept = {"at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "do": self.asked["do"], "by": self.asked["now"]["by"] if self.asked["do"] == "swap" else "person", "user": user, "from": sha(old), "to": sha(new), "repair": {k: v for k, v in (new if self.asked["do"] == "swap" else old)["now"].items() if k in ("title", "gets", "status", "file", "at")}}
+        kept = {"at": datetime.datetime.now().astimezone().isoformat(timespec="seconds"), "do": self.asked["do"], "by": self.asked["now"]["by"] if self.asked["do"] == "swap" else "person", "user": user, "from": sha(old), "to": sha(new), "repair": {k: v for k, v in (new if self.asked["do"] == "swap" else old)["now"].items() if k in ("title", "gets", "status", "file", "at", "stop")}}
         try:
             with open(self.log, "a", encoding="utf-8") as f:
                 f.write(json.dumps(kept, ensure_ascii=False) + "\n")

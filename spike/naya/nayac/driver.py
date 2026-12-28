@@ -239,6 +239,9 @@ def main(argv=None):
         from . import home
         if home.wanted():
             return home.main([sys.executable, sys.argv[0]])
+    if argv[:1] == ["home"]:
+        from .homepage import main as homepage
+        return homepage([sys.executable, sys.argv[0]], argv[1:])
     if len(argv) < 2 or argv[0] not in ("check", "build", "run", "verify", "exe"):
         print("usage: naya.py check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]   or: naya.py lsp\n"
               "       naya.py lib FILE.naya [--for rust,python] [-o DIR]   a library, in DIR/rust and DIR/python (dist)\n"
@@ -246,7 +249,8 @@ def main(argv=None):
               "       naya.py add ADDRESS [--version 1.2.0]   the code of another team, out of git into packages/\n"
               "       naya.py update [NAME] [--take]   a new version of it: what it changes here, and then take it\n"
               "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection\n"
-              "       naya.py run --alone ..   a server without the picture that comes with it in a terminal",
+              "       naya.py run --alone ..   a server without the picture that comes with it in a terminal\n"
+              "       naya.py home [--no-open]   what runs, what the agent did and what needs you, as a picture in the browser",
               file=sys.stderr)
         return 2
     if why := unreadable(Path(argv[1])):

@@ -58,9 +58,9 @@ def test_a_project_that_nobody_checked_says_so(shop):
 def test_what_verify_found_is_shown_until_a_file_changes(shop):
     assert main(["verify"]) == 0
     assert (part("stand")["state"], part("stand")["passed"], part("stand")["tests"]) == ("ok", 1, 1)
-    assert "tests 1/1" in shown() and "nothing to decide" in shown()
+    assert "tests 1/1" in shown() and "All is well" in shown()
     (shop / "pricing.naya").write_text("fn price(n: Int) -> Int = n * 3\n")  # not stand.naya itself: a file that it imports
-    assert part("stand")["state"] == "changed" and "changed since" in shown() and "nothing to decide" not in shown()
+    assert part("stand")["state"] == "changed" and "changed since" in shown() and "All is well" not in shown()
     assert main(["build"]) == 0  # building is no checking
     assert part("stand")["state"] == "changed"
     assert main(["verify", "stand"]) == 2
@@ -107,10 +107,19 @@ def test_a_note_that_nobody_can_read_counts_as_not_checked(shop, text):
 
 
 # ---------------------------------------------------------------- what runs
+WORDS = {"steps": ["saw", "ask", "try", "build", "put in"], "say": "is trying"}
+NOW = {"stops": 0, "alarms": 0, "where": "", "ended": False, "answered": 9, "span": 5, "bars": [[1, 0, 0]] * 60, "agent": {"state": "off", "walk": None, "ko": WORDS, "en": WORDS}}
+
+
+def walking(at=2, end=None, state="work", **more):
+    walk = {"key": "K", "at": at, "end": end, "where": "Pay", "since": int(time.time() * 1000) - 12000, "until": None, "again": False}
+    return {**NOW, "stops": 1, "where": "Pay", "agent": {**NOW["agent"], "state": state, "walk": walk}, **more}
+
+
 class Which(BaseHTTPRequestHandler):
     def do_GET(self):
-        text = self.server.says.encode()
-        self.send_response(200 if self.path == "/which" else 404)
+        text = (json.dumps(self.server.now) if self.path == "/now" else self.server.says).encode()
+        self.send_response(200 if self.path == "/which" or self.path == "/now" and self.server.now else 404)
         self.send_header("Content-Length", str(len(text)))
         self.end_headers()
         self.wfile.write(text)
@@ -126,6 +135,7 @@ def picture(shop):
     record = shop / "out/stand/events.jsonl"
     record.parent.mkdir(parents=True)
     record.write_text('{"event":"start","at":1}\n')
+    s.now = NOW
     s.says, s.url, s.note = str(record.resolve()), f"http://127.0.0.1:{s.server_port}", Path(f"{record}.page")
     s.note.write_text(s.url)
     threading.Thread(target=s.serve_forever, daemon=True).start()
@@ -135,7 +145,8 @@ def picture(shop):
 
 
 def test_a_server_that_runs_is_shown_with_its_picture(picture):
-    assert home.facts(Path.cwd())["running"] == [{"name": "stand", "page": picture.url}]
+    (r,) = home.facts(Path.cwd())["running"]
+    assert (r["name"], r["page"], r["known"], r["stops"], r["agent"]["state"]) == ("stand", picture.url, True, 0, "off")
     assert picture.url in shown() and act("1") == {"Open": {"page": picture.url}}
 
 
@@ -154,6 +165,89 @@ def test_only_the_kind_of_address_that_the_picture_has_is_asked(picture):
 def test_a_note_leads_to_no_other_computer_and_a_dead_one_is_passed_over(picture, url):
     picture.note.write_text(url)
     assert home.facts(Path.cwd())["running"] == []
+
+
+# ---------------------------------------------------------------- is all well, what did the agent do, and does it need anybody
+def swaps(shop, *lines):
+    (shop / "out/stand/events.jsonl.swaps").write_text("".join(json.dumps(x) + "\n" for x in lines))
+
+
+def swap(at, by="agent", key="POST /pay src/main.rs:9", first=None):
+    return {"do": "swap", "by": by, "repair": {"at": at, "file": "stand.fix.naya", "stop": {"key": key, "where": "Pay by card", "first": first or at - 28000}}}
+
+
+BACK = {"do": "back", "by": "person", "repair": {}}
+
+
+def test_an_agent_that_watches_is_seen_and_one_that_is_off_is_not(picture):
+    picture.now = {**NOW, "agent": {**NOW["agent"], "state": "watch"}}
+    assert "╭─────╮" in shown() and "watching" in shown()
+    picture.now = NOW
+    assert "╭─────╮" not in shown() and "running" in shown()
+
+
+def test_an_agent_at_work_walks_from_step_to_step_and_nobody_is_called(picture):
+    picture.now = walking()
+    text = shown()
+    assert "The agent is at work" in text and "nothing for you to do" in text and "needs you" not in text
+    assert "✓ saw   ✓ ask   ◉ try   ○ build   ○ put in" in text and "is trying  12 s" in text
+    narrow = "\n".join(home.painted(home.screen(home.facts(Path.cwd())), False, 40))
+    assert "●●●○○" in narrow and all(home.wide(ln) <= 40 for ln in narrow.splitlines() if "│" in ln or "╯" in ln)
+
+
+def test_only_what_the_agent_could_not_stop_needs_a_person(picture):
+    picture.now = walking(end="person", state="watch")
+    text = shown()
+    assert "One thing needs you" in text and "what needs you" in text and "All is well" not in text
+    assert act("1") == {"Open": {"page": picture.url}}
+    assert "Pay: is trying" in text  # in the words of the agent, which say why it is not done
+    assert "watching" not in text  # beside a stop that nobody mends
+    for now in ({**NOW, "stops": 1, "where": "Pay"}, {**NOW, "alarms": 1, "where": "Pay"}, {**NOW, "stops": 1, "ended": True}):  # and what stops where no agent is on
+        picture.now = now
+        assert "One thing needs you" in shown(), now
+    picture.now = NOW
+    assert "needs you" not in shown()
+
+
+def test_a_server_that_does_not_say_how_it_is_is_not_called_well(picture):
+    home.note(Path("out/stand"), "stand.naya", True)
+    home.note(Path("out/pricing"), "pricing.naya", True)
+    assert "All is well" in shown()
+    for now in (None, {}, {**NOW, "agent": {"state": "x", "walk": None, "en": WORDS}}, {**NOW, "agent": None}):
+        picture.now = now
+        assert "All is well" not in shown() and "does not say how it is" in shown()
+
+
+def test_what_the_agent_did_comes_first_until_somebody_takes_it_back(shop, picture):
+    now = int(time.time() * 1000)
+    (shop / "out/stand/events.jsonl").write_text(json.dumps({"event": "start", "at": now - 90000}) + "\n")
+    swaps(shop, swap(now - 99000), swap(now))  # the first is of an earlier run
+    text = shown()
+    assert text.count("stopped the stopping after 28 s: Pay by card") == 1 and text.index("what the agent did") < text.index("running") and act("1") == {"Open": {"page": picture.url}}
+    swaps(shop, swap(now), BACK)
+    assert "what the agent did" not in shown()
+    swaps(shop, swap(now), swap(now, by="person"))  # another answer was chosen for the same stop
+    assert "what the agent did" not in shown()
+    swaps(shop, swap(now), swap(now, by="person"), BACK)
+    assert "what the agent did" in shown()
+    (shop / "out/stand/events.jsonl.swaps").write_text('{"do":"swap"}\n[]\nnull\n{"do":"swap","by":"agent","repair":{"at":"x"}}\n{')
+    assert "what the agent did" not in shown()
+
+
+def test_after_the_end_of_a_server_what_the_agent_stopped_is_told_with_what_comes_at_the_next_start(shop, picture):
+    picture.note.unlink()
+    now = int(time.time() * 1000)
+    stop = {"event": "stop", "at": now, "address": "POST /pay", "status": 500, "rust": "src/main.rs:9"}
+    record = shop / "out/stand/events.jsonl"
+    record.write_text("".join(json.dumps(e) + "\n" for e in ({"event": "start", "at": now - 90000}, stop)))
+    assert part("stand")["stops"] == 1 and "One thing needs you" in shown()
+    swaps(shop, swap(now))
+    assert part("stand")["stops"] == 0 and "The next start runs the program as it was" in shown() and "needs you" not in shown()
+    assert "stand.fix.naya" in act("1")["Say"]["text"]
+    with open(record, "a") as f:
+        f.write(json.dumps({**stop, "rust": "src/main.rs:12"}) + "\n")  # another stop, that nobody has stopped
+        f.write(json.dumps({**stop, "at": now + 1}) + "\n")  # and one of the program that came after it, at the line that had the first
+    assert part("stand")["stops"] == 2 and "One thing needs you" in shown()
 
 
 def test_a_server_that_stopped_in_its_last_run_is_told(picture):
@@ -253,7 +347,7 @@ def test_a_project_file_with_a_mistake_is_told_and_not_a_traceback(shop):
 def test_who_writes_korean_gets_korean(shop):
     english = shown()
     (shop / "stand.naya").write_text("// 가게\n" + STAND)
-    assert "정할 것" in shown() and not re.search("[가-힣]", english)
+    assert "급한 일은 없습니다" in shown() and not re.search("[가-힣]", english)
 
 
 def test_columns_stand_below_each_other_with_wide_letters(shop):
@@ -280,49 +374,83 @@ def test_without_a_terminal_nothing_is_different(shop):
     assert p.returncode == 2 and p.stderr.startswith("usage:") and not p.stdout
 
 
-@pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")
-def test_at_a_terminal(shop):
-    import pty
-    pid, fd = pty.fork()
-    if not pid:
-        os.execve(sys.executable, [sys.executable, str(HERE / "naya.py")], {**os.environ, "TERM": "xterm", "PYTHONUTF8": "1"})
-    got = b""
+class Terminal:
+    """`naya` alone in a terminal, and somebody who types."""
 
-    def until(words, times=1):
-        nonlocal got
+    def __init__(self):
+        import pty
+        self.pid, self.fd = pty.fork()
+        if not self.pid:
+            os.execve(sys.executable, [sys.executable, str(HERE / "naya.py")], {**os.environ, "TERM": "xterm", "PYTHONUTF8": "1", "COLUMNS": "100", "LINES": "50"})
+        self.got = b""
+
+    def until(self, words):
+        """What came up to these words. It is gone then: the next search begins behind it."""
         end = time.time() + 30
-        while got.count(words) < times and time.time() < end:
-            if select.select([fd], [], [], 1)[0]:
-                got += os.read(fd, 9999)
-        assert got.count(words) >= times, got.decode()
-    until(b"naya> ")
-    os.write(fd, b"check stand\n")
-    until(b"ok")
-    until(b"naya> ", 2)
-    os.write(fd, b"chekc\n")
-    until(b"Did you mean")
-    os.write(fd, b"check nobody\n")
-    until(b"ended with 1")
-    until(b"naya> ", 4)
-    os.write(fd, b"exit\n")
-    while select.select([fd], [], [], 10)[0]:  # a Mac lets it end only when all that it wrote was read
-        try:
-            if not os.read(fd, 9999):
+        while words not in self.got and time.time() < end:
+            if select.select([self.fd], [], [], 1)[0]:
+                self.got += os.read(self.fd, 9999)
+        assert words in self.got, self.got.decode()
+        before, _, self.got = self.got.partition(words)
+        return before.decode()
+
+    def type(self, words):
+        self.until(b"naya> ")
+        os.write(self.fd, words)
+
+    def leave(self):
+        self.type(b"exit\n")
+        while select.select([self.fd], [], [], 10)[0]:  # a Mac lets it end only when all that it wrote was read
+            try:
+                if not os.read(self.fd, 9999):
+                    break
+            except OSError:  # Linux says so when the other side is gone
                 break
-        except OSError:  # Linux says so when the other side is gone
-            break
-    assert os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]) == 0
-    os.close(fd)
+        assert os.waitstatus_to_exitcode(os.waitpid(self.pid, 0)[1]) == 0
+        os.close(self.fd)
+
+
+terminal = pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")
+
+
+@terminal
+def test_at_a_terminal(shop):
+    t = Terminal()
+    t.type(b"check stand\n")
+    t.until(b"\nok")
+    t.type(b"chekc\n")
+    t.until(b"Did you mean")
+    t.type(b"check nobody\n")
+    t.until(b"ended with 1")
+    t.leave()
+
+
+@terminal
+def test_in_the_terminal_the_agent_is_seen_while_it_works_and_nobody_has_to_press_a_key(shop, picture):
+    picture.now = {**NOW, "agent": {**NOW["agent"], "state": "watch"}}
+    t = Terminal()
+    t.until(b"watching")
+    picture.now = walking(1)
+    assert "\x1b[J" in t.until("◉ ask".encode())  # painted over what stood there
+    picture.now = walking(4)
+    t.until("◉ put in".encode())
+    picture.now = NOW
+    t.until(b"running")
+    t.type(b"zzz\n")  # the first key is not lost
+    assert "zzz" in t.until(b"Did you mean")
+    t.leave()
 
 
 @rust
-def test_the_screen_is_the_same_when_it_is_compiled(shop, tmp_path):
+def test_the_screen_is_the_same_when_it_is_compiled(shop, tmp_path, picture):
     """home.naya runs without Rust here. As a native program it has to decide the same."""
     waiting(shop, missing=["files"])
+    picture.now = walking()
+    swaps(shop, swap(2000))
     facts = home.facts(Path.cwd())
     asked = [json.dumps({**facts, "words": w, "korean": ko}, ensure_ascii=False) for ko in (True, False) for w in ([], ["1"], ["9"], ["verfy"], ["exit"], ["verify", "가"])]
-    recs = difftest.diff_program(home.PROGRAM, tmp_path / "work", stdins=asked, argsets=[("show",), ("act",)])
-    assert len(recs) == 24 and [r["diff"] for r in recs] == [None] * 24
+    recs = difftest.diff_program(home.PROGRAM, tmp_path / "work", stdins=asked, argsets=[("show",), ("act",), ("picture",)])
+    assert len(recs) == 36 and [r["diff"] for r in recs] == [None] * 36
     assert all(r["rust"]["code"] == 0 for r in recs)
 
 
@@ -336,7 +464,8 @@ def test_the_real_picture_is_found_and_gone_when_it_ends(shop):
     p = subprocess.Popen([sys.executable, str(HERE.parent / "agents/keeper.py"), "stand.naya", str(record), "--held"], stdin=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
     try:
         url = p.stderr.readline().split()[1]
-        assert home.facts(Path.cwd())["running"] == [{"name": "stand", "page": url}]
+        (r,) = home.facts(Path.cwd())["running"]
+        assert (r["name"], r["page"], r["known"], r["agent"]["state"]) == ("stand", url, True, "off") and len(home.now(url, True)[1]) == 60
     finally:
         p.stdin.close()  # as naya run ends it
         try:

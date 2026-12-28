@@ -30,6 +30,7 @@ import alerts
 import heal
 import mend
 import seen
+import walk
 from nayac import project
 from nayac.errors import NayaError
 
@@ -329,6 +330,8 @@ class Page(ThreadingHTTPServer):
         super().__init__(at, Answer)
         self.keeper, self.picture, self.state, self.count, self.news, self.mend = keeper, keeper.picture, state, 0, threading.Condition(), None
         self.heal = None
+        self.walk = walk.Walk(self.names(), lambda w: print(walk.line(w, self.korean), file=sys.stderr, flush=True))
+        self.korean = False  # what the lines of the agent in the terminal are written in
 
     def may_ask(self, desk):
         self.mend = desk
@@ -338,9 +341,28 @@ class Page(ThreadingHTTPServer):
         socketserver.TCPServer.server_bind(self)  # HTTPServer would ask the network for the name of 127.0.0.1, which can take half a minute
         self.server_name, self.server_port = self.server_address[:2]
 
+    def names(self):
+        return {a["id"]: a["say"] or a["name"] for a in self.keeper.picture["addresses"]}
+
+    def about(self, key):
+        g = next((g for g in self.state["groups"] if g.get("key") == key), None)
+        return {"where": self.names().get(g["address"]) or g["address"], "first": g["first"]} if g else {}
+
+    def now(self):
+        """What the first screens of naya show of this server (nayac/home.py, homepage.py). No code, and nothing that a customer sent."""
+        s, last = self.state, int(time.time() // SPAN)
+        w = s.get("walk") or self.walk.look(s)
+        done = w["walk"] if w["walk"] and w["walk"]["end"] == "done" else {"key": None}  # the picture shows the old stop until the new server has written its first line
+        hot = [g for g in s["groups"] if g["alarm"] and not g["over"] and not (g.get("key") and g["key"] == done["key"] and g["first"] == done["since"])]
+        sums = [[sum(bars.get(k, (0, 0, 0, 0))[n] for bars in list(self.keeper.past.values())) for n in range(3)] for k in range(last - BARS + 1, last + 1)]
+        return {"stops": sum(g["event"] == "stop" for g in hot), "alarms": sum(g["event"] != "stop" for g in hot), "where": next((self.names().get(g["address"]) or g["address"] or "" for g in hot), ""),
+                "ended": s["ended"], "answered": s["answered"], "span": SPAN, "bars": sums,
+                "agent": w}
+
     def tell(self, state=None):
         with self.news:
             self.state = {**(state or self.state), **({"mend": self.mend.state()} if self.mend else {}), **({"heal": self.heal.state()} if self.heal else {})}
+            self.state["walk"] = self.walk.look(self.state)
             if self.picture is not self.keeper.picture and state is not None:
                 self.picture = self.keeper.picture
             self.count += 1
@@ -411,6 +433,10 @@ class Answer(BaseHTTPRequestHandler):
         elif self.path == "/which":  # nayac/home.py asks whether the picture at this port is the one that it looks for
             text = str(Path(self.server.keeper.file).resolve()).encode()
             self.begin("text/plain; charset=utf-8", len(text))
+            self.wfile.write(text)
+        elif self.path == "/now":
+            text = json.dumps(self.server.now(), ensure_ascii=False).encode()
+            self.begin("application/json", len(text))
             self.wfile.write(text)
         elif self.path == "/live":
             self.begin("text/event-stream")
@@ -495,12 +521,14 @@ def main(argv=None):
     except (NayaError, OSError) as why:
         print(f"no picture: {why}", file=sys.stderr)
         return 1
+    s.korean = korean == "ko"
     if settings and settings.ai == "ask":
         desk = mend.Mend(a.program, a.events, settings.ai_calls, korean, s.tell)
         if a.heal or a.no_heal:
             desk.swap = bool(a.heal)
             healer.append(heal.Heal(k, desk, f"{a.events}.swaps", a.heal, a.no_heal))
             s.heal = healer[0]
+            s.heal.about = s.about
             if settings.heal == "refuse":
                 alone, desk.prove = heal.Alone(s.heal), heal.unsafe
         s.may_ask(desk)
@@ -509,6 +537,8 @@ def main(argv=None):
     where.write_text(f"http://127.0.0.1:{s.server_port}\n", encoding="utf-8")
     threading.Thread(target=s.serve_forever, daemon=True).start()
     print(f"picture    http://127.0.0.1:{s.server_port}", file=sys.stderr, flush=True)
+    if alone and not a.no_heal:
+        print(f"agent      [o_o] {walk.words(s.korean)['watch']}", file=sys.stderr, flush=True)
     ways, teller = alerts.routes(os.environ), None
     if ways and not state["ended"]:  # what was over before is no news
         teller = alerts.Teller(ways, plan, k.picture, korean=korean == "ko")

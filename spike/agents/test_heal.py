@@ -439,6 +439,13 @@ def test_the_agent_stops_the_stopping_by_itself_and_a_person_decides_later(run):
         d.state = d.next()["state"]
     now = d.state["heal"]["now"]
     assert now["by"] == "agent" and [o["title"] for o in now["others"]] == ["Pay at once"]
+    said = [ln for ln in "".join(r.lines).splitlines() if ln.startswith("agent ")]  # what it did, in the terminal, one line for each step
+    assert [ln.count("●") for ln in said] == [0, 1, 2, 3, 4, 5, 5] and "watching" in said[0] and "stopped the stopping" in said[-1], said
+    c = http.client.HTTPConnection("127.0.0.1", r.picture, timeout=30)
+    c.request("GET", "/now")
+    seen_now = json.loads(c.getresponse().read())
+    assert (seen_now["stops"], seen_now["agent"]["state"], seen_now["agent"]["walk"]["end"]) == (0, "watch", "done") and len(seen_now["agent"]["ko"]["steps"]) == 5
+    assert sum(map(sum, seen_now["bars"])) >= 2 and "P1" not in json.dumps(seen_now) and "fn " not in json.dumps(seen_now)
     assert d.post(do="swap", option=now["option"], key=now["key"]).status == 400  # it runs already
     assert d.post(do="swap", option=now["others"][0]["option"], key=now["key"]).status == 202
     assert healed(d)[1]["heal"]["now"]["by"] == "person"
@@ -453,6 +460,8 @@ def test_the_agent_stops_the_stopping_by_itself_and_a_person_decides_later(run):
     assert json.loads(next(r.folder.glob("out*/*.ai")).read_text())["calls"] == 1
     told = [json.loads(ln) for ln in next(r.folder.glob("out*/*.swaps")).read_text(encoding="utf-8").splitlines()]
     assert [(x["do"], x["by"]) for x in told] == [("swap", "agent"), ("swap", "person"), ("back", "person"), ("back", "person")]
+    stop = told[0]["repair"]["stop"]
+    assert stop == told[1]["repair"]["stop"] and stop["key"] and stop["where"] and 0 < told[0]["repair"]["at"] - stop["first"] < 60000
     d.live.close()
     r.end()
     (alert,) = [a for a in r.own.got if a["event"] == "mended"]
