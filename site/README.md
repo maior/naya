@@ -22,6 +22,7 @@ site/run.sh dev    # 화면 코드를 고치면서 볼 때
 
 카드 결제 서버와 예제 모두를 **브라우저 안에서** 돌리는 쪽입니다. API에 묻지 않습니다.
 
+- 영어(`try/index.html`)와 한국어(`try/ko.html`)가 있습니다. 말은 모두 `try/words.py`에 있고, 한쪽에만 있는 말은 시험이 잡습니다. 금액은 영어에서는 달러, 한국어에서는 원입니다.
 - `try/make.py [폴더]`가 파일 묶음 하나(약 13 MB)를 만듭니다. 어느 웹 서버에 놓아도 됩니다. 컴파일러나 예제가 바뀌면 다시 만듭니다(`run.sh`가 합니다).
 - 실행기는 API와 같은 `api/worker.py`입니다. 브라우저용 Python([Pyodide](https://pyodide.org) 0.28.3, MPL-2.0) 안에서 돕니다. 처음 한 번 받고 지문을 확인합니다. git에는 없습니다.
 - 쪽의 규칙(`Content-Security-Policy`)이 다른 주소로 가는 연결을 모두 막습니다. 일꾼(Web Worker)도 같은 규칙을 받습니다.

@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 // eslint-disable-next-line @next/next/no-html-link-for-pages -- a file, not a page of Next
-const Try = () => <a href="/try/index.html">브라우저에서 써 보기</a>;
+const Try = () => <a href="/try/ko.html">브라우저에서 써 보기</a>;
 
 export function Bar() {
   return (

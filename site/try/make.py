@@ -1,4 +1,4 @@
-"""The page "브라우저에서 써 보기" as one folder of files: any web server can hand it out, and nothing is asked of another address.
+"""The page "브라우저에서 써 보기" (index.html in English, ko.html in Korean) as one folder of files: any web server can hand it out, and nothing is asked of another address.
 
     python3 site/try/make.py [FOLDER]      default: site/web/public/try
 
@@ -12,10 +12,12 @@ import sys
 import urllib.request
 from pathlib import Path
 
+import words
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 OUT = ROOT / "site/web/public/try"
-PAGE = ("index.html", "try.css", "try.js", "worker.js", "card.naya")
+PAGE = ("try.css", "try.js", "worker.js", "card.en.naya", "card.ko.naya", "preview.png")
 FROM = "https://cdn.jsdelivr.net/pyodide/v0.28.3/full/"
 PYODIDE = {
     "pyodide.js": "24a458425dcb4ea9836eb5ce26701d18cb769374e2b79247602ba605bf093278",
@@ -65,6 +67,9 @@ def build(out=OUT):
     pyodide(out)
     for name in PAGE:
         shutil.copyfile(HERE / name, out / name)
+    for lang, page in words.PAGE.items():
+        (out / page["file"]).write_text(words.filled((HERE / "index.html").read_text(encoding="utf-8"), lang), encoding="utf-8")
+        (out / f"say.{lang}.js").write_text(f"const SAY = {json.dumps(words.SAY[lang], ensure_ascii=False)};\n", encoding="utf-8")
     shutil.copyfile(ROOT / "site/api/examples.json", out / "examples.json")
     (out / "engine.json").write_text(json.dumps(engine(), ensure_ascii=False), encoding="utf-8")
     (out / "colours.js").write_text(colours(), encoding="utf-8")

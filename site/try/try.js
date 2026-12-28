@@ -1,12 +1,14 @@
 "use strict";
 const $ = (s) => document.querySelector(s), still = matchMedia("(prefers-reduced-motion: reduce)");
 const make = (tag, text = "", cls = "") => Object.assign(document.createElement(tag), { textContent: text, className: cls });
+const say = (what, ...given) => SAY[what].replace(/\{(\d)\}/g, (_, k) => given[k]), english = document.documentElement.lang === "en";
 const LONGEST = 40_000;
+const paid = (card, times, months) => `{"card": "${card}", "amount": ${times * (english ? 100 : 100_000)}, "months": ${months}}`;
 const SENDS = {
-  pay: () => ['{"card": "A", "amount": 100000, "months": 3}'],
-  over: () => ['{"card": "A", "amount": 5000000, "months": 1}'],
-  zero: () => ['{"card": "B", "amount": 100000, "months": 0}'],
-  rush: (n) => [`{"card": "C${n}", "amount": 100000, "months": 1}`, 40],
+  pay: () => [paid("A", 1, 3)],
+  over: () => [paid("A", 50, 1)],
+  zero: () => [paid("B", 1, 0)],
+  rush: (n) => [paid(`C${n}`, 1, 1), 40],
 };
 
 // ---- the program runs in a worker, one at a time
@@ -28,17 +30,17 @@ function state(is, text) {
 }
 function start() {
   worker?.terminate();
-  state("loading", "브라우저 안에 실행기를 켜고 있습니다");
+  state("loading", say("starting"));
   worker = makeWorker(`importScripts(${JSON.stringify(here + "worker.js")})`);
   ready = new Promise((ok, no) => {
     worker.onmessage = ({ data }) => {
-      if (data.step) state("loading", "Naya를 넣고 있습니다");
+      if (data.step) state("loading", say("loading"));
       if (data.ready) ok();
       if (data.failed) no(Error(data.failed));
     };
     worker.onerror = (e) => no(Error(e.message));
   });
-  ready.then(() => state("ready", "이 브라우저 안에서 도는 중"), () => state("failed", "켜지 못했습니다. 웹 서버를 거쳐 열었는지, 최신 브라우저인지 확인해 주세요."));
+  ready.then(() => state("ready", say("ready")), () => state("failed", say("failed")));
   worker.postMessage({ start: here });
 }
 function once(files, longest) {
@@ -54,13 +56,12 @@ function once(files, longest) {
 function ask(files, longest = LONGEST) {
   const mine = turn.then(async () => {
     await ready;
-    state("busy", "실행 중");
+    state("busy", say("busy"));
     const got = await once(files, longest);
-    if (!got.lost) return state("ready", "이 브라우저 안에서 도는 중"), got;
+    if (!got.lost) return state("ready", say("ready")), got.reason ? { ...got, why: say(got.reason) } : got;
     start();
     await ready;
-    const why = got.lost === "deep" ? "브라우저에서는 여기까지입니다. 함수가 자기를 너무 깊이 불렀습니다. 설치하면 더 깊이 돌 수 있습니다."
-      : got.lost === "late" ? "너무 오래 걸려서 멈췄습니다. 끝나지 않는 반복이 있는지 보세요." : `Naya가 이 프로그램을 처리하지 못했습니다. ${got.lost}`;
+    const why = { deep: say("deep"), late: say("endless") }[got.lost] ?? `${say("lost")} ${got.lost}`;
     return { kind: "stopped", why, output: "", rust: "" };
   });
   turn = mine.catch(() => {});
@@ -148,14 +149,14 @@ function drawOut(got, requests) {
     li.append(make("b", title), ...more);
     list.append(li);
   };
-  if (got.kind === "refused") for (const e of got.errors) item("is-bad", `${e.file} ${e.line}번째 줄`, e.message, ...(e.help ? [make("code", e.help)] : []));
-  for (const r of requests) item(`is-${outcomes(r).at(-1) ?? "stop"}`, `${r.method} ${r.target}${r.times ? `  ${r.times}건을 한꺼번에` : ""}`, make("code", r.body), `${r.status ?? ""} ${r.answer ?? "답 없음"}`);
-  for (const s of got.asked ?? []) item("", "다른 서버에 물은 것", make("code", s.request.trimEnd()), s.answer);
-  if (got.kind === "external") out.append(make("p", "다른 Rust 코드를 쓰는 예제라 여기서는 만들어진 Rust만 보입니다."));
+  if (got.kind === "refused") for (const e of got.errors) item("is-bad", say("line", e.file, e.line), e.message, ...(e.help ? [make("code", e.help)] : []));
+  for (const r of requests) item(`is-${outcomes(r).at(-1) ?? "stop"}`, `${r.method} ${r.target}${r.times ? `  ${say("atOnce", r.times)}` : ""}`, make("code", r.body), `${r.status ?? ""} ${r.answer ?? say("none")}`);
+  for (const s of got.asked ?? []) item("", say("asked"), make("code", s.request.trimEnd()), s.answer);
+  if (got.kind === "external") out.append(make("p", say("external")));
   if (got.output && !requests.length) out.append(make("pre", got.output));
-  if (got.kind === "ran" && !got.output && !requests.length) out.append(make("p", "찍은 것이 없습니다."));
-  if (got.why) item("is-bad", got.exit ? `종료 코드 ${got.exit}` : "멈췄습니다", got.why);
-  for (const t of got.tests ?? []) item(t.pass ? "is-ok" : "is-bad", `시험 ${t.name} ${t.pass ? "통과" : "실패"}`, ...(t.pass ? [] : [`기대한 값: ${t.expect}`, make("code", `나온 값: ${t.actual ?? "없음"}`)]));
+  if (got.kind === "ran" && !got.output && !requests.length) out.append(make("p", say("nothing")));
+  if (got.why) item("is-bad", got.exit ? say("exit", got.exit) : say("stopped"), got.why);
+  for (const t of got.tests ?? []) item(t.pass ? "is-ok" : "is-bad", say(t.pass ? "passed" : "missed", t.name), ...(t.pass ? [] : [say("expected", t.expect), make("code", say("got", t.actual ?? say("empty")))]));
   if (list.children.length) out.append(list);
 }
 function show(side) {
@@ -194,12 +195,15 @@ function land(bin) {
   $(".server").classList.toggle("hurt", bin === "stop");
 }
 function says(r) {
-  if (r.times) return `${r.times}건이 한꺼번에 왔습니다. ${["ok", "no", "stop"].map((k) => [k, outcomes(r).filter((x) => x === k).length]).filter(([, n]) => n).map(([k, n]) => `${n}건 ${{ ok: "통과", no: "거절", stop: "처리 못 함" }[k]}`).join(", ")}.`;
+  if (r.times) {
+    const each = ["ok", "no", "stop"].map((k) => [k, outcomes(r).filter((x) => x === k).length]).filter(([, n]) => n);
+    return say("came", r.times, each.map(([k, n]) => say(k, n)).join(", "));
+  }
   let error = "";
   try { error = JSON.parse(r.answer)?.error ?? ""; } catch { /* an answer need not be JSON */ }
   const bin = binOf(r.status);
-  if (error === "the server could not finish this") return "이 요청을 처리하다 멈췄습니다. 서버는 계속 돕니다.";
-  return bin === "ok" ? "통과했습니다." : `${bin === "no" ? "거절했습니다" : "처리하지 못했습니다"}${typeof error === "string" && error ? `: ${error}` : "."}`;
+  if (error === "the server could not finish this") return say("unfinished");
+  return say({ ok: "isOk", no: "isNo", stop: "isStop" }[bin]) + (typeof error === "string" && error && bin !== "ok" ? `: ${error}` : ".");
 }
 async function play(requests, mine) {
   $("#scene").dataset.moving = "1";
@@ -218,7 +222,7 @@ async function play(requests, mine) {
       } catch { /* the picture was cleared for another program */ }
       dot.remove();
     }
-    if (mine === newest) { land(bin); $("#said").textContent = says(r); }
+    if (mine === newest) { land(bin); if (!r.times || many[k + 1]?.[0] !== r) $("#said").textContent = says(r); }
   }));
   if (mine === newest) delete $("#scene").dataset.moving;
 }
@@ -247,11 +251,11 @@ addEventListener("resize", () => { if (!$("#scene").hidden) ways(); });
 
 (async () => {
   start();
-  const [card, parts] = await Promise.all([fetch("card.naya").then((r) => r.text()), fetch("examples.json").then((r) => r.json())]);
+  const [card, parts] = await Promise.all([fetch(`card.${document.documentElement.lang}.naya`).then((r) => r.text()), fetch("examples.json").then((r) => r.json())]);
   programs = { card: [{ name: "card.naya", text: card }], ...Object.fromEntries(parts.flatMap((p) => p.items.map((e) => [e.key, e.files]))) };
   $("#pick").append(...parts.map((p) => {
-    const g = Object.assign(document.createElement("optgroup"), { label: p.ko });
-    g.append(...p.items.map((e) => new Option(e.ko, e.key)));
+    const g = Object.assign(document.createElement("optgroup"), { label: english ? p.title : p.ko });
+    g.append(...p.items.map((e) => new Option(english ? e.title : e.ko, e.key)));
     return g;
   }));
   open("card");

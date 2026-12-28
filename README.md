@@ -257,7 +257,7 @@ naya lsp                   # language server for editors (the VS Code extension 
 naya samples               # copy the samples to naya-samples/
 ```
 
-**In the browser, without installing Naya.** `site/run.sh` in a copy of this repository starts a site on your own computer (Python and Node.js are needed). At `http://localhost:9038/try` a card payment server runs inside the browser itself. Buttons send requests to it, and you see which pass and which are refused. You can change its code, or pick one of the 70 examples. The page can connect to no other address, so your code stays on your computer. The page is in Korean so far. [More](site/README.md) (Korean).
+**In the browser, without installing Naya.** `site/run.sh` in a copy of this repository starts a site on your own computer (Python and Node.js are needed). At `http://localhost:9038/try/index.html` a card payment server runs inside the browser itself. Buttons send requests to it, and you see which pass and which are refused. You can change its code, or pick one of the 70 examples. The page can connect to no other address, so your code stays on your computer. The page is there in English and Korean. [More](site/README.md) (Korean).
 
 Start with the [user guide](docs/usage.md), which goes through the samples one by one. The package has 20 sample programs and 70 short examples. The [PyPI page](packaging/pypi/README.md) has the language, all commands and the MCP settings, and the [VS Code page](packaging/vscode/ext/README.md) the editor.
 

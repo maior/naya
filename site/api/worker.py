@@ -66,7 +66,7 @@ def answer(files, folder):
     it = Interp(r.program, args, "".join(x + "\n" for x in lines), FUEL, start=start)
     o = it.run()
     if o.code in (TIMEOUT, CRASH):
-        return {"kind": "stopped", "why": "너무 오래 걸려서 멈췄습니다. 끝나지 않는 반복이 있는지 보세요." if o.code == TIMEOUT else "함수가 자기를 너무 깊이 불러서 멈췄습니다.",
+        return {"kind": "stopped", "reason": "endless" if o.code == TIMEOUT else "deep", "why": "너무 오래 걸려서 멈췄습니다. 끝나지 않는 반복이 있는지 보세요." if o.code == TIMEOUT else "함수가 자기를 너무 깊이 불러서 멈췄습니다.",
                 "output": o.stdout[:LONGEST_OUTPUT], "rust": r.rust}
     tests = verify.judged(r.lens["tests"], o.stdout, o.code)["tests"]
     return {"kind": "ran", "output": o.stdout[:LONGEST_OUTPUT], "cut": len(o.stdout) > LONGEST_OUTPUT, "exit": o.code, "why": o.detail, "rust": r.rust,

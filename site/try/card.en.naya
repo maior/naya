@@ -1,0 +1,31 @@
+// A server for card payments. A card can pay up to $3,000.
+struct Pay(card: String, amount: Int, months: Int)
+
+struct Paid(card: String, monthly: Int, left: Int)
+
+struct Problem(error: String)
+
+fn limit() -> Int = 3000
+
+// req R1: A card pays at most its limit. What is refused is not counted.
+fn pay(used: Map<String, Int>, body: String) -> Response throws {
+    let p: Pay = fromJson(body)?
+    let before = used.get(p.card) ?: 0
+    if p.amount < 1 {
+        throw "the amount must be at least $1"
+    }
+    if before + p.amount > limit() {
+        throw "over the limit"
+    }
+    let monthly = p.amount / p.months
+    used.put(p.card, before + p.amount)
+    return Response(201, toJson(Paid(p.card, monthly, limit() - before - p.amount)))
+}
+
+fn main() throws {
+    var used: Map<String, Int> = mapOf()
+    serve(8080) {
+        "POST /pay" -> pay(used, request.body) catch e -> Response(409, toJson(Problem(e)))
+    }?
+}
+// call C1: POST /pay {"card": "A", "amount": 100, "months": 3}

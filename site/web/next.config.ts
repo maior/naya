@@ -9,7 +9,7 @@ const config: NextConfig = {
   turbopack: { root: import.meta.dirname },
   // The page asks its own address, so the API needs to be reachable from this computer only.
   // Files of their own (site/try), made by site/try/make.py.
-  redirects: async () => [{ source: "/try", destination: "/try/index.html", permanent: false }],
+  redirects: async () => [{ source: "/try", destination: "/try/ko.html", permanent: false }],
   rewrites: async () => [{ source: "/api/:path*", destination: `${API}/api/:path*` }],
 };
 export default config;
