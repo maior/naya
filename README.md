@@ -246,7 +246,7 @@ code --install-extension naya-lang.naya-lang      # or search for "Naya" in the 
 
 ```bash
 naya                       # alone, at a terminal: what runs, what was checked, and what waits for you
-naya home                  # the same as a picture in the browser (from the version after 0.28)
+naya home                  # the same as a picture in the browser
 naya check  hello.naya     # look for errors only, writes no files
 naya run    hello.naya     # translate, build and run
 naya verify hello.naya     # also check the tests next to the code (// test)

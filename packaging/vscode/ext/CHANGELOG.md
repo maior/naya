@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.29.0
+
+- With `naya-lang` 0.29.0 the picture of a running server shows what the agent is doing, step by step, while it works. `naya home` shows all your servers in
+  the browser.
+- Nothing else changed in the extension.
+
 ## 0.28.0
 
 - With `naya-lang` 0.28.0 the agent beside a running server can stop the stopping by itself, when `naya.toml` says `heal = "refuse"`: it puts in only a

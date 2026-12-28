@@ -345,7 +345,8 @@ If `naya` lives in a virtual environment, give its full path as the command. In 
 
 | Command | What it does |
 |---|---|
-| `naya` | Alone, at a terminal: the servers that run, what `naya verify` found and whether it still holds, and what waits for a person. A number or a command does it. |
+| `naya` | Alone, at a terminal: whether all is well, what the agent did, what needs you, the servers that run and what `naya verify` found. A number or a command does it. |
+| `naya home [--no-open]` | The same as a picture in the browser, with the steps of the agent while it works. Only your computer can open it. |
 | `naya check FILE.naya` | Reports errors, and every place where the program can stop while it runs: a division by 0, a place that a list does not have, a number too big. Writes nothing and needs no `main`. |
 | `naya build FILE.naya [--out DIR]` | Writes the Rust project, the decisions (`lens.json`) and a dump of each compiler stage. The default folder is `out`. |
 | `naya run FILE.naya [--out DIR] [-- ARGS]` | Builds and runs. Words after `--` go to your program. |

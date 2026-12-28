@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.29.0
+
+- New: **`naya home`** shows the first screen as a picture in the browser: what runs, what the agent did, and what needs you, which is there only when there is
+  something. Its buttons begin only a check (`verify`) and the picture of a record (`watch`); for all else it shows the command to type. Only your computer can
+  open it. `--no-open` only prints the address.
+- New: **you see the agent while it works**, in five steps: it saw the stop, asks the AI, tries and proves, builds the repaired server, puts it in. They are in
+  the terminal of `naya run`, in the picture of the server, on the first screen of `naya` and in `naya home`.
+- `naya` alone at a terminal now begins with whether all is well, then what the agent did, then what needs you. On a Mac and Linux it follows by itself when
+  something happens.
+
 ## 0.28.0
 
 - New: **the agent stops the stopping by itself**, when you allow it with `heal = "refuse"` under `[agents]` in `naya.toml` (`ai = "ask"` is needed too).

@@ -256,7 +256,7 @@ code --install-extension naya-lang.naya-lang      # 또는 VS Code 확장 탭에
 
 ```bash
 naya                       # 터미널에서 이것만: 도는 것, 마지막 확인, 내가 정할 것
-naya home                  # 같은 내용을 브라우저에서 그림으로 (0.28 다음 버전부터)
+naya home                  # 같은 내용을 브라우저에서 그림으로
 naya check  hello.naya     # 오류만 검사. 파일을 만들지 않음
 naya run    hello.naya     # 번역, 빌드, 실행
 naya verify hello.naya     # 코드 옆에 적은 시험(// test)까지 확인
