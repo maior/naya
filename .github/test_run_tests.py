@@ -15,7 +15,9 @@ def test_every_test_file_is_in_exactly_one_group():
     placed = [f for files in run_tests.groups().values() for f in files]
     assert len(placed) == len(set(placed)) > 60
     left = set(tracked) - set(placed)
-    assert {f for f in left if not f.startswith(("spike/review_m1/", "site/api/"))} == set()  # a finished experiment; the site has its own job
+    flow = (HERE / "workflows/test.yml").read_text(encoding="utf-8")
+    site = tuple(f"{folder}/" for folder in re.findall(r"run: python -m pytest .*\n +working-directory: (site/\w+)", flow))  # the site has its own job
+    assert len(site) == 2 and {f for f in left if not f.startswith(("spike/review_m1/", *site))} == set()  # review_m1: a finished experiment
 
 
 def test_the_workflow_runs_every_group():
