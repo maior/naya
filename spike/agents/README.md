@@ -57,7 +57,7 @@ NAYA_EVENTS=my.events ./my-server
 
 | 위치 | 내용 |
 |---|---|
-| `keeper.py`, `live.html`, `test_keeper.py` | 지킴이와 그림, 시험 |
+| `keeper.py`, `live.html`, `test_keeper.py` | 지킴이와 그림, 시험. 흐름과 시간의 그림은 VS Code와 함께 쓴다(`spike/naya/nayac/stage.js`, `stage.css`, `live.py`) |
 | `alerts.py`, `test_alerts.py` | 화면을 보지 않는 사람에게 알리기: 무엇을, 누구에게, 몇 번 |
 | `heal.py`, `test_heal.py` | 고른 안을 도는 서버에 넣는 버튼과 되돌리기 버튼. `heal = "refuse"`이면 증명된 거절은 에이전트가 스스로 넣는다(`Alone`). 바꾸는 일은 `naya run`이 한다(`nayac/bench.py`, `nayac/swap.py`) |
 | `person.py`, `test_person.py` | 도는 서버를 바꾸거나 되돌리기 전에 컴퓨터가 본인인지 묻는다. 맥은 지문이나 컴퓨터 암호이고, 리눅스는 아직 물을 수 없어 바꾸지 않는다 |

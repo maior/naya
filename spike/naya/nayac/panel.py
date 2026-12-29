@@ -268,7 +268,7 @@ class Panel:
 
     def run(self):
         try:
-            print(json.dumps({"page": PAGE.read_text(encoding="utf-8")}, ensure_ascii=False), flush=True)
+            print(json.dumps({"page": live.page(PAGE)}, ensure_ascii=False), flush=True)
             threading.Thread(target=self.hear, daemon=True).start()
             while not self.over:
                 self.wake.clear()

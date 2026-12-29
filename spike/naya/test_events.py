@@ -176,6 +176,7 @@ def test_a_stop_says_where_and_the_line_is_that_of_the_generated_rust(server, bu
         assert (e["event"], e["address"], e["status"]) == ("stop", address, 500)
         file, at = e["rust"].rsplit(":", 1)
         assert file == "main.rs" and spans[fn]["start_line"] <= int(at) <= spans[fn]["end_line"]
+        assert e["kind"] == "divide"  # one line can stop in several ways: which one it was, and no value
     assert events(f)[-1]["event"] == "end"
 
 

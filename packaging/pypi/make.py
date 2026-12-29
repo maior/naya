@@ -8,7 +8,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SPIKE = HERE.parents[1] / "spike"
 PARTS = {  # what a user runs; tests, experiments and evaluation stay out
-    "naya": ["naya.py", "difftest.py", "nayac/*.py", "nayac/*.html", "nayac/*.naya"],
+    "naya": ["naya.py", "difftest.py", "nayac/*.py", "nayac/*.html", "nayac/stage.*", "nayac/*.naya"],
     "lens": ["lens.py", "model.py", "basis.py", "ontology.py", "onto_schema.py", "view.py", "view.html"],
     "agent": ["session.py", "server.py", "author.py", "guide.md", "client.py", "result.html"],
     "agents": ["seen.py", "keeper.py", "alerts.py", "mend.py", "heal.py", "person.py", "explain.py", "once.py", "differ.py", "walk.py", "live.html"],

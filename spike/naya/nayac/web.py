@@ -21,6 +21,7 @@ from pathlib import Path
 from .ask import asks
 from .errors import NayaError
 from .nodes import Call, For, ListLit, Serve, StrLit, StructDecl, Var, root_var, walk_exprs, walk_stmts
+from .saying import KIND
 from .stdlib import FILES
 
 SERVE = "serve(..)"  # what the start of a server is called in the tree: no function of a program can have this name
@@ -762,7 +763,7 @@ mod naya_web {
             told: Option<u64>, // how many answers the counts that were written last hold
         }
         static EVENTS: Mutex<Option<Events>> = Mutex::new(None);
-        thread_local!(static STOPPED: std::cell::Cell<Option<(&'static str, u32)>> = const { std::cell::Cell::new(None) });
+        thread_local!(static STOPPED: std::cell::Cell<Option<(&'static str, u32, &'static str)>> = const { std::cell::Cell::new(None) });
 
         fn write(events: &mut Events, text: &str) {
             if events.size >= FULL {
@@ -780,6 +781,8 @@ mod naya_web {
                 events.size = FULL;
             }
         }
+        /// What kind of a stop it was. What Rust says goes no further: it can hold a value.
+        KIND
         /// Start to write down what goes wrong, if NAYA_EVENTS names a file. No value of a request is written.
         fn watch() -> Result<(), String> {
             let Some(path) = std::env::var_os("NAYA_EVENTS") else {
@@ -796,7 +799,8 @@ mod naya_web {
                 let before = std::panic::take_hook();
                 std::panic::set_hook(Box::new(move |why| {
                     if let Some(at) = why.location() {
-                        STOPPED.set(Some((at.file(), at.line())));
+                        let said = why.payload().downcast_ref::<&str>().copied().or_else(|| why.payload().downcast_ref::<String>().map(|s| s.as_str()));
+                        STOPPED.set(Some((at.file(), at.line(), kind(said.unwrap_or("")))));
                     }
                     before(why);
                 }));
@@ -852,9 +856,9 @@ mod naya_web {
             if let Some(line) = threw.filter(|_| what == "answer") {
                 text.push_str(&format!(",\"threw\":\"{line}\""));
             }
-            if let Some((file, line)) = STOPPED.take().filter(|_| stop) {
+            if let Some((file, line, kind)) = STOPPED.take().filter(|_| stop) {
                 let name = file.rsplit(['/', '\\']).next().unwrap_or("");
-                text.push_str(&format!(",\"rust\":\"{name}:{line}\""));
+                text.push_str(&format!(",\"rust\":\"{name}:{line}\",\"kind\":\"{kind}\""));
             }
             write(events, &text);
         }
@@ -1234,7 +1238,7 @@ WAY_IN = re.compile(r"(// the way in: connections\n\s*)mod line \{.*?\n(    // t
 
 def rust(module, start, more=None):
     """start: a Rust string, the first line that a running server writes down: which program it is (NAYA_EVENTS). more: what makes it able to do more (swap.py)."""
-    return (more(RUST) if more else RUST).strip("\n").replace("PROGRAM", start).replace("METHODS", ", ".join(METHODS)).replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
+    return (more(RUST) if more else RUST).strip("\n").replace("KIND", KIND.replace("\n", "\n        ")).replace("METHODS", ", ".join(METHODS)).replace("PROGRAM", start).replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
 
 
 def tried(text, given, rust_str, once=False):

@@ -43,7 +43,8 @@ class Program:
     def __init__(self, path, swap=False):
         """swap: the server was built so that it can be replaced, and the lines of its Rust are others."""
         text = Path(path).read_text(encoding="utf-8")
-        self.lens = compile_source(text, str(path), swap=swap).lens
+        self.path, self.text, self.compiled = Path(path), text, compile_source(text, str(path), swap=swap)
+        self.lens = self.compiled.lens
         self.fns = {s["name"]: s for s in self.lens["symbols"] if s["kind"] == "fn"}
         self.addresses = {re.sub(r"\{\w+\}", "{}", a["address"]): a for a in self.lens["addresses"]}
         self.lines = {f.name: f.read_text(encoding="utf-8").splitlines() for f in (Path(path).parent / m for m in {s["naya_file"] for s in self.fns.values()})}
@@ -112,7 +113,7 @@ def gathered(p, name, got, broken):
     out = []
     for (event, address, status, threw, rust, method), es in groups.items():
         place = None if changed or not address else p.place(es[0])
-        out.append({"event": event, "address": p.addresses[address]["address"] if address in p.addresses else address, "method": method, "status": status, "told": threw or rust,
+        out.append({"event": event, "address": p.addresses[address]["address"] if address in p.addresses else address, "method": method, "status": status, "told": threw or rust, "kinds": list(dict.fromkeys(e.get("kind") for e in es)),
                     "count": len(es), "first": min(e["at"] for e in es), "last": max(e["at"] for e in es), "ms": sorted(e["ms"] for e in es)[len(es) // 2],
                     "times": [e["at"] for e in es], "place": place, "requirements": p.requirements(place, address) if place else [], "nths": [e["nth"] for e in es if "nth" in e],
                     "owns": [e["own"] for e in es if "own" in e], "key": address or ""})

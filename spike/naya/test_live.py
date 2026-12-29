@@ -8,10 +8,11 @@ import subprocess
 import sys
 import threading
 import time
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
-from nayac import flow, home, live, panel, web
+from nayac import flow, home, live, panel, saying, web
 from nayac.driver import compile_source
 from nayac.errors import NayaError
 
@@ -147,9 +148,9 @@ class Kept:
                 time.sleep(0.01)
         raise AssertionError("the counts could not be written")
 
-    def stop(self, nth=1):
+    def stop(self, nth=1, **more):
         line = next(s for s in self.r.lens["symbols"] if s["name"] == "monthly")["rust_span"]["start_line"]
-        self.write(event="stop", address=PAY, method="POST", status=500, ms=1, rust=f"main.rs:{line}:1", nth=nth, own=nth)
+        self.write(event="stop", address=PAY, method="POST", status=500, ms=1, rust=f"main.rs:{line + 1}", nth=nth, own=nth, **more)
 
     def refuse(self, nth):
         self.write(event="answer", address=PAY, method="POST", status=409, ms=1, threw="card.naya:6", nth=nth, own=nth)
@@ -167,6 +168,10 @@ class Kept:
         self.live.close()
         self.keeper.stdin.close()
         self.keeper.wait(20)
+
+
+def named(address, fn):
+    return next(b["name"] for b in address["boxes"] if b["fn"] == fn)
 
 
 @pytest.fixture
@@ -195,24 +200,56 @@ def test_what_came_is_what_the_picture_says(kept):
     s = k.until(lambda s: s["ops"]["addresses"][0]["outs"])
     (out,) = s["ops"]["addresses"][0]["outs"]
     assert (out["fn"], out["kind"], out["count"], out["why"]) == ("within", "held", 2, "over the limit")
-    assert [n["value"] for n in s["ops"]["numbers"]] == [11, 18, 0, 0] and len(s["ops"]["bars"]) == 60 and s["ops"]["bars"][-1][:3] != [0, 0, 0]
-    assert sum(b[0] for b in s["ops"]["bars"]) == 9 and sum(b[1] for b in s["ops"]["bars"]) == 2
+    assert [n["value"] for n in s["ops"]["numbers"]] == [11, 18, 0, 0] and len(pay["bars"]) == 60 and s["ops"]["addresses"][0]["bars"][-1][:3] != [0, 0, 0]
+    assert [[sum(b[n] for b in x["bars"]) for n in (0, 1)] for x in s["ops"]["addresses"]] == [[7, 2], [2, 0]]  # of each address its own
+    assert abs(time.time() * 1000 - s["ops"]["at"]) < 11000
     assert s["ops"]["alerts"] == ["command"]
 
 
 def test_a_stop_is_red_at_its_function_and_says_what_may_be_done(kept):
     k = kept()
-    k.stop()
+    k.until(lambda s: True)  # what came before somebody looked came at a time that nobody knows
+    k.stop(kind="divide")
     k.count(pay=[0, 0, 1])
     s = k.until(lambda s: s["tone"] == "bad")
     assert "Pay with the card" in s["title"] and s["foot"] == "Agent: a request stops"
     pay = s["ops"]["addresses"][0]
     assert pay["tone"] == "bad" and [(o["fn"], o["kind"]) for o in pay["outs"]] == [("monthly", "stop")]
     assert [b["fn"] for b in pay["boxes"] if b["tone"] == "bad"] == ["monthly"] and [b["fn"] for b in pay["boxes"] if b["tone"] == ""] == ["pay", "within"]
+    box = pay["box"]  # where, why, how often, and since when, without an AI and without what the customer sent
+    assert (box["fn"], box["tone"], box["title"], box["why"]) == ("monthly", "bad", f"Stops in {named(pay, 'monthly')}", "It cannot divide by 0: months was 0")
+    assert "1 so far" in box["note"] and abs(box["at"] - time.time() * 1000) < 20000 and s["ops"]["addresses"][1]["box"] is None
+    assert sum(b[2] for b in pay["bars"]) == 1 and len(pay["bars"]) == 60 and sum(map(sum, s["ops"]["addresses"][1]["bars"])) == 0
+    assert [x["is"] for x in s["ops"]["trace"]][-1] == "wait" and s["ops"]["trace"][-1]["at"] == box["first"]  # nobody lets it repair: it waits for a person
     assert "naya ai" in s["hint"] and not s["ops"]["ask"] and not s["ops"]["choice"]  # no AI was chosen
     assert (s["stop"], s["file"], s["line"]) == ("monthly", "card.naya", 14)
     s = k.live.view(True)
+    assert s["ops"]["addresses"][0]["box"]["why"] == "0으로 나눌 수 없었습니다: months의 값이 0이었습니다"
     assert s["title"] == "멈추는 요청이 있습니다: Pay with the card" and s["foot"] == "에이전트: 멈추는 요청이 있습니다"
+
+
+def test_a_reason_that_nobody_knows_is_not_made_up(kept):
+    k = kept()
+    k.stop()  # a record of an earlier version: the line can divide by 0, and it can become too big
+    k.count(pay=[0, 0, 1])
+    box = k.until(lambda s: s["tone"] == "bad")["ops"]["addresses"][0]["box"]
+    assert box["fn"] == "monthly" and box["why"] == ""
+
+
+def test_of_a_line_that_can_stop_of_two_things_only_what_is_sure_is_told(tmp_path):
+    src = """fn half(a: Int, b: Int, c: Int) -> Int = a / b + a / c
+
+fn one(a: Int, b: Int) -> Int = a / b
+
+fn main() {
+    print("${half(7, 1, 2) + one(7, 2)}")
+}
+"""
+    stops = compiled(src, tmp_path / "p.naya").lens["stops"]
+    at = {fn: next(s["rust_lines"][0] for s in stops if s["fn"] == fn) for fn in ("half", "one")}
+    assert saying.cause(stops, at["one"], "divide") == ("It cannot divide by 0: b was 0", "0으로 나눌 수 없었습니다: b의 값이 0이었습니다")
+    assert saying.cause(stops, at["half"], "divide") == ("It cannot divide by 0", "0으로 나눌 수 없었습니다")  # by b or by c
+    assert saying.cause(stops, 1, "divide") is None and saying.cause(stops, at["one"], None) is None
 
 
 def test_many_refusals_are_told_and_are_no_stop(kept):
@@ -222,7 +259,9 @@ def test_many_refusals_are_told_and_are_no_stop(kept):
         k.refuse(n)
     k.count(pay=[200, 15, 0])
     s = k.until(lambda s: s["tone"] == "warn")
-    assert "Pay with the card" in s["title"] and s["ops"]["addresses"][0]["tone"] == "warn"
+    pay = s["ops"]["addresses"][0]
+    assert "Pay with the card" in s["title"] and pay["tone"] == "warn"
+    assert (pay["box"]["fn"], pay["box"]["tone"], pay["box"]["why"]) == ("within", "warn", "over the limit") and "15" in pay["box"]["note"]
 
 
 def test_the_picture_is_of_what_runs_also_while_its_file_is_being_written(kept, monkeypatch):
@@ -341,17 +380,61 @@ def said(tmp_path):
 def test_the_steps_of_the_agent_are_seen_with_the_time_that_each_took(said):
     for at in range(4):
         said.says(groups=[STOP], walk=walk(at))
-        s = said.until(lambda s, at=at: [x["is"] for x in s["ops"]["steps"]] == ["was"] * at + ["on"] + [""] * (4 - at))
+        s = said.until(lambda s, at=at: trace(s)[-1] == ("work", "abcde"[at]))
         time.sleep(0.3)
-    assert s["tone"] == "work" and s["say"] == "English words" and [x["name"] for x in s["ops"]["steps"]] == ["a", "b", "c", "d", "e"]
-    assert all(isinstance(x["seconds"], (int, float)) for x in s["ops"]["steps"][:3]) and s["ops"]["steps"][4]["seconds"] is None
+    assert s["tone"] == "work" and s["say"] == "English words"
+    times = [x["at"] for x in s["ops"]["trace"]]
+    assert all(300 <= b - a < 3000 for a, b in pairwise(times[2:]))  # as long as each took
     assert said.live.view(True)["say"] == "한국말"
+
+
+def pay_box(s):
+    return s["ops"]["addresses"][0]["box"]
+
+
+def trace(s):
+    return [(x["is"], x["step"]) for x in s["ops"]["trace"]]
+
+
+def test_the_line_of_the_agent_is_what_it_did_and_when(said):
+    s = said.until(lambda s: True)
+    assert trace(s) == [("watch", None)] and "requests" in s["ops"]["now"]["say"]
+    box = pay_box
+    for at in range(4):
+        said.says(groups=[STOP], walk=walk(at))
+        s = said.until(lambda s, at=at: len(trace(s)) == at + 2)
+        assert s["ops"]["now"]["title"] == "abcd"[at] and s["ops"]["now"]["since"] == STOP["first"]
+        time.sleep(0.05)
+    assert trace(s) == [("watch", None), *(("work", n) for n in "abcd")] and s["ops"]["trace"][1]["at"] == STOP["first"]
+    assert "3 so far" in box(s)["note"] and "Agent: d" in box(s)["note"]
+    now = {"by": "agent", "key": KEY, "option": 0, "title": "Refuse it", "gets": "no", "status": 400, "file": "card.fix.naya", "at": NOW, "question": "", "stop": {}, "others": [{"option": 1, "title": "Pay at once", "gets": "", "status": 201}]}
+    heal = {"able": True, "why": None, "step": None, "back": False, "error": None, "now": now, "alone": {"rests": False, "person": []}}
+    said.says(groups=[], walk=walk(4, "watch", "done", until=NOW), heal=heal)
+    s = said.until(lambda s: trace(s)[-1][0] == "hold")
+    assert (box(s)["fn"], box(s)["tone"], box(s)["why"]) == ("monthly", "held", "Refuse it") and "1" in s["ops"]["now"]["say"]
+    times = [x["at"] for x in s["ops"]["trace"]]
+    assert times == sorted(times)
+    said.says(heal={**heal, "now": {**now, "by": "person", "others": []}})  # a person decided
+    s = said.until(lambda s: trace(s)[-1][0] == "watch")
+    assert box(s) is None and s["ops"]["now"]["title"] == "Watching"
+    said.says(ended=True)
+    assert trace(said.until(lambda s: trace(s)[-1][0] == "end"))[-2:] == [("watch", None), ("end", None)]
+
+
+def test_who_looks_only_now_sees_no_more_than_is_known(said):
+    """The keeper knows when the walk began and when it was done, and not when each step was."""
+    now = {"by": "agent", "key": KEY, "option": 0, "title": "Refuse it", "gets": "no", "status": 400, "file": "card.fix.naya", "at": NOW, "question": "", "stop": {}, "others": []}
+    said.live.close()
+    said.says(walk=walk(4, "watch", "done", until=NOW), heal={"able": True, "why": None, "step": None, "back": False, "error": None, "now": now, "alone": {"rests": False, "person": []}})
+    said.live = live.Live(compiled(CARD, said.live.file), said.live.file, said.live.out, lambda: None)
+    s = said.until(lambda s: True)
+    assert trace(s) == [("work", None), ("hold", None)] and [x["at"] for x in s["ops"]["trace"]] == [NOW - 40000, NOW]
 
 
 def test_the_agent_has_held_it_and_a_person_may_decide_otherwise(said):
     for at in (3, 4):
         said.says(groups=[STOP], walk=walk(at))
-        said.until(lambda s, at=at: s["tone"] == "work" and s["ops"]["steps"][at]["is"] == "on")
+        said.until(lambda s, at=at: s["tone"] == "work" and trace(s)[-1] == ("work", "abcde"[at]))
         time.sleep(0.2)
     now = {"by": "agent", "key": KEY, "option": 0, "title": "Refuse it", "gets": "no", "status": 400, "file": "card.fix.naya", "at": NOW, "question": "What of 0 months?", "stop": {"key": KEY, "where": "Pay with the card", "first": NOW - 40000},
            "others": [{"option": 1, "title": "Pay at once", "gets": "the whole", "status": 201}]}
@@ -359,14 +442,14 @@ def test_the_agent_has_held_it_and_a_person_may_decide_otherwise(said):
     mend = {"left": 3, "jobs": {}}
     said.says(walk=walk(4, "watch", "done", until=NOW), heal=heal, mend=mend)  # the stop of the program before is still in the record
     s = said.until(lambda s: s["ops"]["choice"])
-    assert s["tone"] == "ok" and s["title"] == "Held. One thing is for you to decide" and [x["is"] for x in s["ops"]["steps"]] == ["was"] * 5
+    assert s["tone"] == "ok" and s["title"] == "Held. One thing is for you to decide"
     c = s["ops"]["choice"]
     assert (c["key"], c["question"], c["act"]) == (KEY, "What of 0 months?", "swap")
     assert [(o["n"], o["title"], o["status"], o["on"]) for o in c["options"]] == [(0, "Refuse it", 400, True), (1, "Pay at once", 201, False)]
-    assert all(x["seconds"] is not None for x in s["ops"]["steps"][3:])  # the last one ends with the new server
+    assert trace(s)[-1] == ("hold", None) and pay_box(s)["tone"] == "held" and pay_box(s)["at"] == s["ops"]["trace"][-1]["at"]
     pay = s["ops"]["addresses"][0]
     assert pay["tone"] == "held" and [b["fn"] for b in pay["boxes"] if b["tone"] == "held"] == ["monthly"]
-    assert s["ops"]["back"] and "card.fix.naya" in s["hint"] and s["ops"]["mark"] is not None and 0 <= s["ops"]["mark"] < 60
+    assert s["ops"]["back"] and "card.fix.naya" in s["hint"]
     said.live.press({"act": "swap", "key": KEY, "option": 1})
     path, origin, host, body = said.heard[-1]
     assert path == "/mend" and origin == f"http://{host}" and body == {"token": "t0ken", "do": "swap", "key": KEY, "option": 1}

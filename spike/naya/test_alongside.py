@@ -196,7 +196,7 @@ class Quiet:
         return m
 
     def left(self):
-        """What still runs of it: the keeper has this folder in its command, and the server answers."""
+        """What still runs of it: the keeper has this folder in its command (and the server too, when it was built there), and the server answers."""
         some = subprocess.run(["pgrep", "-f", str(self.folder.resolve())], capture_output=True, text=True, check=False).stdout.split()
         with contextlib.suppress(OSError):
             socket.create_connection(("127.0.0.1", self.port), 1).close()
@@ -247,7 +247,7 @@ def test_whoever_starts_a_server_it_has_its_agent_and_looks_the_same_at_home(fol
 def test_when_the_server_ends_nothing_of_it_is_left(folder, quiet, sign, whom):
     q = quiet(folder, "shop.naya")
     q.until(PICTURE)
-    assert len(q.left()) == 2  # the control: the server and the keeper
+    assert "server" in q.left() and len(q.left()) >= 2  # the control: the server and the keeper
     (os.kill if whom == "one" else os.killpg)(q.p.pid, getattr(signal, sign))
     q.p.wait(20)
     end = time.time() + 10

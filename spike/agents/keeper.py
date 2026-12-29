@@ -32,7 +32,7 @@ import mend
 import person
 import seen
 import walk
-from nayac import ai, project
+from nayac import ai, live, project, saying
 from nayac.errors import NayaError
 from nayac.flow import NOTE, called, says
 
@@ -279,6 +279,11 @@ class Keeper:
         g = next((g for g in seen.gathered(self.p, self.name, self.got, self.broken)["groups"] if g["event"] == "stop" and f"{g['key']} {g['told']}" == key), None)
         return g and {"event": "stop", "address": g["key"], "rust": g["told"], "count": g["count"]}
 
+    def cause(self, g):
+        """Why it stopped, in English and in Korean, or None: the compiler knows what each line can stop of, and the record which kind it was."""
+        line, kinds = re.fullmatch(r"main\.rs:(\d+)", g["told"] or ""), g["kinds"]
+        return saying.cause(self.p.lens["stops"], int(line[1]), kinds[0]) if line and g["place"] and len(kinds) == 1 else None
+
     def state(self):
         starts = [e for e in self.got if e["event"] == "start"]
         ends = [e for e in self.got if e["event"] == "end"]
@@ -297,7 +302,7 @@ class Keeper:
         lasts = [t[-1] for t in found if t and not t[-1].end]
         # a line that refuses is told in the record; without one only the address is known, and its comment is no reason
         why, by = reason(self.p, place) if place and g["event"] == "answer" and g["told"] else (None, None)
-        key = {"key": f"{g['key']} {g['told']}"} if g["event"] == "stop" else {}
+        key = {"key": f"{g['key']} {g['told']}", "cause": self.cause(g)} if g["event"] == "stop" else {}
         address = next((k for k, a in self.p.addresses.items() if a["address"] == g["address"]), g["address"])
         return {**{k: g[k] for k in ("event", "status", "count", "first", "last", "ms", "told")}, **key, "address": address, "alarm": g["event"] == "stop" or bool(lasts), "all": any(t.all for t in lasts), "over": any(found) and not lasts,
                 "now": max((t.count for t in lasts), default=g["count"]), "since": min((g["times"][-t.count] for t in lasts), default=g["first"]),
@@ -307,6 +312,19 @@ class Keeper:
 
 
 # ---------------------------------------------------------------- the page
+class Sight(live.Sight):
+    """The picture of this server, which the page beside the code shows too. What a person chooses is asked on the page itself (mend.py)."""
+
+    def __init__(self, p, before=None):
+        super().__init__(p.compiled, p.path, p.text)
+        self.of = p
+        if before:  # another program runs in the same server now: what was known of it still holds
+            self.places, self.steps, self.saw = before.places, before.steps, before.saw
+
+    def give(self, korean):
+        return None
+
+
 class Page(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = sys.platform != "win32"  # there it would share the port with another program
@@ -314,6 +332,7 @@ class Page(ThreadingHTTPServer):
     def __init__(self, at, keeper, state):
         super().__init__(at, Answer)
         self.keeper, self.picture, self.state, self.count, self.news, self.mend = keeper, keeper.picture, state, 0, threading.Condition(), None
+        self.sight = Sight(keeper.p)
         self.heal, self.alerts = None, []  # alerts: the ways by which somebody is told
         self.walk = walk.Walk(self.names(), lambda w: print(walk.line(w, self.korean), file=sys.stderr, flush=True))
         self.korean = False  # what the lines of the agent in the terminal are written in
@@ -350,7 +369,10 @@ class Page(ThreadingHTTPServer):
             self.state["walk"] = self.walk.look(self.state)
             self.state["alerts"] = self.alerts
             if self.picture is not self.keeper.picture and state is not None:
-                self.picture = self.keeper.picture
+                self.picture, self.sight = self.keeper.picture, Sight(self.keeper.p, self.sight)
+            past = {a: {str(k): bars for k, bars in steps.items()} for a, steps in self.state["flow"]["past"].items()}
+            self.sight.told(None, {"addresses": self.picture["addresses"]}, {**self.state, "flow": {**self.state["flow"], "past": past}})
+            self.state["view"] = {name: self.sight.view(name == "ko") for name in ("en", "ko")}
             self.count += 1
             self.news.notify_all()
 
@@ -413,7 +435,7 @@ class Answer(BaseHTTPRequestHandler):
         if not self.near():
             return self.send_error(403)
         if self.path == "/":
-            text = (Path(__file__).resolve().parent / "live.html").read_bytes()
+            text = live.page(Path(__file__).resolve().parent / "live.html").encode()
             self.begin("text/html; charset=utf-8", len(text))
             self.wfile.write(text)
         elif self.path == "/which":  # nayac/home.py asks whether the picture at this port is the one that it looks for

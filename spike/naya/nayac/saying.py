@@ -9,6 +9,7 @@ import json
 import os
 import re
 import sys
+from types import SimpleNamespace
 
 MODULE = "naya_told"
 FILE = f"{MODULE}.rs"
@@ -17,6 +18,7 @@ HELPER = re.compile(r"^(\s*)((?:pub(?:\([a-z]+\))? )?(?:const )?fn [\w$])")
 # in a closure Rust forgets who called: the same without one
 ELSE = re.compile(r'^(\s*)(\S.*)\.unwrap_or_else\(\|_\| (panic!\(".*\{.*"\))\)$')
 PLAIN = re.compile(r'\.unwrap_or_else\(\|_\| panic!\(("[^"{]*")\)\)')
+SPOKEN = {"divide", "overflow", "place", "refused", "shift"}  # those that KIND can tell
 TELL = "NAYA_SAID"  # a file where the program writes which of its stops it was, for `naya run`
 WORDS = {
     "divide": ("It cannot divide by 0: {0} was 0", "0으로 나눌 수 없었습니다: {0}의 값이 0이었습니다"),
@@ -32,15 +34,7 @@ WORDS = {
     "deep": ("It called itself too many times", "자기 자신을 너무 많이 불렀습니다"),
 }
 
-RUST = r'''//! Where the Naya program can stop, and the words for it. Written by `naya run` and `naya exe`.
-use std::io::Write;
-
-struct Stop(&'static [(u32, u32)], &'static str, &'static str, &'static str, &'static str); // lines of main.rs, kind, id, English, Korean
-const STOPS: &[Stop] = &[
-@STOPS@
-];
-
-fn kind(said: &str) -> &'static str {
+KIND = r'''fn kind(said: &str) -> &'static str {
     let has = |w: &str| said.contains(w);
     match () {
         _ if has("divide by zero") || has("divisor of zero") => "divide",
@@ -50,7 +44,16 @@ fn kind(said: &str) -> &'static str {
         _ if has("refuses the answer of") => "refused",
         _ => "",
     }
-}
+}'''  # a word of Naya for what Rust says: no value is in it
+RUST = r'''//! Where the Naya program can stop, and the words for it. Written by `naya run` and `naya exe`.
+use std::io::Write;
+
+struct Stop(&'static [(u32, u32)], &'static str, &'static str, &'static str, &'static str); // lines of main.rs, kind, id, English, Korean
+const STOPS: &[Stop] = &[
+@STOPS@
+];
+
+@KIND@
 
 /// The one place that can have said this. Where two could have, nobody knows, and nothing is claimed.
 fn find(ours: bool, line: u32, said: &str) -> Option<usize> {
@@ -96,6 +99,18 @@ def words(s):
     return tuple(w.format(what) for w in WORDS[kind])
 
 
+def cause(stops, line, kind):
+    """The words for a stop that a server has written down: stops as in lens.json, the line of main.rs, and the kind. Where it could have been one
+    of several, only what they have in common, or None."""
+    if kind is None:  # a record of an earlier version
+        return None
+    fits = [s for s in stops if line in s["rust_lines"] and (s["kind"] == kind if kind else s["kind"] not in SPOKEN)]
+    said = {words(SimpleNamespace(kind=s["kind"], what=s["expr"], when=s["when"])) if s["kind"] in WORDS else None for s in fits}
+    if len(said) > 1 and None not in said:
+        said = {tuple(w.partition(": ")[0] for w in x) for x in said}
+    return said.pop() if len(said) == 1 else None
+
+
 def way(r, fn):
     """The way from main to fn when there is only one; () when it can have come there by several."""
     calls = {}
@@ -137,7 +152,7 @@ def table(r):
     from .codegen import whose
     rows = [f"    Stop(&[({at[0]}, {at[-1]})], {text(s.kind)}, {text(f'refuses the answer of {whose(s.what)}' if s.kind == 'refused' else '')}, {', '.join(map(text, lines(r, s)))}),"
             for s, at in known(r)]
-    return RUST.replace("@TELL@", TELL).replace("@STOPS@", "\n".join(rows))
+    return RUST.replace("@KIND@", KIND).replace("@TELL@", TELL).replace("@STOPS@", "\n".join(rows))
 
 
 def spoken(r):

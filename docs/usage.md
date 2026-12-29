@@ -763,7 +763,7 @@ NAYA_EVENTS=shop.events ./shop
 {"event":"end","answered":312,"at":1798081800000}
 ```
 
-`source` stands for the text of the program: when it differs from `source_id` in `lens.json`, the code has changed since. `nth` counts the answers: this was the 41st. `threw` is the line that refused that request: the one that threw last, or that gave back the refusal (`return failed(..)`); for a stop, `rust` is the line of the generated Rust. To keep personal data out, the path as it
+`source` stands for the text of the program: when it differs from `source_id` in `lens.json`, the code has changed since. `nth` counts the answers: this was the 41st. `threw` is the line that refused that request: the one that threw last, or that gave back the refusal (`return failed(..)`); for a stop, `rust` is the line of the generated Rust and `kind` the sort of stop (`divide`, `overflow`, `place`, `refused`, `shift`, or empty). To keep personal data out, the path as it
 was asked, the body and the words of an error are not written. A file that cannot be opened keeps the server from starting. At 10 MB it writes
 `full` and nothing more; the server goes on.
 

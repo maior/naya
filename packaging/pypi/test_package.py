@@ -51,7 +51,7 @@ def run(env, tmp_path):
 
 def test_the_wheel_holds_the_program_and_nothing_private(wheel):
     names = zipfile.ZipFile(wheel).namelist()
-    assert "naya_lang/naya/nayac/codegen.py" in names and "naya_lang/lens/view.html" in names and "naya_lang/agent/result.html" in names and "naya_lang/naya/nayac/update.html" in names and {"naya_lang/agents/keeper.py", "naya_lang/agents/alerts.py", "naya_lang/agents/seen.py", "naya_lang/agents/live.html"} <= set(names)
+    assert "naya_lang/naya/nayac/codegen.py" in names and "naya_lang/lens/view.html" in names and "naya_lang/agent/result.html" in names and {"naya_lang/naya/nayac/update.html", "naya_lang/naya/nayac/stage.js", "naya_lang/naya/nayac/stage.css"} <= set(names) and {"naya_lang/agents/keeper.py", "naya_lang/agents/alerts.py", "naya_lang/agents/seen.py", "naya_lang/agents/live.html"} <= set(names)
     assert not [n for n in names if "test_" in n or "/out/" in n or "__pycache__" in n or "/eval/" in n or "review_m1" in n or n.endswith(".db")]
     assert {n.split("/")[0] for n in names if not n.split("/")[0].endswith(".dist-info")} == {"naya_lang"}  # no stray `view`, `model`
     text = b"".join(zipfile.ZipFile(wheel).read(n) for n in names)

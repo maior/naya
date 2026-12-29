@@ -17,7 +17,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "naya")]
 import alerts
 import keeper
 import seen
-from nayac import compile_source
+from nayac import compile_source, live
 
 SRC = '''// Take an order
 // req R1: an order is taken only when there is enough
@@ -506,6 +506,43 @@ def test_the_page_gets_the_picture_and_then_every_change(up):
     assert p.wait(5) == 0
 
 
+def test_the_browser_shows_the_same_picture_as_the_editor(up):
+    """The way of a request with a box at the function in trouble, and the line of the agent, in the words of both languages (nayac/live.py, stage.js)."""
+    p = up(start(), counts={HALF: [2, 0, 0]})
+    at = port(p)
+    text = get(at, "/").read().decode()
+    assert live.STAGE.read_text(encoding="utf-8") in text and "/*stage" not in text
+    news = get(at, "/live")
+    view = told(news)["state"]["view"]
+    assert (view["en"]["tone"], view["en"]["title"], view["ko"]["title"]) == ("ok", "It is running", "서버가 돌고 있습니다") and view["en"]["ops"]["trace"][0]["is"] == "watch"
+    write(p.file, stopped(3), counts={HALF: [2, 0, 1]})
+    view = told(news)["state"]["view"]
+    en, ko = (next(a for a in view[n]["ops"]["addresses"] if a["id"] == HALF) for n in ("en", "ko"))
+    assert (en["box"]["fn"], en["box"]["title"], ko["box"]["title"], en["tone"]) == ("half", "Stops in half", "half에서 멈춤", "bad") and en["counts"] == [2, 0, 1] and sum(b[2] for b in en["bars"]) == 1
+    assert view["en"]["title"] == "Some requests stop: GET /half/{n}" and view["en"]["ops"]["trace"][-1]["is"] == "wait"
+    p.stdin.close()
+    while (state := told(news)["state"]) and not state["ended"]:
+        pass
+    assert not state["view"]["en"]["ops"]["live"] and state["view"]["en"]["title"] == "The server stopped"
+
+
+def test_the_picture_is_of_the_program_that_runs_now(program, tmp_path):
+    """After the agent has put a repaired server in, its functions are the ones that are drawn."""
+    f, new = tmp_path / "e.jsonl", SRC.replace("half", "part").replace("GET /part", "GET /half")
+    write(f, start(), stopped(3), counts={HALF: [2, 0, 1]})
+    k = keeper.Keeper(program, f)
+    with keeper.page(k, k.look()) as s:
+        s.tell()
+        fns = lambda: [b["fn"] for a in s.state["view"]["en"]["ops"]["addresses"] if a["id"] == HALF for b in a["boxes"]]
+        assert fns() == ["half"]
+        (tmp_path / "new").mkdir()
+        (tmp_path / "new/shop.naya").write_text(new, encoding="utf-8")
+        k.knows(seen.Program(tmp_path / "new/shop.naya"))
+        write(f, {"event": "handed", "at": 5000}, start(source=compile_source(new, "shop.naya").lens["source_id"], at=5001), counts={HALF: [3, 0, 0]})
+        s.tell(k.look())
+        assert fns() == ["part"] and [fn for _, fn in s.sight.places.values()] == ["half"]  # what the agent holds is still known by where it was
+
+
 def test_the_page_does_not_wait_for_a_name_server(program, tmp_path, monkeypatch):
     """Python's own server asks for the name of 127.0.0.1. Where nobody answers, the picture came half a minute late."""
     asked = []
@@ -549,7 +586,7 @@ def test_a_file_that_is_no_record_is_an_error_with_words(program, tmp_path):
 def test_both_languages_of_the_page_have_the_same_words():
     text = (HERE / "live.html").read_text(encoding="utf-8")
     ko, en = (set(re.findall(r"(?:^|[,{])(\w+):(?=['`(\w{])", re.search(rf"const {n}=(\{{.*?\n?.*?\}}\}});", text, re.DOTALL)[1], re.MULTILINE)) for n in ("KO", "EN"))
-    assert ko == en and {"fine", "allT", "lines", "by"} <= ko
+    assert ko == en and {"ever", "lines", "by"} <= ko
     by = [set(re.findall(r"(\w+):", b)) for b in re.findall(r"\bby:\{(.*?)\}", text)]
     assert len(by) == 2 and by[0] == by[1] >= {"fromJson", "toInt"}
     used = set(re.findall(r"\bT\.(\w+)", text))

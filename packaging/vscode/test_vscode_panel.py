@@ -61,7 +61,7 @@ CLAUDE = "NAYA_NO_CLAUDE" not in os.environ  # to see by hand what somebody with
 PAID, ZERO = ({"id": i, "card": "A", "amount": 90000, "months": m} for i, m in (("P1", 3), ("Z", 0)))
 LOOK = """() => { const q = s => [...document.querySelectorAll(s)], r = e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round) };
  return { title: document.querySelector('#head h1')?.textContent, say: document.querySelector('#head p')?.textContent, wide: document.documentElement.scrollWidth - innerWidth, size: [innerWidth, innerHeight],
-  boxes: q('[data-fn]').map(e => [e.dataset.fn, ...r(e), e.matches('.node') ? e.className.replace('node ', '') : getComputedStyle(e).stroke]), words: q('#map text,.node[data-fn] span').map(e => [e.textContent, ...r(e)]), lines: q('#map path').length, bars: q('#bars rect').map(r), ends: Object.fromEntries(q('[data-end]').map(e => [e.dataset.end, +e.textContent.replace(/\\D/g, '')])), red: q('.node.end.bad').length, steps: q('#steps > div').map(e => e.className), choice: q('#choice h3').map(e => e.textContent), numbers: q('#numbers b').map(e => parseInt(e.textContent)), text: document.body.innerText, hintAt: r(document.querySelector('#hint')), headAt: r(document.querySelector('#head')), tests: q('#tests div').map(e => e.textContent),
+  boxes: q('[data-fn]').map(e => [e.dataset.fn, ...r(e), e.matches('.node') ? e.className.replace('node ', '') : getComputedStyle(e).stroke]), words: q('#map text,.node[data-fn] span').map(e => [e.textContent, ...r(e)]), lines: q('#map path').length, dots: q('#time circle.g').map(r), stops: q('#time [data-stop]').reduce((n, e) => n + +e.dataset.stop, 0), agent: q('#time [data-is]').map(e => e.dataset.is), now: document.querySelector('#now b')?.textContent, nowAt: document.querySelector('#now b') && r(document.querySelector('#now b')), box: document.querySelector('#box') ? [document.querySelector('#box').className, document.querySelector('#box').innerText, ...r(document.querySelector('#box'))] : null, joined: q('[data-join]').length, cut: q('.node,.end,#box,#now').filter(e => e.scrollWidth > e.clientWidth + 3 || e.scrollHeight > e.clientHeight + 3).map(e => e.textContent), ends: q('[data-end]').reduce((o, e) => ({ ...o, [e.dataset.end]: (o[e.dataset.end] || 0) + +e.textContent.replace(/\\D/g, '') }), {}), red: q('.end.bad').length, choice: q('#choice h3').map(e => e.textContent), numbers: q('#numbers b').map(e => parseInt(e.textContent)), text: document.body.innerText, hintAt: r(document.querySelector('#hint')), headAt: r(document.querySelector('#head')), tests: q('#tests div').map(e => e.textContent),
   ways: q('#ways section').map(e => [e.textContent, ...r(e)]), bold: q('#ways b').some(e => e.children.length) || !!document.querySelector('#ways h3 b'), act: document.querySelector('#act')?.hidden ? null : document.querySelector('#act').textContent, hint: document.querySelector('#hint').textContent, web: !document.querySelector('#web').hidden, give: document.querySelector('#give')?.hidden === false ? { state: document.querySelector('#give .path').dataset.state, text: document.querySelector('#give').innerText, at: r(document.querySelector('#give')), nodes: q('#give .path b').map(e => [e.textContent, ...r(e)]) } : null } }"""
 
 
@@ -297,8 +297,10 @@ def test_the_other_kinds_are_drawn(tried):
     _, saw, _ = tried
     for k in ("well", "server", "library", "big"):
         drawn_well(saw[k])
-    assert saw["server"]["bars"] and all(w >= 4 and h >= 2 for _, _, w, h in saw["server"]["bars"])  # a bar, not a thread
-    assert saw["server"]["ends"] == {"good": 30, "held": 0, "stop": 0} and saw["server"]["numbers"] == [30, 0, 0, 0] and saw["server"]["act"] is None and saw["server"]["web"]
+    dots = saw["server"]["dots"]  # so many came at once that a dot is more than one of them, and the picture says how many
+    assert 1 < len(dots) <= 30 and (len(dots) == 30 or f"a dot is {30 // len(dots)} requests" in saw["server"]["text"]) and all(4 <= w <= 8 and h == w for _, _, w, h in dots) and saw["server"]["agent"] == ["watch"] and saw["server"]["now"] == "Watching"
+    assert not saw["server"]["box"] and not saw["server"]["joined"]
+    assert {k: n for k, n in saw["server"]["ends"].items() if n} == {"good": 30} and saw["server"]["numbers"] == [30, 0, 0, 0] and saw["server"]["act"] is None and saw["server"]["web"]
     assert [t[:2] for t in saw["library"]["tests"]] == ["T1", "T2", "T3", "T4"]
     assert [b[0] for b in saw["big"]["boxes"]] == ["main", "table", "show"] and [w[0] for w in saw["big"]["words"] if w[0].startswith("+")] == ["+15", "+17"]
 
@@ -311,7 +313,14 @@ def test_the_agent_holds_a_stop_in_sight_and_a_person_decides_beside_the_code(tr
     colours = {k: {b[5]: b[0] for b in saw[k]["boxes"]} for k in ("red", "held", "swapped")}
     assert colours["red"]["bad"] == "plan" and "bad" not in colours["held"] and colours["held"]["held"] == "plan" and set(colours["swapped"]) == {""}
     assert saw["red"]["ends"]["stop"] == 1 and [saw[k]["red"] for k in ("red", "held", "swapped")] == [1, 0, 0] and saw["red"]["ends"]["good"] == 5
-    assert saw["held"]["steps"] == ["was"] * 5 and saw["held"]["choice"] == ["Refuse it", "Pay at once"]
+    at, words, *_ = saw["red"]["box"]  # where, why, and joined to the moment below
+    assert at == "bad" and "Stops in plan" in words and "It cannot divide by 0: a.months was 0" in words and saw["red"]["joined"] == 1 and saw["red"]["stops"] == 1
+    assert in_view(saw["red"]["size"], *saw["red"]["nowAt"][1::2])  # the agent is seen without scrolling, in a low window with a terminal below
+    assert saw["held"]["agent"][-2:] == ["work", "hold"] and saw["held"]["now"] == "Holds it, and watches" and saw["held"]["joined"] == 1
+    assert saw["held"]["box"][0] == "held" and "Held at plan" in saw["held"]["box"][1] and "Refuse it" in saw["held"]["box"][1]
+    assert saw["swapped"]["box"] is None and saw["swapped"]["agent"][-1] == "watch"  # a person decided: nothing is held any more
+    assert not [x["cut"] for x in saw.values() if x.get("cut")]
+    assert saw["held"]["choice"] == ["Refuse it", "Pay at once"]
     assert "card.fix.naya" in saw["held"]["hint"]
     assert not any("90000" in x["text"] or "months must not be 0" in x["text"] and k == "red" for k, x in saw.items())  # what a customer sent
 
