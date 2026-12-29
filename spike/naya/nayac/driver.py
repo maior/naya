@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import agent, ask, crates, maps, packages, refusing, saying, stops, together, touched, web
+from . import agent, ask, crates, making, maps, packages, refusing, saying, stops, together, touched, web
 from . import swap as handing
 from .checker import Checker
 from .codegen import Codegen
@@ -316,10 +316,20 @@ def main(argv=None):
         print(f"cannot read {argv[1]}: {why}", file=sys.stderr)
         return 1
     out = argv[argv.index("--out") + 1] if "--out" in argv else "out"
-    if argv[0] == "check":  # for editors: every compiler step, no files, and a library file needs no main
+    with making.trying(argv[1], {"verify": "test", "run": "run"}.get(argv[0], "build"), out if argv[0] == "run" else None) as told:
+        code = on_file(argv, out, prog_args, alone, put_in, told)
+        if code and argv[0] != "verify" or argv[0] == "run":
+            told.code(code)
+        return code
+
+
+def on_file(argv, out, prog_args, alone, put_in, told):
+    """A command that names a file. told: how it goes (making.py)."""
+    if argv[0] == "check":  # for editors: every compiler step, no files but the line of making.py, and a library file needs no main
         try:
             r = compile_source(Path(argv[1]).read_text(encoding="utf-8"), argv[1], need_main=False, fmt=False)
         except NayaError as e:
+            told.failed(e)
             print(shown(e, on_disk), file=sys.stderr)
             return 1
         print("\n".join(["ok", *stops.told(r.stops), *agent.notices(r.program)]))
@@ -329,8 +339,10 @@ def main(argv=None):
         try:
             check, outdir = verify(argv[1], out)
         except NayaError as e:
+            told.failed(e)
             print(shown(e, on_disk), file=sys.stderr)
             return 1
+        told.checked(check)
         print(f"{summary(check)} -> {outdir}/rustc_check.json")
         if not check["ok"] and (why := (check.get("run") or {}).get("said")):
             print(why)
@@ -343,6 +355,7 @@ def main(argv=None):
         if put_in and not (web.serves(r.program) or ask.asks(r.program) or r.program.agents):
             raise NayaError("--calls is for a program that says serve or asks another server: this one has no server to ask", 1, 1, argv[1])
     except NayaError as e:
+        told.failed(e)
         print(shown(e, on_disk), file=sys.stderr)
         return 1
     # flushed: the program's own output must come after this line even when stdout is a pipe

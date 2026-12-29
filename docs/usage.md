@@ -77,6 +77,11 @@ Hello, Kim!
 Hello, Lee!
 ```
 
+Each command that names a file adds a line to `out/making`, next to your file or next to `naya.toml`: what was done, when, and how it
+went, with the line and the reason of an error and the result of each test. The VS Code extension makes its picture of it while the program
+is made. Your code and what you say to an AI are not in there, only the last tries are kept, and git does not see the folder.
+`NAYA_MAKING=off` turns it off.
+
 `exe` makes a native executable. It needs neither Naya nor Rust on the computer where it runs:
 
 ```console

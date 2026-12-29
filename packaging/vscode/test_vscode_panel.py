@@ -108,10 +108,10 @@ class Eyes(threading.Thread):
             self.wrong = repr(e)
             (self.turns / "wrong").write_text("")  # nobody has to wait for the rest
 
-    def frame(self, ok=lambda x: True):
+    def frame(self, ok=lambda x: True, tries=250):
         """The picture, as soon as it shows what is expected."""
         why, last = {}, None
-        for _ in range(250):
+        for _ in range(tries):
             for f in self.page.frames:
                 try:
                     if f.evaluate("!!document.querySelector('#head h1') && !!document.querySelector('#ways')"):
@@ -124,8 +124,8 @@ class Eyes(threading.Thread):
         self.page.screenshot(path=str(self.shots / "never.png"))
         raise AssertionError(f"the picture never showed it, but {last} {why}")
 
-    def look(self, name, ok=lambda x: True):
-        f = self.frame(ok)
+    def look(self, name, ok=lambda x: True, tries=250):
+        f = self.frame(ok, tries)
         self.saw[name] = f.evaluate(LOOK)
         self.page.screenshot(path=str(self.shots / f"{name}.png"))
         return f
@@ -162,7 +162,7 @@ class Eyes(threading.Thread):
         self.frame(lambda x: "running" in x["title"])
         self.answers = [self.pay({**PAID, "id": f"P{n}"}) for n in range(5)] + [self.pay(ZERO)]
         self.look("red", lambda x: any(b[5] == "bad" for b in x["boxes"]))
-        self.look("held", lambda x: x["title"].startswith("Held") and x["choice"])
+        self.look("held", lambda x: x["title"].startswith("Held") and x["choice"], 900)  # it builds and proves: on a busy computer that takes more than half a minute
         self.answers.append(self.pay(ZERO))
         self.press("#choice section:not(.on) .do", "swapped", lambda x: x["title"] == "It is running")
         self.answers.append(self.pay(ZERO))

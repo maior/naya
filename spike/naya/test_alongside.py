@@ -15,6 +15,7 @@ from pathlib import Path
 
 import pytest
 from nayac import alongside, home, project
+from nayac.driver import main
 
 try:
     import pty
@@ -455,7 +456,10 @@ class Editor:
     """naya panel, as an editor has it open."""
     def __init__(self, found):
         self.p = subprocess.Popen([sys.executable, str(HERE / "naya.py"), "panel", found["file"], "--out", found["out"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8", env={**os.environ, "LC_ALL": "en_US.UTF-8"})
-        self.p.stdin.write(json.dumps({"found": found["record"]}) + "\n")
+        self.say(found=found["record"])
+
+    def say(self, **m):
+        self.p.stdin.write(json.dumps(m) + "\n")
         self.p.stdin.flush()
 
     def until(self, ok):
@@ -520,6 +524,34 @@ def test_an_editor_that_has_two_servers_of_a_folder_sees_the_one_that_it_was_tol
     two.until(PICTURE)
     a, b = found(folder / "out/events.jsonl.page", folder / "out/events2.jsonl.page")
     assert [editor(x).until(lambda s: s["ops"]["live"])["ops"]["port"] for x in (a, b)] == [one.port, two.port]
+
+
+def test_the_picture_of_the_making_goes_over_into_that_of_the_server(folder, quiet, editor, monkeypatch, capsys):
+    monkeypatch.chdir(folder)
+    text = Path("shop.naya").read_text(encoding="utf-8")
+    Path("shop.naya").write_text(text.replace("(", "", 1), encoding="utf-8")
+    assert main(["check", "shop.naya"]) == 1
+    record = folder / "out/making/shop.jsonl"
+    it, = found(record)
+    assert Path(it["record"]).resolve() == record.resolve()
+    e = editor(it)
+    assert e.until(lambda s: s["making"])["making"]["box"]
+    Path("shop.naya").write_text(text, encoding="utf-8")
+    assert main(["check", "shop.naya"]) == 0
+    s = e.until(lambda s: s["making"]["box"] is None and s["title"] == "It is built")
+    assert not s["ops"]["live"] and s["making"]["agent"]
+    q = quiet(folder, "shop.naya")
+    q.until(PICTURE)
+    server, = found(record)
+    assert server["record"].endswith("events.jsonl")  # what runs is more than the command that has started it
+    e.say(found=server["record"])
+    e.until(lambda s: s["ops"] and s["ops"]["live"])
+    e.say(found=str(record))  # a build in between takes nothing away
+    body(f"http://127.0.0.1:{q.port}/share/5")
+    s = e.until(lambda s: any(a["counts"][0] == 1 for a in s["ops"]["addresses"]))
+    assert s["running"] and s["making"] is None
+    q.p.send_signal(signal.SIGTERM)
+    assert e.until(lambda s: not s["running"])["title"] == "The server is off"
 
 
 def test_a_page_file_that_is_none_opens_nothing(tmp_path):

@@ -25,7 +25,7 @@ import difftest
 import onto_schema
 import ontology
 import view
-from nayac import ask, clock, look, orders, packages, promises, trial, verify, vfs, web
+from nayac import ask, clock, look, making, orders, packages, promises, trial, verify, vfs, web
 from nayac.driver import build, compile_source
 from nayac.errors import NayaError
 from nayac.lensmodel import uses_time
@@ -290,6 +290,10 @@ class Session:
     # ------------------------------------------------------------ running
     def check(self):
         """The build, the program's own tests, both implementations on the program as it is, and the graph's lint."""
+        with making.trying(self.head, "test") as told:
+            return self._check(told)
+
+    def _check(self, told):
         head, base, ev = self._open()
         runs = []
 
@@ -298,6 +302,7 @@ class Session:
             r = next(r for r in runs if not r["args"] and not r["stdin"])
             return verify.judged(head.lens["tests"], r["rust"]["stdout"], r["rust"]["code"])
         res, out = verify.verify(head.path, self.out / "head", ran if trial.special(head.program) or head.externs else None)
+        told.checked(res)
         db = ontology.connect(":memory:")
         ontology.ingest(db, "now", str(out / "lens.json"), str(out / "rustc_check.json"))
         built = not res["errors"] and "cargo_stderr" not in res

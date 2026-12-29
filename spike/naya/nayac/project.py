@@ -39,7 +39,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import library
+from . import library, making
 from .errors import NayaError, meant, shown
 from .modules import on_disk
 from .packages import MAY, REMOTE, Shelf, ShelfError, bad_address
@@ -226,14 +226,15 @@ def verify(part, version):
     from . import home
     out, said = Path("out") / part.name, []
     home.forget(out)  # until this one is through, nothing is known
-    code, tests = _verified(part, version, out, said)
+    with making.trying(part.file, "test") as told:
+        code, tests = _verified(part, version, out, said, told)
     home.note(out, part.file, not code, tests)
     if not code:
         print(f"{part.name}: ok, {', '.join(said)}")
     return code
 
 
-def _verified(part, version, out, said):
+def _verified(part, version, out, said, told):
     """(the exit code, the tests that ran); said: what is to be told when all is well."""
     from .driver import summary
     from .verify import verify as tried
@@ -242,6 +243,7 @@ def _verified(part, version, out, said):
     try:
         if not lib or re.search(r"^\s*fn\s+main\b", part.file.read_text(encoding="utf-8"), re.MULTILINE):
             done, _ = tried(str(part.file), out)
+            told.checked(done)
             tests = (done.get("run") or {}).get("tests", [])
             if not done["ok"]:
                 print(f"{part.name}: {summary(done)} -> {out}/rustc_check.json")
@@ -257,6 +259,7 @@ def _verified(part, version, out, said):
             if "python" in part.targets:
                 got = library.compared(part.file, out / "dist/python" / part.name)
                 if got.wrong:
+                    told.failed()
                     print(f"{part.name}: Python gets other answers")
                     for w in got.wrong[:10]:
                         print(f"  {w}")
@@ -266,9 +269,11 @@ def _verified(part, version, out, said):
                 if got.left:
                     said.append(f"not asked from Python, since the answer depends on more than the arguments: {', '.join(got.left)}")
     except NayaError as e:
+        told.failed(e)
         print(shown(e, on_disk), file=sys.stderr)
         return 1, tests
     except RuntimeError as e:
+        told.failed()
         print(f"{part.name}: {e}", file=sys.stderr)
         return 2, tests
     return 0, tests

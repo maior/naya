@@ -347,7 +347,7 @@ If `naya` lives in a virtual environment, give its full path as the command. In 
 |---|---|
 | `naya` | Alone, at a terminal: whether all is well, what the agent did, what needs you, the servers that run and what `naya verify` found. A number or a command does it. |
 | `naya home [--no-open]` | The same as a picture in the browser, with the steps of the agent while it works. Only your computer can open it. |
-| `naya check FILE.naya` | Reports errors, and every place where the program can stop while it runs: a division by 0, a place that a list does not have, a number too big. Writes nothing and needs no `main`. |
+| `naya check FILE.naya` | Reports errors, and every place where the program can stop while it runs: a division by 0, a place that a list does not have, a number too big. Needs no `main`, and leaves only a line in `out/making` (see below). |
 | `naya build FILE.naya [--out DIR]` | Writes the Rust project, the decisions (`lens.json`) and a dump of each compiler stage. The default folder is `out`. |
 | `naya run FILE.naya [--out DIR] [-- ARGS]` | Builds and runs. Words after `--` go to your program. |
 | `naya run --calls FILE.naya` | Runs a program with `serve` on the requests of its `// call` comments, and one that asks other servers on the answers in `FILE.web/`. Opens no connection. |
@@ -359,6 +359,7 @@ If `naya` lives in a virtual environment, give its full path as the command. In 
 | `naya add ADDRESS [--version 1.2.0]` | Fetches the code of another team out of git into `packages/`. It may do nothing outside until you write it down. |
 | `naya update [NAME [--version 1.3.0] [--take]]` | Lists new versions of packages. With a name it compares: what the version does outside, other shapes, other answers, and a picture in `out/update-NAME.html`. Only `--take` changes something. |
 | `naya check`, `verify`, `build` `[NAME]` | Without a file: everything that `naya.toml` in this folder names, or one of it. `build` writes to `dist/`. |
+| `NAYA_MAKING=off` | Each command, and each tool that a coding AI uses, notes in `out/making` what was done, when, and how it went, for the picture in VS Code. No code and no conversation is in there, and git does not see the folder. With this set nothing is noted. |
 | `naya run [NAME] [-- ARGS]` | Runs a program of `naya.toml`. |
 | `naya samples [DIR]` | Copies the sample programs to a new folder, `naya-samples` unless you name one. |
 | `naya init` | Sets the current folder up for coding agents. |

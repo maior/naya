@@ -30,6 +30,8 @@ like a precompiler, as Pro*C does for SQL in C: you and the AI work on a program
   the choice is written into a file of its own. Needs a `naya-lang` newer than 0.29.0; with an older one a program runs as before.
 - **Also when an AI has started it.** A server that Claude Code, another tool or a terminal starts in the open folder with `naya run`
   comes up beside the code by itself. A picture that you closed stays closed.
+- **While it is made.** Each `naya check`, `naya verify` or tool of a coding AI fills the picture: the functions, a box at the one with
+  the mistake, the tests of each requirement, and every try so far. When the server starts, the same window shows it running.
 - **Open the result page** that a verifying agent has written with Naya Lens: what was asked for, what the program does,
   and what is left for you to decide.
 - Bracket matching, automatic closing of brackets and quotes, comment toggling and indentation.

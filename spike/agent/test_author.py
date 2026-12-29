@@ -69,7 +69,7 @@ def test_run_gives_output_exit_code_and_the_programs_own_tests(ask, tmp_path):
     assert r["stdout"] == ["sum 9"] and "tests" not in r  # they describe a run without arguments and input
     r = json.loads(wrong[1])
     assert r["exit"] == 1 and "x" in r["stopped"] and not wrong[0]
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["a.naya"]  # nothing is left next to the code
+    assert sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*")) == ["a.naya", "out", "out/making", "out/making/.gitignore", "out/making/a.jsonl"]  # nothing else is left next to the code
 
 
 def test_a_test_that_does_not_hold_is_said(ask, tmp_path):

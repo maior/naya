@@ -1,0 +1,270 @@
+"""What is left behind while a program is made (nayac/making.py), and the picture of it (nayac/made.py): docs/cli-design.md, "만드는 동안 그림이 채워진다"."""
+import json
+import os
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import pytest
+from nayac import made, making
+from nayac.driver import main
+
+HERE = Path(__file__).resolve().parent
+sys.path[:0] = [str(HERE.parent / "agent"), str(HERE.parent / "agents")]
+import author
+import session
+from test_explain import CARD
+
+GOOD = '''// req R1: The first month takes what is left over.
+fn first(won: Int, months: Int) -> Int {
+    return won - won / months * (months - 1)
+}
+
+// req R2: SECRET-WISH, at most 5000000 won.
+fn fits(won: Int) -> Bool = won <= 5000000
+
+// test T1 R1: 33334
+// test T2 R2: true
+// test T3 R2: false
+fn main() {
+    print(first(100000, 3))
+    print(fits(100))
+    print(fits(5000001))
+}
+'''
+BROKEN = GOOD.replace("months - 1)", "months - 1")
+WRONG = GOOD.replace("won <= 5000000", "won <= 6000000")
+needs_rust = pytest.mark.skipif(shutil.which("cargo") is None, reason="needs Rust")
+
+
+@pytest.fixture
+def at(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("LC_ALL", "en_US.UTF-8")
+
+    def go(src, *words, name="pay.naya"):
+        Path(name).write_text(src, encoding="utf-8")
+        return main([words[0], name, *words[1:]]) if words else None
+    return go
+
+
+def seen(name="pay.naya", korean=False):
+    return made.view(making.place(name), korean)
+
+
+def plain(s):
+    """Without the times, and without the place."""
+    return {k: v for k, v in s.items() if k != "words"} | {"making": s["making"] | {"tries": [{k: v for k, v in t.items() if k != "took"} for t in s["making"]["tries"]]}}
+
+
+# ---------------------------------------------------------------- the record
+@needs_rust
+def test_the_picture_is_the_same_by_commands_and_by_the_tools_of_an_ai(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("LC_ALL", "en_US.UTF-8")
+    pictures = {}
+    for way in ("commands", "tools"):
+        (tmp_path / way).mkdir()
+        monkeypatch.chdir(tmp_path / way)
+        a, f, got = author.Author(), Path("pay.naya"), []
+        for src, step in ((BROKEN, "check"), (GOOD, "check"), (WRONG, "verify"), (GOOD, "verify"), (GOOD, "check")):
+            f.write_text(src, encoding="utf-8")
+            if way == "commands":
+                main([step, "pay.naya"])
+            else:
+                try:
+                    (a.compile if step == "check" else a.run)("pay.naya")
+                except session.ToolError:
+                    assert src == BROKEN
+            got.append(plain(seen()))
+        pictures[way] = got
+    assert pictures["commands"] == pictures["tools"]
+    broken, built, wrong, right, again = pictures["tools"]
+    assert [s["tone"] for s in pictures["tools"]] == ["bad", "wait", "bad", "ok", "ok"]
+    assert broken["making"]["box"]["fns"] == ["first"] and "first" in broken["making"]["box"]["title"] and broken["making"]["box"]["why"] == "line 4: expected ')', found '}'"
+    assert broken["map"]["lines"] == [] and [b["name"] for b in broken["map"]["boxes"]] == ["first", "fits", "main"] and not broken["map"]["known"] and broken["making"]["promises"] == []
+    assert built["map"]["known"] and len(built["map"]["lines"]) == 2 and [p["tests"] for p in built["making"]["promises"]] == [[None], [None, None]] and built["making"]["box"] is None
+    assert wrong["making"]["box"]["fns"] == ["fits"] and wrong["making"]["box"]["why"] == "expected false, got true" and [p["tests"] for p in wrong["making"]["promises"]] == [[True], [True, False]]
+    assert wrong["making"]["good"] == ["first"] and right["making"]["good"] == ["first", "fits"] and right["making"]["box"] is None
+    assert [(t["what"], t["ok"]) for t in again["making"]["tries"]] == [("build", False), ("build", True), ("test", False), ("test", True), ("build", True)]
+
+
+def test_neither_the_code_nor_a_wish_is_written_down(at):
+    at(BROKEN, "check")
+    at(GOOD, "check")
+    text = making.place("pay.naya").read_text(encoding="utf-8")
+    assert len(text.splitlines()) == 4 and "SECRET" not in text and "won" not in text and "return" not in text
+
+
+def test_it_lies_in_the_project_wherever_the_command_was_given_and_git_does_not_see_it(at, tmp_path, monkeypatch):
+    Path("naya.toml").write_text('name = "p"\nversion = "0.1.0"\n\n[programs]\npay = "src/pay.naya"\n')
+    Path("src/deep").mkdir(parents=True)
+    at(GOOD, "check", name="src/pay.naya")
+    monkeypatch.chdir(tmp_path / "src/deep")
+    assert main(["check", "../pay.naya"]) == 0
+    record = tmp_path / "out/making/src.pay.jsonl"
+    assert making.place("../pay.naya") == record.resolve() and len(making.tries(record)) == 2
+    assert making.program(record) == (tmp_path / "src/pay.naya").resolve()
+    monkeypatch.chdir(tmp_path)
+    if shutil.which("git"):
+        subprocess.run(["git", "init", "-q"], check=True)
+        assert "making" not in subprocess.run(["git", "status", "--porcelain", "-uall"], capture_output=True, text=True, check=True).stdout
+
+
+def test_nothing_is_left_in_a_package_that_was_fetched(at):
+    Path("naya.toml").write_text('name = "p"\nversion = "0.1.0"\n\n[programs]\npay = "pay.naya"\n')
+    Path("packages/money").mkdir(parents=True)
+    Path("packages/money/naya.toml").write_text('name = "money"\nversion = "0.1.0"\n\n[libraries]\nmoney = "money.naya"\n')
+    assert at("fn twice(n: Int) -> Int = n * 2\n", "check", name="packages/money/money.naya") == 0
+    assert sorted(p.name for p in Path("packages/money").iterdir()) == ["money.naya", "naya.toml"] and not Path("out").exists()
+    assert at(GOOD, "check") == 0 and Path("out/making/pay.jsonl").exists()
+
+
+@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "getuid") and os.getuid() == 0), reason="needs a folder that cannot be written")
+@pytest.mark.parametrize("src", [GOOD, BROKEN])
+def test_a_command_says_and_does_the_same_where_nothing_can_be_written(at, tmp_path, capsys, src):
+    codes, said = [], []
+    for mode in (0o755, 0o555):
+        d = tmp_path / str(mode)
+        d.mkdir()
+        (d / "pay.naya").write_text(src)
+        d.chmod(mode)
+        os.chdir(d)
+        codes.append(main(["check", "pay.naya"]))
+        said.append(tuple(capsys.readouterr()))
+        assert (d / "out").exists() == (mode == 0o755)
+        d.chmod(0o755)
+    assert codes[0] == codes[1] and said[0] == said[1]
+
+
+def test_it_can_be_turned_off_and_a_broken_record_is_no_trouble(at, monkeypatch):
+    monkeypatch.setenv("NAYA_MAKING", "off")
+    assert at(GOOD, "check") == 0 and not Path("out").exists()
+    monkeypatch.delenv("NAYA_MAKING")
+    record = making.place("pay.naya")
+    record.parent.mkdir(parents=True)
+    record.write_bytes(b'\xff\xfe\nno json\n[1]\n{"id": 1}\n{"id": {}, "end": 5}\n')
+    assert making.tries(record) == [] and seen() is None
+    assert at(GOOD, "check") == 0 and [t["ok"] for t in making.tries(record)] == [True]
+
+
+def test_only_the_last_are_kept(at):
+    at(GOOD)
+    for _ in range(130):
+        with making.trying("pay.naya", "build"):
+            pass
+    all_ = making.tries(making.place("pay.naya"))
+    assert making.KEPT <= len(all_) < 2 * making.KEPT and all(t["ok"] for t in all_)
+
+
+def test_it_costs_next_to_nothing(at):
+    at(GOOD)
+    t = time.perf_counter()
+    for _ in range(40):
+        with making.trying("pay.naya", "build"):
+            pass
+    assert (time.perf_counter() - t) / 40 < 0.05
+
+
+@pytest.mark.parametrize("how", ["killed", "raised"])
+def test_what_was_cut_off_is_not_at_work_for_ever(at, how):
+    at(GOOD)
+    if how == "raised":
+        with pytest.raises(KeyboardInterrupt), making.trying("pay.naya", "test"):
+            assert seen()["running"] and seen()["title"] == "Testing it" and seen()["tone"] == "work"
+            raise KeyboardInterrupt
+    else:
+        p = subprocess.Popen([sys.executable, "-c", f"import sys, time; sys.path.insert(0, {str(HERE)!r})\nfrom nayac import making\nwith making.trying('pay.naya', 'test'):\n print('in', flush=True); time.sleep(60)"], stdout=subprocess.PIPE)
+        p.stdout.readline()
+        assert seen()["running"]
+        p.kill()
+        p.communicate()
+    s = seen()
+    assert not s["running"] and s["title"] == "It was cut off" and s["making"]["tries"][-1]["ok"] is False and s["making"]["box"] is None
+
+
+# ---------------------------------------------------------------- the picture
+def test_after_a_change_nothing_is_claimed_until_the_next_command(at):
+    at(BROKEN, "check")
+    at(GOOD)
+    s = seen()
+    assert s["tone"] == "wait" and s["title"] == "The code has changed" and s["making"]["box"] is None
+    at(GOOD, "check")
+    at(BROKEN)
+    s = seen()
+    assert s["title"] == "The code has changed" and s["making"]["box"] is None and not s["map"]["known"]
+    Path("pay.naya").unlink()
+    assert seen()["title"] == "The file cannot be read"
+
+
+@needs_rust
+def test_a_server_shows_its_ways_and_the_box_at_a_function_of_them(at):
+    assert at(CARD.replace("fn limit() ", "fn limit( "), "check", name="card.naya") == 1
+    s = seen("card.naya", korean=True)
+    assert s["making"]["box"]["fns"] == ["limit"] and s["ops"] is None and s["title"] == "지을 수 없습니다"
+    assert at(CARD, "check", name="card.naya") == 0
+    s = seen("card.naya", korean=True)
+    assert s["map"] is None and s["ops"]["addresses"] and s["making"]["agent"] and s["foot"] == "에이전트: 켜지면 시작합니다"
+    old = '"monthly":33333'
+    assert old in CARD
+    assert at(CARD.replace(old, '"monthly":33334', 1), "verify", name="card.naya") == 2
+    s = seen("card.naya")
+    fns = s["making"]["box"]["fns"]
+    assert s["making"]["box"]["why"] == 'expected "monthly":33334, got "monthly":33333'  # and not two long answers
+    assert fns and next(a["tone"] for a in s["ops"]["addresses"] if any(b["fn"] in fns for b in a["boxes"])) == "bad"
+
+
+@needs_rust
+def test_a_run_that_stopped_is_told_as_the_button_tells_it(at):
+    src = "fn share(n: Int) -> Int = 6 / n\n\nfn main() {\n    print(\"${share(args().size)}\")\n}\n"
+    assert at(src, "run") == 101
+    s = seen()
+    assert s["stop"] == "share" and s["line"] == 1 and s["tone"] == "bad" and s["making"]["tries"][-1] == {"what": "run", "ok": False, "took": s["making"]["tries"][-1]["took"]}
+    assert at(src.replace("6 / n", "6 * n"), "run") == 0
+    assert seen()["title"] == "It ended well"
+
+
+@needs_rust
+def test_the_tests_of_the_code_before_say_nothing_of_this_one(at):
+    at(GOOD, "verify")
+    assert seen()["making"]["promises"][0]["tests"] == [True]
+    at(GOOD.replace("won / months", "won / (months + 0)"), "check")
+    s = seen()
+    assert s["title"] == "It is built" and [p["tests"] for p in s["making"]["promises"]] == [[None], [None, None]] and s["making"]["good"] == []
+
+
+@needs_rust
+def test_a_function_that_breaks_one_of_two_promises_is_not_a_good_one(at):
+    src = "// req R1: Twice.\n// req R2: Never odd.\nfn twice(n: Int) -> Int = n * 2\n\n// test T1 R1: 4\n// test T2 R2: 5\nfn main() {\n    print(twice(2))\n    print(twice(3))\n}\n"
+    assert at(src, "verify") == 2
+    s = seen()["making"]
+    assert [p["tests"] for p in s["promises"]] == [[True], [False]] and s["box"]["fns"] == ["twice"] and s["good"] == []
+
+
+def test_a_mistake_in_another_file_names_that_file(at):
+    Path("rate.naya").write_text("fn rate( -> Int = 3\n")
+    assert at('import "rate.naya"\n\nfn main() {\n    print("${rate()}")\n}\n', "check") == 1
+    b = seen()["making"]["box"]
+    assert b["fns"] == [] and "rate.naya" in b["why"]
+
+
+@pytest.mark.parametrize("korean", [True, False])
+def test_every_sample_has_a_picture_whole_and_broken(at, korean, tmp_path):
+    n = 0
+    for f in sorted((HERE.parents[1] / "samples").rglob("*.naya"))[::4]:
+        if {"out", "dist", "packages"} & set(f.parts):
+            continue
+        src, d = f.read_text(encoding="utf-8"), tmp_path / f"s{n}"
+        d.mkdir()
+        for text in (src, src.rstrip().rstrip("}")):
+            (d / f.name).write_text(text, encoding="utf-8")
+            main(["check", str(d / f.name)])
+            s = made.view(making.place(d / f.name), korean)
+            json.dumps(s)
+            names = {b["name"] for b in s["map"]["boxes"]} if s["map"] else {b["fn"] for a in s["ops"]["addresses"] for b in a["boxes"]}
+            assert s["title"] and s["foot"] and (s["making"]["box"] is not None) == (s["tone"] == "bad")
+            if s["map"] and s["making"]["box"]:
+                assert set(s["making"]["box"]["fns"]) <= names
+        n += 1
+    assert n > 15

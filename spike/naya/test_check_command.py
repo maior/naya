@@ -14,7 +14,7 @@ def check(tmp_path, monkeypatch, capsys, text, cmd="check"):
 
 def test_a_file_without_main_is_fine_and_nothing_is_written(tmp_path, monkeypatch, capsys):
     code, out, left = check(tmp_path, monkeypatch, capsys, LIB)
-    assert (code, out.err, left) == (0, "", ["lib.naya"]) and "ok" in out.out
+    assert (code, out.err, left) == (0, "", ["lib.naya", "out"]) and "ok" in out.out
 
 
 def test_building_it_still_needs_main(tmp_path, monkeypatch, capsys):
@@ -24,7 +24,7 @@ def test_building_it_still_needs_main(tmp_path, monkeypatch, capsys):
 
 def test_errors_are_found_with_their_place(tmp_path, monkeypatch, capsys):
     code, out, left = check(tmp_path, monkeypatch, capsys, LIB.replace("p.a / 2", '"no"'))
-    assert code == 1 and out.err.startswith("lib.naya:3:") and left == ["lib.naya"]
+    assert code == 1 and out.err.startswith("lib.naya:3:") and left == ["lib.naya", "out"]
 
 
 def test_names_rust_cannot_keep_apart_are_found_too(tmp_path, monkeypatch, capsys):

@@ -231,7 +231,8 @@ async function show(file, out = place(file)) {
 
 // A server that a coding AI, a terminal or a script has started: `naya run` leaves a note in the folder of its record. Whether one runs, and
 // of which file, is for the compiler to say. An older one says nothing, and nothing happens.
-const NOTES = "**/events*.jsonl.page";
+// While it is made, each command leaves a line in out/making, and so do the tools of a coding AI.
+const NOTES = "**/events*.jsonl.page", MAKING = "**/out/making/*.jsonl";
 let looking = Promise.resolve();
 let heard = new Set(), soon;
 
@@ -251,17 +252,19 @@ function look(notes, asked = false) {
 }
 
 async function meet(it, asked) {
-  const same = shown?.file === it.file && shown.out === it.out;
+  const made = it.record.endsWith(".jsonl") && path.basename(path.dirname(it.record)) === "making";
+  const same = shown?.file === it.file && (made || shown.outside || shown.out === it.out);
   if (!asked && !same && shown?.state?.running && shown.process.exitCode === null) { // what is looked at stays
     other.text = `$(pulse) ${path.basename(it.file)}`;
-    other.tooltip = vscode.l10n.t("This server was started outside this window. Click to see it.");
-    other.command = { command: "naya.other", title: "", arguments: [it.record + ".page"] };
+    other.tooltip = made ? vscode.l10n.t("This program is being made outside this window. Click to see it.") : vscode.l10n.t("This server was started outside this window. Click to see it.");
+    other.command = { command: "naya.other", title: "", arguments: [made ? it.record : it.record + ".page"] };
     other.show();
     return;
   }
   other.hide();
   if (asked) await memory.update("closed", false);
-  if (!(await show(it.file, it.out))) return;
+  if (!(await show(it.file, same ? shown.out : it.out))) return;
+  if (!same) shown.outside = true;
   shown.tell({ found: it.record });
   if (!memory.get("closed")) shown.open();
 }
@@ -287,7 +290,7 @@ async function run() {
   if (state && !memory.get("closed")) mine.open();
   else if (!state) tooOld();
   const words = state ? state.words : ["run", file, "--out", mine.out];
-  const task = new vscode.Task({ type: "naya" }, vscode.TaskScope.Workspace, path.basename(file), "naya", new vscode.ProcessExecution(compiler(), words, { cwd: path.dirname(file) }));
+  const task = new vscode.Task({ type: "naya" }, vscode.TaskScope.Workspace, path.basename(file), "naya", new vscode.ProcessExecution(compiler(), words, { cwd: path.dirname(file), env: { NAYA_MAKING: "off" } })); // this picture is told by itself
   mine.tell({ began: true });
   const listening = [];
   const over = code => {
@@ -325,10 +328,10 @@ exports.activate = context => {
   other = vscode.window.createStatusBarItem("naya.other", vscode.StatusBarAlignment.Left, 49);
   other.name = "Naya: another server";
   const onDisk = vscode.workspace.createFileSystemWatcher("**/*.naya");
-  const notes = vscode.workspace.createFileSystemWatcher(NOTES);
+  const notes = vscode.workspace.createFileSystemWatcher(NOTES), making = vscode.workspace.createFileSystemWatcher(MAKING);
   const reread = uri => server && server.ready && server.tell("workspace/didChangeWatchedFiles", { changes: [{ uri: uri.toString(), type: 2 }] });
   context.subscriptions.push(
-    marks, onDisk, ...answers, bar, other, red, notes, notes.onDidCreate(noted), notes.onDidChange(noted), notes.onDidDelete(uri => { if (other.command?.arguments[0] === uri.fsPath) other.hide(); }), { dispose: () => shown?.end() },
+    marks, onDisk, ...answers, bar, other, red, notes, making, making.onDidCreate(noted), making.onDidChange(noted), notes.onDidCreate(noted), notes.onDidChange(noted), notes.onDidDelete(uri => { if (other.command?.arguments[0] === uri.fsPath) other.hide(); }), { dispose: () => shown?.end() },
     vscode.window.onDidChangeVisibleTextEditors(() => shown?.paint()),
     onDisk.onDidChange(reread), onDisk.onDidCreate(reread), onDisk.onDidDelete(reread),
     vscode.workspace.onDidOpenTextDocument(doc => {

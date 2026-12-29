@@ -1,8 +1,8 @@
 """`naya panel FILE --out DIR`: what an editor shows beside the code while the program runs (docs/cli-design.md, step 3 of five).
 
-`naya panel --found NOTE..` tells which of these notes of servers (events*.jsonl.page) are of one that runs: a line {"file", "out", "record"} each.
+`naya panel --found NOTE..` tells which of these notes of servers (events*.jsonl.page) are of one that runs, and which of the records of commands (out/making) are of a program: a line {"file", "out", "record"} each.
 An editor starts it, reads a line of JSON at a time ({"page": ..} once, then {"state": ..} whenever it is another one) and writes what
-happens: {"began": true}, {"found": RECORD} for a server that somebody else has started, {"ended": CODE}, {"do": "why"}, {"do": "keep", "n": 1}, and for a server that runs {"act": ..} (live.py). It opens no
+happens: {"began": true}, {"found": RECORD} for a server that somebody else has started or for what is being made (making.py), {"ended": CODE}, {"do": "why"}, {"do": "keep", "n": 1}, and for a server that runs {"act": ..} (live.py). It opens no
 port, never runs the program, and ends with its stdin. The words are those of `naya home`, so that an editor has nothing to say or to work out by itself.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ import time
 from itertools import pairwise
 from pathlib import Path
 
-from . import home, live, project, saying, web
+from . import home, live, making, project, saying, web
 from .driver import WHY, compile_source
 from .errors import NayaError
 
@@ -108,13 +108,17 @@ def library(file):
     return of is not None and Path(file).resolve() in [p.file.resolve() for p in of.libraries]
 
 
+def blank(file, out, korean, running=False):
+    return {"kind": "once", "korean": korean, "name": file.name, "words": ["run", str(file), "--out", str(out)], "tone": "wait", "title": "", "say": "", "foot": "", "file": file.name, "line": None, "stop": None,
+            "map": None, "tests": [], "bars": [], "button": None, "hint": "", "question": "", "options": [], "ops": None, "busy": False, "kept": False, "making": None, "running": running}
+
+
 def state(file, out, code, korean):
     """How it stands. code: None before a run (the last one is told then), "began", or what the run has ended with."""
     def say(en, ko):
         return ko if korean else en
     file, out = Path(file), Path(out)
-    s = {"kind": "once", "korean": korean, "name": file.name, "words": ["run", str(file), "--out", str(out)], "tone": "wait", "title": "", "say": "", "foot": "", "file": file.name, "line": None, "stop": None,
-         "map": None, "tests": [], "bars": [], "button": None, "hint": "", "question": "", "options": [], "ops": None, "busy": False, "kept": False, "running": code == "began"}
+    s = blank(file, out, korean, code == "began")
     try:
         src = file.read_text(encoding="utf-8")
         r = compile_source(src, str(file), need_main=False, fmt=False)
@@ -200,12 +204,15 @@ class Panel:
         self.wake, self.over = threading.Event(), False
         self.live = None  # the server that was started, as it was then: its file may be another one by now
         self.outside = False  # somebody else has started it
+        self.making = None  # the record of its commands, once one of them was the last thing that happened
 
     def began(self, record=None):
         """record: of a server that runs already."""
         if self.live:
             self.live.close()
-        self.code, self.note, self.outside = "began", "", record is not None
+        self.code, self.note, self.outside, self.making = "began", "", record is not None, None
+        if record:
+            self.out = record.parent
         if not record:
             (self.out / "rustc_check.json").unlink(missing_ok=True)
         try:
@@ -214,8 +221,14 @@ class Panel:
         except (NayaError, OSError, UnicodeDecodeError):  # naya run says it too
             self.live = None
 
+    def found(self, record):
+        if record.parent.name != "making":
+            self.began(record)
+        elif record != self.making:
+            self.making, self.note = record, ""
+
     def ended(self, code):
-        self.code = code
+        self.code, self.making = code, None
         if self.live:
             self.live.close()
             self.live = None
@@ -251,7 +264,7 @@ class Panel:
                 if m.get("began"):
                     self.began()
                 elif "found" in m:
-                    self.began(Path(str(m["found"])))
+                    self.found(Path(str(m["found"])))
                 elif "ended" in m:
                     self.ended(m["ended"])
                 elif "act" in m and self.live:
@@ -265,8 +278,14 @@ class Panel:
             self.wake.set()
 
     def now(self):
+        from . import made  # which draws with what is above
         if self.live and self.live.gone:
             self.ended(0)
+        s = made.view(self.making, self.korean) if self.making and not self.live else None
+        if s:
+            if (last := s.pop("out")) and s["button"]:
+                self.out = Path(last)
+            return self.busy(s)
         s = state(self.file, self.out, self.code, self.korean)
         if self.outside and s["kind"] == "server":  # nothing of it is in the terminal of the editor
             s["say"] = "이 창 밖에서 켠 서버입니다" if self.korean else "It was started outside this window"
@@ -274,6 +293,10 @@ class Panel:
                 s["title"] = "서버가 돌고 있습니다" if self.korean else "The server runs"
         if self.live and (seen := self.live.view(self.korean)):
             return s | {"kind": "server", "running": True, "map": None, "tests": [], **seen}
+        return self.busy(s)
+
+    def busy(self, s):
+        """With what naya why says, when it is at work."""
         busy = self.work is not None and self.work.poll() is None
         if busy:
             s |= {"button": None, "busy": True, "hint": self.note, "foot": "에이전트: 고칠 방법을 찾는 중" if self.korean else "Agent: looking for what may be done"}
@@ -302,7 +325,7 @@ class Panel:
 def notes(pages):
     """Which of these are of a server that runs. One that begins just now may not answer at once."""
     for last in (False, False, True):
-        them = [home.found(p) for p in pages]
+        them = [making.found(p) or home.found(p) for p in pages]
         if all(them) or last:
             break
         time.sleep(0.3)

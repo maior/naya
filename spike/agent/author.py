@@ -4,17 +4,20 @@ import tempfile
 from pathlib import Path
 
 import session
-from nayac import ask, chosen, clock, vfs, web
+from nayac import ask, chosen, clock, making, vfs, web
 from nayac.errors import shown
 from nayac.lensmodel import uses_files, uses_time
 from nayac.modules import on_disk
 from session import NayaError, ToolError, compile_source, difftest, signature
 
 
-def compiled(file, need_main=True):
+def compiled(file, need_main=True, told=None):
+    """told: how it goes, for the picture (nayac/making.py)."""
     try:
         return compile_source(on_disk(file), str(file), need_main=need_main, fmt=False)
     except NayaError as e:
+        if told:
+            told.failed(e)
         raise ToolError(shown(e, on_disk)) from None
     except (OSError, UnicodeDecodeError) as e:
         raise ToolError(f"cannot read {file}: {e}") from None
@@ -29,7 +32,8 @@ class Author:
         return Path(__file__).with_name("guide.md").read_text(encoding="utf-8")
 
     def compile(self, file):
-        lens = compiled(file, need_main=False).lens
+        with making.trying(file, "build") as told:
+            lens = compiled(file, need_main=False, told=told).lens
         tested = {t["requirement"] for t in lens["tests"]}
         external = [signature(s) for s in lens["symbols"] if s["kind"] == "extern_fn"]
         return {"ok": True, "functions": [signature(s) for s in lens["symbols"] if s["kind"] == "fn"],
@@ -38,7 +42,20 @@ class Author:
                 "untested_requirements": [q["name"] for q in lens["requirements"] if q["id"] not in tested]}
 
     def run(self, file, args=(), stdin=""):
-        r = compiled(file)
+        try:
+            tests = [t["id"] for t in compiled(file).lens["tests"]] if not args and not stdin else []
+        except ToolError:
+            tests = ["?"]
+        with making.trying(file, "test" if tests else "run") as told:
+            out = self._run(file, args, stdin, told)
+            if tests:
+                told.tested([{**t, "id": i, "pass": t["passed"]} for i, t in zip(tests, out["tests"], strict=True)], all(t["passed"] for t in out["tests"]))
+            else:
+                told.code(out["exit"])
+        return out
+
+    def _run(self, file, args, stdin, told):
+        r = compiled(file, told=told)
         if r.program.externs and not shutil.which("cargo"):
             raise ToolError("the program uses external Rust functions: running it needs Rust from https://rustup.rs")
         serving = web.serves(r.program)  # it would wait for requests: only the ones of its comments are put in
