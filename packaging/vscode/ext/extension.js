@@ -1,8 +1,8 @@
 // The compiler does the checking (`naya lsp`); this carries messages between it and VS Code.
 const vscode = require("vscode");
 const { spawn } = require("child_process");
+const { createHash, randomBytes } = require("crypto");
 const fs = require("fs");
-const os = require("os");
 const path = require("path");
 
 const compiler = () => vscode.workspace.getConfiguration("naya").get("path") || "naya";
@@ -123,19 +123,124 @@ const agentTools = { provideMcpServerDefinitions() {
   return [it];
 } };
 
+// The picture beside the code (`naya panel`): the compiler finds the words and draws the page, this carries messages between the two.
+let kept;           // the folder that VS Code gives this extension
+let memory;         // what is remembered of this workspace
+let bar;            // the agent, in the row at the bottom
+let shown;          // the file whose picture this is, or undefined
+let red;            // the line at which it stopped
+
+class Shown {
+  constructor(file) {
+    this.file = file;
+    this.out = path.join(kept, createHash("sha256").update(file).digest("hex").slice(0, 16)); // nothing lies next to the code
+    fs.mkdirSync(this.out, { recursive: true });
+    const e = process.env, says = e.LC_ALL || e.LC_MESSAGES || e.LANG || ""; // what the terminal below goes by
+    const words = says.startsWith("ko") || vscode.env.language.startsWith("ko") ? "ko_KR.UTF-8" : "en_US.UTF-8";
+    this.process = spawn(compiler(), ["panel", file, "--out", this.out], { cwd: path.dirname(file), env: { ...process.env, LC_ALL: words, PYTHONUTF8: "1" }, stdio: ["pipe", "pipe", "ignore"] });
+    this.first = new Promise(done => { this.begun = done; }); // its first state, or nothing from an older compiler
+    this.process.on("error", () => this.begun());
+    this.process.on("exit", () => this.begun());
+    this.process.stdin.on("error", () => {});
+    let inbox = "";
+    this.process.stdout.setEncoding("utf8");
+    this.process.stdout.on("data", d => {
+      const lines = (inbox + d).split("\n");
+      inbox = lines.pop();
+      for (const line of lines) this.receive(JSON.parse(line));
+    });
+  }
+  tell(m) { if (this.process.stdin.writable) this.process.stdin.write(JSON.stringify(m) + "\n"); }
+  receive(m) {
+    if (m.page) this.page = m.page;
+    if (!m.state || shown !== this) return;
+    this.state = m.state;
+    this.begun(m.state);
+    this.panel?.webview.postMessage({ state: m.state });
+    bar.text = `$(hubot) ${m.state.foot}`;
+    bar.tooltip = m.state.title;
+    bar.backgroundColor = m.state.tone === "bad" ? new vscode.ThemeColor("statusBarItem.errorBackground") : undefined;
+    bar.show();
+    this.paint();
+  }
+  where(name) { return path.resolve(path.dirname(this.file), name === path.basename(this.file) ? this.file : name); }
+  paint() {
+    for (const e of vscode.window.visibleTextEditors) {
+      const s = this.state;
+      const here = s && s.stop && s.line && e.document.uri.fsPath === this.where(s.file) && s.line <= e.document.lineCount;
+      e.setDecorations(red, here ? [e.document.lineAt(s.line - 1).range] : []);
+    }
+  }
+  open() {
+    if (this.panel || !this.page) return;
+    this.panel = vscode.window.createWebviewPanel("naya.picture", path.basename(this.file), { viewColumn: vscode.ViewColumn.Beside, preserveFocus: true }, { enableScripts: true, retainContextWhenHidden: true, localResourceRoots: [] });
+    this.panel.onDidDispose(() => {
+      this.panel = undefined;
+      if (!this.gone) memory.update("closed", true); // a person closed it: it stays closed until it is asked for
+    });
+    this.panel.webview.onDidReceiveMessage(m => this.hear(m));
+    this.panel.webview.html = this.page.replaceAll("nonce-naya", "nonce-" + (this.nonce = randomBytes(16).toString("hex"))).replace('nonce="naya"', `nonce="${this.nonce}"`);
+  }
+  async hear(m) {
+    if (m.ready) this.panel?.webview.postMessage({ state: this.state });
+    else if (m.go) {
+      const doc = await vscode.workspace.openTextDocument(this.where(m.go.file));
+      const at = new vscode.Position(Math.min(m.go.line, doc.lineCount) - 1, 0);
+      await vscode.window.showTextDocument(doc, { viewColumn: vscode.ViewColumn.One, selection: new vscode.Range(at, at) });
+    } else if (m.do === "open") {
+      if (/^http:\/\/127\.0\.0\.1:\d+$/.test(m.url)) await vscode.env.openExternal(vscode.Uri.parse(m.url));
+    } else if (m.do === "why" || m.do === "keep") this.tell({ do: m.do, n: m.n });
+  }
+  end() {
+    this.gone = true;
+    this.process.stdin.end();
+    this.panel?.dispose();
+    if (shown === this) shown = undefined;
+    bar.hide();
+  }
+}
+
+async function show(file) {
+  if (shown?.file !== file || shown.process.exitCode !== null) {
+    shown?.end();
+    shown = new Shown(file);
+  }
+  return shown.first;
+}
+
+async function picture() {
+  const doc = vscode.window.activeTextEditor?.document;
+  const file = doc && ours(doc) ? doc.uri.fsPath : shown?.file;
+  if (!file) return;
+  await memory.update("closed", false);
+  if (await show(file)) shown.open();
+  else tooOld();
+}
+
+const tooOld = () => tell(vscode.l10n.t("The picture beside the code needs a newer naya-lang. Update it with \"pip install -U naya-lang\"."));
+
 async function run() {
   const doc = vscode.window.activeTextEditor?.document;
   if (!doc || doc.languageId !== "naya" || doc.uri.scheme !== "file") return;
   if (!(await doc.save()) && doc.isDirty) return;
   const file = doc.uri.fsPath;
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "naya-run-"));
-  const task = new vscode.Task({ type: "naya" }, vscode.TaskScope.Workspace, path.basename(file), "naya", new vscode.ProcessExecution(compiler(), ["run", file, "--out", out], { cwd: path.dirname(file) }));
-  const running = await vscode.tasks.executeTask(task);
-  const ended = vscode.tasks.onDidEndTask(e => {
-    if (e.execution !== running) return;
-    ended.dispose();
-    fs.rmSync(out, { recursive: true, force: true });
-  });
+  const state = await show(file);
+  const mine = shown;
+  if (state && !memory.get("closed")) mine.open();
+  else if (!state) tooOld();
+  const words = state ? state.words : ["run", file, "--out", mine.out];
+  const task = new vscode.Task({ type: "naya" }, vscode.TaskScope.Workspace, path.basename(file), "naya", new vscode.ProcessExecution(compiler(), words, { cwd: path.dirname(file) }));
+  mine.tell({ began: true });
+  const listening = [];
+  const over = code => {
+    listening.splice(0).forEach(x => x.dispose());
+    fs.rmSync(path.join(mine.out, "build"), { recursive: true, force: true }); // the record stays, what was built does not
+    mine.tell({ ended: code });
+  };
+  let running;
+  // listened for before it starts: a program that ends at once would be missed
+  listening.push(vscode.tasks.onDidEndTaskProcess(e => { if (running ? e.execution === running : e.execution.task.name === task.name) over(e.exitCode ?? 1); }));
+  running = await vscode.tasks.executeTask(task);
 }
 
 async function resultPages() {
@@ -153,10 +258,17 @@ async function openResult() {
 
 exports.activate = context => {
   marks = vscode.languages.createDiagnosticCollection("naya");
+  kept = path.join((context.storageUri || context.globalStorageUri).fsPath, "runs");
+  memory = context.workspaceState;
+  bar = vscode.window.createStatusBarItem("naya.agent", vscode.StatusBarAlignment.Left, 50);
+  bar.name = "Naya";
+  bar.command = "naya.picture";
+  red = vscode.window.createTextEditorDecorationType({ isWholeLine: true, backgroundColor: new vscode.ThemeColor("diffEditor.removedLineBackground"), overviewRulerColor: new vscode.ThemeColor("editorError.foreground") });
   const onDisk = vscode.workspace.createFileSystemWatcher("**/*.naya");
   const reread = uri => server && server.ready && server.tell("workspace/didChangeWatchedFiles", { changes: [{ uri: uri.toString(), type: 2 }] });
   context.subscriptions.push(
-    marks, onDisk, ...answers,
+    marks, onDisk, ...answers, bar, red, { dispose: () => shown?.end() },
+    vscode.window.onDidChangeVisibleTextEditors(() => shown?.paint()),
     onDisk.onDidChange(reread), onDisk.onDidCreate(reread), onDisk.onDidDelete(reread),
     vscode.workspace.onDidOpenTextDocument(doc => {
       if (!ours(doc)) return;
@@ -171,14 +283,16 @@ exports.activate = context => {
     vscode.workspace.onDidChangeConfiguration(e => {
       if (!e.affectsConfiguration("naya.path")) return;
       if (server) server.stop();
+      shown?.end(); // its picture came from the compiler that was set before
       told.clear();
       start();
     }),
     ...(vscode.lm?.registerMcpServerDefinitionProvider ? [vscode.lm.registerMcpServerDefinitionProvider("naya", agentTools)] : []),
     vscode.commands.registerCommand("naya.run", run),
+    vscode.commands.registerCommand("naya.picture", picture),
     vscode.commands.registerCommand("naya.openResult", openResult),
   );
   start();
-  return { resultPages, told, agentTools };
+  return { resultPages, told, agentTools, shown: () => shown && { state: shown.state, open: !!shown.panel, bar: bar.text, out: shown.out } };
 };
 exports.deactivate = () => server && server.stop();

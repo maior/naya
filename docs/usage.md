@@ -823,6 +823,25 @@ watch = false
 - A built server has no picture. Start it with `NAYA_EVENTS=shop.events` and open `naya watch shop.naya shop.events`.
 - A wrong answer that was given as a good one is not seen here. That is for the tests and Naya Lens, before it runs.
 
+### A program says by itself where and why it stopped
+
+A program that stops says in which line of which function, and why. If only one way leads there, it says that too. No AI is asked.
+
+```text
+[!_!] it stopped in average, line 21 of settle.naya
+      It cannot divide by 0: count(payments, shop) was 0
+      the way there: main > average
+```
+
+- It is the same with `naya run` and with a file that `naya exe` made and you start yourself. That computer needs no Naya.
+- It is said in Korean where the computer speaks Korean, else in English. It goes to stderr only, and the exit code stays 101.
+- Where two reasons are possible and Naya cannot tell which, it makes none up: you get the words of Rust. So it is inside Rust code that you call.
+- To see the words of Rust as well, start it with `RUST_BACKTRACE=1`.
+- When a function calls itself without end, the computer ends the program at once. Only `naya run` can tell the reason then.
+- The file holds the names of your functions and the text of the calculations.
+- `naya verify` says too why a test got no answer. Not yet for a program that uses files, time or the network, or that calls Rust code.
+- How a program that ends has ended the last time is kept for `naya home`. If it stopped, that way is drawn as a picture. It is never run again by itself.
+
 ### Why did it stop? Repairs to choose from
 
 A program stops where it divides by 0, takes the 9th of three things, or gets a number that does not fit. A person who sees that on the picture can ask an
@@ -846,8 +865,7 @@ the AI says is shown only after Naya has tried it:
 You choose by what the customer gets, not by code. The chosen program is written beside yours, as `shop.fix.naya`, with your decision as a `// req` and
 the requests that stopped it as `// call` and, where it can, `// test`. The running server and `shop.naya` stay as they are.
 
-- Needed: `claude` (Claude Code, signed in), or a program of your own in `NAYA_AI`, for a model inside your company. It gets the question on its stdin
-  and writes the answer to its stdout.
+- Needed: an AI, chosen with `naya ai` (see "Choose the AI" below). Without a choice it is the program in `NAYA_AI`, for a model inside your company, and else `claude` (Claude Code, signed in).
 
 ```bash
 export NAYA_AI="python3 our_model.py"
@@ -858,6 +876,44 @@ naya run shop.naya
 - When a request stops after it has begun to change something, the server ends. With `ai = "ask"` its picture then stays until Ctrl+C.
 - "No other answer has changed" holds for the requests that were tried, and their number stands beside it. What was not tried is not known.
 - Not yet: programs of several files, and those that call Rust from outside.
+
+### Choose the AI
+
+Naya watches, draws, says why a program stopped and sends its alerts without an AI. It needs one only to look for repairs and for an `agent fn`. You choose it once for a project:
+
+```bash
+naya ai
+```
+
+It lists what is there, and where your code goes with each. `naya ai ollama MODEL`, `naya ai claude`, `naya ai anthropic` or `naya ai company` chooses without the list, and `naya ai off` ends it.
+
+| Choice | Your code goes to | Needed |
+|---|---|---|
+| `ollama MODEL` | nowhere, it stays on this computer | ollama runs, and has the model. Names with `cloud` leave the computer, and `naya ai` says so |
+| `claude` | Anthropic | `claude` (Claude Code), signed in. Not for an `agent fn` |
+| `anthropic` | Anthropic | `ANTHROPIC_API_KEY` in the environment |
+| `company` | where your company says | `NAYA_AI`, a program that gets the question on its stdin and writes the answer, or `NAYA_AI_URL`, `NAYA_AI_MODEL` and `NAYA_AI_KEY` |
+
+- Before it is written into `naya.toml`, the AI is asked one short question. Without an answer nothing is chosen.
+- `naya.toml` gets the name alone. A key stands in the environment, never in a file: Naya refuses a `naya.toml` that has one.
+- When the AI does not answer, you are told, and no other one is asked instead.
+- Naya fetches no model. When ollama does not have it, you are told the command. When it reads too little at once for the guide and your program, you are told what to set.
+
+### When a program that ran once has stopped
+
+```bash
+naya run settle
+naya why settle
+naya why settle --keep 1
+```
+
+`naya run` says where and why it stopped. `naya why` asks the AI that you chose what may be done, and shows only what passed every check. `--keep` writes
+the one you take beside your program, as `settle.fix.naya`. `naya home` has the same as a button.
+
+- **Your program is not run again**, for it may have sent money already. It is tried in memory, with the arguments of its last run and a copy of the files beside it.
+- A repair has to build, keep every `// req` and `// test`, print the same up to the place of the stop, and never stop there for up to 200 other inputs. An answer that is another one than before is counted and shown.
+- The AI gets the code, the line and the reason. The arguments and the files stay here.
+- Not yet: programs of several files, and those that ask other servers, ask an AI, call Rust from outside or read what is typed. Naya says so, and asks nobody.
 
 ### Put the chosen repair into the running server
 
@@ -1148,7 +1204,7 @@ ok: 0 rustc error(s), 0 attributed to decisions, tests 10/10 passed, bad AI: 102
 
 `naya verify` asks no real AI. It holds the prepared conversations in `desk.agent/`, and then plays an AI that tries to go over every limit.
 
-**Switching the AI on.** The settings come from the environment:
+**Switching the AI on.** `naya run` takes the AI that you chose with `naya ai`. A server that runs without `naya` takes it from the environment:
 
 ```bash
 naya run desk/desk.naya                                         # without an AI: every message goes to `else`
@@ -1695,8 +1751,12 @@ asked for, what holds, what does not, and what is theirs to decide.
    `code --install-extension naya-lang.naya-lang`.
 2. If it does not find the compiler, set `naya.path` in your user settings to the output of `which naya`.
 3. Open a sample. Errors are underlined while you type; hover over `tasks` in `todo.naya` to see what the compiler decided about it.
-4. The play button at the top right runs the file. "Naya: Open Result Page" opens the page of a verification.
-5. The agent in VS Code is offered the same tools as in section 6.
+4. The play button at the top right runs the file and opens a picture beside the code: the functions, how the run went, and what
+   Naya's agent found. A program that stopped shows where, why and the way there, and its line is marked. What the program prints
+   is in the terminal below. If you close the picture it stays closed; a click on the agent in the bar at the bottom opens it again.
+5. If you chose an AI (`naya ai`), the button "Find what may be done" in the picture does what `naya why` does. Your file stays as it is.
+6. "Naya: Open Result Page" opens the page of a verification.
+7. The agent in VS Code is offered the same tools as in section 6.
 
 ## 8. When something goes wrong
 

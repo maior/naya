@@ -17,6 +17,8 @@
     watch = false        # the picture of a running server (alongside.py) stays away
     ai = "ask"           # a person who sees that it stopped may ask a model why (agents/mend.py). Else no model takes part
         heal = "ask"         # and may put a repair into the server that runs (agents/heal.py). "refuse": the agent asks and puts a safe refusal in by itself
+    by = "ollama"        # which one, and its model; naya ai writes both (ai.py)
+    model = "qwen3:30b"
     ai_calls = 20        # so many questions a day at most
 
     [agents.alerts]      # who is told what (agents/alerts.py). The addresses are secrets, and stand in the environment
@@ -44,6 +46,8 @@ from .packages import MAY, REMOTE, Shelf, ShelfError, bad_address
 
 FILE = Path("naya.toml")
 PROGRAM = re.compile(r"[A-Za-z][A-Za-z0-9_-]*")
+MODEL = re.compile(r"(?!sk-)[A-Za-z0-9][\w.:/@-]{0,199}")
+AIS = ("ollama", "claude", "anthropic", "company")
 VERSION = re.compile(r"\d+\.\d+\.\d+")
 DIST = Path("dist")
 NAYA = "naya"  # a library for other Naya programs: they take its source
@@ -76,6 +80,8 @@ class Project:
     heal: str = "off"  # or "ask": may a person put a repair into the server that runs (agents/heal.py)? Or "refuse": the agent too, if it only refuses what stopped
     ai: str = "off"  # or "ask": may a person let a model say why a server stopped?
     ai_calls: int = 20
+    by: str | None = None  # which one is asked, of AIS (ai.py)
+    model: str | None = None
     alerts: dict = field(default_factory=dict)  # {level: ways, "language": ..} of what is said
     packages: dict = field(default_factory=dict)  # {name: its table}: code of other teams (packages.py)
 
@@ -153,7 +159,18 @@ def read(path=FILE, there=True):
         if not isinstance(table.get(part, {}), dict):
             raise ProjectError(f"{part} is a table: write [{part}] and the names below it")
     agents = table.get("agents", {})
-    known(agents, ("watch", "ai", "ai_calls", "heal", "alerts"), "agents")
+    for k, instead in {"key": "ANTHROPIC_API_KEY or NAYA_AI_KEY", "url": "NAYA_AI_URL"}.items():
+        if k in agents:
+            raise ProjectError(f"{k} never stands in this file, which others read: it comes from the environment, as {instead}")
+    known(agents, ("watch", "ai", "by", "model", "ai_calls", "heal", "alerts"), "agents")
+    if (by := agents.get("by")) is not None and by not in AIS:
+        raise ProjectError(f"by of agents is one of {', '.join(AIS)}, not {by!r}")
+    if (model := agents.get("model")) is not None and (not isinstance(model, str) or not MODEL.fullmatch(model)):
+        raise ProjectError("model of agents is the name of a model" + (". A key comes from the environment alone" if str(model).startswith("sk-") else ""))
+    if model is not None and by is None:
+        raise ProjectError("'model' of agents says nothing without 'by', whose model it is. Choose both with: naya ai")
+    if by == "ollama" and not model:
+        raise ProjectError('by = "ollama" needs the name of its model too: naya ai ollama')
     if not isinstance(watch := agents.get("watch", True), bool):
         raise ProjectError(f"watch of agents is true or false, not {watch!r}")
     if (ai := agents.get("ai", "off")) not in ("off", "ask"):
@@ -184,7 +201,7 @@ def read(path=FILE, there=True):
         raise ProjectError("there is nothing to make: write [programs] or [libraries] with a name and its file")
     if twice := {p.name for p in programs} & {p.name for p in libraries}:
         raise ProjectError(f"'{min(twice)}' is a program and a library: give one of them another name")
-    return Project(name, version, tuple(programs), tuple(libraries), watch, heal, ai, calls, told(agents.get("alerts", {})), taken(table.get("packages", {})))
+    return Project(name, version, tuple(programs), tuple(libraries), watch, heal, ai, calls, by, model, told(agents.get("alerts", {})), taken(table.get("packages", {})))
 
 
 # ---------------------------------------------------------------- the commands

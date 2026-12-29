@@ -106,10 +106,10 @@ def test_a_file_that_may_not_be_touched(home):
 def test_the_program_is_run_as_before_input_exit_and_a_stop(home):
     home.mkdir()
     (home / "p.naya").write_text('fn main() throws {\n    let xs = readLines()\n    print(xs[0])\n    if xs.size > 1 {\n        throw "two"\n    }\n}\n')
-    go = lambda given: subprocess.run([sys.executable, str(HERE / "naya.py"), "run", "p.naya"], cwd=home, input=given, capture_output=True, text=True, timeout=100)
+    go = lambda given: subprocess.run([sys.executable, str(HERE / "naya.py"), "run", "p.naya"], cwd=home, input=given, capture_output=True, text=True, timeout=100, env={**os.environ, "LC_ALL": "en_US.UTF-8"})
     a, b, c = go("one\n"), go("one\ntwo\n"), go("")
     assert [(x.returncode, x.stdout.split("\n", 1)[1]) for x in (a, b, c)] == [(0, "one\n"), (1, "one\n"), (101, "")]
-    assert b.stderr == 'Error: "two"\n' and "panicked" in c.stderr
+    assert b.stderr == 'Error: "two"\n' and "[!_!] it stopped in main, line 3 of p.naya" in c.stderr
 
 
 def test_what_a_function_does_with_files_reaches_its_callers():

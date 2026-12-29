@@ -804,7 +804,7 @@ a person will answer you, lee
   one line `says {"pay":{"amount":50}}` for each step and at last `says {"answer":{"text":"paid"}}`. Without one that fits, `else` answers, as above.
 - `naya verify` also plays a bad AI that goes over every limit. The real AI is the program that `NAYA_AI` names: the question comes in as JSON, the words go out.
 - Or an address that speaks like the Messages API of Claude: `NAYA_AI_URL` (`https://api.anthropic.com/v1/messages`), `NAYA_AI_MODEL` and, from the
-  environment alone, `NAYA_AI_KEY`. `NAYA_AI_CALLS` is the most questions of a day (1000). When one of them fails, it is told on stderr and `else` answers.
+  environment alone, `NAYA_AI_KEY`. Under `naya run` a person chooses it with `naya ai`. `NAYA_AI_CALLS` is the most questions of a day (1000). When one of them fails, it is told on stderr and `else` answers.
 - The comment right above an `agent fn` and above the functions that it may call is told to the AI: say there what they do and what the units are.
 - A limit does not tell a wish from a trick when both lie within it. For money, let the function only prepare and the customer confirm at an address
   of its own: the sample `desk`. The picture of the running server draws which fields of its variables the AI can change, and names every function by the

@@ -3,6 +3,7 @@ process of its own that only reads the record the server writes (NAYA_EVENTS), s
 does lies in agents/, beside this compiler: Naya knows where it is, and nothing else about it."""
 from __future__ import annotations
 
+import _thread
 import os
 import signal
 import subprocess
@@ -15,13 +16,39 @@ from .bench import Bench
 
 KEEPER = Path(__file__).resolve().parents[2] / "agents/keeper.py"
 STOPPED = 101  # the exit code of a program that a stop has ended
+HELD = threading.Event()  # an app started this and holds its stdin: a person looks through the app, and this ends with it
 ALERTS = "NAYA_ALERT_"  # who is to be told when something goes wrong: only the keeper needs to know
+
+
+def hold():
+    """--held: when stdin closes, also because the app was killed, this is the same as Ctrl+C."""
+    HELD.set()
+
+    def until():
+        while os.read(0, 4096):
+            pass
+        if hasattr(signal, "pthread_kill"):  # it has to reach the thread that waits for the program
+            signal.pthread_kill(threading.main_thread().ident, signal.SIGINT)
+        else:
+            _thread.interrupt_main()
+    signal.signal(signal.SIGINT, signal.default_int_handler)  # a shell that starts something with & has it ignored
+    threading.Thread(target=until, daemon=True).start()
+
+
+def given():
+    """The stdin of the program: the one that an app holds is only for naya run."""
+    return subprocess.DEVNULL if HELD.is_set() else None
+
+
+def looks():
+    """Is there a person who sees what this says?"""
+    return HELD.is_set() or sys.stderr is not None and sys.stderr.isatty()
 
 
 def wanted(serves, settings=project.FILE, at_terminal=None):
     """Is there a person who could look or wants to be told, and has nobody turned it off? A naya.toml that cannot be read is told where it is used."""
     if at_terminal is None:
-        at_terminal = sys.stderr is not None and sys.stderr.isatty()
+        at_terminal = looks()
     told = any(k.startswith(ALERTS) and v for k, v in os.environ.items())
     if not (serves and (at_terminal or told) and KEEPER.is_file()):
         if serves and heals(settings, "refuse"):
@@ -39,7 +66,7 @@ def wanted(serves, settings=project.FILE, at_terminal=None):
 def asks(settings=project.FILE):
     """Is there a person at the terminal who may ask why it stopped (agents/mend.py)?"""
     try:
-        return sys.stderr is not None and sys.stderr.isatty() and settings.exists() and project.read(settings).ai == "ask"
+        return looks() and settings.exists() and project.read(settings).ai == "ask"
     except (project.ProjectError, OSError):
         return False
 
@@ -82,9 +109,10 @@ def stay(keeper, lock):
         pass
 
 
-def run(cmd, path, out, heal=None):
+def run(cmd, path, out, heal=None, given_env=None):
     """The program and its keeper; the exit code of the program. heal: "" when the program was built so that it can be replaced (swap.py), or
-    why it cannot be."""
+    why it cannot be. given_env: that of the program (ai.py)."""
+    of_program = given_env or os.environ
     record = Path(os.environ.get(web.EVENTS) or out / "events.jsonl").resolve()
     if web.EVENTS not in os.environ:
         record.unlink(missing_ok=True)
@@ -98,14 +126,14 @@ def run(cmd, path, out, heal=None):
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE if heal == "" else subprocess.DEVNULL, **apart)
     except OSError as e:
         print(f"no picture: {e}", file=sys.stderr)
-        return finish(subprocess.Popen(cmd))
-    env, lock = {**{k: v for k, v in os.environ.items() if not k.startswith(ALERTS)}, web.EVENTS: str(record)}, threading.Lock()
+        return finish(subprocess.Popen(cmd, stdin=given(), env=of_program))
+    env, lock = {**{k: v for k, v in of_program.items() if not k.startswith(ALERTS)}, web.EVENTS: str(record)}, threading.Lock()
     if heal == "":
         bench = Bench(cmd[0], cmd[1:], path, out, env)
         program = bench.server
         bench.serve(keeper, lock)
     else:
-        program = subprocess.Popen(cmd, env=env)
+        program = subprocess.Popen(cmd, env=env, stdin=given())
     if os.name != "nt" and threading.current_thread() is threading.main_thread():  # a service is ended this way: it ends as with Ctrl+C
         signal.signal(signal.SIGTERM, lambda *_: program.terminate())
     try:

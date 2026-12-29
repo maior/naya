@@ -39,7 +39,7 @@ def no_secrets():
     return {k: v for k, v in os.environ.items() if not re.search(r"KEY|TOKEN|SECRET|PASSW|CREDENTIAL|^ELECTRON_RUN_AS_NODE$", k, re.IGNORECASE)}
 
 
-def in_the_editor(vsix, d, work, suite, seconds, **env):
+def in_the_editor(vsix, d, work, suite, seconds, args=(), **env):
     """Opens a real VS Code with nothing but the packed extension and the compiler from its wheel, runs suite/SUITE.js in it -> what that wrote down. d: an empty folder with a short name: VS Code's socket path has a length limit."""
     subprocess.run([sys.executable, str(HERE.parent / "pypi/make.py"), str(d / "dist")], check=True, capture_output=True)
     subprocess.run([sys.executable, "-m", "venv", str(d / "venv")], check=True)
@@ -54,7 +54,7 @@ def in_the_editor(vsix, d, work, suite, seconds, **env):
     (d / "driver/package.json").write_text(json.dumps({"name": "driver", "publisher": "t", "version": "0.0.1", "engines": {"vscode": "*"}}))
     env = {**no_secrets(), "NAYA_WORK": str(work), "NAYA_SEEN": str(d / "seen.json"), "CARGO_TARGET_DIR": str(d / "target"), **env}
     p = subprocess.run([str(next((APP / "MacOS").iterdir())), *prof, "--extensionDevelopmentPath=" + str(d / "driver"), "--extensionTestsPath=" + str(HERE / "suite" / suite),
-                        "--skip-welcome", "--skip-release-notes", "--disable-gpu", str(work)], env=env, capture_output=True, text=True, timeout=seconds)
+                        "--skip-welcome", "--skip-release-notes", "--disable-gpu", *args, str(work)], env=env, capture_output=True, text=True, timeout=seconds)
     assert (d / "seen.json").exists(), (p.stdout + p.stderr)[-1500:]
     s = json.loads((d / "seen.json").read_text())
     assert "crash" not in s, s["crash"]

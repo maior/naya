@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE.parent / "naya")]
 import mend
 from nayac import compile_source, project
+from test_ai import Fake
 from test_explain import CARD, SAID
 
 TOML = 'name = "card"\nversion = "0.1.0"\n\n[programs]\ncard = "card.naya"\n\n[agents]\nai = "ask"\nai_calls = %d\n'
@@ -26,9 +27,11 @@ def desk(tmp_path):
     """A keeper that watches a card server that has stopped; ai=None leaves the setting out."""
     ran = []
 
-    def go(calls=5, ai=True, said=SAID, source=None):
+    def go(calls=5, ai=True, said=SAID, source=None, more="", **env):
         (tmp_path / "card.naya").write_text(CARD, encoding="utf-8")
         (tmp_path / "naya.toml").write_text(TOML % calls if ai else (TOML % 1).split("[agents]")[0], encoding="utf-8")
+        with open(tmp_path / "naya.toml", "a", encoding="utf-8") as f:
+            f.write(more)
         (tmp_path / "model.py").write_text(f"import sys\nsys.stdin.read()\nopen({str(tmp_path / 'asked')!r}, 'a').write('x')\nprint({json.dumps(said)!r})\n", encoding="utf-8")
         r = compile_source(CARD, "card.naya")
         rust = next(s["rust_lines"][0] for s in r.lens["stops"] if s["kind"] == "divide")
@@ -36,7 +39,7 @@ def desk(tmp_path):
                   {"event": "stop", "address": "POST /payments", "method": "POST", "status": 500, "ms": 0, "nth": 6, "own": 5, "rust": f"main.rs:{rust}", "at": 2}]
         (tmp_path / "e.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events), encoding="utf-8")
         p = subprocess.Popen([sys.executable, str(HERE / "keeper.py"), "card.naya", "e.jsonl"], cwd=tmp_path, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                             env={**os.environ, "NAYA_AI": f'"{sys.executable}" "{tmp_path / "model.py"}"', "LANG": "en"})
+                             env={**os.environ, "NAYA_AI": f'"{sys.executable}" "{tmp_path / "model.py"}"', "LANG": "en", **env})
         ran.append(p)
         ln = p.stderr.readline()
         assert "http://127.0.0.1:" in ln, ln
@@ -188,3 +191,20 @@ builtins.print = told
 """)
     monkeypatch.setenv("PYTHONPATH", str(slow))
     assert desk().token
+
+
+def test_the_model_that_a_person_has_chosen_is_asked_and_not_the_one_of_the_environment(desk):
+    with Fake("Here:\n" + json.dumps(SAID), models={"a:1": 65536}) as f:
+        d = desk(more='by = "ollama"\nmodel = "a:1"\n', OLLAMA_HOST=f.at)
+        assert d.post(do="ask").status == 202
+        job = d.done()[1]
+        assert job["options"] and [q["model"] for q in f.asked] == ["a:1"] and "Writing Naya" in f.asked[0]["system"]
+    assert not (d.folder / "asked").exists()
+
+
+def test_a_chosen_model_that_reads_too_little_says_so_and_nobody_else_is_asked(desk):
+    with Fake(models={"a:1": 4096}) as f:
+        d = desk(more='by = "ollama"\nmodel = "a:1"\n[agents.alerts]\nlanguage = "ko"\n', OLLAMA_HOST=f.at)
+        assert d.post(do="ask").status == 202
+        assert "4096" in (why := d.done()[1]["why"]) and "토큰" in why and not f.asked
+    assert not (d.folder / "asked").exists()

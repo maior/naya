@@ -97,6 +97,7 @@ AI는 아무것도 보내지 않고 "보냈습니다"라고 쓸 수 있다. 글�
 | 없음 | 늘 `else`. `naya run`이 한 줄로 알린다 |
 
 - 끝내는 답도 함수 부르기로 받는다(`answer`). [Sonnet 5.6에서는 부르기를 강제할 수 없으므로](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools#forcing-tool-use) 글로만 답하면 한 번 더 묻는다.
+- `naya run`은 `naya ai`로 고른 AI를 이 환경 변수로 넘긴다(2026-12-29). `agent fn`이 없는 프로그램에는 key를 넘기지 않는다
 - 하루에 묻는 횟수의 끝은 `NAYA_AI_CALLS`다(적지 않으면 1000, UTC 하루, 도는 프로그램 하나마다). 다 쓰면 `else`다. `naya.toml`의 `ai_calls`는 사람이 누르는 "까닭 찾기"의 것이라 함께 쓰지 않는다.
 
 ## 사람이 보는 것

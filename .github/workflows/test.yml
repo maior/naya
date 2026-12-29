@@ -36,9 +36,9 @@ jobs:
           - os: macos
             group: tools packages
           - os: ubuntu
-            may_skip: no way to isolate a run here
+            may_skip: no way to isolate a run here;needs a Mac with Swift
           - os: windows
-            may_skip: no way to isolate a run here;Windows has;the terminal of a Mac or of Linux;ends by a signal
+            may_skip: no way to isolate a run here;Windows has;the terminal of a Mac or of Linux;ends by a signal;needs a Mac with Swift
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -97,4 +97,4 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: pipx run ruff==0.17.8 check .github spike/naya spike/lens spike/agent spike/agents packaging/test_shop.py packaging/examples.py packaging/test_examples.py site/api site/try
+      - run: pipx run ruff==0.17.8 check .github spike/naya spike/lens spike/agent spike/agents packaging/test_shop.py packaging/examples.py packaging/test_examples.py packaging/mac site/api site/try

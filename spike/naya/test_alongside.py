@@ -293,3 +293,45 @@ def test_an_agent_that_nobody_hears_of_does_nothing_and_says_so(folder, monkeypa
     monkeypatch.delenv("NAYA_ALERT_COMMAND")
     f.write_text(TOML + '\n[agents]\nai = "ask"\nheal = "ask"\n')
     assert not alongside.wanted(True, f, at_terminal=False) and capsys.readouterr().err == ""
+
+
+# ---------------------------------------------------------------- started by an app
+def held(folder, *args):
+    return subprocess.Popen([sys.executable, str(HERE / "naya.py"), *args, "--held"], cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")
+@pytest.mark.parametrize("watch", ["true", "false"])
+def test_a_server_that_an_app_holds_has_its_agent_and_ends_with_the_app(folder, watch):
+    (folder / "naya.toml").write_text(TOML + f"\n[agents]\nwatch = {watch}\n")
+    p = held(folder, "run", "shop")
+    said = ""
+    while not re.search(PICTURE if watch == "true" else SERVER, said):
+        ln = p.stdout.readline()
+        assert ln, said
+        said += ln
+    p.stdin.close()
+    said += p.stdout.read()
+    assert p.wait(20) == 0 and "over" in said and "Traceback" not in said
+    assert not (folder / "out/shop/events.jsonl.page").exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")
+def test_a_home_that_an_app_holds_ends_with_it(folder):
+    (folder / "naya.toml").write_text(TOML)
+    p = held(folder, "home", "--no-open")
+    assert "http://127.0.0.1:" in p.stdout.readline()
+    time.sleep(0.5)
+    assert p.poll() is None
+    p.stdin.close()
+    assert p.wait(3) == 0 and "Traceback" not in p.stdout.read()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")
+def test_a_program_that_an_app_holds_finds_no_input_and_can_be_ended(folder):
+    (folder / "naya.toml").write_text(TOML)
+    (folder / "shop.naya").write_text('fn main() {\n    print("lines ${readLines().size}")\n    var n = 0\n    while true {\n        n = (n + 1) % 7\n    }\n}\n')
+    p = held(folder, "run", "shop")
+    assert "ok" in p.stdout.readline() and p.stdout.readline() == "lines 0\n"
+    p.stdin.close()
+    assert p.wait(10) != 0 and "Traceback" not in p.stdout.read()

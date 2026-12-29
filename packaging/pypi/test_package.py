@@ -65,6 +65,19 @@ def test_the_picture_of_a_running_server_is_in_the_package(run):
     assert p.stdout.strip() == "True", p.stderr  # naya run finds the keeper, which it leaves out without a word where it is missing
 
 
+def test_what_looks_for_a_repair_of_a_stopped_program_is_in_the_package(run):
+    p = run("python", "-c", "from naya_lang import cli; cli._use('naya'); import runpy; from nayac import driver; print(runpy.run_path(str(driver.WHY))['main'](['nobody']))")
+    assert p.stdout.strip() == "1" and "there is no program nobody" in p.stderr, p.stderr
+
+
+def test_an_editor_gets_the_picture_from_what_is_installed(run, tmp_path):
+    (tmp_path / "p.naya").write_text('fn main() {\n    print("a")\n}\n')
+    p = run("naya", "panel", str(tmp_path / "p.naya"), "--out", str(tmp_path / "kept"))
+    lines = [json.loads(ln) for ln in p.stdout.splitlines()]
+    assert p.returncode == 0 and lines[0]["page"].startswith("<!DOCTYPE html>"), p.stderr
+    assert not lines[1:] or lines[1]["state"]["kind"] == "once"  # its stdin was closed at once
+
+
 def test_alerts_can_be_tried_with_what_is_installed(run):
     p = run("naya", "watch", "--try")
     assert p.returncode == 1 and "NAYA_ALERT_SLACK" in p.stderr and "Traceback" not in p.stderr

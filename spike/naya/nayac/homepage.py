@@ -15,11 +15,11 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import home
+from . import alongside, home
 
 PAGE = Path(__file__).with_name("home.html")
 PORT = 8060  # or the next one that is free
-MAY = ("verify", "watch")  # what a button may begin; of all else the page shows the command
+MAY = ("verify", "watch", "why")  # what a button may begin; of all else the page shows the command
 OWN = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
 OTHER = "sandbox allow-scripts; default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'"  # it cannot read the token
 
@@ -58,7 +58,7 @@ class Board:
         """The card for the page: `act` becomes a link, a button or a command."""
         (kind, given), = c.pop("act").items() if isinstance(c.get("act"), dict) else [("", {})]
         c["does"] = kind, given
-        shown = {k: c[k] for k in ("number", "kind", "tone", "name", "say")}
+        shown = {k: c[k] for k in ("number", "kind", "tone", "name", "say", "way")}
         if kind == "Open":
             page = given["page"]
             return {**shown, "open": page if page.startswith("http://127.0.0.1:") else f"/page/{mark}/{c['number']}"}
@@ -221,6 +221,9 @@ def serve(board):
 
 def main(command, args):
     """command: how to start naya itself."""
+    if "--held" in args:
+        alongside.hold()
+        args = [a for a in args if a != "--held"]
     if args not in ([], ["--no-open"]):
         print("usage: naya home [--no-open]", file=sys.stderr)
         return 2

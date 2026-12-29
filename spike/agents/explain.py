@@ -5,18 +5,16 @@ Neither the running server nor its file is touched.
 
     python3 explain.py PROGRAM.naya EVENTS [--language ko]     the last stop of the record
 
-NAYA_AI is the program that is asked: it gets the question on its input and writes the answer. Without it that is `claude`.
+Which model is asked was chosen with `naya ai` (nayac/ai.py).
 The code of the program goes to it; what customers sent does not, for the record does not have it."""
 import argparse
 import json
 import os
 import re
-import shlex
 import shutil
 import string
 import subprocess
 import sys
-import tempfile
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -26,13 +24,13 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "naya"))
 import differ
-from nayac import compile_source, vfs, web
+from nayac import ai, compile_source, project, vfs, web
+from nayac.ai import NoAnswer
 from nayac.errors import NayaError
 from nayac.reqs import TEST
 
 GUIDE = Path(__file__).resolve().parent.parent / "agent/guide.md"
 NAYA = Path(__file__).resolve().parent.parent / "naya/naya.py"
-MODEL = "claude-sonnet-5-6"
 SECONDS, ROUNDS, REPAIRS, REQUESTS = 90, 2, 3, 5
 LONG = 400  # letters of a sentence that is shown
 KEPT = re.compile(r"\s*//\s*(req|test|call)\b")
@@ -71,10 +69,6 @@ class Wrong(Exception):
     """What is wrong with what the model said, in words that it is told."""
 
 
-class NoAnswer(Exception):
-    """The model could not be asked."""
-
-
 @dataclass
 class Option:
     title: str
@@ -100,6 +94,12 @@ class Explained:
     calls: int = 0               # how often the model was asked
     ms: int = 0
     program: object = field(default=None, repr=False)  # the Program that the options repair
+
+
+@dataclass(frozen=True)
+class Beside:
+    """A program for verified(): only where it lies counts."""
+    path: Path
 
 
 class Program:
@@ -152,39 +152,9 @@ def plainly(p, event, lines, language, stop, r, why):
     return PLAIN.format(mine=mine, why=why, fn=stop.fn, line=stop.line, code=p.text.split("\n")[stop.line - 1].strip()) + "\n" + question(p, event, lines, language)
 
 
-def command(env):
-    if own := env.get("NAYA_AI"):
-        return own if os.name == "nt" else shlex.split(own), False
-    return ["claude", "-p", "--model", MODEL, "--tools", "", "--strict-mcp-config", "--setting-sources", "", "--effort", "medium", "--output-format", "json", "--no-session-persistence"], True
-
-
-def ask(env, text, seconds, spent=None):
-    """What the model says. spent: a list to which the cost is added, where it is told."""
-    line, claude = command(env)
-    system = ROLE + GUIDE.read_text(encoding="utf-8")
-    clean = {k: v for k, v in env.items() if not k.startswith("NAYA_")}
-    with tempfile.TemporaryDirectory() as empty:  # nothing of this folder is for it
-        try:
-            done = subprocess.run([*line, "--system-prompt", system] if claude else line, input=text if claude else system + "\n\n" + text,
-                                  cwd=empty, env=clean, capture_output=True, encoding="utf-8", errors="replace", timeout=seconds)
-        except subprocess.TimeoutExpired:
-            raise NoAnswer(f"no answer in {seconds} seconds") from None
-        except (OSError, ValueError) as e:
-            raise NoAnswer(f"the program that is asked did not run ({type(e).__name__})") from None
-    if done.returncode:
-        raise NoAnswer(f"the program that is asked ended with {done.returncode}")
-    if not claude:
-        return done.stdout
-    try:
-        got = json.loads(done.stdout)
-        got = next(x for x in (got if isinstance(got, list) else [got]) if x.get("type") == "result")
-    except (ValueError, StopIteration, AttributeError):
-        raise NoAnswer("claude gave no result") from None
-    if spent is not None:
-        spent.append(got.get("total_cost_usd") or 0)
-    if got.get("is_error"):
-        raise NoAnswer("claude could not answer")
-    return got.get("result") or ""
+def ask(env, text, seconds, spent=None, choice=None):
+    """What the model says. spent: a list to which the cost is added, where it is told. choice: which model, as nayac/ai.py names it."""
+    return ai.ask(choice or ai.chosen(None, env), ROLE + GUIDE.read_text(encoding="utf-8"), text, env, seconds, spent)
 
 
 # ---------------------------------------------------------------- reading
@@ -212,14 +182,18 @@ def read(said):
         asked.append((m[1], m[2], m[3] or ""))
     if not 1 <= len(asked) <= REQUESTS:
         raise Wrong(f"there must be 1 to {REQUESTS} requests")
-    repairs = []
-    for r in got["repairs"][:REPAIRS]:
+    return {"asked": asked, "cause": sentence(got.get("cause"), "cause"), "question": sentence(got.get("question"), "question"), "repairs": repairs(got["repairs"])}
+
+
+def repairs(given):
+    some = []
+    for r in given[:REPAIRS]:
         if not isinstance(r, dict) or r.get("kind") not in ("answer", "refuse") or not isinstance(r.get("changes"), list) or not r["changes"]:
             raise Wrong('a repair needs a "kind", "answer" or "refuse", and a list of "changes"')
         if not all(isinstance(c, dict) and isinstance(c.get("old"), str) and c["old"].strip() and isinstance(c.get("new"), str) for c in r["changes"]):
             raise Wrong('a change needs "old" and "new", both texts')
-        repairs.append({"kind": r["kind"], "changes": r["changes"], **{k: sentence(r.get(k), k) for k in ("title", "gets", "requirement")}})
-    return {"asked": asked, "cause": sentence(got.get("cause"), "cause"), "question": sentence(got.get("question"), "question"), "repairs": repairs}
+        some.append({"kind": r["kind"], "changes": r["changes"], **{k: sentence(r.get(k), k) for k in ("title", "gets", "requirement")}})
+    return some
 
 
 # ---------------------------------------------------------------- trying
@@ -315,9 +289,9 @@ def verified(p, text, work, name, env):
         raise Wrong(f"it does not pass naya verify: {(done.stdout + done.stderr).strip()[-300:]}")
 
 
-def explain(p, event, env=None, language="en", work=None, build=True, seconds=SECONDS, spent=None, told=lambda step: None, prove=None):
+def explain(p, event, env=None, language="en", work=None, build=True, seconds=SECONDS, spent=None, told=lambda step: None, prove=None, choice=None):
     """Explained. told(step) hears how far it is: "ask", "try", "build". prove(p, option): None when it may be put in without a person, or why not;
-    where none may, the plain refusal is asked for once more."""
+    where none may, the plain refusal is asked for once more. choice: the model that a person has chosen (nayac/ai.py)."""
     env, begun = dict(os.environ if env is None else env), time.monotonic()
     work = Path(work or p.path.parent / "out/repairs")
     lines = p.lines(event)
@@ -336,11 +310,11 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
         try:
             told("ask")
             out.calls += 1
-            said = read(ask(env, question(p, event, lines, language, wrong), seconds, spent))
+            said = read(ask(env, question(p, event, lines, language, wrong), seconds, spent, choice))
             told("try")
             stop = halts(p, lines, said["asked"])
         except NoAnswer as e:
-            out.why = str(e)
+            out.why = e.told(language)
             break
         except (Wrong, differ.Cannot) as e:
             wrong = out.why = str(e)
@@ -362,7 +336,7 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
             try:
                 told("ask")
                 out.calls += 1
-                again = read(ask(env, plainly(p, event, lines, language, stop, mine, why), seconds, spent))
+                again = read(ask(env, plainly(p, event, lines, language, stop, mine, why), seconds, spent, choice))
                 told("try")
                 new = next((o for r in again["repairs"] if r["kind"] == "refuse" and not prove(p, o := tried(p, stop, said["asked"], r))), None)
                 if new:
@@ -427,7 +401,8 @@ def main(argv=None):
     if not event:
         print("the record tells of no stop")
         return 1
-    x = explain(Program(a.program), event, language=a.language)
+    settings = project.read() if project.FILE.exists() else None
+    x = explain(Program(a.program), event, language=a.language, choice=ai.chosen(settings, os.environ))
     print("\n".join(filter(None, [x.cause, x.question, x.why])))
     for o in x.options:
         d = o.difference

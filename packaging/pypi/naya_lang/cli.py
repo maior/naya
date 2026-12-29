@@ -22,10 +22,13 @@ USAGE = ("usage: naya check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] 
          "       naya add ADDRESS [--version 1.2.0] [--folder F] [--name N]   the code of another team, out of git into packages/\n"
          "       naya update [NAME [--version 1.3.0] [--take]]   what a new version of it changes here, as a picture too; --take takes it\n"
          "       naya lib FILE.naya [--for rust,python] [-o DIR]   a library for Rust and Python, in dist/\n       naya init    set this folder up for coding agents (AGENTS.md, CLAUDE.md, .mcp.json)\n"
+         "       naya ai [NAME [MODEL]]|off   which AI finds repairs and answers an agent fn: ollama, claude, anthropic or company\n"
+         "       naya why NAME [--keep N]   what may be done about a program that has stopped: asks the chosen AI, tries what it says, never runs yours again\n"
          "       naya samples [DIR]   copy sample programs to DIR (naya-samples)\n"
          "       naya guide   the language, written for coding agents\n"
          "       naya mcp     MCP server for agents, over stdio\n"
-         "       naya lsp     language server for editors, over stdio"
+         "       naya lsp     language server for editors, over stdio\n"
+         "       naya panel FILE.naya --out DIR   for an editor that starts it: what it shows beside the code"
 )
 AGENTS = """# Naya code in this project
 
@@ -40,6 +43,7 @@ it before. Before you write or change any Naya, read the guide: run `naya guide`
   or library is a new line there. Do not call cargo and do not write another build script.
 - Do not edit the generated Rust in `out/`; change the Naya and build again. Do not edit `packages/` either: it is the code of others.
   `naya update NAME` shows what a new version changes. Whether it is taken (`--take`), and what `may` allows, the person decides.
+- Which AI the project asks (`naya ai`, `by` in `naya.toml`) the person decides too: the code goes there.
 - Have an agent that did not write the change verify it: MCP server `naya`, tool `review`. It writes a page (`result.html`) for the
   person, who decides.
 """
@@ -118,11 +122,11 @@ def naya():
     if args[:1] == ["mcp"]:
         del sys.argv[1]
         return mcp()
-    if args[:1] in (["add"], ["update"]):  # needs git, and no Rust
+    if args[:1] in (["add"], ["update"], ["ai"], ["panel"]):  # they need no Rust
         _use("naya")
         from nayac import main
         return main(args)
-    if args[:1] not in (["check"], ["build"], ["run"], ["verify"]) and (len(args) < 2 or args[0] not in ("exe", "lib")):
+    if args[:1] not in (["check"], ["build"], ["run"], ["verify"], ["why"]) and (len(args) < 2 or args[0] not in ("exe", "lib")):
         print(USAGE, file=sys.stderr)
         return 2
     builds = args[0] != "check" and (args[0] != "build" or not any(a.endswith(".naya") for a in args))  # build FILE only translates

@@ -21,6 +21,11 @@ like a precompiler, as Pro*C does for SQL in C: you and the AI work on a program
   running, and verifying a program. Needs `naya-lang` 0.3.0 and VS Code 1.101 or newer.
 - **Run a program** with the play button at the top right of the editor. It saves the file, builds it and shows the
   output in the terminal.
+- **See what happened, beside the code.** Every run opens a picture: the functions and who calls whom, and Naya's agent, which
+  says in one sentence how it went. A program that stopped shows the place, the reason and the way there in red, and the line is
+  marked in the code. A server shows its requests while it runs. A file that other programs call shows its tests.
+  With an AI chosen in the terminal (`naya ai`), one button looks for what may be done: each way is tried first, you choose, and
+  the choice is written into a file of its own. Needs a `naya-lang` newer than 0.29.0; with an older one a program runs as before.
 - **Open the result page** that a verifying agent has written with Naya Lens: what was asked for, what the program does,
   and what is left for you to decide.
 - Bracket matching, automatic closing of brackets and quotes, comment toggling and indentation.
@@ -84,6 +89,7 @@ Open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS):
 | Command | What it does |
 |---|---|
 | `Naya: Run This File` | Saves, builds and runs the open file |
+| `Naya: Show the Picture of This File` | Opens the picture again after you closed it, with the last run of the file |
 | `Naya: Open Result Page` | Opens a `result.html` from this folder in your browser; if there are several, you choose, newest first |
 
 ## Settings
@@ -98,6 +104,8 @@ Open the Command Palette (`Ctrl+Shift+P`, or `Cmd+Shift+P` on macOS):
   [Restricted Mode](https://code.visualstudio.com/docs/editor/workspace-trust) until you trust the folder.
 - Checking a file does not run your program. Only the Run command does, and a coding agent that you allow to use
   the Naya tools.
+- The picture opens no port and never runs your program again. An AI is asked only when you press the button, and only the one
+  that you chose with `naya ai`. The record of the last run stays in the folder that VS Code gives to the extension.
 - The extension itself collects nothing and makes no network requests.
 
 ## Troubleshooting

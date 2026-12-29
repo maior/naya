@@ -217,6 +217,15 @@ def test_every_kind_has_its_own_picture(drawn, picture, shop):
     assert "server, running" in kinds["server"][0] and "runs once and ends" in kinds["once"][0] and "used by other programs" in kinds["library"][0]
 
 
+def test_the_way_to_a_stop_is_drawn(drawn, picture, shop):
+    picture.note.unlink()
+    (shop / "stand.naya").write_text("fn main() {\n    print(1)\n}\n")
+    home.ended(shop / "out/stand", shop / "stand.naya", "stopped", 101, {"fn": "each", "line": 3, "way": ["main", "<b>", "each"], "en": "n was 0", "ko": "0"})
+    dom = drawn()
+    way = re.search(r'<ol class="chain".*?</ol>', dom, re.DOTALL)[0]
+    assert re.findall(r"<li[^>]*>(.*?)</li>", way) == ["main", "&lt;b&gt;", "each"] and way.count("class=\"end\"") == 1 and "n was 0" in dom
+
+
 def test_the_agent_that_watches_is_drawn(drawn, picture):
     dom = drawn()
     assert "box rest" in dom and "watching, and leaves repairs to you" in dom

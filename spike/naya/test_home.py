@@ -48,6 +48,72 @@ def act(line, facts=None):
     return home.act(facts or home.facts(Path.cwd()), line.split())
 
 
+# ---------------------------------------------------------------- the last run of a program that ends
+SHARE = "import pricing\n\nfn each(n: Int) -> Int = 6 / n\n\nfn main() {\n    print(each(price(%s)))\n}\n"
+
+
+@rust
+def test_the_last_run_is_told_with_its_place_reason_and_way(shop, capfd):
+    (shop / "stand.naya").write_text(SHARE % 0)
+    assert main(["run", "stand"]) == 101 and "[!_!] it stopped in each, line 3 of stand.naya" in capfd.readouterr().err
+    (r,) = home.facts(Path.cwd())["runs"]
+    assert (r["name"], r["kind"], r["code"], r["where"], r["way"]) == ("stand", "stopped", 101, "each, line 3", ["main", "each"])
+    s = shown()
+    assert "One thing needs you" in s and "each, line 3: It cannot divide by 0: n was 0" in s and "stopped at" in s
+    card = home.decided("picture", home.facts(Path.cwd()))["cards"][0]
+    assert (card["kind"], card["name"], card["way"]) == ("need", "stand", ["main", "each"])
+    assert "Say" in act("1")  # it is not run again by itself: it may have sent something already
+    (shop / "stand.naya").write_text(SHARE % 1)  # what stopped is no longer what stands there
+    assert home.facts(Path.cwd())["runs"] == []
+    assert main(["run", "stand"]) == 0
+    (r,) = home.facts(Path.cwd())["runs"]
+    assert r["kind"] == "well" and "ended well at" in shown() and "needs you" not in shown()
+
+
+@rust
+def test_a_file_without_a_project_has_a_last_run_too(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("LC_ALL", "ko_KR.UTF-8")
+    Path("share.naya").write_text("fn main() {\n    print(6 / args().size)\n}\n")
+    assert main(["run", "share.naya"]) == 101
+    p = home.decided("picture", home.facts(Path.cwd()))
+    assert p["head"]["tone"] == "bad" and [t["name"] for t in p["tiles"]] == ["share.naya"] and "0으로 나눌 수 없었습니다" in p["cards"][0]["say"]
+    assert main(["run", "share.naya", "--", "a"]) == 0
+    p = home.decided("picture", home.facts(Path.cwd()))
+    assert p["tiles"][0]["tone"] == "good" and "잘 끝났습니다" in p["tiles"][0]["what"] and not [c for c in p["cards"] if c["kind"] == "need"]
+
+
+@rust
+def test_an_end_with_a_number_of_its_own_is_no_stop(shop):
+    (shop / "stand.naya").write_text("fn main() -> Int {\n    return 3\n}\n")
+    assert main(["run", "stand"]) == 3
+    assert "ended with 3 at" in shown() and "needs you" not in shown()
+
+
+def test_what_may_be_done_is_looked_for_only_where_an_ai_was_chosen(shop):
+    """Without one it only tells the way there; with one it can be pressed; what was found for this very stop is opened."""
+    why = {"fn": "each", "line": 3, "way": ["main", "each"], "en": "n was 0", "ko": "0"}
+    home.ended("out/stand", "stand.naya", "stopped", 101, why)
+    assert act("1") == {"Say": {"text": "the way there: main > each"}}
+    (shop / "naya.toml").write_text(TOML + '\n[agents]\nai = "ask"\nby = "ollama"\nmodel = "a:1"\n')
+    assert act("1") == {"Do": {"words": ["why", "stand"]}}
+    at = home.noted(shop / "out/stand" / home.LAST)["at"]
+    for given, does in ((at, "Open"), (at - 1, "Do")):  # of an earlier run it is no answer
+        (shop / "out/stand/why.json").write_text(json.dumps({"at": given, "found": {"options": [{}, {}]}}))
+        assert list(act("1")) == [does]
+    (shop / "out/stand/why.json").write_text(json.dumps({"at": at, "found": {"options": []}}))
+    assert list(act("1")) == ["Do"]
+    home.ended("out/stand", "stand.naya", "stopped", 101, {})  # nobody knows where
+    assert list(act("1")) == ["Say"]
+
+
+@pytest.mark.parametrize("text", ["", "[]", '{"kind": "stopped"}', '{"kind": 1, "files": 2}'])
+def test_a_note_of_a_run_that_nobody_can_read_is_passed_over(shop, text):
+    (shop / "out/stand").mkdir(parents=True)
+    (shop / "out/stand" / home.LAST).write_text(text)
+    assert home.facts(Path.cwd())["runs"] == []
+
+
 # ---------------------------------------------------------------- what was checked, and whether that still holds
 def test_a_project_that_nobody_checked_says_so(shop):
     assert part("stand")["state"] == "never" and "not checked yet" in shown()
@@ -376,7 +442,7 @@ def test_every_command_of_naya_is_known_here(shop):
     words = {w for m in re.findall(r"naya ([a-z|]+)", usage[usage.index("USAGE"):usage.index("AGENTS =")]) for w in m.split("|")}
     assert {"check", "verify", "samples", "setup"} <= words
     for w in sorted(words):
-        assert act(w + " x") == ({"Do": {"words": [w, "x"]}} if w not in ("mcp", "lsp") else act(w)), w
+        assert act(w + " x") == ({"Do": {"words": [w, "x"]}} if w not in ("mcp", "lsp", "panel") else act(w)), w
     assert "Say" in act("mcp")  # they talk to programs and would take the terminal
 
 

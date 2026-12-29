@@ -8,10 +8,11 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import agent, ask, crates, maps, packages, refusing, stops, together, touched, web
+from . import agent, ask, crates, maps, packages, refusing, saying, stops, together, touched, web
 from . import swap as handing
 from .checker import Checker
 from .codegen import Codegen
@@ -25,6 +26,8 @@ from .ownership import Ownership
 from .reqs import requirements_of
 from .sourcemap import locate, strip_marks
 
+NO_MAIN = "no 'fn main()' found"
+WHY = Path(__file__).resolve().parents[2] / "agents/once.py"  # belongs to Naya Agents, as the keeper does (alongside.py)
 SUFFIX = ".exe" if os.name == "nt" else ""
 
 
@@ -119,7 +122,7 @@ def _compiled(prog, toks, files, modules, src: str, filename="<src>", mutate=Non
     except NayaError as e:
         raise (agent.own_errors(prog, e) if prog.agents else e) from None
     if need_main and not library and "main" not in {f.name for f in prog.fns}:
-        raise NayaError("no 'fn main()' found", 1, 1, filename)
+        raise NayaError(NO_MAIN, 1, 1, filename)
     names = Names(prog, checker)
     names.check()  # two names Rust would spell the same must not reach codegen: one would shadow the other (K6)
     own = Ownership(prog, checker).run()
@@ -176,8 +179,15 @@ def lines_of(stop, gen):
     return list(range(first, last + 1))
 
 
-def build(path, out):
-    r = compile_source(Path(path).read_text(encoding="utf-8"), str(path))
+def build(path, out, alone=False):
+    """alone: a file without a main is a part of other programs. It is built with an empty one, so that rustc sees all of it."""
+    src = Path(path).read_text(encoding="utf-8")
+    try:
+        r = compile_source(src, str(path))
+    except NayaError as e:
+        if not alone or e.msg != NO_MAIN:
+            raise
+        r = compile_source(f"{src}\n\nfn main() {{}}\n", str(path))
     write(r, path, out)
     return r, Path(out)
 
@@ -197,6 +207,39 @@ def write(r, path, out):
         for line in crates.raised(r.program):  # the versions are chosen now, and kept
             print(line, file=sys.stderr)
     (out / "lens.json").write_text(json.dumps(r.lens, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def speak(r, out):
+    """The program that is built now says by itself where and why it stops (saying.py)."""
+    text = saying.spoken(r)
+    if text != r.rust:
+        (out / "build" / "src" / "main.rs").write_text(text, encoding="utf-8")
+        (out / "build" / "src" / saying.FILE).write_text(saying.table(r), encoding="utf-8")
+
+
+def shown_as(path, out):
+    """The name by which a person means this program: of naya.toml, or its file."""
+    return out.name if out.parent.name == "out" else path
+
+
+def once(r, cmd, path, out, env=None):
+    """Runs a program that ends, says what it could not say itself, and keeps how it ended for `naya home`."""
+    from . import alongside, home
+    told = (out / "said").resolve()
+    told.unlink(missing_ok=True)
+    home.forget(out, home.LAST)
+    since = time.monotonic()
+    code = alongside.finish(subprocess.Popen(cmd, stdin=alongside.given(), env={**(env or os.environ), saying.TELL: str(told)}))
+    seconds = time.monotonic() - since
+    stop = saying.which(r, code, told.read_text() if told.exists() else "")
+    told.unlink(missing_ok=True)
+    if said := saying.ended(r, code, seconds, stop):
+        print(said, file=sys.stderr)
+    if code not in (-2, -15, -9):  # a person ended it
+        home.ended(out, path, "well" if code == 0 else "stopped" if stop or code == 101 or code < 0 else "own", code, {**saying.note(r, stop), "args": cmd[1:]})
+        if stop and stop.kind != "deep" and saying.at_terminal() and alongside.asks():
+            print(f"      고칠 방법: naya why {shown_as(path, out)}" if saying.korean() else f"      what may be done: naya why {shown_as(path, out)}", file=sys.stderr)
+    return code
 
 
 def unreadable(path):
@@ -223,9 +266,21 @@ def main(argv=None):
     argv = [a for a in argv if not (put_in and a == "--calls")]
     alone = argv[:1] == ["run"] and "--alone" in argv
     argv = [a for a in argv if not (alone and a == "--alone")]
+    if argv[:1] == ["run"] and "--held" in argv:
+        from . import alongside
+        argv = [a for a in argv if a != "--held"]
+        alongside.hold()
     if argv[:1] == ["add"]:
         from .fetch import main as add
         return add(argv[1:])
+    if argv[:1] == ["ai"]:
+        from .ai import main as choose
+        return choose(argv[1:])
+    if argv[:1] == ["why"]:
+        return subprocess.call([sys.executable, str(WHY), *argv[1:]])
+    if argv[:1] == ["panel"]:
+        from .panel import main as panel
+        return panel(argv[1:])
     if argv[:1] == ["update"]:
         from .update import main as update
         return update(argv[1:])
@@ -248,9 +303,13 @@ def main(argv=None):
               "       naya.py check|build|verify [NAME], naya.py run [NAME]   what naya.toml names\n"
               "       naya.py add ADDRESS [--version 1.2.0]   the code of another team, out of git into packages/\n"
               "       naya.py update [NAME] [--take]   a new version of it: what it changes here, and then take it\n"
+              "       naya.py ai [NAME [MODEL]]|off   which AI finds repairs and answers an agent fn: ollama, claude, anthropic or company\n"
+              "       naya.py why NAME|FILE.naya [--keep N]   what may be done about a program that has stopped: asks the chosen AI, and tries what it says\n"
               "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection\n"
               "       naya.py run --alone ..   a server without the picture that comes with it in a terminal\n"
-              "       naya.py home [--no-open]   what runs, what the agent did and what needs you, as a picture in the browser",
+              "       naya.py home [--no-open]   what runs, what the agent did and what needs you, as a picture in the browser\n"
+              "       naya.py home|run .. --held   for an app that starts it: it ends when its stdin closes\n"
+              "       naya.py panel FILE.naya --out DIR   for an editor that starts it: what it shows beside the code",
               file=sys.stderr)
         return 2
     if why := unreadable(Path(argv[1])):
@@ -273,6 +332,8 @@ def main(argv=None):
             print(shown(e, on_disk), file=sys.stderr)
             return 1
         print(f"{summary(check)} -> {outdir}/rustc_check.json")
+        if not check["ok"] and (why := (check.get("run") or {}).get("said")):
+            print(why)
         for e in check["errors"]:
             if e["match"] == "extern":
                 print(f"  {e['where']}: {e['message']}")
@@ -292,6 +353,8 @@ def main(argv=None):
         return 3
     if put_in:
         return with_calls(r, argv[1], outdir, prog_args)
+    if argv[0] in ("run", "exe"):
+        speak(r, outdir)
     if argv[0] == "run":
         from . import alongside
         with_picture, heal = not alone and alongside.wanted(web.serves(r.program)), None
@@ -300,6 +363,7 @@ def main(argv=None):
             if not heal:
                 r = compile_source(Path(argv[1]).read_text(encoding="utf-8"), argv[1], swap=True)
                 write(r, argv[1], outdir)
+                speak(r, outdir)
         p = subprocess.run(["cargo", "build", "--quiet", *crates.flags(outdir / "build"), "--message-format=json-render-diagnostics"],
                            cwd=outdir / "build", stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
         crates.keep(outdir / "build")
@@ -308,7 +372,14 @@ def main(argv=None):
         made = [json.loads(ln) for ln in p.stdout.splitlines() if ln.startswith("{")]
         exe_ = next(m["executable"] for m in reversed(made) if m.get("executable"))
         cmd = [exe_, *prog_args]  # where the command was given: a file it names is looked for there (X2)
-        code = alongside.run(cmd, argv[1], outdir, heal) if with_picture else alongside.finish(subprocess.Popen(cmd))
+        from . import ai
+        env = ai.handed(r.program.agents, os.environ)
+        if with_picture:
+            code = alongside.run(cmd, argv[1], outdir, heal, env)
+        elif web.serves(r.program):
+            code = alongside.finish(subprocess.Popen(cmd, stdin=alongside.given(), env=env))
+        else:
+            code = once(r, cmd, argv[1], outdir, env)
         return code if code >= 0 else 128 - code  # stopped by a signal, as a shell tells it
     if argv[0] == "exe":
         return exe(r, outdir, Path(argv[argv.index("-o") + 1]) if "-o" in argv else outdir / Path(argv[1]).stem)

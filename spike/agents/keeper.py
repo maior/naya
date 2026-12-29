@@ -31,7 +31,7 @@ import heal
 import mend
 import seen
 import walk
-from nayac import project
+from nayac import ai, project
 from nayac.errors import NayaError
 
 PORT = 8081  # or the next one that is free, so that a page that stays open finds the next run
@@ -523,7 +523,7 @@ def main(argv=None):
         return 1
     s.korean = korean == "ko"
     if settings and settings.ai == "ask":
-        desk = mend.Mend(a.program, a.events, settings.ai_calls, korean, s.tell)
+        desk = mend.Mend(a.program, a.events, settings.ai_calls, korean, s.tell, ai.chosen(settings, os.environ))
         if a.heal or a.no_heal:
             desk.swap = bool(a.heal)
             healer.append(heal.Heal(k, desk, f"{a.events}.swaps", a.heal, a.no_heal))

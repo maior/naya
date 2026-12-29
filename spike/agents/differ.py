@@ -108,14 +108,15 @@ def run(r, asked, start=None):
     stop = None
     if it.first:
         node, why, at = it.first
-        f = next(f for f in r.program.fns if _holds(f, node))
+        f = holder(r.program, node)
         stop = Stop(f.naya_file, node.pos[0], f.name, why, at)
     return Run(answers, stop, end.code < 0)
 
 
-def _holds(f, node):
+def holder(program, node):
+    """The function in which this stands. What a walk does not reach, as the paths of a server, is of main."""
     from nayac.nodes import walk_exprs
-    return any(e is node for e in walk_exprs(f.body)) or f.name == "main"
+    return next((f for f in program.fns if any(e is node for e in walk_exprs(f.body))), None) or next(f for f in program.fns if f.name == "main")
 
 
 # ---------------------------------------------------------------- what is asked

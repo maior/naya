@@ -23,7 +23,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from . import agent, cage, crates, trial, vfs
-from .driver import build
+from .driver import build, speak
 from .lensmodel import uses_files
 
 
@@ -219,7 +219,8 @@ def run_tests(cargo, out, tests, built, caged=None, start=None):
         return {**judged(tests, p.stdout, p.returncode), "isolated": r.isolated}
     p = subprocess.run([cargo, "run", "--quiet", *crates.flags(out / "build")], cwd=out / "build", capture_output=True, stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace",
                        env=dict(os.environ), timeout=60)
-    return judged(tests, p.stdout, p.returncode)
+    got, at = judged(tests, p.stdout, p.returncode), p.stderr.find("[!_!]")
+    return {**got, "said": p.stderr[at:].rstrip()} if at >= 0 else got
 
 
 def judged(tests, stdout, code):
@@ -237,7 +238,8 @@ def judged(tests, stdout, code):
 def verify(path, out, ran=None):
     """ran: see check_build. A program with files or time is judged on the build that stays in its folder and has a known clock."""
     start = vfs.start_files(path)
-    r, outdir = build(path, out)
+    r, outdir = build(path, out, alone=True)
+    speak(r, outdir)
 
     def tried():
         exe = trial.native(r, path, outdir / "trial", outdir / "build/target")

@@ -46,9 +46,10 @@ class Calls:
 
 
 class Mend:
-    def __init__(self, program, events, most, language, changed):
+    def __init__(self, program, events, most, language, changed, choice=None):
         """changed(): somebody should look at state() again."""
         self.path, self.language, self.changed = Path(program), language, changed
+        self.choice = choice  # which model is asked (nayac/ai.py)
         self.prove = None  # as in explain.explain, when the agent may act by itself (heal.py)
         self.runs, self.swap = self.path, False  # what runs may be a repaired one (heal.py)
         self.calls, self.token = Calls(f"{events}.ai", most), secrets.token_hex(16)
@@ -81,11 +82,11 @@ class Mend:
     def work(self, on, key, event):
         def told(step):
             if step == "ask" and not self.calls.take():
-                raise explain.NoAnswer("no more questions today")
+                raise explain.NoAnswer("no more questions today", "오늘은 더 물을 수 없습니다")
             self.step(on, key, {"step": step})
         try:
             p = explain.Program(on, self.path, self.swap)
-            x = explain.explain(p, event, language=self.language, told=told, prove=self.prove)
+            x = explain.explain(p, event, language=self.language, told=told, prove=self.prove, choice=self.choice)
             with self.lock:
                 self.found[on, key] = x
             self.step(on, key, {"step": "done", "file": self.path.name, "line": x.line, "cause": x.cause, "question": x.question, "why": x.why,

@@ -232,3 +232,10 @@ def test_nothing_is_said_against_a_right_repair(server, name, changes):
 @pytest.mark.parametrize("server, name, changes", WRONG, ids=[f"{s}: {n}" for s, n, _ in WRONG])
 def test_what_a_wrong_repair_does_to_others_is_found(server, name, changes):
     assert on(server, changes).changed
+
+
+def test_a_stop_is_in_the_function_that_holds_it_also_when_main_is_written_first():
+    main = 'fn main() throws {\n    serve(8080) {\n        "GET /share" -> Response(200, share(0))\n        "GET /own" -> Response(200, "${6 / own()}")\n    }?\n}\n'
+    r = compile_source(main + '\nfn share(n: Int) -> String = "${6 / n}"\n\nfn own() -> Int = 0\n', "s.naya")
+    assert differ.run(r, [["GET", "/share", ""]]).stop.fn == "share"
+    assert differ.run(r, [["GET", "/own", ""]]).stop.fn == "main"  # what stands in main itself is of main

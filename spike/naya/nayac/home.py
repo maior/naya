@@ -36,6 +36,7 @@ from .modules import load
 
 PROGRAM = Path(__file__).with_name("home.naya")
 CHECKED = "checked.json"  # in out/NAME: what naya verify found, and of which files
+LAST = "last.json"  # beside it: how the last run of a program that ends has ended (driver.py)
 OPENED = Path("out/opened.json")  # the pages that were opened from here, and how old they were
 RECORD, PAGE = "events.jsonl", ".page"  # what a server writes (alongside.py), and beside it the address of its picture (agents/keeper.py)
 REVIEW = Path("naya-review/result.html")  # agent/author.py
@@ -55,17 +56,42 @@ def digest(path):
         return ""
 
 
-def forget(out):
-    (Path(out) / CHECKED).unlink(missing_ok=True)
+def forget(out, what=CHECKED):
+    (Path(out) / what).unlink(missing_ok=True)
+
+
+def beside(file):
+    """The files that a program can be made of, as they are now. A repair that was written beside it (agents/once.py) is no part of it."""
+    file = Path(file)
+    return {p.as_posix(): digest(p) for p in sorted(file.parent.iterdir()) if p.suffix in (".naya", ".rs") and (p == file or not re.search(r"\.fix\d*\.naya$", p.name))}
+
+
+def ended(out, file, kind, code, why):
+    """kind: "well", "stopped" or "own", a number that the program itself chose."""
+    Path(out).mkdir(parents=True, exist_ok=True)
+    (Path(out) / LAST).write_text(json.dumps({"file": Path(file).name, "kind": kind, "code": code, "at": int(time.time() * 1000), "files": beside(file), **why}, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def ran(out, korean, name=None, asks=False):
+    """The last run, as long as the program is still the one that ran; else nothing. asks: did a person choose an AI for this project?"""
+    n = noted(Path(out) / LAST)
+    try:
+        if n["kind"] not in ("well", "stopped", "own") or any(digest(f) != was for f, was in n["files"].items()):
+            return []
+        where = (f"{n['fn']} {int(n['line'])}번 줄" if korean else f"{n['fn']}, line {int(n['line'])}") if "fn" in n else ""
+        found = noted(Path(out) / "why.json") or {}  # by naya why (agents/once.py)
+        ways = len(found["found"]["options"]) if found.get("at") == n["at"] else -1
+        return [{"name": name or str(n["file"]), "asks": asks and "fn" in n, "ways": ways, "found": str(Path(out) / "why.html") if ways > 0 else "", "kind": n["kind"], "code": int(n["code"]), "clock": clock(n["at"], korean), "where": where,
+                 "why": str(n["ko" if korean else "en"]) if where else "", "way": [str(w) for w in n["way"]] if where else []}]
+    except (KeyError, TypeError, AttributeError, ValueError, OSError):
+        return []
 
 
 def note(out, file, ok, tests=()):
     """What naya verify found out about a program. Any .naya or .rs file beside it that changes later makes the note old: which of them it
     imports is not known when it does not compile."""
-    file = Path(file)
-    files = {p.as_posix(): digest(p) for p in sorted(file.parent.iterdir()) if p.suffix in (".naya", ".rs")}
     Path(out).mkdir(parents=True, exist_ok=True)
-    (Path(out) / CHECKED).write_text(json.dumps({"ok": ok, "passed": sum(bool(t["pass"]) for t in tests), "tests": len(tests), "files": files}, indent=1) + "\n", encoding="utf-8")
+    (Path(out) / CHECKED).write_text(json.dumps({"ok": ok, "passed": sum(bool(t["pass"]) for t in tests), "tests": len(tests), "files": beside(file)}, indent=1) + "\n", encoding="utf-8")
 
 
 def checked(out):
@@ -229,11 +255,12 @@ def facts(root, bars=None):
     """All that home.naya has to know of the project in this folder. bars: a dict that gets what each running server answered of late, and when
     the agent stopped the last stop."""
     f = {"korean": (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or "").startswith("ko"),
-         "project": "", "trouble": "", "running": [], "did": [], "parts": [], "updates": [], "reviews": reviews(root), "files": []}
+         "project": "", "trouble": "", "running": [], "did": [], "parts": [], "updates": [], "reviews": reviews(root), "files": [], "runs": []}
     if not (root / project.FILE).exists():
         found = [(p.name, text(p)) for p in sorted(root.glob("*.naya"))]
         f["files"] = [n for n, t in found if re.search(r"^\s*fn\s+main\b", t, re.MULTILINE)][:MOST]
         f["korean"] |= any(re.search("[가-힣]", t) for _, t in found)
+        f["runs"] = ran("out", f["korean"])
         return f
     try:
         p = project.read(project.FILE)
@@ -254,6 +281,7 @@ def facts(root, bars=None):
         f["did"] += [{"name": x.name, "page": url or "", "where": r["where"], "clock": clock(r["at"], f["korean"]), "seconds": max(1, round((r["at"] - r["first"]) / 1000)), "file": r["file"]} for r in mended]
         state, passed, tests = checked(out)
         f["parts"].append({"name": x.name, "kind": kind(x), "file": str(x.file), "record": str(record), "state": state, "passed": passed, "tests": tests, "stops": 0 if url else stops(record, mended)})
+        f["runs"] += ran(out, f["korean"], x.name, p.ai == "ask")
     f["updates"] = updates(root)
     return f
 
