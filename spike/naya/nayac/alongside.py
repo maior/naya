@@ -21,6 +21,15 @@ HELD = threading.Event()  # an app started this and holds its stdin: a person lo
 ALERTS = "NAYA_ALERT_"  # who is to be told when something goes wrong: only the keeper needs to know
 
 
+def stdin():
+    """The lines that come on stdin, for this process alone: what it starts finds an empty one. On Windows a program that inherits a line on which
+    somebody waits stands still before it has begun."""
+    line, nothing = os.dup(0), os.open(os.devnull, os.O_RDONLY)
+    os.dup2(nothing, 0)
+    os.close(nothing)
+    return open(line, "rb")
+
+
 def hold():
     """--held: when stdin closes, also because the app was killed, this is the same as Ctrl+C."""
     HELD.set()
@@ -28,8 +37,10 @@ def hold():
         import ctypes
         ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
 
+    line = stdin()
+
     def until():
-        while os.read(0, 4096):
+        for _ in line:
             pass
         if hasattr(signal, "pthread_kill"):  # it has to reach the thread that waits for the program
             signal.pthread_kill(threading.main_thread().ident, signal.SIGINT)

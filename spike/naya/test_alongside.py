@@ -449,6 +449,25 @@ def test_a_program_that_an_app_holds_finds_no_input_and_can_be_ended(folder):
     assert p.wait(10) != 0 and "Traceback" not in p.stdout.read()
 
 
+def test_what_comes_on_stdin_is_for_this_process_alone(tmp_path):
+    """On Windows a program that inherits a line on which somebody waits does not even start: cargo stood still under the keeper."""
+    (tmp_path / "it.py").write_text(f"""import subprocess, sys, threading
+sys.path.insert(0, {str(HERE)!r})
+from nayac import alongside
+line, got = alongside.stdin(), []
+t = threading.Thread(target=lambda: got.extend(line))
+t.start()
+p = subprocess.run([sys.executable, "-c", "import sys; print(len(sys.stdin.read()))"], stdout=subprocess.PIPE, text=True, timeout=20)
+print("child", p.stdout.strip(), flush=True)
+t.join()
+print(got)
+""", encoding="utf-8")
+    p = subprocess.Popen([sys.executable, str(tmp_path / "it.py")], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    first = p.stdout.readline()
+    rest, _ = p.communicate("one\ntwo\n", timeout=30)
+    assert first == "child 0\n" and "one" in rest and "two" in rest and p.returncode == 0
+
+
 # ---------------------------------------------------------------- beside the code, whoever has started it
 class Editor:
     """naya panel, as an editor has it open."""

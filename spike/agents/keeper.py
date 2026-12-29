@@ -32,7 +32,7 @@ import mend
 import person
 import seen
 import walk
-from nayac import ai, live, project, saying
+from nayac import ai, alongside, live, project, saying
 from nayac.errors import NayaError
 from nayac.flow import NOTE, called, says
 
@@ -513,8 +513,10 @@ def main(argv=None):
     if a.held:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)  # who ends a service tells every process: this one still has to say so
 
+        line = alongside.stdin()
+
         def held():
-            for ln in sys.stdin.buffer:
+            for ln in line:
                 if ln == b"stopped\n":  # the server has stopped, and somebody may want to know why (alongside.py)
                     gone.set()
                 elif healer:
