@@ -51,6 +51,12 @@ def test_a_repair_that_cannot_be_put_in_is_no_success():
     assert told[-1] == (3, "person")
 
 
+def test_waiting_for_the_person_is_no_step_of_the_agent():
+    here = state({"K": {"step": "ask"}}, alone=False), state({"K": {"step": "try"}}, alone=False)
+    assert walked(*here, state({"K": {"step": "try"}}, "person", alone=False))[0] == [(1, None), (2, None)]
+    assert walked(*here, state({"K": {"step": "try"}}, "build", alone=False))[0] == [(1, None), (2, None), (3, None)]
+
+
 @pytest.mark.parametrize("off, name", [({"alone": False}, "off"), ({"able": False}, "cannot"), ({"rests": True}, "rests"), ({"ended": True}, "off")])
 def test_an_agent_that_does_nothing_by_itself_does_not_say_that_it_saw_something(off, name):
     told, last = walked(state(**off))

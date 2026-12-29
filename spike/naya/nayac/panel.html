@@ -122,6 +122,6 @@ function draw(s){S=s;const t=W=s.korean?T.ko:T.en;document.documentElement.lang=
   part('ways',[s.options,s.busy],()=>s.options.map((o,n)=>{const c=el('section'),d=el('div'),p=el('div','screen'),b=press(t.take,()=>vs.postMessage({do:'keep',n:n+1}));d.append(el('h3','',o.title),el('p','mute',o.gets));p.append(...o.before.map(x=>el('i','',x)),...o.after.map(x=>el('b',o.refused?'no':'',x)));b.disabled=s.busy;c.append(d,p,b);return c}));
   $('hint').className=s.kept?'done':'mute';part('hint',s.hint,()=>s.hint?[s.hint]:[]);
   part('act',s.button,()=>{if(!s.button)return[];$('act').onclick=()=>vs.postMessage(s.button);return[s.button.text]});
-  const see=s.kept?'hint':s.options.length&&!s.busy?'ask':s.ops?.choice&&asked?'choice':'';if(see!==at){at=see;if(see)$(see).scrollIntoView({block:see=='ask'?'start':see=='hint'?'end':'nearest'})}} // what was asked for comes into view
+  const see=s.who?'head':s.kept?'hint':s.options.length&&!s.busy?'ask':s.ops?.choice&&asked?'choice':'';if(see!==at){at=see;if(see)$(see).scrollIntoView({block:see=='ask'||see=='head'?'start':see=='hint'?'end':'nearest'})}} // what was asked for comes into view
 addEventListener('message',e=>{if(e.data&&e.data.state){CLAUDE=!!e.data.claude;draw(e.data.state)}});new ResizeObserver(()=>{if(S&&$('flow').clientWidth!==wide)draw(S)}).observe(document.body);vs.postMessage({ready:true});
 </script></body></html>

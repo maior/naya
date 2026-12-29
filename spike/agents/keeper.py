@@ -29,6 +29,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import alerts
 import heal
 import mend
+import person
 import seen
 import walk
 from nayac import ai, project
@@ -387,7 +388,7 @@ class Answer(BaseHTTPRequestHandler):
             if said.get("do") == "back" and s.heal:
                 s.heal.back()
                 event = None
-            elif not event and said.get("do") == "swap" and s.heal and s.heal.waits(said.get("key")):  # the agent refuses it so far
+            elif not event and said.get("do") in ("swap", "keep") and s.heal and s.heal.waits(said.get("key")):  # the agent refuses it so far
                 event = said["key"]
             elif not event or said.get("do") not in ("ask", "keep", *(["swap"] if s.heal else [])):
                 raise mend.No(400, "no such stop")
@@ -396,7 +397,7 @@ class Answer(BaseHTTPRequestHandler):
                     s.heal.swap(said["key"], said.get("option"))
                 status, got = 202, {}
             elif said["do"] == "keep":
-                status, got = 200, {"file": s.mend.keep(said["key"], said.get("option"))}
+                status, got = 200, {"file": s.mend.keep(said["key"], said.get("option"), s.heal.before(said["key"]) if s.heal else None)}
             elif s.state["changed"]:
                 raise mend.No(409, "the program was changed since")
             else:
@@ -511,7 +512,7 @@ def main(argv=None):
         desk = mend.Mend(a.program, a.events, settings.ai_calls, korean, s.tell, ai.chosen(settings, os.environ))
         if a.heal or a.no_heal:
             desk.swap = bool(a.heal)
-            healer.append(heal.Heal(k, desk, f"{a.events}.swaps", a.heal, a.no_heal))
+            healer.append(heal.Heal(k, desk, f"{a.events}.swaps", a.heal, a.no_heal, person=person.Here(korean == "ko")))
             s.heal = healer[0]
             s.heal.about = s.about
             if settings.heal == "refuse":
@@ -573,6 +574,8 @@ def main(argv=None):
     except KeyboardInterrupt:
         pass
     finally:
+        if healer:
+            healer[0].person.close()
         where.unlink(missing_ok=True)
     return 0
 

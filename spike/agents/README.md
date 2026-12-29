@@ -60,6 +60,7 @@ NAYA_EVENTS=my.events ./my-server
 | `keeper.py`, `live.html`, `test_keeper.py` | 지킴이와 그림, 시험 |
 | `alerts.py`, `test_alerts.py` | 화면을 보지 않는 사람에게 알리기: 무엇을, 누구에게, 몇 번 |
 | `heal.py`, `test_heal.py` | 고른 안을 도는 서버에 넣는 버튼과 되돌리기 버튼. `heal = "refuse"`이면 증명된 거절은 에이전트가 스스로 넣는다(`Alone`). 바꾸는 일은 `naya run`이 한다(`nayac/bench.py`, `nayac/swap.py`) |
+| `person.py`, `test_person.py` | 도는 서버를 바꾸거나 되돌리기 전에 컴퓨터가 본인인지 묻는다. 맥은 지문이나 컴퓨터 암호이고, 리눅스는 아직 물을 수 없어 바꾸지 않는다 |
 | `walk.py`, `test_walk.py` | 에이전트가 지금 어느 걸음에 있는지. `naya run`의 터미널, 서버의 그림, `naya`, `naya home`이 모두 여기서 읽는다 |
 | `healing.py` | 저장해 둔 고칠 안을 모두 넣어 보고 되돌려 보는 시험 |
 | `mend.py`, `test_mend.py` | 그림의 "까닭 찾기" 버튼: 누가 누르는지, 하루 몇 번인지, 고른 안을 파일로 쓰기 |

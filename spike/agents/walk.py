@@ -68,7 +68,7 @@ class Walk:
 
     def on(self, key, jobs, heal, alone, does):
         job, now = jobs.get(key), heal and heal["now"]
-        if heal and heal["step"] and not heal["back"]:
+        if heal and heal["step"] not in (None, "person") and not heal["back"]:  # while a person is asked (person.py) the agent does nothing
             return self.step(3 if heal["step"] == "build" else 4)
         if now and now["by"] == "agent" and now.get("key") == key and self.walk["at"] >= 3:
             return self.end("done", True, now["at"])

@@ -104,6 +104,7 @@ class Live:
         stops = [g for g in hot if g["event"] == "stop"]
         held = self.places.get(now["key"]) if now and now["by"] == "agent" else None
         working = bool(step) or w["state"] == "work"
+        can = heal.get("person", True)  # else this computer cannot ask whether it was a person who pressed (agents/person.py)
         words = w["ko" if korean else "en"]
         words = words | {"say": words["say"][:1].upper() + words["say"][1:]}
         text, wrong = self.note or ("", "")
@@ -117,6 +118,8 @@ class Live:
         if s["ended"]:
             out |= ({"tone": "bad", "title": say("The server stopped", "서버가 멈췄습니다"), "say": where(first), "foot": say("Agent: the server stopped", "에이전트: 서버가 멈췄습니다")} if first else
                     {"tone": "wait", "title": say("The server has ended", "서버가 꺼졌습니다"), "say": say("This is how it looked last", "마지막 모습입니다"), "foot": say("Agent: the server has ended", "에이전트: 서버가 꺼졌습니다")})
+        elif step == "person":
+            out |= {"who": True, "tone": "wait", "title": say("Please confirm that it is you", "본인인지 확인해 주세요"), "say": say("A window of this computer asks for your fingerprint or its password. Until then nothing changes", "이 컴퓨터가 띄운 창에 지문이나 암호를 넣어 주세요. 그때까지 아무것도 바뀌지 않습니다"), "foot": say("Waiting for you to confirm", "본인 확인을 기다리는 중")}
         elif working:
             own = walk and w["state"] == "work" and walk["own"]
             out |= {"tone": "work", "title": say("Going back to the server before", "전 서버로 되돌리고 있습니다") if heal.get("back") else say("The agent is holding it", "에이전트가 막고 있습니다") if own else say("The repaired server is put in", "고친 서버로 바꾸고 있습니다") if step else say("The agent looks for what may be done", "에이전트가 고칠 방법을 찾고 있습니다"),
@@ -138,10 +141,15 @@ class Live:
             hint.append(say(f"It is in the file {text}", f"{text} 파일에 두었습니다"))
         if wrong:
             hint.append(say("It was not done: ", "하지 못했습니다: ") + wrong)
-        if heal.get("error"):
+        if heal.get("denied"):
+            hint.append({"no": say("It was not confirmed, so nothing has changed", "승인하지 않아서 아무것도 바꾸지 않았습니다"), "late": say("Nobody confirmed it in time, so nothing has changed", "아무도 승인하지 않아 아무것도 바꾸지 않았습니다")}.get(
+                heal["denied"], say("This computer cannot ask who is there, so nothing has changed. Is a password set for it?", "이 컴퓨터가 본인인지 물을 수 없어 아무것도 바꾸지 않았습니다. 컴퓨터에 암호가 있는지 봐 주세요")))
+        elif heal.get("error"):
             hint.append(say("It was not replaced, and the server goes on: ", "바꾸지 못했고, 돌던 서버가 그대로 돕니다: ") + heal["error"])
         if now and not working and not kept:
             hint.append(say(f"The file of the program is as it was; the repair is in {now['file']}", f"원래 파일은 그대로입니다. 고친 것은 {now['file']}에 있습니다"))
+            if not can:
+                hint.append(say("To take the repair out, start it again: this computer cannot ask who is there", "고친 것을 빼려면 껐다 켜세요. 이 컴퓨터는 본인인지 물을 수 없습니다"))
         try:
             same = self.file.read_text(encoding="utf-8") == self.text
         except (OSError, UnicodeDecodeError):
@@ -152,7 +160,7 @@ class Live:
         mark = now and len(bars) - 1 - (step_now - int(now["at"] / 1000 // s["flow"]["span"]))
         out |= {"hint": "\n".join(hint), "ops": {"live": not s["ended"], "url": url, "port": s["port"], "numbers": self.numbers(s, bars, say), "bars": bars, "minutes": s["flow"]["span"] * len(bars) // 60, "mark": mark if now and mark >= 0 else None,
                 "addresses": [self.address(x, names, s, hot, held, say) for x in self.ways], "steps": self.walked(walk, words, steps), "seconds": self.took(walk), "give": give, "agent": self.may(w["state"], heal, mend, say), "alerts": s.get("alerts") or [], "choice": choice, "ask": ask,
-                "back": {"title": now["title"], "by": now["by"]} if now and not working and not s["ended"] else None}}
+                "back": {"title": now["title"], "by": now["by"]} if now and can and not working and not s["ended"] else None}}
         return out
 
     def give(self, korean):
@@ -183,14 +191,14 @@ class Live:
             return None, None, []
         if now and now["others"] and not s["ended"]:
             every = [{"option": now["option"], "title": now["title"], "gets": now["gets"], "status": now["status"], "on": True}, *now["others"]]
-            return {"key": now["key"], "cause": "", "question": now.get("question") or "", "act": "swap", "options": [self.option(o, o["option"]) for o in every]}, None, []
+            return {"key": now["key"], "cause": "", "question": now.get("question") or "", "act": "swap" if heal.get("person", True) else "keep", "options": [self.option(o, o["option"]) for o in every]}, None, []
         if not first:
             return None, None, []
         if mend is None:
             return None, None, [say("To have an AI look for what may be done, choose one in the terminal: naya ai", "고칠 방법까지 찾게 하려면 터미널에서 AI를 고르세요: naya ai")]
         job, hint = mend["jobs"].get(first["key"]), []
         if job and job["options"]:
-            act = "swap" if heal.get("able") and not s["ended"] else "keep"
+            act = "swap" if heal.get("able") and heal.get("person", True) and not s["ended"] else "keep"
             return {"key": first["key"], "cause": job["cause"] or "", "question": job["question"] or "", "act": act, "options": [self.option(o, n) for n, o in enumerate(job["options"])]}, None, []
         if job:
             hint.append(say("No repair was found that can be used: ", "쓸 수 있는 고침을 찾지 못했습니다: ") + str(job.get("why") or ""))

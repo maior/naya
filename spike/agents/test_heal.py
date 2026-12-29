@@ -19,6 +19,7 @@ sys.path[:0] = [str(HERE), str(HERE.parent / "naya")]
 import explain
 import heal
 import keeper
+import person
 import seen
 from nayac import project
 from test_alerts import Messenger
@@ -28,12 +29,45 @@ from test_mend import TOML, Desk
 real = pytest.mark.skipif(os.name == "nt" or shutil.which("cargo") is None, reason="Windows has another way to hand over a port" if os.name == "nt" else "needs Rust")
 HEAL = TOML % 5 + 'heal = "ask"\n'
 ALONE = TOML % 5 + 'heal = "refuse"\n'
+# A person cannot be there in a test. The keeper that these runs start is not the one of Naya, but this file, in which something else answers for them:
+# Naya itself has no setting for that, or a program could use it too.
+KEEPER = f"""import sys, time
+from pathlib import Path
+sys.path[:0] = [{str(HERE)!r}, {str(HERE.parent / "naya")!r}]
+import keeper, person
+AT = Path(__file__).parent
+class Finger(person.Here):
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.why = "no way to ask" if (AT / "finger").read_text() == "cannot" else None
+    def ask(self, words):
+        with open(AT / "finger.asked", "a", encoding="utf-8") as f:
+            f.write(person.reason(words, False) + "\\n")
+        time.sleep(0.5)
+        if (got := (AT / "finger").read_text()) == "yes":
+            return {{"how": "a test"}}
+        raise person.No(got, "it was not approved")
+person.Here = Finger
+if __name__ == "__main__":
+    sys.exit(keeper.main())
+"""
+NAYA = f"""import sys
+from pathlib import Path
+sys.path.insert(0, {str(HERE.parent / "naya")!r})
+from nayac import alongside, main
+alongside.KEEPER = Path(__file__).with_name("keeper_of_the_test.py")
+sys.exit(main())
+"""
 ZERO = {"id": "Z", "card": "B", "amount": 90000, "months": 0}
 
 
 class Run:
-    def __init__(self, folder, src=CARD, toml=HEAL, said=SAID):
+    def __init__(self, folder, src=CARD, toml=HEAL, said=SAID, finger="yes"):
+        """finger: what the person says when the computer asks for them: yes, no, late, or cannot (be asked)."""
         self.folder, self.own, self.lines = folder, Messenger(), []
+        self.finger(finger)
+        (folder / "keeper_of_the_test.py").write_text(KEEPER, encoding="utf-8")
+        (folder / "naya_of_the_test.py").write_text(NAYA, encoding="utf-8")
         (folder / "card.naya").write_text(re.sub(r"serve\(\d+", "serve(0", src), encoding="utf-8")
         (folder / "naya.toml").write_text(toml, encoding="utf-8")
         (folder / "model.py").write_text(f"import sys\nopen({str(folder / 'asked.txt')!r}, 'w', encoding='utf-8').write(sys.stdin.read())\n", encoding="utf-8")
@@ -42,10 +76,20 @@ class Run:
         with open(folder / "model.py", "a", encoding="utf-8") as f:  # what is said last is said again
             f.write(f"from pathlib import Path\nat = Path({str(folder)!r})\nn = len(list(at.glob('question*')))\n(at / f'question{{n}}').write_text('')\n"
                     "f = at / f'said{n}.txt'\nprint((f if f.exists() else max(at.glob('said*.txt'))).read_text(encoding='utf-8'))\n")
-        self.p = subprocess.Popen([sys.executable, str(HERE.parent / "naya/naya.py"), "run", "card.naya"], cwd=folder, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+        self.p = subprocess.Popen([sys.executable, str(folder / "naya_of_the_test.py"), "run", "card.naya"], cwd=folder, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8",
                                   env={**os.environ, "NAYA_ALERT_WEBHOOK": self.own.url, "NAYA_AI": f'"{sys.executable}" "{folder / "model.py"}"', "LANG": "en"})
         threading.Thread(target=lambda: self.lines.extend(self.p.stderr), daemon=True).start()
         self.port, self.picture = int(self.until(r"serving on http://127\.0\.0\.1:(\d+)")), int(self.until(r"picture +http://127\.0\.0\.1:(\d+)"))
+
+    def finger(self, says):
+        (self.folder / "finger").write_text(says)
+
+    def asked(self):
+        f = self.folder / "finger.asked"
+        return f.read_text(encoding="utf-8").splitlines() if f.exists() else []
+
+    def swaps(self):
+        return [json.loads(ln) for f in self.folder.glob("out*/*.swaps") for ln in f.read_text(encoding="utf-8").splitlines()]
 
     def until(self, pattern):
         for _ in range(1200):
@@ -126,7 +170,7 @@ def test_a_repair_is_put_in_and_the_old_server_comes_back(run):
     first = r.ask("POST", "/payments", paid)  # known already: 200 and not 201
     assert first[0] == 200 and r.ask("POST", "/payments", ZERO)[0] == 500
     d = r.desk()
-    assert d.state["heal"] == {"able": True, "why": None, "step": None, "back": False, "error": None, "now": None}
+    assert d.state["heal"] == {"able": True, "why": None, "step": None, "back": False, "error": None, "denied": None, "person": True, "now": None}
     d.post(do="ask")
     d.done()
     key = d.key
@@ -134,7 +178,7 @@ def test_a_repair_is_put_in_and_the_old_server_comes_back(run):
     assert d.post(do="swap", option=0).status == 202
     assert d.post(do="swap", option=0).status == 409  # pressed twice
     steps, state = healed(d)
-    assert steps == ["build", "hand"] and state["heal"]["error"] is None, state["heal"]
+    assert steps == ["person", "build", "hand"] and state["heal"]["error"] is None, state["heal"]
     assert (state["heal"]["now"]["title"], state["heal"]["now"]["file"]) == ("Pay at once", "card.fix.naya")
     assert r.ask("POST", "/payments", ZERO)[0] == 201  # what the person has chosen
     assert r.ask("POST", "/payments", paid) == first  # it is in the ledger: the same payment is not taken twice
@@ -147,11 +191,13 @@ def test_a_repair_is_put_in_and_the_old_server_comes_back(run):
     steps, state = healed(d)
     said = "".join(r.lines)  # in the terminal too: a file that is not changed is easily forgotten
     assert "replaced " in said and "card.naya is as it was" in said and "put back " in said
-    assert steps == ["hand"] and state["heal"]["now"] is None and state["heal"]["error"] is None
+    assert steps == ["person", "hand"] and state["heal"]["now"] is None and state["heal"]["error"] is None
     assert r.ask("POST", "/payments", {**ZERO, "id": "Z2"})[0] == 500 and r.ask("POST", "/payments", paid) == first
     assert r.ask("POST", "/payments", ZERO)[0] == 200  # taken by the repaired one, known to the old one
     assert d.post(do="back", key=None).status == 400
     told = [json.loads(ln) for ln in next(r.folder.glob("out*/*.swaps")).read_text(encoding="utf-8").splitlines()]
+    assert [(x["by"], x["confirmed"]["how"]) for x in told] == [("person", "a test")] * 2 and all(x["confirmed"]["at"] for x in told)
+    assert len(r.asked()) == 2 and "Pay at once" in r.asked()[0]
     assert [x["do"] for x in told] == ["swap", "back"] and told[0]["to"] == told[1]["from"] != told[0]["from"] == told[1]["to"] and "P1" not in json.dumps(told)
     d.live.close()
     until = time.time() + 20
@@ -241,7 +287,7 @@ def test_the_keeper_knows_the_lines_of_the_rust_that_runs(tmp_path):
     """A server that can be replaced has more Rust in it, so its stops tell of other lines."""
     (tmp_path / "card.naya").write_text(CARD, encoding="utf-8")
     told, known = [], []
-    h = heal.Heal(SimpleNamespace(knows=known.append), SimpleNamespace(path=tmp_path / "card.naya"), tmp_path / "log", tmp_path, say=told.append)
+    h = heal.Heal(SimpleNamespace(knows=known.append), SimpleNamespace(path=tmp_path / "card.naya"), tmp_path / "log", tmp_path, say=told.append, person=SimpleNamespace(why=None, ask=lambda words: {"how": "a test"}))
     h.ready(tmp_path / "card.naya")
     spans = [p.fns["main"]["rust_span"] for p in (known[0], seen.Program(tmp_path / "card.naya", swap=True), seen.Program(tmp_path / "card.naya"))]
     assert spans[0] == spans[1] != spans[2] and told == [{"do": "swap", "file": str(tmp_path / "card.naya")}]
@@ -252,13 +298,17 @@ def test_a_server_that_has_ended_is_not_replaced(tmp_path):
     ended, told = [True], []
     (tmp_path / "new.naya").write_text(CARD + "\n// more\n", encoding="utf-8")
     desk = SimpleNamespace(path=tmp_path / "card.naya", runs=tmp_path / "new.naya", changed=lambda: None)
-    h = heal.Heal(SimpleNamespace(state=lambda: {"ended": ended[0]}), desk, tmp_path / "log", tmp_path, say=told.append)
+    h = heal.Heal(SimpleNamespace(state=lambda: {"ended": ended[0]}), desk, tmp_path / "log", tmp_path, say=told.append, person=SimpleNamespace(why=None, ask=lambda words: {"how": "a test"}))
     h.runs.append({"path": tmp_path / "new.naya", "now": {}})
     with pytest.raises(heal.No, match="has ended"):
         h.back()
     assert told == [] and h.state()["step"] is None
     ended[0] = False
     h.back()  # the control
+    for _ in range(200):
+        if told:
+            break
+        time.sleep(0.02)
     assert told == [{"do": "back"}] and h.state()["step"] == "hand"
     h.answer({"done": True})
     assert desk.runs == tmp_path / "card.naya" and h.state()["step"] is None  # the next stop is of the program that runs now
@@ -335,14 +385,35 @@ def test_the_compiler_says_no_even_when_no_request_showed_a_difference(tmp_path,
 class Stopped:
     """A keeper and a desk that have a stop to show, without a server."""
 
-    def __init__(self, folder, *repairs, why=None):
+    def __init__(self, folder, *repairs, why=None, finger="yes"):
         p, found = options(folder, *repairs)
         self.asked, self.told, self.jobs, self.no = [], [], {}, None
         x = explain.Explained(options=found, question="What about 0 months?", program=p)
         self.p, self.p_ended = SimpleNamespace(lens=p.compiled.lens), False
-        self.desk = SimpleNamespace(path=p.path, runs=p.path, changed=lambda: None, ask=self.ask, job=lambda key: self.jobs.get(key), get=lambda key, on=None: x, keep=lambda key, option, on=None: "card.fix.naya")
-        self.h = heal.Heal(self, self.desk, folder / "log", folder / "repaired", why, say=self.told.append)
+        self.desk = SimpleNamespace(path=p.path, runs=p.path, changed=lambda: None, ask=self.ask, job=lambda key: self.jobs.get(key), get=lambda key, on=None: x, keep=self.keep)
+        self.finger, self.words, self.kept = finger, [], []
+        self.go = threading.Event()
+        self.go.set()
+        self.h = heal.Heal(self, self.desk, folder / "log", folder / "repaired", why, say=self.told.append, person=SimpleNamespace(why="no way" if finger == "cannot" else None, ask=self.sure))
         self.alone = heal.Alone(self.h)
+
+    def keep(self, key, option, on=None):
+        self.kept.append(option)
+        return "card.fix.naya"
+
+    def sure(self, words):
+        self.words.append(words)
+        assert self.go.wait(20)
+        if self.finger == "yes":
+            return {"how": "a test"}
+        raise person.No(self.finger, "it was not approved")
+
+    def over(self, ok):
+        for _ in range(200):
+            if ok():
+                return
+            time.sleep(0.02)
+        raise AssertionError((self.h.state(), self.told))
 
     def ask(self, key, event):
         if self.no:
@@ -415,9 +486,127 @@ def test_the_agent_does_not_undo_what_a_person_has_undone(tmp_path):
     s.look()
     s.h.answer({"done": True})
     s.h.back()
+    s.over(lambda: len(s.told) == 2)
     s.h.answer({"done": True})
     s.told.clear()
     assert s.h.state()["alone"]["rests"] and s.look() == [] and s.asked == ["K"]
+
+
+def test_nothing_begins_before_the_person_has_confirmed_it(tmp_path):
+    s = Stopped(tmp_path, WHOLE)
+    s.go.clear()
+    s.h.swap("K", 0)
+    s.over(lambda: s.words)
+    assert s.h.state()["step"] == "person" and s.told == s.kept == [] and not (tmp_path / "log").exists()
+    assert (s.words[0]["do"], s.words[0]["title"], s.words[0]["status"]) == ("swap", "Pay at once", 201) and s.words[0]["program"] == s.desk.path.name
+    with pytest.raises(heal.No, match="being done"):  # one window at a time
+        s.h.swap("K", 0)
+    s.go.set()
+    s.over(lambda: s.told)
+    s.h.answer({"done": True})
+    kept = json.loads((tmp_path / "log").read_text())
+    assert (kept["by"], kept["confirmed"]["how"]) == ("person", "a test") and s.kept == [0] and s.h.state()["now"]["file"] == "card.fix.naya"
+
+
+@pytest.mark.parametrize("says", ["no", "late", "cannot"])
+def test_without_the_person_nothing_changes_and_nobody_is_named(tmp_path, says):
+    s = Stopped(tmp_path, WHOLE)
+    s.finger = says
+    s.h.swap("K", 0)
+    s.over(lambda: s.h.state()["error"])
+    h = s.h.state()
+    assert (h["denied"], h["step"], h["now"]) == (says, None, None) and s.told == s.kept == [] and not (tmp_path / "log").exists()
+    s.finger = "yes"  # and the next press is a new question
+    s.h.swap("K", 0)
+    s.over(lambda: s.told)
+    assert s.h.state()["denied"] is None and s.h.state()["error"] is None and len(s.words) == 2
+
+
+def test_going_back_needs_the_person_too(tmp_path):
+    s = Stopped(tmp_path, SAFE)
+    assert s.look() == ["swap"] and s.words == []  # the agent itself needs nobody
+    s.h.answer({"done": True})
+    s.finger = "no"
+    s.h.back()
+    s.over(lambda: s.h.state()["denied"])
+    assert s.h.state()["now"]["by"] == "agent" and [x["do"] for x in s.told] == ["swap"] and not s.h.state()["alone"]["rests"] and s.words[0]["do"] == "back"
+    assert len((tmp_path / "log").read_text().splitlines()) == 1
+    s.finger = "yes"
+    s.h.back()
+    s.over(lambda: len(s.told) == 2)
+    s.h.answer({"done": True})
+    assert s.h.state()["now"] is None and s.h.state()["alone"]["rests"]
+
+
+def test_where_nobody_can_be_asked_only_the_agent_changes_the_server(tmp_path):
+    s = Stopped(tmp_path, WHOLE, SAFE, finger="cannot")
+    assert s.h.state()["person"] is False and s.h.state()["able"]
+    with pytest.raises(heal.No, match="no way"):
+        s.h.swap("K", 0)
+    assert s.look() == ["swap"]
+    s.h.answer({"done": True})
+    for press in (lambda: s.h.swap("K", 0), s.h.back):
+        with pytest.raises(heal.No, match="no way"):
+            press()
+    assert s.h.state()["now"]["by"] == "agent" and s.words == [] and len((tmp_path / "log").read_text().splitlines()) == 1
+
+
+def test_a_server_that_has_ended_meanwhile_is_not_replaced(tmp_path):
+    s = Stopped(tmp_path, WHOLE)
+    s.go.clear()
+    s.h.swap("K", 0)
+    s.over(lambda: s.words)
+    s.p_ended = True
+    s.go.set()
+    s.over(lambda: s.h.state()["error"])
+    assert "ended" in s.h.state()["error"] and s.told == [] and s.kept == []
+
+
+def test_a_repair_that_is_not_there_is_not_asked_about(tmp_path):
+    s = Stopped(tmp_path, WHOLE)
+    for n in (7, -1, None, "0", True):
+        with pytest.raises(heal.No, match="no such repair"):
+            s.h.swap("K", n)
+    assert s.words == []
+
+
+@real
+def test_a_program_that_presses_changes_nothing(run):
+    """The address of the picture hands out all that a press needs, to any program on this computer: the press alone counts for nothing."""
+    r = run(finger="no")
+    r.ask("POST", "/payments", ZERO)
+    d = r.desk()
+    d.post(do="ask")
+    d.done()
+    assert d.post(do="swap", option=0).status == 202
+    steps, state = healed(d)
+    assert steps == ["person"] and state["heal"]["denied"] == "no" and state["heal"]["now"] is None
+    assert r.ask("POST", "/payments", {**ZERO, "id": "Z2"})[0] == 500 and r.swaps() == [] and not list(r.folder.glob("*.fix*.naya"))
+    r.finger("yes")
+    assert d.post(do="swap", option=0).status == 202
+    assert healed(d)[1]["heal"]["now"]["by"] == "person" and r.ask("POST", "/payments", {**ZERO, "id": "Z3"})[0] == 201
+    r.finger("late")
+    assert d.post(do="back", key=None).status == 202
+    assert healed(d)[1]["heal"]["now"] and r.ask("POST", "/payments", {**ZERO, "id": "Z4"})[0] == 201 and len(r.swaps()) == 1
+
+
+@real
+def test_where_nobody_can_be_asked_the_other_answer_is_still_given_as_a_file(run):
+    r = run(toml=ALONE, said={**SAID, "repairs": [WHOLE, SAFE]}, finger="cannot")
+    r.ask("POST", "/payments", ZERO)
+    d = r.desk()
+    for _ in range(60):
+        if d.state["heal"]["now"]:
+            break
+        d.state = d.next()["state"]
+    now = d.state["heal"]["now"]
+    assert now["by"] == "agent" and d.state["heal"]["person"] is False
+    assert d.post(do="swap", option=now["others"][0]["option"], key=now["key"]).status == 409 and d.post(do="back", key=None).status == 409
+    got = d.post(do="keep", option=now["others"][0]["option"], key=now["key"])
+    assert got.status == 200
+    file = json.loads(got.read())["file"]
+    assert file.startswith("card.fix") and (r.folder / file).read_text(encoding="utf-8") != (r.folder / now["file"]).read_text(encoding="utf-8")
+    assert r.ask("POST", "/payments", {**ZERO, "id": "Z2"})[0] == 400 and [x["by"] for x in r.swaps()] == ["agent"]
 
 
 @real
@@ -459,6 +648,7 @@ def test_the_agent_stops_the_stopping_by_itself_and_a_person_decides_later(run):
     assert r.ask("POST", "/payments", {**ZERO, "id": "Y"})[0] == 500 and r.ask("POST", "/payments", paid) == first  # a person has put it back: it stays
     assert json.loads(next(r.folder.glob("out*/*.ai")).read_text())["calls"] == 1
     told = [json.loads(ln) for ln in next(r.folder.glob("out*/*.swaps")).read_text(encoding="utf-8").splitlines()]
+    assert [bool(x["confirmed"]) for x in told] == [False, True, True, True] and len(r.asked()) == 3  # nobody is asked about what the agent does
     assert [(x["do"], x["by"]) for x in told] == [("swap", "agent"), ("swap", "person"), ("back", "person"), ("back", "person")]
     stop = told[0]["repair"]["stop"]
     assert stop == told[1]["repair"]["stop"] and stop["key"] and stop["where"] and 0 < told[0]["repair"]["at"] - stop["first"] < 60000

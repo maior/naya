@@ -925,11 +925,14 @@ heal = "ask"
 
 Every repair then has one more button, "Put this one in". It shows what this customer gets now and what comes instead, and asks once more.
 
+- **The computer then asks whether it is you**: on a Mac with the fingerprint or the password of the computer. The press alone counts for nothing, for any program on this
+  computer can press, an AI that writes your code too. Without your yes nothing changes. Naya never gets the password.
+- On Linux Naya cannot ask yet. There a running server is not replaced from the page: get the repair as a file and start the server with it.
 - The repaired server is built beside the one that runs, which then hands over all that it remembers. Whoever comes meanwhile waits a moment and is not cut off.
 - When the repaired one does not start or cannot take over, the server that ran goes on.
 - "Go back" puts the old server back, together with what came in meanwhile.
 - The file of the program stays as it is, and the next start runs that one. To keep the repair, see "Keep the chosen answer in your program" below.
-- With `heal = "ask"` nothing is replaced or put back by itself. Who replaced what, and when, is written to `out/events.jsonl.swaps`.
+- With `heal = "ask"` nothing is replaced or put back by itself. Who replaced what, when, and how they were confirmed is written to `out/events.jsonl.swaps`.
 - Not for a server that writes files or changes another server before `serve`, that says `serve` more than once, or that runs on Windows. The page says why.
 - A server that has ended cannot be replaced: start it again with the repaired file. It works for servers started with `naya run`.
 
@@ -955,7 +958,7 @@ When a request stops the server, the agent now asks the AI without anybody press
 **refuse, with a reason, what would have stopped**. The compiler has to prove that, and none of the requests that were tried may get another answer.
 
 - What gives a new answer is a rule of your business and waits for you: is a payment over 0 months refused, or paid at once? Until you choose, it is refused, and the page offers the other answers.
-- You are told: on the page and as an alert (below). "Go back" takes it back, and then the agent changes nothing by itself until the next start.
+- You are told: on the page and as an alert (below). "Go back" takes it back, once you have confirmed that it is you, and then the agent changes nothing by itself until the next start.
 - You see what it does, step by step: a line for each step in the terminal of `naya run`, and a moving robot in the picture of the server and in `naya home`.
 - When no repair is safe, it changes nothing, and the page asks you to choose.
 - The code goes to the AI without a press, at most `ai_calls` times a day. Each stop is asked about once. When no repair of the answer can be proved safe, the AI is told why

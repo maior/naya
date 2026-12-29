@@ -61,7 +61,7 @@ CLAUDE = "NAYA_NO_CLAUDE" not in os.environ  # to see by hand what somebody with
 PAID, ZERO = ({"id": i, "card": "A", "amount": 90000, "months": m} for i, m in (("P1", 3), ("Z", 0)))
 LOOK = """() => { const q = s => [...document.querySelectorAll(s)], r = e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round) };
  return { title: document.querySelector('#head h1')?.textContent, say: document.querySelector('#head p')?.textContent, wide: document.documentElement.scrollWidth - innerWidth, size: [innerWidth, innerHeight],
-  boxes: q('[data-fn]').map(e => [e.dataset.fn, ...r(e), e.matches('.node') ? e.className.replace('node ', '') : getComputedStyle(e).stroke]), words: q('#map text,.node[data-fn] span').map(e => [e.textContent, ...r(e)]), lines: q('#map path').length, bars: q('#bars rect').map(r), ends: Object.fromEntries(q('[data-end]').map(e => [e.dataset.end, +e.textContent.replace(/\\D/g, '')])), red: q('.node.end.bad').length, steps: q('#steps > div').map(e => e.className), choice: q('#choice h3').map(e => e.textContent), numbers: q('#numbers b').map(e => parseInt(e.textContent)), text: document.body.innerText, hintAt: r(document.querySelector('#hint')), tests: q('#tests div').map(e => e.textContent),
+  boxes: q('[data-fn]').map(e => [e.dataset.fn, ...r(e), e.matches('.node') ? e.className.replace('node ', '') : getComputedStyle(e).stroke]), words: q('#map text,.node[data-fn] span').map(e => [e.textContent, ...r(e)]), lines: q('#map path').length, bars: q('#bars rect').map(r), ends: Object.fromEntries(q('[data-end]').map(e => [e.dataset.end, +e.textContent.replace(/\\D/g, '')])), red: q('.node.end.bad').length, steps: q('#steps > div').map(e => e.className), choice: q('#choice h3').map(e => e.textContent), numbers: q('#numbers b').map(e => parseInt(e.textContent)), text: document.body.innerText, hintAt: r(document.querySelector('#hint')), headAt: r(document.querySelector('#head')), tests: q('#tests div').map(e => e.textContent),
   ways: q('#ways section').map(e => [e.textContent, ...r(e)]), bold: q('#ways b').some(e => e.children.length) || !!document.querySelector('#ways h3 b'), act: document.querySelector('#act')?.hidden ? null : document.querySelector('#act').textContent, hint: document.querySelector('#hint').textContent, web: !document.querySelector('#web').hidden, give: document.querySelector('#give')?.hidden === false ? { state: document.querySelector('#give .path').dataset.state, text: document.querySelector('#give').innerText, at: r(document.querySelector('#give')), nodes: q('#give .path b').map(e => [e.textContent, ...r(e)]) } : null } }"""
 
 
@@ -69,6 +69,13 @@ def free():
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
+
+
+def somebody_is_there(d):
+    """No test can touch the sensor of the computer: in this copy of Naya something else says yes for the person. Naya itself has no setting for it."""
+    (file,) = (d / "venv").rglob("agents/person.py")
+    with open(file, "a", encoding="utf-8") as f:
+        f.write("\n\nclass Here(Here):\n    def ask(self, words):\n        import time\n        time.sleep(3)\n        return {'how': 'a test'}\n")
 
 
 def in_view(size, y, h):
@@ -186,6 +193,7 @@ class Eyes(threading.Thread):
         f.click(button)
         f = self.look(f"{name}-sure", lambda x: "at any time" in x["text"] or "stop it again" in x["text"])
         f.click(".sure .do")
+        self.look(f"{name}-who", lambda x: x["title"] == "Please confirm that it is you" and not x["choice"] and in_view(x["size"], *x["headAt"][1::2]))
         self.frame(lambda x: not ok(x))
         self.look(name, ok)
 
@@ -234,7 +242,7 @@ def tried(vsix):  # noqa: F811
             eyes.ai = ai
             eyes.start()
             try:
-                seen = in_the_editor(vsix, d, work, "panel.js", 600, args=(f"--remote-debugging-port={port}", "--disable-site-isolation-trials", "--disable-features=IsolateOrigins,site-per-process", *([f"--extensionDevelopmentPath={d / 'claude'}"] if CLAUDE else [])), settings={"extensions.confirmedUriHandlerExtensionIds": ["anthropic.claude-code"]}, NAYA_TURNS=str(turns), NAYA_OLD=str(d / "old"), OLLAMA_HOST=ai.at)
+                seen = in_the_editor(vsix, d, work, "panel.js", 600, before=somebody_is_there, args=(f"--remote-debugging-port={port}", "--disable-site-isolation-trials", "--disable-features=IsolateOrigins,site-per-process", *([f"--extensionDevelopmentPath={d / 'claude'}"] if CLAUDE else [])), settings={"extensions.confirmedUriHandlerExtensionIds": ["anthropic.claude-code"]}, NAYA_TURNS=str(turns), NAYA_OLD=str(d / "old"), OLLAMA_HOST=ai.at)
             finally:
                 eyes.over = True
                 if eyes.wrong:

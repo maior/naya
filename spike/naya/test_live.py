@@ -464,6 +464,47 @@ def test_where_a_person_asks_the_ai_the_way_leads_from_the_question_to_the_choic
     assert "card.fix.naya" in said.live.view(False)["hint"]
 
 
+NOW_HELD = {"by": "agent", "key": KEY, "option": 0, "title": "Refuse it", "gets": "no", "status": 400, "file": "card.fix.naya", "at": NOW, "question": "What of 0 months?", "stop": {}, "others": [{"option": 1, "title": "Pay at once", "gets": "the whole", "status": 201}]}
+CAN = {"able": True, "why": None, "step": None, "back": False, "error": None, "denied": None, "person": True, "now": NOW_HELD, "alone": {"rests": False, "person": []}}
+
+
+def held(said, **more):
+    """The stop was seen, and the agent has put its refusal in."""
+    said.says(groups=[STOP], mend={"left": 3, "jobs": {}})
+    said.until(lambda s: s["tone"] == "bad")
+    said.says(groups=[], heal={**CAN, **more})
+
+
+def test_it_waits_for_the_person_at_this_computer(said):
+    held(said)
+    assert said.until(lambda s: s["ops"]["choice"])["ops"]["choice"]["act"] == "swap"
+    for back in (False, True):
+        said.says(heal={**CAN, "step": "person", "back": back})
+        s = said.until(lambda s: s["busy"])
+        assert s["title"] == "Please confirm that it is you" and "window" in s["say"] and "agent" not in s["foot"].lower() and not s["ops"]["choice"] and not s["ops"]["back"]
+        assert "본인" in said.live.view(True)["title"]
+        said.says(heal=CAN)
+        said.until(lambda s: not s["busy"])
+
+
+@pytest.mark.parametrize("denied, en, ko", [("no", "not confirmed", "승인하지 않아"), ("late", "nobody confirmed", "아무도 승인하지 않아"), ("cannot", "cannot ask", "물을 수 없어")])
+def test_what_was_not_confirmed_is_told(said, denied, en, ko):
+    held(said, denied=denied, error="RAW")
+    s = said.until(lambda s: s["ops"]["choice"])  # it can be pressed again
+    assert en in s["hint"].lower() and ko in said.live.view(True)["hint"] and "RAW" not in s["hint"]
+    said.says(heal={**CAN, "error": "RAW"})
+    assert "RAW" in said.until(lambda s: "RAW" in s["hint"])["hint"]
+
+
+def test_where_nobody_can_be_asked_there_is_the_file_and_no_button_that_does_nothing(said):
+    held(said, person=False)
+    s = said.until(lambda s: s["ops"]["choice"])
+    assert s["ops"]["choice"]["act"] == "keep" and s["ops"]["back"] is None and "start it again" in s["hint"]
+    done = {"step": "done", "file": "card.naya", "line": 12, "cause": "c", "question": "q", "why": None, "asked": [], "dropped": 0, "options": OPTIONS}
+    said.says(groups=[STOP], heal={**CAN, "person": False, "now": None}, mend={"left": 3, "jobs": {KEY: done}})
+    assert said.until(lambda s: s["ops"]["choice"] and s["tone"] == "bad")["ops"]["choice"]["act"] == "keep"
+
+
 def test_what_did_not_work_is_told(said):
     mend = {"left": 3, "jobs": {}}
     said.says(groups=[STOP], mend=mend)
