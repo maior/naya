@@ -1,6 +1,8 @@
 """The run button of a real VS Code, for each kind of program: what is drawn beside the code is measured, and its buttons are clicked. The AI is a server of this test."""
+import http.client
 import json
 import os
+import re
 import shutil
 import socket
 import sys
@@ -15,6 +17,11 @@ from test_vscode import CODE, in_the_editor, vsix  # noqa: F401 - a fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "spike/naya"), str(ROOT / "spike/agents")]
+from test_explain import CARD as PAY
+from test_explain import SAFE, WHOLE
+from test_explain import SAID as CARDS
+from test_mend import TOML
+
 STOP = '''// req R1: Tells the average payment of each shop.
 struct Payment(shop: String, won: Int)
 
@@ -50,10 +57,11 @@ CARD = '''fn main() throws {
 
 fn share(n: Int) -> String = "${n / 3}"
 '''
+PAID, ZERO = ({"id": i, "card": "A", "amount": 90000, "months": m} for i, m in (("P1", 3), ("Z", 0)))
 LOOK = """() => { const q = s => [...document.querySelectorAll(s)], r = e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round) };
  return { title: document.querySelector('#head h1')?.textContent, say: document.querySelector('#head p')?.textContent, wide: document.documentElement.scrollWidth - innerWidth, size: [innerWidth, innerHeight],
-  boxes: q('[data-fn]').map(e => [e.dataset.fn, ...r(e), getComputedStyle(e).stroke]), words: q('#map text').map(e => [e.textContent, ...r(e)]), lines: q('#map path').length, bars: q('.bars u').map(r), hintAt: r(document.querySelector('#hint')), tests: q('#tests div').map(e => e.textContent),
-  ways: q('#ways section').map(e => [e.textContent, ...r(e)]), bold: q('#ways b').some(e => e.children.length) || !!document.querySelector('#ways h3 b'), act: document.querySelector('#act')?.hidden ? null : document.querySelector('#act').textContent, hint: document.querySelector('#hint').textContent, robot: r(document.querySelector('#head svg')) } }"""
+  boxes: q('[data-fn]').map(e => [e.dataset.fn, ...r(e), e.matches('.node') ? e.className.replace('node ', '') : getComputedStyle(e).stroke]), words: q('#map text,.node[data-fn] span').map(e => [e.textContent, ...r(e)]), lines: q('#map path').length, bars: q('#bars rect').map(r), ends: Object.fromEntries(q('[data-end]').map(e => [e.dataset.end, +e.textContent.replace(/\\D/g, '')])), red: q('.node.end.bad').length, steps: q('#steps > div').map(e => e.className), choice: q('#choice h3').map(e => e.textContent), numbers: q('#numbers b').map(e => parseInt(e.textContent)), text: document.body.innerText, hintAt: r(document.querySelector('#hint')), tests: q('#tests div').map(e => e.textContent),
+  ways: q('#ways section').map(e => [e.textContent, ...r(e)]), bold: q('#ways b').some(e => e.children.length) || !!document.querySelector('#ways h3 b'), act: document.querySelector('#act')?.hidden ? null : document.querySelector('#act').textContent, hint: document.querySelector('#hint').textContent, web: !document.querySelector('#web').hidden } }"""
 
 
 def free():
@@ -70,13 +78,14 @@ class Eyes(threading.Thread):
     """Looks into the picture through the debugging port of the editor and clicks there, when suite/panel.js says that it is its turn."""
     def __init__(self, port, turns, shots, serving):
         super().__init__(daemon=True)
+        self.ai, self.paying, self.answers = None, free(), []
         self.port, self.turns, self.shots, self.serving, self.saw, self.wrong, self.over = port, turns, shots, serving, {}, None, False
 
     def run(self):
         try:
             from playwright.sync_api import sync_playwright
             with sync_playwright() as p:
-                for name in ("stop", "well", "server", "library", "big", "closed"):
+                for name in ("stop", "well", "server", "guard", "library", "big", "closed"):
                     while not (self.turns / f"{name}.here").exists():
                         if self.over:
                             return
@@ -128,7 +137,36 @@ class Eyes(threading.Thread):
         self.frame(lambda x: "running" in x["title"])
         for _ in range(30):
             urllib.request.urlopen(f"http://127.0.0.1:{self.serving}/pay", timeout=5).read()
-        self.look("server", lambda x: x["bars"])
+        self.look("server", lambda x: x["ends"].get("good") == 30)
+
+    def pay(self, what):
+        c = http.client.HTTPConnection("127.0.0.1", self.paying, timeout=30)
+        try:
+            c.request("POST", "/payments", json.dumps(what))
+            return c.getresponse().status
+        finally:
+            c.close()
+
+    def guard(self):
+        """The agent holds a stop by itself; then a person wants another answer, and then the old one again."""
+        self.ai.says = json.dumps({**CARDS, "repairs": [SAFE, WHOLE]})
+        self.frame(lambda x: "running" in x["title"])
+        self.answers = [self.pay({**PAID, "id": f"P{n}"}) for n in range(5)] + [self.pay(ZERO)]
+        self.look("red", lambda x: any(b[5] == "bad" for b in x["boxes"]))
+        self.look("held", lambda x: x["title"].startswith("Held") and x["choice"])
+        self.answers.append(self.pay(ZERO))
+        self.press("#choice section:not(.on) .do", "swapped", lambda x: x["title"] == "It is running")
+        self.answers.append(self.pay(ZERO))
+        self.press("#agent .do", "back", lambda x: x["title"].startswith("Held"))
+        self.answers.append(self.pay({**ZERO, "id": "Y"}))
+
+    def press(self, button, name, ok):
+        f = self.frame(lambda x: True)
+        f.click(button)
+        f = self.look(f"{name}-sure", lambda x: "at any time" in x["text"] or "stop it again" in x["text"])
+        f.click(".sure .do")
+        self.frame(lambda x: not ok(x))
+        self.look(name, ok)
 
     def library(self):
         self.look("library", lambda x: len(x["tests"]) == 4)
@@ -159,28 +197,32 @@ def tried(vsix):  # noqa: F811
         (work / "stop.naya").write_text(STOP)
         (work / "well.naya").write_text(STOP.replace('["cafe", "food"]', '["cafe"]'))
         (work / "card.naya").write_text(CARD.replace("PORT", str(serving)))
+        eyes = Eyes(port, turns, shots, serving)
+        (work / "pay").mkdir()
+        (work / "pay/card.naya").write_text(re.sub(r"serve\(\d+", f"serve({eyes.paying}", PAY))
+        (work / "pay/naya.toml").write_text(TOML % 5 + 'heal = "refuse"\nby = "ollama"\nmodel = "a:1"\n')
         (work / "naya.toml").write_text('name = "w"\nversion = "0.1.0"\n\n[programs]\nstop = "stop.naya"\n\n[agents]\nai = "ask"\nby = "ollama"\nmodel = "a:1"\n')
         for s in ("till", "sheet"):
             shutil.copytree(ROOT / "samples" / s, work / s, ignore=shutil.ignore_patterns("out", "dist"))
         (d / "old").write_text(f"#!/bin/sh\ncase \"$1\" in run) echo \"$1 $(basename \"$2\")\" > {turns}/old.ran; exit 0;; esac\necho 'usage: naya check|build|run|verify|exe FILE.naya' >&2\nexit 2\n")
         (d / "old").chmod(0o755)
-        eyes = Eyes(port, turns, shots, serving)
-        eyes.start()
         with Fake(json.dumps(SAID), models={"a:1": 65536}) as ai:
+            eyes.ai = ai
+            eyes.start()
             try:
-                seen = in_the_editor(vsix, d, work, "panel.js", 400, args=(f"--remote-debugging-port={port}", "--disable-site-isolation-trials", "--disable-features=IsolateOrigins,site-per-process"), NAYA_TURNS=str(turns), NAYA_OLD=str(d / "old"), OLLAMA_HOST=ai.at)
+                seen = in_the_editor(vsix, d, work, "panel.js", 600, args=(f"--remote-debugging-port={port}", "--disable-site-isolation-trials", "--disable-features=IsolateOrigins,site-per-process"), NAYA_TURNS=str(turns), NAYA_OLD=str(d / "old"), OLLAMA_HOST=ai.at)
             finally:
                 eyes.over = True
                 if eyes.wrong:
                     print(eyes.wrong, eyes.saw)
-            return seen, eyes.saw, len(ai.asked)
+            return seen | {"answers": eyes.answers}, eyes.saw, len(ai.asked)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
 
-def drawn_well(x, robot=True):
+def drawn_well(x):
     """Nothing is cut off, squeezed or on top of something else."""
-    assert x["wide"] <= 0 and x["robot"][2] >= 50 and x["robot"][3] >= 55
+    assert x["wide"] <= 0
     bs = [b[1:5] for b in x["boxes"]]
     assert bs and all(w >= 60 and h >= 24 for _, _, w, h in bs), bs
     assert not [(a, b) for i, a in enumerate(bs) for b in bs[i + 1:] if a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]]
@@ -205,7 +247,7 @@ def test_a_stop_is_drawn_red_with_place_and_reason(tried):
 
 def test_a_repair_is_found_and_kept_with_two_clicks_and_the_program_is_not_run_again(tried):
     seen, saw, asked = tried
-    assert asked == 1 and len(saw["ways"]["ways"]) == 1 and "food: 0" in saw["ways"]["ways"][0][0]
+    assert asked == 2 and len(saw["ways"]["ways"]) == 1 and "food: 0" in saw["ways"]["ways"][0][0]
     assert "Say <b>0</b>" in saw["ways"]["ways"][0][0] and not saw["ways"]["bold"]  # words of the AI are text
     assert "stop.fix.naya" in saw["kept"]["hint"] and "stop.fix.naya" in seen["stop"]["left"]
 
@@ -216,17 +258,30 @@ def test_a_click_on_the_stop_goes_to_its_line(tried):
 
 def test_the_agent_is_in_the_row_at_the_bottom(tried):
     seen, _, _ = tried
-    assert [seen[k]["bar"] for k in ("well", "server", "library")] == ["$(hubot) Agent: it ended well", "$(hubot) Agent: watching", "$(hubot) Agent: every test passed"]
+    assert [seen[k]["bar"] for k in ("well", "server", "library")] == ["$(pulse) Agent: it ended well", "$(pulse) Agent: watching", "$(pulse) Agent: every test passed"]
 
 
 def test_the_other_kinds_are_drawn(tried):
     _, saw, _ = tried
     for k in ("well", "server", "library", "big"):
         drawn_well(saw[k])
-    assert saw["server"]["bars"] and all(w >= 8 for _, _, w, _ in saw["server"]["bars"])  # a bar, not a thread
-    assert saw["server"]["act"] == "Open the picture of the server"
+    assert saw["server"]["bars"] and all(w >= 4 and h >= 2 for _, _, w, h in saw["server"]["bars"])  # a bar, not a thread
+    assert saw["server"]["ends"] == {"good": 30, "held": 0, "stop": 0} and saw["server"]["numbers"] == [30, 0, 0, 0] and saw["server"]["act"] is None and saw["server"]["web"]
     assert [t[:2] for t in saw["library"]["tests"]] == ["T1", "T2", "T3", "T4"]
     assert [b[0] for b in saw["big"]["boxes"]] == ["main", "table", "show"] and [w[0] for w in saw["big"]["words"] if w[0].startswith("+")] == ["+15", "+17"]
+
+
+def test_the_agent_holds_a_stop_in_sight_and_a_person_decides_beside_the_code(tried):
+    seen, saw, _ = tried
+    assert seen["answers"] == [201] * 5 + [500, 400, 201, 400]  # stopped; held by the agent; as the person wants it; back
+    for k in ("red", "held", "swapped", "back"):
+        drawn_well(saw[k])
+    colours = {k: {b[5]: b[0] for b in saw[k]["boxes"]} for k in ("red", "held", "swapped")}
+    assert colours["red"]["bad"] == "plan" and "bad" not in colours["held"] and colours["held"]["held"] == "plan" and set(colours["swapped"]) == {""}
+    assert saw["red"]["ends"]["stop"] == 1 and [saw[k]["red"] for k in ("red", "held", "swapped")] == [1, 0, 0] and saw["red"]["ends"]["good"] == 5
+    assert saw["held"]["steps"] == ["was"] * 5 and saw["held"]["choice"] == ["Refuse it", "Pay at once"]
+    assert "card.fix.naya" in saw["held"]["hint"]
+    assert not any("90000" in x["text"] or "months must not be 0" in x["text"] and k == "red" for k, x in saw.items())  # what a customer sent
 
 
 def test_a_server_that_is_ended_is_told_as_off(tried):
@@ -241,7 +296,7 @@ def test_a_closed_picture_stays_closed_until_it_is_asked_for(tried):
 def test_the_last_run_is_still_known_and_nothing_is_left_beside_the_code(tried):
     seen, _, _ = tried
     assert seen["last"] == "average"
-    assert seen["big"]["left"] == ["card.lock", "card.naya", "naya.toml", "sheet", "stop.fix.naya", "stop.naya", "till", "well.naya"]
+    assert seen["big"]["left"] == ["card.lock", "card.naya", "naya.toml", "pay", "sheet", "stop.fix.naya", "stop.naya", "till", "well.naya"]
 
 
 def test_it_speaks_the_language_of_the_terminal_below(tried):

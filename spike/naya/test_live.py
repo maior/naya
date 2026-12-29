@@ -1,0 +1,484 @@
+"""The running server beside the code (nayac/flow.py, nayac/live.py): the way of a request is read from the code, and the numbers, the steps of the agent
+and its buttons come from the keeper, which is a real one here. The server is only its record: a real one is pressed in packaging/vscode and spike/agents."""
+import http.server
+import json
+import os
+import shutil
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+from nayac import flow, home, live, panel, web
+from nayac.driver import compile_source
+from nayac.errors import NayaError
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+CARD = '''struct Card(limit: Int)
+
+// The amount fits the limit
+fn within(c: Card, amount: Int) -> Int throws {
+    if amount > c.limit {
+        throw "over the limit"
+    }
+    return amount
+}
+
+fn over(amount: Int) -> String = "not ${amount}"
+
+// req R1: Instalments are paid by the month.
+fn monthly(amount: Int, months: Int) -> Int = amount / months
+
+fn pay(c: Card, body: String) -> Response throws {
+    let amount = within(c, toInt(body)?)?
+    if amount == 13 {
+        throw over(amount)
+    }
+    return Response(201, "${monthly(amount, 3)}")
+}
+
+fn refused(why: String) -> Response = Response(409, worded(why))
+
+fn worded(why: String) -> String = "no: ${why}"
+
+fn main() throws {
+    let c = Card(100)
+    serve(0) {
+        // Pay with the card
+        "POST /payments" -> pay(c, request.body) catch e -> refused(e)
+        "GET /cards/{id}" -> Response(200, "a catch in words")
+    }?
+}
+'''
+PAY, LOOK = "POST /payments", "GET /cards/{}"
+
+
+def compiled(src, file="card.naya"):
+    return compile_source(src, str(file), fmt=False)
+
+
+def servers():
+    for f in sorted([*(ROOT / "samples").rglob("*.naya"), *(ROOT / "spike/agents").rglob("*.naya")]):
+        if {"out", "dist", "target", "packages"} & set(f.relative_to(ROOT).parts):
+            continue
+        try:
+            r = compile_source(f.read_text(encoding="utf-8"), str(f), fmt=False)
+        except (NayaError, OSError):
+            continue
+        if web.serves(r.program):
+            yield f, r
+
+
+# ---------------------------------------------------------------- the way of a request
+def test_a_way_is_the_order_in_which_a_request_first_comes_to_the_functions():
+    pay, look = flow.ways(compiled(CARD), Path("card.naya"), CARD)
+    assert (pay["id"], pay["address"], pay["name"]) == (PAY, "POST /payments", "Pay with the card")
+    assert [b["fn"] for b in pay["way"]] == ["pay", "within", "monthly"]
+    assert sorted(b["fn"] for b in pay["rest"]) == ["over", "refused", "worded"]  # they only put a refusal into words
+    assert [b["name"] for b in pay["way"]] == ["pay", "The amount fits the limit", "monthly"]  # a requirement is no name
+    assert look["way"] == [] and look["name"] == "GET /cards/{id}"  # the word catch in a text is no catch
+
+
+def test_every_server_of_the_repository_has_ways_that_are_true():
+    n = 0
+    for f, r in servers():
+        ways = flow.ways(r, f, f.read_text(encoding="utf-8"))
+        calls = {}
+        for c in r.lens["calls"]:
+            calls.setdefault(c["caller"], set()).add(c["callee"])
+        assert [w["address"] for w in ways] == [a["address"] for a in r.lens["addresses"]], f
+        for w, a in zip(ways, r.lens["addresses"], strict=True):
+            real, more = set(), set(a["calls"])
+            while more:
+                real |= more
+                more = set().union(*(calls.get(x, set()) for x in more)) - real
+            fns = [b["fn"] for b in w["way"]]
+            assert set(fns) <= real and len(set(fns)) == len(fns), (f, w)
+        for s in r.stops:
+            for a in s.addresses if s.fn != "main" else ():
+                w = next(w for w in ways if w["address"] == a)
+                assert s.fn in [b["fn"] for b in flow.shown(w, {s.fn})[0]], (f, a, s.fn)
+            assert f.name not in ("shop.naya", "limit.naya") or not {b["fn"] for w in ways for b in w["way"]} & {"failed", "answerTo"}, f
+        n += 1
+    assert n >= 30
+
+
+def test_at_most_five_are_drawn_and_the_rest_is_counted_but_one_in_trouble_never():
+    src = "".join(f'fn f{k}(n: Int) -> Int = {f"f{k + 1}(n)" if k < 8 else "1 / n"}\n\n' for k in range(9)) + 'fn main() throws {\n    serve(0) {\n        "GET /" -> Response(200, "${f0(1)}")\n    }?\n}\n'
+    (w,) = flow.ways(compiled(src, "p.naya"), Path("p.naya"), src)
+    assert len(w["way"]) == 9
+    boxes, more = flow.shown(w, set())
+    assert [b["fn"] for b in boxes] == ["f0", "f1", "f2", "f3", "f4"] and more == 4
+    boxes, more = flow.shown(w, {"f8"})
+    assert [b["fn"] for b in boxes] == ["f0", "f1", "f2", "f3", "f8"] and more == 4
+
+
+# ---------------------------------------------------------------- the keeper, and what is made of it
+class Kept:
+    """A keeper with a record that the test writes."""
+    def __init__(self, at, src=CARD):
+        self.file, self.out = at / "card.naya", at / "kept"
+        self.out.mkdir()
+        self.file.write_text(src, encoding="utf-8")
+        self.r, self.record, self.counts, self.woke = compiled(src, self.file), self.out / home.RECORD, {}, threading.Event()
+        self.record.touch()
+        self.write(event="start", version=1, source=self.r.lens["source_id"])
+        self.count()
+        env = {k: v for k, v in os.environ.items() if not k.startswith("NAYA_ALERT_")}
+        self.keeper = subprocess.Popen([sys.executable, str(ROOT / "spike/agents/keeper.py"), str(self.file), str(self.record), "--held"], cwd=at, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, env={**env, "NAYA_ALERT_COMMAND": "true"})
+        self.live = live.Live(self.r, self.file, self.out, self.woke.set)
+
+    def write(self, **e):
+        with open(self.record, "a", encoding="utf-8") as f:
+            f.write(json.dumps({"at": int(time.time() * 1000), **e}) + "\n")
+
+    def count(self, **more):
+        for a, n in more.items():
+            self.counts[{"pay": PAY, "look": LOOK}[a]] = n
+        half = Path(f"{self.record}.half")
+        half.write_text(json.dumps({"port": 8080, "answered": sum(map(sum, self.counts.values())), "counts": self.counts}))
+        for _ in range(100):
+            try:
+                return half.replace(f"{self.record}.counts")
+            except PermissionError:  # Windows, while the keeper reads it
+                time.sleep(0.01)
+        raise AssertionError("the counts could not be written")
+
+    def stop(self, nth=1):
+        line = next(s for s in self.r.lens["symbols"] if s["name"] == "monthly")["rust_span"]["start_line"]
+        self.write(event="stop", address=PAY, method="POST", status=500, ms=1, rust=f"main.rs:{line}:1", nth=nth, own=nth)
+
+    def refuse(self, nth):
+        self.write(event="answer", address=PAY, method="POST", status=409, ms=1, threw="card.naya:6", nth=nth, own=nth)
+
+    def until(self, ok, korean=False):
+        end = time.monotonic() + 15
+        while time.monotonic() < end:
+            s = self.live.view(korean)
+            if s and ok(s):
+                return s
+            time.sleep(0.1)
+        raise AssertionError(json.dumps(s, ensure_ascii=False)[:3000])
+
+    def close(self):
+        self.live.close()
+        self.keeper.stdin.close()
+        self.keeper.wait(20)
+
+
+@pytest.fixture
+def kept(tmp_path):
+    made = []
+
+    def go(**k):
+        made.append(Kept(tmp_path, **k))
+        return made[-1]
+    yield go
+    for k in made:
+        k.close()
+
+
+def test_what_came_is_what_the_picture_says(kept):
+    k = kept()
+    s = k.until(lambda s: True)
+    assert (s["tone"], s["title"]) == ("ok", "It is running") and s["ops"]["port"] == 8080
+    k.count(pay=[7, 0, 0], look=[2, 0, 0])
+    s = k.until(lambda s: s["ops"]["addresses"][0]["counts"][0] == 7)
+    pay, look = s["ops"]["addresses"]
+    assert look["counts"] == [2, 0, 0] and pay["tone"] == look["tone"] == "ok" and pay["outs"] == []
+    for n in (8, 9):
+        k.refuse(n)
+    k.count(pay=[7, 2, 0])
+    s = k.until(lambda s: s["ops"]["addresses"][0]["outs"])
+    (out,) = s["ops"]["addresses"][0]["outs"]
+    assert (out["fn"], out["kind"], out["count"], out["why"]) == ("within", "held", 2, "over the limit")
+    assert [n["value"] for n in s["ops"]["numbers"]] == [11, 18, 0, 0] and len(s["ops"]["bars"]) == 60 and s["ops"]["bars"][-1][:3] != [0, 0, 0]
+    assert sum(b[0] for b in s["ops"]["bars"]) == 9 and sum(b[1] for b in s["ops"]["bars"]) == 2
+    assert s["ops"]["alerts"] == ["command"]
+
+
+def test_a_stop_is_red_at_its_function_and_says_what_may_be_done(kept):
+    k = kept()
+    k.stop()
+    k.count(pay=[0, 0, 1])
+    s = k.until(lambda s: s["tone"] == "bad")
+    assert "Pay with the card" in s["title"] and s["foot"] == "Agent: a request stops"
+    pay = s["ops"]["addresses"][0]
+    assert pay["tone"] == "bad" and [(o["fn"], o["kind"]) for o in pay["outs"]] == [("monthly", "stop")]
+    assert [b["fn"] for b in pay["boxes"] if b["tone"] == "bad"] == ["monthly"] and [b["fn"] for b in pay["boxes"] if b["tone"] == ""] == ["pay", "within"]
+    assert "naya ai" in s["hint"] and not s["ops"]["ask"] and not s["ops"]["choice"]  # no AI was chosen
+    assert (s["stop"], s["file"], s["line"]) == ("monthly", "card.naya", 14)
+    s = k.live.view(True)
+    assert s["title"] == "멈추는 요청이 있습니다: Pay with the card" and s["foot"] == "에이전트: 멈추는 요청이 있습니다"
+
+
+def test_many_refusals_are_told_and_are_no_stop(kept):
+    k = kept()
+    k.count(pay=[200, 0, 0])
+    for n in range(201, 216):
+        k.refuse(n)
+    k.count(pay=[200, 15, 0])
+    s = k.until(lambda s: s["tone"] == "warn")
+    assert "Pay with the card" in s["title"] and s["ops"]["addresses"][0]["tone"] == "warn"
+
+
+def test_the_picture_is_of_what_runs_also_while_its_file_is_being_written(kept, monkeypatch):
+    k = kept()
+    k.until(lambda s: True)
+    p = panel.Panel(k.file, k.out)
+    p.korean = False
+    p.began()
+    try:
+        k.file.write_text("fn main( {", encoding="utf-8")
+        end = time.monotonic() + 15
+        while (s := p.now())["tone"] != "ok" and time.monotonic() < end:
+            time.sleep(0.1)
+        assert s["title"] == "It is running" and s["ops"]["addresses"][0]["boxes"] and "start it again" in s["hint"]
+        was = p.live
+        p.ended(0)
+        assert was.over and p.live is None and p.now()["tone"] == "bad"  # now it is of the file again, which cannot be built
+    finally:
+        p.ended(0)
+
+
+def test_before_it_runs_the_ways_stand_there_without_numbers(tmp_path):
+    f = tmp_path / "card.naya"
+    f.write_text(CARD, encoding="utf-8")
+    s = panel.state(f, tmp_path / "kept", None, False)
+    assert s["kind"] == "server" and s["tone"] == "wait" and s["ops"]["live"] is False and s["ops"]["numbers"] == [] and s["map"] is None
+    assert [b["fn"] for b in s["ops"]["addresses"][0]["boxes"]] == ["pay", "within", "monthly"]
+
+
+# ---------------------------------------------------------------- the agent and its buttons, with a keeper that says what the test wants
+class Said:
+    """What keeper.py sends to its page, and what it was told."""
+    def __init__(self, record):
+        self.state, self.heard, self.answer, self.version = None, [], (202, {}), 0
+        said = self
+
+        class Answer(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                if self.path == "/which":
+                    self.wfile.write(str(record.resolve()).encode())
+                    return
+                told = -1
+                try:
+                    while said.state is not None:
+                        if told != said.version:
+                            more = {"program": {"addresses": [], "token": "t0ken"}} if told < 0 else {}
+                            told = said.version
+                            self.wfile.write(f"data: {json.dumps({**more, 'state': said.state})}\n\n: still here\n\n".encode())
+                            self.wfile.flush()
+                        time.sleep(0.02)
+                except OSError:
+                    pass
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                said.heard.append((self.path, self.headers["Origin"], self.headers["Host"], body))
+                self.send_response(said.answer[0])
+                self.end_headers()
+                self.wfile.write(json.dumps(said.answer[1]).encode())
+        self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Answer)
+        self.server.daemon_threads = True
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f"http://127.0.0.1:{self.server.server_port}"
+        Path(f"{record}{home.PAGE}").write_text(self.url + "\n")
+
+    def says(self, **more):
+        self.state = {**(self.state or {}), **more}
+        self.version += 1
+
+
+KEY, NOW = f"{PAY} main.rs:9", int(time.time() * 1000)
+STOP = {"event": "stop", "status": 500, "count": 3, "first": NOW - 40000, "last": NOW, "ms": 1, "told": "main.rs:9", "key": KEY, "address": PAY, "alarm": True, "all": False, "over": False, "now": 3, "since": NOW - 40000,
+        "on": "monthly", "file": "card.naya", "line": 12, "code": "fn monthly", "reqs": ["R1"], "sure": True, "why": None, "by": None}
+OPTIONS = [{"title": "Refuse it", "gets": "no", "status": 400, "requirement": "r", "body": "SECRET-BODY", "tried": 9, "marks": "fss", "fixed": 1, "changed": 0, "words": 0, "example": {"asked": "SECRET-ASKED", "before": [500, ""], "after": [400, ""]}, "diff": "SECRET-DIFF"},
+           {"title": "Pay at once", "gets": "the whole", "status": 201, "requirement": "r", "body": "", "tried": 9, "marks": "fcs", "fixed": 1, "changed": 1, "words": 0, "example": None, "diff": ""}]
+QUIET = {"port": 8080, "answered": 5, "counts": {PAY: [5, 0, 0]}, "changed": False, "full": False, "jobs": {}, "broken": 0, "flow": {"span": 5, "bars": 60, "past": {}}, "ended": False, "groups": [], "alerts": ["slack"]}
+
+
+def walk(at, state="work", end=None, own=True, until=None):
+    w = {"key": KEY, "at": at, "where": "Pay with the card", "since": NOW - 40000, "until": until, "end": end, "again": False, "own": own, "found": True}
+    return {"state": state, "walk": w, "ko": {"steps": ["가", "나", "다", "라", "마"], "say": "한국말"}, "en": {"steps": ["a", "b", "c", "d", "e"], "say": "english words"}}
+
+
+IDLE = {"state": "off", "walk": None, "ko": {"steps": [], "say": ""}, "en": {"steps": [], "say": ""}}
+
+
+@pytest.fixture
+def said(tmp_path):
+    f, out = tmp_path / "card.naya", tmp_path / "kept"
+    out.mkdir()
+    f.write_text(CARD, encoding="utf-8")
+    k = Said(out / home.RECORD)
+    k.says(**QUIET, walk=IDLE)
+    k.live = live.Live(compiled(CARD, f), f, out, lambda: None)
+
+    def until(ok, korean=False):
+        end = time.monotonic() + 10
+        while time.monotonic() < end:
+            s = k.live.view(korean)
+            if s and ok(s):
+                return s
+            time.sleep(0.03)
+        raise AssertionError(json.dumps(s, ensure_ascii=False)[:3000])
+    k.until = until
+    yield k
+    k.state = None
+    k.live.close()
+    k.server.shutdown()
+
+
+def test_the_steps_of_the_agent_are_seen_with_the_time_that_each_took(said):
+    for at in range(4):
+        said.says(groups=[STOP], walk=walk(at))
+        s = said.until(lambda s, at=at: [x["is"] for x in s["ops"]["steps"]] == ["was"] * at + ["on"] + [""] * (4 - at))
+        time.sleep(0.3)
+    assert s["tone"] == "work" and s["say"] == "English words" and [x["name"] for x in s["ops"]["steps"]] == ["a", "b", "c", "d", "e"]
+    assert all(isinstance(x["seconds"], (int, float)) for x in s["ops"]["steps"][:3]) and s["ops"]["steps"][4]["seconds"] is None
+    assert said.live.view(True)["say"] == "한국말"
+
+
+def test_the_agent_has_held_it_and_a_person_may_decide_otherwise(said):
+    for at in (3, 4):
+        said.says(groups=[STOP], walk=walk(at))
+        said.until(lambda s, at=at: s["tone"] == "work" and s["ops"]["steps"][at]["is"] == "on")
+        time.sleep(0.2)
+    now = {"by": "agent", "key": KEY, "option": 0, "title": "Refuse it", "gets": "no", "status": 400, "file": "card.fix.naya", "at": NOW, "question": "What of 0 months?", "stop": {"key": KEY, "where": "Pay with the card", "first": NOW - 40000},
+           "others": [{"option": 1, "title": "Pay at once", "gets": "the whole", "status": 201}]}
+    heal = {"able": True, "why": None, "step": None, "back": False, "error": None, "now": now, "alone": {"rests": False, "person": []}}
+    mend = {"left": 3, "jobs": {}}
+    said.says(walk=walk(4, "watch", "done", until=NOW), heal=heal, mend=mend)  # the stop of the program before is still in the record
+    s = said.until(lambda s: s["ops"]["choice"])
+    assert s["tone"] == "ok" and s["title"] == "Held. One thing is for you to decide" and [x["is"] for x in s["ops"]["steps"]] == ["was"] * 5
+    c = s["ops"]["choice"]
+    assert (c["key"], c["question"], c["act"]) == (KEY, "What of 0 months?", "swap")
+    assert [(o["n"], o["title"], o["status"], o["on"]) for o in c["options"]] == [(0, "Refuse it", 400, True), (1, "Pay at once", 201, False)]
+    assert all(x["seconds"] is not None for x in s["ops"]["steps"][3:])  # the last one ends with the new server
+    pay = s["ops"]["addresses"][0]
+    assert pay["tone"] == "held" and [b["fn"] for b in pay["boxes"] if b["tone"] == "held"] == ["monthly"]
+    assert s["ops"]["back"] and "card.fix.naya" in s["hint"] and s["ops"]["mark"] is not None and 0 <= s["ops"]["mark"] < 60
+    said.live.press({"act": "swap", "key": KEY, "option": 1})
+    path, origin, host, body = said.heard[-1]
+    assert path == "/mend" and origin == f"http://{host}" and body == {"token": "t0ken", "do": "swap", "key": KEY, "option": 1}
+    said.says(heal={**heal, "step": "build"})
+    s = said.until(lambda s: s["busy"])
+    assert not s["ops"]["choice"] and not s["ops"]["back"]
+    said.says(heal={**heal, "now": {**now, "by": "person", "title": "Pay at once"}}, groups=[], walk=IDLE)
+    s = said.until(lambda s: not s["busy"])
+    assert s["title"] == "It is running" and s["ops"]["choice"] is None and s["ops"]["back"]
+    said.live.press({"act": "back"})
+    assert said.heard[-1][3]["do"] == "back"
+
+
+def test_where_a_person_asks_the_ai_the_way_leads_from_the_question_to_the_choice(said):
+    mend = {"left": 3, "jobs": {}}
+    said.says(groups=[STOP], mend=mend)
+    s = said.until(lambda s: s["ops"]["ask"])
+    assert s["ops"]["ask"]["key"] == KEY and "AI" in s["ops"]["ask"]["note"] and s["tone"] == "bad"
+    said.live.press({"act": "ask", "key": KEY})
+    assert said.heard[-1][3] == {"token": "t0ken", "do": "ask", "key": KEY, "option": None}
+    said.says(mend={"left": 2, "jobs": {KEY: {"step": "ask"}}}, walk=walk(1, own=False))
+    assert said.until(lambda s: s["tone"] == "work")["ops"]["ask"] is None
+    done = {"step": "done", "file": "card.naya", "line": 12, "cause": "It divides by 0", "question": "What of 0 months?", "why": None, "asked": ["SECRET-ASKED"], "dropped": 0, "options": OPTIONS}
+    said.says(mend={"left": 2, "jobs": {KEY: done}}, walk=walk(2, "off", "person", False, NOW))
+    s = said.until(lambda s: s["ops"]["choice"])
+    c = s["ops"]["choice"]
+    assert c["act"] == "keep" and c["cause"] == "It divides by 0" and [(o["fixed"], o["changed"], o["on"]) for o in c["options"]] == [(1, 0, False), (1, 1, False)]  # this server cannot be replaced
+    assert "SECRET" not in json.dumps(s) and "Refuse it" in json.dumps(s)  # what customers sent, or the AI made up like it, stays where it is
+    heal = {"able": True, "why": None, "step": None, "back": False, "error": None, "now": None}
+    said.says(heal=heal)
+    assert said.until(lambda s: s["ops"]["choice"]["act"] == "swap")["ops"]["back"] is None
+    said.answer = (200, {"file": "card.fix.naya"})
+    said.live.press({"act": "keep", "key": KEY, "option": 0})
+    assert "card.fix.naya" in said.live.view(False)["hint"]
+
+
+def test_what_did_not_work_is_told(said):
+    mend = {"left": 3, "jobs": {}}
+    said.says(groups=[STOP], mend=mend)
+    said.until(lambda s: s["ops"]["ask"])
+    said.answer = (409, {"why": "the program was changed since"})
+    said.live.press({"act": "ask", "key": KEY})
+    assert "changed since" in said.live.view(False)["hint"]
+    said.says(mend={"left": 0, "jobs": {}})
+    s = said.until(lambda s: not s["ops"]["ask"])
+    assert "tomorrow" in s["hint"]
+    said.says(mend={"left": 2, "jobs": {KEY: {"step": "done", "why": "none was good", "cause": None, "options": []}}})
+    s = said.until(lambda s: s["ops"]["ask"])
+    assert "none was good" in s["hint"]  # and one may ask once more
+    for wrong in ({"act": "burn"}, {"act": "swap", "key": 3, "option": 0}, {"act": "swap", "key": KEY, "option": "1"}, {}):
+        n = len(said.heard)
+        said.live.press(wrong)
+        assert len(said.heard) == n
+
+
+def test_a_server_that_a_stop_has_ended_says_so_and_can_still_be_asked_about(said):
+    said.says(groups=[STOP], mend={"left": 3, "jobs": {}}, ended=True, heal={"able": True, "why": None, "step": None, "back": False, "error": None, "now": None})
+    s = said.until(lambda s: s["tone"] == "bad")
+    assert s["title"] == "The server stopped" and s["ops"]["ask"]
+    done = {"step": "done", "file": "card.naya", "line": 12, "cause": "c", "question": "q", "why": None, "asked": [], "dropped": 0, "options": OPTIONS}
+    said.says(mend={"left": 2, "jobs": {KEY: done}})
+    assert said.until(lambda s: s["ops"]["choice"])["ops"]["choice"]["act"] == "keep"  # there is nothing to replace any more
+
+
+def test_slow_answers_are_no_refusals(said):
+    slow = {**STOP, "event": "slow", "status": 201, "key": None, "on": "monthly", "told": None}
+    said.says(groups=[slow])
+    s = said.until(lambda s: s["tone"] == "warn")
+    assert "slower" in s["title"] and s["ops"]["addresses"][0]["outs"] == [] and s["ops"]["addresses"][0]["tone"] == "warn"
+
+
+def test_nobody_listens_any_more_once_it_is_closed(said):
+    said.until(lambda s: True)
+    said.live.close()
+    said.says(answered=6)
+    said.live.ear.join(5)
+    assert not said.live.ear.is_alive()
+
+
+def test_the_picture_of_an_ai_that_answers_customers_is_a_page_of_its_own(said):
+    assert said.until(lambda s: True)["ops"]["url"] == said.url
+
+
+@pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")  # there --held does not end a server yet
+@pytest.mark.skipif(shutil.which("cargo") is None, reason="needs Rust")
+def test_the_program_of_the_editor_ends_and_the_server_goes_on(tmp_path):
+    """From naya panel over naya run to a request, as an editor does it."""
+    f, out = tmp_path / "card.naya", tmp_path / "kept"
+    f.write_text(CARD, encoding="utf-8")
+    env = {**os.environ, "LC_ALL": "en_US.UTF-8"}
+    p = subprocess.Popen([sys.executable, str(HERE / "naya.py"), "panel", str(f), "--out", str(out)], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8", env=env)
+    server = subprocess.Popen([sys.executable, str(HERE / "naya.py"), "run", str(f), "--out", str(out), "--held"], cwd=tmp_path, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, env=env)
+    try:
+        p.stdin.write('{"began": true}\n')
+        p.stdin.flush()
+        port = None
+        for ln in p.stdout:
+            s = json.loads(ln).get("state")
+            if s and s["ops"] and s["ops"]["live"]:
+                port = s["ops"]["port"]
+                break
+        import urllib.request
+        asked = lambda: urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/payments", b"9", method="POST"), timeout=5).status
+        assert [asked() for _ in range(4)] == [201] * 4
+        for ln in p.stdout:
+            s = json.loads(ln)["state"]
+            if s["ops"]["addresses"][0]["counts"] == [4, 0, 0]:
+                break
+        p.stdin.close()
+        assert p.wait(5) == 0 and asked() == 201 and server.poll() is None
+    finally:
+        p.kill()
+        p.stdout.close()
+        server.stdin.close()
+        server.wait(20)

@@ -157,7 +157,7 @@ class Shown {
     this.state = m.state;
     this.begun(m.state);
     this.panel?.webview.postMessage({ state: m.state });
-    bar.text = `$(hubot) ${m.state.foot}`;
+    bar.text = `$(pulse) ${m.state.foot}`;
     bar.tooltip = m.state.title;
     bar.backgroundColor = m.state.tone === "bad" ? new vscode.ThemeColor("statusBarItem.errorBackground") : undefined;
     bar.show();
@@ -190,6 +190,7 @@ class Shown {
     } else if (m.do === "open") {
       if (/^http:\/\/127\.0\.0\.1:\d+$/.test(m.url)) await vscode.env.openExternal(vscode.Uri.parse(m.url));
     } else if (m.do === "why" || m.do === "keep") this.tell({ do: m.do, n: m.n });
+    else if (m.act) this.tell({ act: m.act, key: m.key, option: m.option }); // a button for a server that runs
   }
   end() {
     this.gone = true;

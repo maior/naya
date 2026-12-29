@@ -1,8 +1,8 @@
 """`naya panel FILE --out DIR`: what an editor shows beside the code while the program runs (docs/cli-design.md, step 3 of five).
 
 An editor starts it, reads a line of JSON at a time ({"page": ..} once, then {"state": ..} whenever it is another one) and writes what
-happens: {"began": true}, {"ended": CODE}, {"do": "why"} and {"do": "keep", "n": 1}. It opens no port, never runs the program, and ends
-with its stdin. The words are those of `naya home`, so that an editor has nothing to say or to work out by itself.
+happens: {"began": true}, {"ended": CODE}, {"do": "why"}, {"do": "keep", "n": 1}, and for a server that runs {"act": ..} (live.py). It opens no
+port, never runs the program, and ends with its stdin. The words are those of `naya home`, so that an editor has nothing to say or to work out by itself.
 """
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ import threading
 from itertools import pairwise
 from pathlib import Path
 
-from . import home, project, saying, web
+from . import home, live, project, saying, web
 from .driver import WHY, compile_source
 from .errors import NayaError
 
@@ -112,7 +112,7 @@ def state(file, out, code, korean):
         return ko if korean else en
     file, out = Path(file), Path(out)
     s = {"kind": "once", "korean": korean, "name": file.name, "words": ["run", str(file), "--out", str(out)], "tone": "wait", "title": "", "say": "", "foot": "", "file": file.name, "line": None, "stop": None,
-         "map": None, "tests": [], "bars": [], "button": None, "hint": "", "question": "", "options": [], "busy": False, "kept": False, "running": code == "began"}
+         "map": None, "tests": [], "bars": [], "button": None, "hint": "", "question": "", "options": [], "ops": None, "busy": False, "kept": False, "running": code == "began"}
     try:
         src = file.read_text(encoding="utf-8")
         r = compile_source(src, str(file), need_main=False, fmt=False)
@@ -125,9 +125,12 @@ def state(file, out, code, korean):
         s |= {"kind": "library", "words": ["verify", *s["words"][1:]]}
     elif web.serves(r.program):
         s["kind"] = "server"
-    s["map"] = drawn(r)
-    if s["kind"] == "server" and code == "began":
-        return serving(s, out, say)
+    if s["kind"] == "server":
+        s["ops"] = live.still(r, file, src)
+        if code == "began":
+            return s | {"title": say("Building the server with Rust", "Rust로 서버를 짓고 있습니다"), "say": say("Its agent starts together with it", "켜지면 에이전트도 함께 켜집니다"), "foot": say("Agent: starting", "에이전트: 켜지는 중")}
+    else:
+        s["map"] = drawn(r)
     if code == "began":
         return s | {"title": say("Building it with Rust, then running it", "Rust로 짓고 이어서 돌립니다"), "say": say("What it prints is in the terminal below", "프로그램이 내는 글은 아래 터미널에 나옵니다"), "foot": say("Agent: at it", "에이전트: 돌리는 중")}
     if s["kind"] == "library":
@@ -186,28 +189,28 @@ def tested(s, out, code, say):
     return s | {"tone": "ok", "title": say("Every test passed", "시험이 모두 맞습니다"), "say": say("Other programs can call it", "다른 프로그램이 부르는 부품입니다"), "foot": say("Agent: every test passed", "에이전트: 시험이 모두 맞습니다")}
 
 
-def serving(s, out, say):
-    url = home.picture(out / home.RECORD)
-    if not url:
-        return s | {"title": say("Building the server with Rust", "Rust로 서버를 짓고 있습니다"), "say": say("Its agent starts together with it", "켜지면 에이전트도 함께 켜집니다"), "foot": say("Agent: starting", "에이전트: 켜지는 중")}
-    n, bars = home.now(url, s["korean"])
-    look = {"do": "open", "text": say("Open the picture of the server", "서버의 그림 열기"), "url": url}
-    s |= {"bars": bars, "button": look}
-    if n["agent"]["state"] == "work":
-        return s | {"title": say("The agent is repairing it", "에이전트가 고치고 있습니다"), "say": n["agent"]["say"], "foot": say("Agent: repairing", "에이전트: 고치는 중")}
-    if n["ended"] or n["stops"] or n["alarms"]:
-        s["button"] = {**look, "text": say("Repair it in the picture of the server", "서버의 그림에서 고치기")}
-        what = say("The server stopped", "서버가 멈췄습니다") if n["ended"] else say("A request stops", "멈추는 요청이 있습니다") if n["stops"] else say("It refuses far more often than before", "평소보다 훨씬 자주 거절합니다")
-        return s | {"tone": "bad", "title": what, "say": n["where"], "foot": say("Agent: found something", "에이전트: 볼 것이 있습니다")}
-    return s | {"tone": "ok", "title": say("It is running", "서버가 돌고 있습니다"), "say": say("The agent watches every request", "에이전트가 요청을 모두 지켜봅니다"), "foot": say("Agent: watching", "에이전트: 지켜보는 중")}
-
-
 # ---------------------------------------------------------------- the command
 class Panel:
     def __init__(self, file, out):
         self.file, self.out, self.code, self.korean = file, out, None, saying.korean()
         self.told, self.work, self.note, self.keeps = None, None, "", False
         self.wake, self.over = threading.Event(), False
+        self.live = None  # the server that was started, as it was then: its file may be another one by now
+
+    def began(self):
+        self.code, self.note = "began", ""
+        (self.out / "rustc_check.json").unlink(missing_ok=True)
+        try:
+            r = compile_source(self.file.read_text(encoding="utf-8"), str(self.file), need_main=False, fmt=False)
+            self.live = live.Live(r, self.file, self.out, self.wake.set) if web.serves(r.program) and not library(self.file) else None
+        except (NayaError, OSError, UnicodeDecodeError):  # naya run says it too
+            self.live = None
+
+    def ended(self, code):
+        self.code = code
+        if self.live:
+            self.live.close()
+            self.live = None
 
     def why(self, *more):
         """naya why at work, with the last thing that it said in self.note."""
@@ -237,10 +240,11 @@ class Panel:
                 m = json.loads(ln)
                 busy = self.work and self.work.poll() is None
                 if m.get("began"):
-                    self.code, self.note = "began", ""
-                    (self.out / "rustc_check.json").unlink(missing_ok=True)
+                    self.began()
                 elif "ended" in m:
-                    self.code = m["ended"]
+                    self.ended(m["ended"])
+                elif "act" in m and self.live:
+                    self.live.press(m)
                 elif m.get("do") == "why" and not busy:
                     self.why()
                 elif m.get("do") == "keep" and not busy:
@@ -251,6 +255,8 @@ class Panel:
 
     def now(self):
         s = state(self.file, self.out, self.code, self.korean)
+        if self.live and (seen := self.live.view(self.korean)):
+            return s | {"kind": "server", "running": True, "map": None, "tests": [], **seen}
         busy = self.work is not None and self.work.poll() is None
         if busy:
             s |= {"button": None, "busy": True, "hint": self.note, "foot": "에이전트: 고칠 방법을 찾는 중" if self.korean else "Agent: looking for what may be done"}

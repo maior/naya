@@ -1755,8 +1755,11 @@ asked for, what holds, what does not, and what is theirs to decide.
    Naya's agent found. A program that stopped shows where, why and the way there, and its line is marked. What the program prints
    is in the terminal below. If you close the picture it stays closed; a click on the agent in the bar at the bottom opens it again.
 5. If you chose an AI (`naya ai`), the button "Find what may be done" in the picture does what `naya why` does. Your file stays as it is.
-6. "Naya: Open Result Page" opens the page of a verification.
-7. The agent in VS Code is offered the same tools as in section 6.
+6. While a server runs, the picture shows the way of a request through your functions, a dot for each one that comes (some of them when there are many), the last five
+   minutes, and the steps of the agent. A function that stops turns red. When the agent [holds it](#let-the-agent-stop-the-stopping-by-itself),
+   it turns green, and you choose another answer or go back right there. The server is replaced only after you confirm.
+7. "Naya: Open Result Page" opens the page of a verification.
+8. The agent in VS Code is offered the same tools as in section 6.
 
 ## 8. When something goes wrong
 

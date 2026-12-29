@@ -33,29 +33,18 @@ import seen
 import walk
 from nayac import ai, project
 from nayac.errors import NayaError
+from nayac.flow import NOTE, called, says
 
 PORT = 8081  # or the next one that is free, so that a page that stays open finds the next run
 LEARN, RECENT = 100, 50  # answers: after LEARN of them it is known what is usual; the RECENT ones are compared with all before them
 FEWEST, TIMES, CHANCE = 5, 3, 1e-7  # it is told when it came so often among the recent ones, so many times as often as before, and hardly by chance,
 ROW = 10  # or so often in a row
-NOTE = re.compile(r"\s*//(?!\s*(req|test|call)\b)\s*(.+)")
 CODE = re.compile(r'(?:[^"/]|"(?:[^"\\]|\\.)*"|/(?!/))*')  # a line up to its comment
 WAYS = 12  # so many of the last messages of an agent fn can be looked at
 SPAN, BARS = 5, 60  # what came is kept in steps of so many seconds, and so many of them
 
 
 # ---------------------------------------------------------------- the picture
-def says(lines, at):
-    """The first line of the comment that stands right above line `at`: the author's own words for it."""
-    first = None
-    for ln in reversed(lines[:at - 1]):
-        if not ln.strip().startswith("//"):
-            break
-        if m := NOTE.match(ln):
-            first = m[2].strip()
-    return first
-
-
 def beside(line):
     """The comment that stands behind the code of a line."""
     code = CODE.match(line).group()
@@ -69,11 +58,6 @@ def reason(p, place):
     if not r:
         return None, None
     return beside(lines[place["line"] - 1]) or r["words"] or (None if r["by"] else says(lines, place["line"])), r["by"]
-
-
-def called(text):
-    """What the author wrote above a function, as the name of its place in a picture: the first thing that it says."""
-    return text and re.split(r"[.,:;(](?:\s|$)", text)[0]
 
 
 def agents(p, addresses):
@@ -329,7 +313,7 @@ class Page(ThreadingHTTPServer):
     def __init__(self, at, keeper, state):
         super().__init__(at, Answer)
         self.keeper, self.picture, self.state, self.count, self.news, self.mend = keeper, keeper.picture, state, 0, threading.Condition(), None
-        self.heal = None
+        self.heal, self.alerts = None, []  # alerts: the ways by which somebody is told
         self.walk = walk.Walk(self.names(), lambda w: print(walk.line(w, self.korean), file=sys.stderr, flush=True))
         self.korean = False  # what the lines of the agent in the terminal are written in
 
@@ -363,6 +347,7 @@ class Page(ThreadingHTTPServer):
         with self.news:
             self.state = {**(state or self.state), **({"mend": self.mend.state()} if self.mend else {}), **({"heal": self.heal.state()} if self.heal else {})}
             self.state["walk"] = self.walk.look(self.state)
+            self.state["alerts"] = self.alerts
             if self.picture is not self.keeper.picture and state is not None:
                 self.picture = self.keeper.picture
             self.count += 1
@@ -540,6 +525,8 @@ def main(argv=None):
     if alone and not a.no_heal:
         print(f"agent      [o_o] {walk.words(s.korean)['watch']}", file=sys.stderr, flush=True)
     ways, teller = alerts.routes(os.environ), None
+    s.alerts = sorted(ways)
+    s.tell()
     if ways and not state["ended"]:  # what was over before is no news
         teller = alerts.Teller(ways, plan, k.picture, korean=korean == "ko")
         print(f"alerts     {', '.join(ways)}", file=sys.stderr, flush=True)

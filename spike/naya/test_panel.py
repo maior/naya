@@ -261,19 +261,10 @@ def test_what_was_found_can_be_chosen_and_an_older_answer_is_not_shown(at):
     assert s["options"] == [] and s["button"]["do"] == "why"
 
 
-def test_a_server_that_runs_shows_its_agent_and_its_bars(at, monkeypatch):
+def test_a_server_that_is_being_built_already_shows_its_ways(at):
     file, out = at(SERVER)
     s = panel.state(file, out, "began", False)
-    assert s["tone"] == "wait" and "Rust" in s["title"]
-    agent = {"state": "watch", "at": 0, "end": "", "say": "", "seconds": 0, "steps": []}
-    now = {"known": True, "ended": False, "stops": 0, "alarms": 0, "where": "", "agent": agent}
-    monkeypatch.setattr(home, "picture", lambda record: "http://127.0.0.1:1234")
-    monkeypatch.setattr(home, "now", lambda url, korean: (now, [[3, 1, 0], [2, 0, 0]]))
-    s = panel.state(file, out, "began", False)
-    assert s["tone"] == "ok" and s["bars"] == [[3, 1, 0], [2, 0, 0]] and "watching" in s["foot"]
-    now |= {"stops": 1, "where": "POST /pay"}
-    s = panel.state(file, out, "began", False)
-    assert s["tone"] == "bad" and "POST /pay" in s["say"] and s["button"] == {"do": "open", "text": "Repair it in the picture of the server", "url": "http://127.0.0.1:1234"}
+    assert s["tone"] == "wait" and "Rust" in s["title"] and s["ops"]["addresses"] and s["button"] is None  # the rest is told by its keeper: test_live.py
 
 
 def test_a_project_file_that_cannot_be_read_is_told(at):

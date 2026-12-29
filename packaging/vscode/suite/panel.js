@@ -14,7 +14,7 @@ exports.run = async () => {
     const now = () => ext.exports.shown();
     const turn = async name => {
       fs.writeFileSync(path.join(turns, name + ".here"), "");
-      await until(() => fs.existsSync(path.join(turns, name + ".done")) || fs.existsSync(path.join(turns, "wrong")), 90000, `${name}.done`);
+      await until(() => fs.existsSync(path.join(turns, name + ".done")) || fs.existsSync(path.join(turns, "wrong")), 200000, `${name}.done`);
       const e = vscode.window.activeTextEditor;
       seen[name] = { ...now(), at: e && [path.basename(e.document.uri.fsPath), e.selection.active.line], left: fs.readdirSync(dir).sort() };
     };
@@ -38,6 +38,10 @@ exports.run = async () => {
     vscode.tasks.taskExecutions.forEach(t => t.terminate());
     await until(() => now().state.tone === "wait", 20000, "the server is off");
     seen.off = now().state.title;
+    await press("pay/card.naya", s => s.tone === "ok" && s.kind === "server"); // its agent may hold a stop by itself
+    await turn("guard");
+    vscode.tasks.taskExecutions.forEach(t => t.terminate());
+    await until(() => now().state.tone === "wait", 30000, "the guarded server is off");
     await press("till/pricing.naya", s => s.tone === "ok");
     await turn("library");
     await press("sheet/sheet.naya", s => s.title.includes("ended"));

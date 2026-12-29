@@ -23,7 +23,8 @@ like a precompiler, as Pro*C does for SQL in C: you and the AI work on a program
   output in the terminal.
 - **See what happened, beside the code.** Every run opens a picture: the functions and who calls whom, and Naya's agent, which
   says in one sentence how it went. A program that stopped shows the place, the reason and the way there in red, and the line is
-  marked in the code. A server shows its requests while it runs. A file that other programs call shows its tests.
+  marked in the code. While a server runs, the picture shows the way of its
+  requests, the last five minutes and the steps of the agent, and you choose another repair or go back right there. A file that other programs call shows its tests.
   With an AI chosen in the terminal (`naya ai`), one button looks for what may be done: each way is tried first, you choose, and
   the choice is written into a file of its own. Needs a `naya-lang` newer than 0.29.0; with an older one a program runs as before.
 - **Open the result page** that a verifying agent has written with Naya Lens: what was asked for, what the program does,

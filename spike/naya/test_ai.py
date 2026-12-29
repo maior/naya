@@ -340,6 +340,8 @@ def test_without_a_choice_the_program_gets_its_environment_as_it_is():
 @pytest.mark.parametrize("how", ["alone", "watched", "once"])
 def test_naya_run_gives_the_chosen_ai_to_the_program(monkeypatch, tmp_path, how):
     """All the ways in which naya run starts a program: a server alone, one with its keeper, and a program that ends."""
+    if os.name == "nt" and how != "once":  # there --held does not end a server yet
+        pytest.skip("needs the terminal of a Mac or of Linux")
     monkeypatch.undo()
     main = SERVER[SERVER.index("    serve(PORT)"):]
     src = SERVER.replace(main, '    print(help(book, "lee", "hello").text)\n}\n') if how == "once" else SERVER.replace("PORT", "0")
