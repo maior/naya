@@ -411,10 +411,10 @@ def test_an_agent_that_refuses_where_nobody_is_told_says_so(folder, monkeypatch,
 
 # ---------------------------------------------------------------- started by an app
 def held(folder, *args):
-    return subprocess.Popen([sys.executable, str(HERE / "naya.py"), *args, "--held"], cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8")
+    return subprocess.Popen([sys.executable, str(HERE / "naya.py"), *args, "--held"], cwd=folder, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8",
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))  # as an app of Windows does
 
 
-@pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")
 @pytest.mark.parametrize("watch", ["true", "false"])
 def test_a_server_that_an_app_holds_has_its_agent_and_ends_with_the_app(folder, watch):
     (folder / "naya.toml").write_text(TOML + f"\n[agents]\nwatch = {watch}\n")
@@ -430,7 +430,6 @@ def test_a_server_that_an_app_holds_has_its_agent_and_ends_with_the_app(folder, 
     assert not (folder / "out/shop/events.jsonl.page").exists()
 
 
-@pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")
 def test_a_home_that_an_app_holds_ends_with_it(folder):
     (folder / "naya.toml").write_text(TOML)
     p = held(folder, "home", "--no-open")
@@ -441,7 +440,6 @@ def test_a_home_that_an_app_holds_ends_with_it(folder):
     assert p.wait(3) == 0 and "Traceback" not in p.stdout.read()
 
 
-@pytest.mark.skipif(os.name == "nt", reason="needs the terminal of a Mac or of Linux")
 def test_a_program_that_an_app_holds_finds_no_input_and_can_be_ended(folder):
     (folder / "naya.toml").write_text(TOML)
     (folder / "shop.naya").write_text('fn main() {\n    print("lines ${readLines().size}")\n    var n = 0\n    while true {\n        n = (n + 1) % 7\n    }\n}\n')

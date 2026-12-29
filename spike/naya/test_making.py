@@ -121,21 +121,24 @@ def test_nothing_is_left_in_a_package_that_was_fetched(at):
     assert at(GOOD, "check") == 0 and Path("out/making/pay.jsonl").exists()
 
 
-@pytest.mark.skipif(os.name == "nt" or (hasattr(os, "getuid") and os.getuid() == 0), reason="needs a folder that cannot be written")
 @pytest.mark.parametrize("src", [GOOD, BROKEN])
 def test_a_command_says_and_does_the_same_where_nothing_can_be_written(at, tmp_path, capsys, src):
+    """A file stands where the folder would be; and, where a folder has such rights, one that nobody may write in."""
     codes, said = [], []
-    for mode in (0o755, 0o555):
-        d = tmp_path / str(mode)
+    for how in ("free", "file", *["rights"] * (hasattr(os, "getuid") and os.getuid() != 0)):
+        d = tmp_path / how
         d.mkdir()
         (d / "pay.naya").write_text(src)
-        d.chmod(mode)
+        if how == "file":
+            (d / "out").write_text("mine")
+        if how == "rights":
+            d.chmod(0o555)
         os.chdir(d)
         codes.append(main(["check", "pay.naya"]))
         said.append(tuple(capsys.readouterr()))
-        assert (d / "out").exists() == (mode == 0o755)
+        assert (d / "out").is_dir() == (how == "free") and (how != "file" or (d / "out").read_text() == "mine")
         d.chmod(0o755)
-    assert codes[0] == codes[1] and said[0] == said[1]
+    assert len(set(codes)) == len(set(said)) == 1 and any(said[0])
 
 
 def test_it_can_be_turned_off_and_a_broken_record_is_no_trouble(at, monkeypatch):

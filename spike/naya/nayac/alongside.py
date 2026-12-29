@@ -16,6 +16,7 @@ from .bench import Bench
 
 KEEPER = Path(__file__).resolve().parents[2] / "agents/keeper.py"
 STOPPED = 101  # the exit code of a program that a stop has ended
+ALONE = threading.Event()  # Windows: there is no console through which the program could be told to end
 HELD = threading.Event()  # an app started this and holds its stdin: a person looks through the app, and this ends with it
 ALERTS = "NAYA_ALERT_"  # who is to be told when something goes wrong: only the keeper needs to know
 
@@ -23,13 +24,17 @@ ALERTS = "NAYA_ALERT_"  # who is to be told when something goes wrong: only the 
 def hold():
     """--held: when stdin closes, also because the app was killed, this is the same as Ctrl+C."""
     HELD.set()
+    if os.name == "nt":  # an app may start this so that it does not hear Ctrl+C, and the program would inherit that
+        import ctypes
+        ctypes.windll.kernel32.SetConsoleCtrlHandler(None, False)
 
     def until():
         while os.read(0, 4096):
             pass
         if hasattr(signal, "pthread_kill"):  # it has to reach the thread that waits for the program
             signal.pthread_kill(threading.main_thread().ident, signal.SIGINT)
-        else:
+        elif not ctypes.windll.kernel32.GenerateConsoleCtrlEvent(signal.CTRL_C_EVENT, 0):  # to all in this console: this and its program
+            ALONE.set()
             _thread.interrupt_main()
     signal.signal(signal.SIGINT, signal.default_int_handler)  # a shell that starts something with & has it ignored
     threading.Thread(target=until, daemon=True).start()
@@ -82,7 +87,11 @@ def finish(program):
     """The exit code. Ctrl+C reaches the program too, which ends in its own time: a server first gives the answers it is making."""
     while True:
         try:
+            if os.name == "nt" and HELD.is_set():  # nothing interrupts a wait without an end there
+                return program.wait(0.5)
             return program.wait()
+        except subprocess.TimeoutExpired:
+            continue
         except KeyboardInterrupt:
             pass
         try:
@@ -90,7 +99,7 @@ def finish(program):
         except KeyboardInterrupt:
             continue
         except subprocess.TimeoutExpired:
-            if os.name != "nt":  # perhaps only this process was told; a server that heard both takes them for one (web.py)
+            if os.name != "nt" or ALONE.is_set():  # perhaps only this process was told; a server that heard both takes them for one (web.py)
                 program.terminate()
 
 

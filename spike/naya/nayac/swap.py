@@ -30,8 +30,6 @@ START, GIVE, READ, LEAVE = 20, 30, 20, 1  # seconds: for the new one to start, f
 # ---------------------------------------------------------------- which programs can
 def reason(prog):
     """Why the ledger of a server of this program cannot be handed over, or None."""
-    if os.name == "nt":
-        return "on Windows this is not built yet"
     places = [(f, st) for f in prog.fns for st in walk_stmts(f.body) if isinstance(st, Serve)]
     if not places:
         return "it does not say serve"
@@ -122,16 +120,18 @@ SERVER = '''
 LINE = '''
         // the hand-over of the ledger (A9)
         use std::io::BufRead;
-        use std::os::fd::{BorrowedFd, OwnedFd};
-        use std::os::unix::net::UnixStream;
+        #[cfg(unix)]
+        use std::os::{fd::{BorrowedFd as Lent, OwnedFd as Own, RawFd as Number}, unix::net::UnixStream as Wire};
+        #[cfg(windows)]
+        use std::{net::TcpStream as Wire, os::windows::io::{BorrowedSocket as Lent, OwnedSocket as Own, RawSocket as Number}};
         use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 
         const NOTICE: Duration = Duration::from_secs(1); // so long every answer says that its connection will be closed
         const ARRIVE: Duration = Duration::from_millis(200); // for the requests of those who were let in last
         type Word = (String, u32, Vec<String>);
         struct Talk {
-            door: i32,
-            out: Mutex<UnixStream>,
+            door: Number,
+            out: Mutex<Wire>,
             words: Mutex<std::sync::mpsc::Receiver<Word>>,
         }
         static CLOSING: AtomicBool = AtomicBool::new(false);
@@ -141,16 +141,16 @@ LINE = '''
         static TAKING: AtomicU32 = AtomicU32::new(0);
         static OPENING: AtomicBool = AtomicBool::new(false); // the ledger is here, and the door is not yet open
 
-        fn dup(fd: i32) -> std::io::Result<OwnedFd> {
+        fn dup(number: Number) -> std::io::Result<Own> {
             // SAFETY: `naya run` gave these two numbers to this process, and nothing in it closes them
-            unsafe { BorrowedFd::borrow_raw(fd) }.try_clone_to_owned()
+            unsafe { Lent::borrow_raw(number) }.try_clone_to_owned()
         }
         fn talk() -> Option<&'static Talk> {
             static TALK: OnceLock<Option<Talk>> = OnceLock::new();
             TALK.get_or_init(|| {
                 let given = std::env::var("NAYA_SWAP").ok()?;
                 let (door, words) = given.split_once(',')?;
-                let out = UnixStream::from(dup(words.parse().ok()?).ok()?);
+                let out = Wire::from(dup(words.parse().ok()?).ok()?);
                 let mut from = std::io::BufReader::new(out.try_clone().ok()?);
                 let (send, words) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
@@ -163,6 +163,8 @@ LINE = '''
                             if !stop(word.1) {
                                 say("cannot", word.1, &["it is ending".to_string()]);
                             }
+                        } else if word.0 == "leave" {
+                            told(143); // Windows has no signal that asks a program to end
                         } else if send.send(word).is_err() {
                             break;
                         }
@@ -272,12 +274,21 @@ LINE = '''
             };
             let door = std::net::TcpListener::from(dup(talk.door)?);
             door.set_nonblocking(true)?;
-            let own = door.local_addr()?;
-            if own.port() == 0 {
-                let socket = tokio::net::TcpSocket::from_std_stream(std::net::TcpStream::from(dup(talk.door)?));
+            let own = match door.local_addr() {
+                Err(_) if cfg!(windows) => None, // there a door without a number has no address at all
+                own => Some(own?).filter(|own| own.port() != 0),
+            };
+            let Some(own) = own else {
+                let door = std::net::TcpStream::from(dup(talk.door)?);
+                door.set_nonblocking(true)?;
+                let socket = tokio::net::TcpSocket::from_std_stream(door);
                 socket.bind((at, port).into())?;
-                return socket.listen(1024);
-            }
+                let door = socket.listen(1024)?;
+                if cfg!(windows) {
+                    say("at", 0, &[door.local_addr()?.port().to_string()]); // `naya run` cannot see it there
+                }
+                return Ok(door);
+            };
             if own.ip() != at || port != 0 && port != own.port() {
                 return Err(std::io::Error::other(format!("the server that runs is at {own}")));
             }
@@ -405,6 +416,16 @@ class Talk:
                 return parts
 
 
+def _with(*sockets):
+    """How a program is started that gets these sockets, and no other thing of this one."""
+    if os.name != "nt":
+        return {"pass_fds": [s.fileno() for s in sockets]}
+    for s in sockets:
+        s.set_inheritable(True)
+    # with a list, Windows gives only what is named: so what it says is named too
+    return {"startupinfo": subprocess.STARTUPINFO(lpAttributeList={"handle_list": [s.fileno() for s in sockets]}), "stdin": subprocess.DEVNULL, "stdout": 1, "stderr": 2}
+
+
 class Served:
     """A server and the door that it stands behind. To `naya run` it is one program, whichever process it is at the moment."""
 
@@ -413,23 +434,31 @@ class Served:
         self.turn, self.step = threading.Lock(), threading.RLock()  # one hand-over at a time; what must not come between (a signal may)
         self.ending = False
         self.door = socket.socket()
-        self.door.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if os.name == "nt":  # SO_REUSEADDR would let another program in at the same door
+            self.door.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            self.door.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         self.now, self.talk = self._start(cmd)
 
     def _start(self, cmd, take=None):
         ours, theirs = socket.socketpair()
         env = {k: v for k, v in self.env.items() if k not in (SOCKETS, TAKE)} | {SOCKETS: f"{self.door.fileno()},{theirs.fileno()}"} | ({TAKE: str(take)} if take else {})
         try:
-            p = subprocess.Popen(cmd, cwd=self.cwd, env=env, pass_fds=(self.door.fileno(), theirs.fileno()))
+            p = subprocess.Popen(cmd, cwd=self.cwd, env=env, **_with(self.door, theirs))
         except OSError:
             ours.close()
             raise
         finally:
             theirs.close()
-        return p, Talk(ours)
+        talk = Talk(ours)
+        if os.name == "nt":  # there it would be killed in the middle of an answer
+            p.terminate = lambda: talk.say("leave", 0)
+        return p, talk
 
     def port(self, seconds=10):
         """The number of the door, once the server has given it one."""
+        if os.name == "nt":
+            return int(self.talk.hear(0, "at", seconds)[0])
         until = time.monotonic() + seconds
         while not (port := self.door.getsockname()[1]) and self.now.poll() is None and time.monotonic() < until:
             time.sleep(0.01)

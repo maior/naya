@@ -26,7 +26,8 @@ from test_alerts import Messenger
 from test_explain import CALLER, CARD, REFUSE, SAFE, SAID, WHOLE, guard
 from test_mend import TOML, Desk
 
-real = pytest.mark.skipif(os.name == "nt" or shutil.which("cargo") is None, reason="Windows has another way to hand over a port" if os.name == "nt" else "needs Rust")
+real = pytest.mark.skipif(shutil.which("cargo") is None, reason="needs Rust")
+HELD = {"stdin": subprocess.PIPE, "creationflags": subprocess.CREATE_NO_WINDOW} if os.name == "nt" else {}  # there nothing but its app can ask it to end
 HEAL = TOML % 5 + 'heal = "ask"\n'
 ALONE = TOML % 5 + 'heal = "refuse"\n'
 # A person cannot be there in a test. The keeper that these runs start is not the one of Naya, but this file, in which something else answers for them:
@@ -76,7 +77,7 @@ class Run:
         with open(folder / "model.py", "a", encoding="utf-8") as f:  # what is said last is said again
             f.write(f"from pathlib import Path\nat = Path({str(folder)!r})\nn = len(list(at.glob('question*')))\n(at / f'question{{n}}').write_text('')\n"
                     "f = at / f'said{n}.txt'\nprint((f if f.exists() else max(at.glob('said*.txt'))).read_text(encoding='utf-8'))\n")
-        self.p = subprocess.Popen([sys.executable, str(folder / "naya_of_the_test.py"), "run", "card.naya"], cwd=folder, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+        self.p = subprocess.Popen([sys.executable, str(folder / "naya_of_the_test.py"), "run", "card.naya", *["--held"] * bool(HELD)], cwd=folder, **HELD, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8",
                                   env={**os.environ, "NAYA_ALERT_WEBHOOK": self.own.url, "NAYA_AI": f'"{sys.executable}" "{folder / "model.py"}"', "LANG": "en"})
         threading.Thread(target=lambda: self.lines.extend(self.p.stderr), daemon=True).start()
         self.port, self.picture = int(self.until(r"serving on http://127\.0\.0\.1:(\d+)")), int(self.until(r"picture +http://127\.0\.0\.1:(\d+)"))
@@ -119,7 +120,7 @@ class Run:
 
     def end(self):
         if self.p.poll() is None:
-            self.p.terminate()
+            self.p.stdin.close() if HELD else self.p.terminate()
         code = self.p.wait(40)
         return code
 

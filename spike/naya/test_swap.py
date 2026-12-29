@@ -14,7 +14,6 @@ from nayac import swap
 from nayac.driver import compile_source, write
 from test_untouched import CARD
 
-pytestmark = pytest.mark.skipif(os.name == "nt", reason="Windows has another way to hand over a port")
 native = pytest.mark.skipif(not (shutil.which("cargo") and shutil.which("rustfmt")), reason="needs the Rust toolchain")
 
 OLD = '''struct Payment(id: String, monthly: Int)
@@ -124,7 +123,7 @@ def made(folder, name, src):
     p = subprocess.run(["cargo", "build", "--quiet", "--message-format=json"], cwd=d / "build", capture_output=True, text=True)
     assert p.returncode == 0 and "warning" not in p.stderr, p.stderr
     exe = next(m["executable"] for ln in reversed(p.stdout.splitlines()) if (m := json.loads(ln)).get("executable"))
-    return shutil.copy(exe, d / "server")  # the next one is built in the same place
+    return shutil.copy(exe, (d / "server").with_suffix(os.path.splitext(exe)[1]))  # the next one is built in the same place
 
 
 LEDGER = "Book(paid: Map<String, Payment>, log: List<String>)"
@@ -408,7 +407,7 @@ def test_the_old_one_goes_on_when_whoever_holds_the_port_is_gone(served):
     time.sleep(0.2)
     assert served.ask("GET", "/size") == (200, "1 1")
     os.kill(served.now.pid, signal.SIGTERM)
-    assert served.wait(10) == 0
+    assert served.wait(10) == (0 if os.name != "nt" else signal.SIGTERM)  # there it is killed: nobody can ask it any more
 
 
 KINDS = '''enum Shape { Dot, Line(length: Float), Named(name: String, at: List<Float>) }
