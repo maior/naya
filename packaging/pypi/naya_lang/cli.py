@@ -13,7 +13,7 @@ from . import __version__, rust
 HERE = Path(__file__).resolve().parent
 USAGE = ("usage: naya check|build|run|verify|exe FILE.naya [--out DIR] [-o EXE] [-- PROGRAM ARGS]\n       naya    alone, at a terminal: what runs, what the agent did, and what needs you\n"
          "       naya home [--no-open]    the same as a picture in the browser\n       naya run --calls FILE.naya    put in the requests of its // call comments, open no port\n"
-         "       naya run --alone ..   a server without the picture that comes with it in a terminal\n"
+         "       naya run --alone ..   a server without the picture and the agent that come with it\n"
          "       naya watch FILE.naya EVENTS   the picture of a server that writes down what happens (NAYA_EVENTS=EVENTS)\n"
          "       naya watch --try   a test alert to all who are to be told: NAYA_ALERT_SLACK, _EMAIL, _WEBHOOK, _COMMAND\n"
          "       naya setup [--yes]   see whether Rust is there and works, and install it when it is not\n"

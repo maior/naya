@@ -61,7 +61,7 @@ def test_the_wheel_holds_the_program_and_nothing_private(wheel):
 def test_the_picture_of_a_running_server_is_in_the_package(run):
     p = run("naya", "watch", "hello.naya", "missing.events")
     assert p.returncode == 1 and "missing.events" in p.stderr and "Traceback" not in p.stderr
-    p = run("python", "-c", "from naya_lang import cli; cli._use('naya'); from nayac import alongside; print(alongside.wanted(True, at_terminal=True))")
+    p = run("python", "-c", "from naya_lang import cli; cli._use('naya'); from nayac import alongside; print(alongside.wanted(True))")
     assert p.stdout.strip() == "True", p.stderr  # naya run finds the keeper, which it leaves out without a word where it is missing
 
 

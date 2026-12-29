@@ -152,6 +152,27 @@ def picture(record):
         return None
 
 
+def living(out):
+    """The servers of this folder that run now, the one that began last at the end: (record, address of its picture, name of its file or "" before it is written)."""
+    found = []
+    for page in Path(out).glob(f"events*.jsonl{PAGE}"):
+        record = page.with_name(page.name.removesuffix(PAGE))
+        if url := picture(record):
+            with contextlib.suppress(OSError):  # it ends just now
+                name = next((str(e.get("program", "")) for e in lines(record) if e.get("event") == "start"), "")
+                found.append((page.stat().st_mtime_ns, record, url, name))
+    return [f[1:] for f in sorted(found)]
+
+
+def free(out):
+    """Where a server that starts now writes its record: not into that of another one that still runs."""
+    taken, n, record = {r.name for r, *_ in living(out)}, 1, RECORD
+    while record in taken:
+        n += 1
+        record = f"events{n}.jsonl"
+    return Path(out) / record
+
+
 def now(url, korean):
     """What the picture of a server says about it (agents/keeper.py), and its bars. known: False when it does not say."""
     none = {"known": False, "ended": False, "stops": 0, "alarms": 0, "where": "", "agent": NOBODY}, []
@@ -251,6 +272,18 @@ def text(path):
         return ""
 
 
+def serving(f, bars, name, record, url):
+    """Into the facts: the server of this record, if its picture is there, and what the agent did with it, which is given back."""
+    mended = did(record)
+    if url:
+        says, came = now(url, f["korean"])
+        f["running"].append({"name": name, "page": url, **says})
+        if bars is not None:
+            bars[name] = {"bars": came, "mended": max((r["at"] for r in mended), default=None)}
+    f["did"] += [{"name": name, "page": url or "", "where": r["where"], "clock": clock(r["at"], f["korean"]), "seconds": max(1, round((r["at"] - r["first"]) / 1000)), "file": r["file"]} for r in mended]
+    return mended
+
+
 def facts(root, bars=None):
     """All that home.naya has to know of the project in this folder. bars: a dict that gets what each running server answered of late, and when
     the agent stopped the last stop."""
@@ -261,6 +294,8 @@ def facts(root, bars=None):
         f["files"] = [n for n, t in found if re.search(r"^\s*fn\s+main\b", t, re.MULTILINE)][:MOST]
         f["korean"] |= any(re.search("[가-힣]", t) for _, t in found)
         f["runs"] = ran("out", f["korean"])
+        for record, url, name in living("out"):
+            serving(f, bars, name or record.name, record, url)
         return f
     try:
         p = project.read(project.FILE)
@@ -270,15 +305,8 @@ def facts(root, bars=None):
     f["korean"] |= any(re.search("[가-힣]", text(x.file)) for x in (*p.programs, *p.libraries))
     for x in (*p.programs, *p.libraries):
         out = Path("out") / x.name
-        record = out / RECORD
-        url = picture(record) if Path(f"{record}{PAGE}").exists() else None
-        mended = did(record)
-        if url:
-            says, came = now(url, f["korean"])
-            f["running"].append({"name": x.name, "page": url, **says})
-            if bars is not None:
-                bars[x.name] = {"bars": came, "mended": max((r["at"] for r in mended), default=None)}
-        f["did"] += [{"name": x.name, "page": url or "", "where": r["where"], "clock": clock(r["at"], f["korean"]), "seconds": max(1, round((r["at"] - r["first"]) / 1000)), "file": r["file"]} for r in mended]
+        record, url, _ = next(reversed(living(out)), (out / RECORD, None, ""))
+        mended = serving(f, bars, x.name, record, url)
         state, passed, tests = checked(out)
         f["parts"].append({"name": x.name, "kind": kind(x), "file": str(x.file), "record": str(record), "state": state, "passed": passed, "tests": tests, "stops": 0 if url else stops(record, mended)})
         f["runs"] += ran(out, f["korean"], x.name, p.ai == "ask")

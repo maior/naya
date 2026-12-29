@@ -1,4 +1,4 @@
-"""`naya run` of a server in a terminal: Naya Agents' keeper starts along with it and shows the running program as a picture. It is a
+"""`naya run` of a server, whoever starts it: Naya Agents' keeper starts along with it and shows the running program as a picture. It is a
 process of its own that only reads the record the server writes (NAYA_EVENTS), so the server runs the same without it. What the keeper
 does lies in agents/, beside this compiler: Naya knows where it is, and nothing else about it."""
 from __future__ import annotations
@@ -11,7 +11,7 @@ import sys
 import threading
 from pathlib import Path
 
-from . import project, web
+from . import home, project, web
 from .bench import Bench
 
 KEEPER = Path(__file__).resolve().parents[2] / "agents/keeper.py"
@@ -45,21 +45,20 @@ def looks():
     return HELD.is_set() or sys.stderr is not None and sys.stderr.isatty()
 
 
-def wanted(serves, settings=project.FILE, at_terminal=None):
-    """Is there a person who could look or wants to be told, and has nobody turned it off? A naya.toml that cannot be read is told where it is used."""
-    if at_terminal is None:
-        at_terminal = looks()
-    told = any(k.startswith(ALERTS) and v for k, v in os.environ.items())
-    if not (serves and (at_terminal or told) and KEEPER.is_file()):
-        if serves and heals(settings, "refuse"):
-            print(f"agent      it does nothing: nobody would hear of it. Set {ALERTS}SLACK or another way to be told", file=sys.stderr)
+def wanted(serves, settings=project.FILE):
+    """A server has its keeper whoever starts it: a person, an AI that writes code, a service. Only naya.toml or --alone turns it off. A naya.toml
+    that cannot be read is told where it is used."""
+    if not (serves and KEEPER.is_file()):
         return False
     try:
         watch = project.read(settings).watch if settings.exists() else True
     except (project.ProjectError, OSError):
         return True
+    told = any(k.startswith(ALERTS) and v for k, v in os.environ.items())
     if told and not watch:
         print(f"alerts     nobody will be told anything: {settings.name} says watch = false", file=sys.stderr)
+    if watch and not told and not looks() and heals(settings, "refuse"):
+        print(f"alerts     nobody is told when the agent refuses a request: naya home shows it, or set {ALERTS}SLACK or another way", file=sys.stderr, flush=True)
     return watch
 
 
@@ -113,7 +112,7 @@ def run(cmd, path, out, heal=None, given_env=None):
     """The program and its keeper; the exit code of the program. heal: "" when the program was built so that it can be replaced (swap.py), or
     why it cannot be. given_env: that of the program (ai.py)."""
     of_program = given_env or os.environ
-    record = Path(os.environ.get(web.EVENTS) or out / "events.jsonl").resolve()
+    record = Path(os.environ.get(web.EVENTS) or home.free(out)).resolve()
     if web.EVENTS not in os.environ:
         record.unlink(missing_ok=True)
     Path(f"{record}.counts").unlink(missing_ok=True)  # of an earlier run: the keeper waits for the new one
@@ -135,7 +134,9 @@ def run(cmd, path, out, heal=None, given_env=None):
     else:
         program = subprocess.Popen(cmd, env=env, stdin=given())
     if os.name != "nt" and threading.current_thread() is threading.main_thread():  # a service is ended this way: it ends as with Ctrl+C
-        signal.signal(signal.SIGTERM, lambda *_: program.terminate())
+        for name in (signal.SIGTERM, signal.SIGHUP):
+            if signal.getsignal(name) != signal.SIG_IGN:  # nohup: it is to outlive its terminal
+                signal.signal(name, lambda *_: program.terminate())
     try:
         code = finish(program)
         if code == STOPPED and asks() and keeper.poll() is None:

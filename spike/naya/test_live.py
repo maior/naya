@@ -125,7 +125,7 @@ class Kept:
         self.file.write_text(src, encoding="utf-8")
         self.r, self.record, self.counts, self.woke = compiled(src, self.file), self.out / home.RECORD, {}, threading.Event()
         self.record.touch()
-        self.write(event="start", version=1, source=self.r.lens["source_id"])
+        self.write(event="start", version=1, program=self.file.name, source=self.r.lens["source_id"])
         self.count()
         env = {k: v for k, v in os.environ.items() if not k.startswith("NAYA_ALERT_")}
         self.keeper = subprocess.Popen([sys.executable, str(ROOT / "spike/agents/keeper.py"), str(self.file), str(self.record), "--held"], cwd=at, stdin=subprocess.PIPE, stderr=subprocess.DEVNULL, env={**env, "NAYA_ALERT_COMMAND": "true"})

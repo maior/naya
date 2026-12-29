@@ -775,7 +775,7 @@ AI에게 맡긴 글(`agent fn`)은 한 줄이 더 남습니다.
 
 #### 도는 서버의 그림
 
-터미널에서 `naya run shop.naya`로 서버를 켜면 그림이 함께 켜집니다.
+`naya run shop.naya`로 서버를 켜면 그림과 에이전트가 함께 켜집니다. 사람이 터미널에서 켜든, Claude Code나 Codex가 켜든, 서비스로 켜든 같습니다.
 
 ```text
 serving on http://127.0.0.1:8080 (Ctrl+C ends it)
@@ -810,7 +810,8 @@ picture    http://127.0.0.1:8081
 watch = false
 ```
 
-- 보는 사람이 없는 곳에서는 켜지지 않습니다: 터미널이 아닐 때(알림을 정했으면 켜집니다), `naya verify`, `--calls`.
+- 진짜 서버를 켜지 않는 `naya verify`와 `--calls`에서도 켜지지 않습니다.
+- 같은 폴더의 `naya home`에는 거기서 도는 서버가 모두 나옵니다. AI가 켠 서버도, `naya.toml`이 없는 폴더도 그렇습니다.
 - 만들어 낸 실행 파일에는 그림이 없습니다. `NAYA_EVENTS=shop.events`로 켜고 `naya watch shop.naya shop.events`로 봅니다.
 - 틀린 답을 잘된 답으로 준 일은 여기서 보이지 않습니다. 켜기 전에 시험과 Naya Lens로 찾습니다.
 
@@ -968,7 +969,7 @@ heal = "refuse"
 | `NAYA_ALERT_WEBHOOK` | JSON을 POST로 받는 사내 시스템의 주소 |
 | `NAYA_ALERT_COMMAND` | 회사의 프로그램. 같은 JSON을 표준 입력으로 받는다. 사내 메신저나 문자는 이 길로 잇는다 |
 
-둘째 줄은 시험 알림을 보내 봅니다. 셋째 줄처럼 켜면 터미널이 없는 곳(서비스)에서도 지켜봅니다.
+둘째 줄은 시험 알림을 보내 봅니다. 셋째 줄처럼 켜면 서비스로 돌면서 알려 줍니다.
 
 ```bash
 export NAYA_ALERT_SLACK="https://hooks.slack.com/services/..."

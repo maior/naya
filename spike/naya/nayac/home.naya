@@ -277,7 +277,7 @@ fn rows(all: List<Choice>, kind: String) -> List<Row> {
 
 // req R4: The first line says whether all is well. It never says so when a server did not say how it is, or before anything was checked.
 fn head(f: Facts, all: List<Choice>) -> Row? {
-    if f.project == "" && f.runs.size == 0 || f.trouble != "" {
+    if f.project == "" && f.runs.size == 0 && f.running.size == 0 || f.trouble != "" {
         return none
     }
     let need = all.filter { it.kind == "need" }.size
@@ -390,6 +390,17 @@ fn picture(f: Facts) -> Picture {
         tiles.add(Tile(p.name, kind(f, p), what(f, p), r.say, tone, live(f, p), r.share))
     }
     if f.parts.size == 0 {
+        for r in f.running {
+            var tone = "quiet"
+            var is = say(f, "서버, 켜져 있음", "server, running")
+            if needs(r) {
+                tone = "bad"
+            }
+            if r.ended {
+                is = say(f, "서버, 꺼져 있음", "server, switched off")
+            }
+            tiles.add(Tile(r.name, "server", is, "", tone, !r.ended, -1))
+        }
         for r in f.runs {
             tiles.add(Tile(r.name, "once", last(f, r), "", alone(f, r).tone, false, -1))
         }

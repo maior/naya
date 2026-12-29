@@ -782,7 +782,7 @@ not grow.
 
 #### The picture of a running server
 
-`naya run shop.naya` starts a server, and in a terminal its picture comes with it:
+`naya run shop.naya` starts a server, and its picture and its agent come with it, whoever starts it: you in a terminal, Claude Code or Codex, or a service:
 
 ```text
 serving on http://127.0.0.1:8080 (Ctrl+C ends it)
@@ -819,7 +819,8 @@ A line that refuses is written like this: `return failed("LIMIT") // Over the li
 watch = false
 ```
 
-- It stays away where no person looks: without a terminal (unless alerts are set up), in `naya verify`, with `--calls`.
+- It also stays away in `naya verify` and with `--calls`, which start no real server.
+- `naya home` in the same folder shows every server that runs there, also one that an AI has started, and also where there is no `naya.toml`.
 - A built server has no picture. Start it with `NAYA_EVENTS=shop.events` and open `naya watch shop.naya shop.events`.
 - A wrong answer that was given as a good one is not seen here. That is for the tests and Naya Lens, before it runs.
 
@@ -978,7 +979,7 @@ and not in `naya.toml`.
 | `NAYA_ALERT_WEBHOOK` | a system of your own that takes a POST with JSON |
 | `NAYA_ALERT_COMMAND` | a program of your own that gets the same JSON on its stdin: the way to any other messenger |
 
-The second line sends a test alert. The third is watched without a terminal too, as a service.
+The second line sends a test alert. The third is watched as a service, and you are told.
 
 ```bash
 export NAYA_ALERT_SLACK="https://hooks.slack.com/services/..."

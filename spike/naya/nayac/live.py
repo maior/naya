@@ -15,7 +15,7 @@ DOES = {"ask", "swap", "keep", "back"}
 class Live:
     def __init__(self, r, file, out, wake):
         """r: what the compiler knows of the program that was started. wake(): somebody should look again."""
-        self.file, self.record, self.wake = Path(file), Path(out) / home.RECORD, wake
+        self.file, self.out, self.wake = Path(file), Path(out), wake
         self.text = self.file.read_text(encoding="utf-8")
         self.ways = flow.ways(r, self.file, self.text)
         self.lock, self.over = threading.Lock(), False
@@ -32,7 +32,7 @@ class Live:
     # ------------------------------------------------------------ the keeper
     def follow(self):
         while not self.over:
-            if url := home.picture(self.record):
+            if url := next((url for _, url, name in reversed(home.living(self.out)) if name in ("", self.file.name)), None):
                 try:
                     self.hear(url)
                 except (OSError, ValueError, http.client.HTTPException):

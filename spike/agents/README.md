@@ -5,7 +5,7 @@
 
 ## 도는 서버의 그림
 
-터미널에서 서버를 켜면 함께 켜집니다. 따로 할 일이 없습니다.
+`naya run`으로 서버를 켜면, 누가 켜든 함께 켜집니다. 따로 할 일이 없습니다.
 
 ```text
 $ python3 spike/naya/naya.py run samples/stand/stand.naya

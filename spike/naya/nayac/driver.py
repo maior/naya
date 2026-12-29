@@ -306,7 +306,7 @@ def main(argv=None):
               "       naya.py ai [NAME [MODEL]]|off   which AI finds repairs and answers an agent fn: ollama, claude, anthropic or company\n"
               "       naya.py why NAME|FILE.naya [--keep N]   what may be done about a program that has stopped: asks the chosen AI, and tries what it says\n"
               "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection\n"
-              "       naya.py run --alone ..   a server without the picture that comes with it in a terminal\n"
+              "       naya.py run --alone ..   a server without the picture and the agent that come with it\n"
               "       naya.py home [--no-open]   what runs, what the agent did and what needs you, as a picture in the browser\n"
               "       naya.py home|run .. --held   for an app that starts it: it ends when its stdin closes\n"
               "       naya.py panel FILE.naya --out DIR   for an editor that starts it: what it shows beside the code",

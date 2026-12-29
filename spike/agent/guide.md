@@ -659,8 +659,8 @@ fn main() throws {
   `args()` for one. `["*"]` lets every page ask: only for what anybody may see and change. This is no login: a program that is no browser can still ask.
 - `serve(8080)` answers only under a name of this computer (`localhost`, `127.0.0.1`). Behind a proxy that passes the public name on, name the site in `pages from`.
 - Started with `NAYA_EVENTS=FILE` a server writes refused and failed answers, stops and slow answers to FILE, without any value of a request.
-- In a terminal `naya run` of a server also starts a picture of it for the person; `--alone` leaves it out. You, without a terminal, never get it. Who looks
-  at it does not read code, so write two kinds of short comments in the language of the person: right above every address what is asked there
+- `naya run` of a server also starts a picture of it for the person, also when you start it; `--alone` leaves it out. Tell the person the address behind
+  `picture`. End the server with SIGTERM to `naya run`, and nothing of it is left. Who looks at the picture does not read code, so write two kinds of short comments in the language of the person: right above every address what is asked there
   (`// Send money`), and behind every line that refuses, `throw`, `return failed(..)`, `fromJson(..)?`, why it does
   (`return failed(409, "LIMIT") // Over the limit of the day`). Without the second the text that goes out is shown.
 - Write a `// test` that expects the text of each refusal: that ties the refusal to its requirement in the picture.

@@ -1,8 +1,10 @@
-"""`naya run` of a server in a terminal starts the keeper and its picture along with it (Naya Agents). It can be left out, and the server
+"""`naya run` of a server starts the keeper and its picture along with it (Naya Agents). It can be left out, and the server
 does not depend on it."""
+import contextlib
 import os
 import re
 import signal
+import socket
 import subprocess
 import sys
 import time
@@ -11,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from nayac import alongside, project
+from nayac import alongside, home, project
 
 try:
     import pty
@@ -173,14 +175,123 @@ def test_a_project_starts_it_too(folder, run):
 
 
 @pytest.mark.skipif(pty is None, reason=TERMINAL)
-def test_without_a_terminal_there_is_no_picture(folder):
-    p = subprocess.Popen([sys.executable, str(HERE / "naya.py"), "run", "shop.naya"], cwd=folder, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True)
+# ---------------------------------------------------------------- started by whoever: an AI, a script, a service
+class Quiet:
+    """naya run as Claude Code, Codex or a service starts it: nobody sits at a terminal."""
+    def __init__(self, folder, *args, env=None):
+        self.folder, self.port = folder, None
+        before = signal.signal(signal.SIGINT, signal.default_int_handler)  # tests that a shell runs with & would hand on that it is ignored
+        self.p = subprocess.Popen([sys.executable, str(HERE / "naya.py"), "run", *args], cwd=folder, env={**os.environ, **(env or {})}, stdin=subprocess.DEVNULL,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", start_new_session=True)
+        signal.signal(signal.SIGINT, before)
+        self.said = ""
+
+    def until(self, pattern):
+        while not (m := re.search(pattern, self.said)):
+            ln = self.p.stdout.readline()
+            assert ln, self.said
+            self.said += ln
+        if on := re.search(SERVER, self.said):
+            self.port = int(on[1])
+        return m
+
+    def left(self):
+        """What still runs of it: the keeper has this folder in its command, and the server answers."""
+        some = subprocess.run(["pgrep", "-f", str(self.folder.resolve())], capture_output=True, text=True, check=False).stdout.split()
+        with contextlib.suppress(OSError):
+            socket.create_connection(("127.0.0.1", self.port), 1).close()
+            some.append("server")
+        return some
+
+
+@pytest.fixture
+def quiet():
+    if os.name == "nt":
+        pytest.skip(TERMINAL)
+    ran = []
+
+    def go(*a, **k):
+        ran.append(Quiet(*a, **k))
+        return ran[-1]
+    yield go
+    for q in ran:
+        with contextlib.suppress(ProcessLookupError, PermissionError):
+            os.killpg(q.p.pid, signal.SIGKILL)
+        q.p.communicate()
+
+
+def seen(folder, monkeypatch):
+    """What naya home knows of the servers that run, without what differs from one run to the next."""
+    monkeypatch.chdir(folder)
+    rest = home.facts(Path())["running"]
+    return [{k: v for k, v in r.items() if k != "page"} for r in rest]
+
+
+@pytest.mark.parametrize("project", [True, False])
+def test_whoever_starts_a_server_it_has_its_agent_and_looks_the_same_at_home(folder, run, quiet, monkeypatch, project):
+    if project:
+        (folder / "naya.toml").write_text(TOML, encoding="utf-8")
+    name = "shop" if project else "shop.naya"
+    person = run(folder, name)
+    assert person.until(PICTURE), person.said
+    by_person = seen(folder, monkeypatch)
+    person.stop()
+    assert seen(folder, monkeypatch) == []  # over is over
+    q = quiet(folder, name)
+    q.until(PICTURE)
+    assert seen(folder, monkeypatch) == by_person and len(by_person) == 1
+    assert by_person[0]["name"] == name and by_person[0]["known"] and by_person[0]["agent"]["state"] == "off"  # it watches, and leaves repairs to people
+
+
+@pytest.mark.parametrize("sign, whom", [("SIGTERM", "one"), ("SIGINT", "one"), ("SIGHUP", "one"), ("SIGTERM", "all"), ("SIGHUP", "all"), ("SIGKILL", "all")])
+def test_when_the_server_ends_nothing_of_it_is_left(folder, quiet, sign, whom):
+    q = quiet(folder, "shop.naya")
+    q.until(PICTURE)
+    assert len(q.left()) == 2  # the control: the server and the keeper
+    (os.kill if whom == "one" else os.killpg)(q.p.pid, getattr(signal, sign))
+    q.p.wait(20)
+    end = time.time() + 10
+    while q.left() and time.time() < end:
+        time.sleep(0.1)
+    assert q.left() == [] and not (folder / "out/events.jsonl.page").exists()
+
+
+def test_a_server_that_was_told_to_outlive_its_terminal_does(folder, quiet):
+    """nohup has the closing of the terminal ignored: that stays so."""
+    before = signal.signal(signal.SIGHUP, signal.SIG_IGN)
     try:
-        assert re.search(SERVER, p.stderr.readline())
-        assert not (folder / "out/events.jsonl").exists()
+        q = quiet(folder, "shop.naya")
     finally:
-        os.killpg(p.pid, signal.SIGTERM)
-        assert "picture" not in p.communicate(timeout=20)[1]
+        signal.signal(signal.SIGHUP, before)
+    port = q.until(SERVER)[1]
+    q.until(PICTURE)
+    os.killpg(q.p.pid, signal.SIGHUP)
+    time.sleep(1)
+    assert body(f"http://127.0.0.1:{port}/share/5") == "2"
+
+
+def test_two_servers_of_one_folder_have_a_record_each(folder, quiet, monkeypatch):
+    (folder / "till.naya").write_text(SHOP, encoding="utf-8")
+    one = quiet(folder, "shop.naya")
+    a, _ = one.until(SERVER)[1], one.until(PICTURE)
+    two = quiet(folder, "till.naya")
+    b, _ = two.until(SERVER)[1], two.until(PICTURE)
+    assert (body(f"http://127.0.0.1:{a}/share/5"), body(f"http://127.0.0.1:{b}/share/2")) == ("2", "5")
+    assert [r["name"] for r in seen(folder, monkeypatch)] == ["shop.naya", "till.naya"]
+    os.kill(one.p.pid, signal.SIGTERM)
+    one.p.wait(20)
+    assert [r["name"] for r in seen(folder, monkeypatch)] == ["till.naya"]
+
+
+def test_a_stop_ends_what_nobody_looks_at(folder, quiet):
+    """At a terminal the picture stays until Ctrl+C. An AI or a service would wait forever."""
+    (folder / "naya.toml").write_text(TOML + '\n[agents]\nai = "ask"\n', encoding="utf-8")
+    (folder / "shop.naya").write_text(SELL, encoding="utf-8")
+    q = quiet(folder, "shop")
+    port = q.until(SERVER)[1]
+    q.until(PICTURE)
+    sold(port, 0)
+    assert q.p.wait(30) == 101 and q.left() == []
 
 
 def test_a_record_the_person_asked_for_is_kept(folder, run):
@@ -194,25 +305,23 @@ def test_a_record_the_person_asked_for_is_kept(folder, run):
 
 def test_naya_without_its_agents_runs_as_before(folder, monkeypatch):
     monkeypatch.setattr(alongside, "KEEPER", folder / "nothing.py")
-    assert alongside.wanted(True, folder / "naya.toml", at_terminal=True) is False
+    assert alongside.wanted(True, folder / "naya.toml") is False
     monkeypatch.undo()
-    assert alongside.wanted(True, folder / "naya.toml", at_terminal=True) is True
-    assert alongside.wanted(False, folder / "naya.toml", at_terminal=True) is False  # no server
-    assert alongside.wanted(True, folder / "naya.toml", at_terminal=False) is False
+    assert alongside.wanted(True, folder / "naya.toml") is True
+    assert alongside.wanted(False, folder / "naya.toml") is False  # no server
+    assert alongside.wanted(True, folder / "naya.toml") is True  # and nobody has to sit at a terminal
 
 
-def test_someone_who_is_to_be_told_is_a_reason_to_watch_without_a_terminal(folder, monkeypatch, capsys):
+def test_who_waits_for_alerts_hears_that_none_will_come(folder, monkeypatch, capsys):
+    f = folder / "naya.toml"
+    f.write_text(TOML + "\n[agents]\nwatch = false\n")
     for name in [n for n in os.environ if n.startswith("NAYA_ALERT_")]:
         monkeypatch.delenv(name)
-    f = folder / "naya.toml"
-    assert alongside.wanted(True, f, at_terminal=False) is False
+    assert alongside.wanted(True, f) is False and capsys.readouterr().err == ""
     monkeypatch.setenv("NAYA_ALERT_SLACK", "https://hooks.slack.com/hush")
-    assert alongside.wanted(True, f, at_terminal=False) is True
-    assert alongside.wanted(False, f, at_terminal=False) is False
-    f.write_text(TOML + "\n[agents]\nwatch = false\n")
-    assert alongside.wanted(True, f, at_terminal=False) is False
+    assert alongside.wanted(True, f) is False
     said = capsys.readouterr().err
-    assert "watch = false" in said and "hush" not in said  # they wait for alerts that will not come
+    assert "watch = false" in said and "hush" not in said
 
 
 def test_the_server_does_not_get_the_addresses_of_the_messengers(folder, monkeypatch):
@@ -280,19 +389,22 @@ def test_the_picture_of_a_server_that_stopped_stays_for_who_wants_to_know_why(fo
         body(f"http://127.0.0.1:{picture[1]}/")
 
 
-def test_an_agent_that_nobody_hears_of_does_nothing_and_says_so(folder, monkeypatch, capsys):
-    """heal = "refuse" changes a running server: not where no person looks and nobody is told."""
+def test_an_agent_that_refuses_where_nobody_is_told_says_so(folder, monkeypatch, capsys):
+    """The company allowed it in naya.toml, so it works whoever started the server. It is written down, and naya home shows it."""
     for k in [k for k in os.environ if k.startswith(alongside.ALERTS)]:
         monkeypatch.delenv(k)
     f = folder / "naya.toml"
     f.write_text(TOML + '\n[agents]\nai = "ask"\nheal = "refuse"\n')
-    assert not alongside.wanted(True, f, at_terminal=False) and "nobody would hear of it" in capsys.readouterr().err
-    assert alongside.wanted(True, f, at_terminal=True) and capsys.readouterr().err == ""
+    monkeypatch.setattr(alongside, "looks", lambda: False)
+    assert alongside.wanted(True, f) and "nobody is told" in capsys.readouterr().err
     monkeypatch.setenv("NAYA_ALERT_COMMAND", "true")
-    assert alongside.wanted(True, f, at_terminal=False) and capsys.readouterr().err == ""
+    assert alongside.wanted(True, f) and capsys.readouterr().err == ""
     monkeypatch.delenv("NAYA_ALERT_COMMAND")
+    monkeypatch.setattr(alongside, "looks", lambda: True)
+    assert alongside.wanted(True, f) and capsys.readouterr().err == ""
+    monkeypatch.setattr(alongside, "looks", lambda: False)
     f.write_text(TOML + '\n[agents]\nai = "ask"\nheal = "ask"\n')
-    assert not alongside.wanted(True, f, at_terminal=False) and capsys.readouterr().err == ""
+    assert alongside.wanted(True, f) and capsys.readouterr().err == ""
 
 
 # ---------------------------------------------------------------- started by an app
