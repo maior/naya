@@ -1,6 +1,6 @@
 // The compiler does the checking (`naya lsp`); this carries messages between it and VS Code.
 const vscode = require("vscode");
-const { spawn } = require("child_process");
+const { execFile, spawn } = require("child_process");
 const { createHash, randomBytes } = require("crypto");
 const fs = require("fs");
 const path = require("path");
@@ -129,13 +129,16 @@ let memory;         // what is remembered of this workspace
 let bar;            // the agent, in the row at the bottom
 let shown;          // the file whose picture this is, or undefined
 let red;            // the line at which it stopped
+let other;          // a server that somebody else has started, in the same row, while the picture is of something that runs
 
 const claude = () => vscode.extensions.getExtension("anthropic.claude-code");
 
+const place = file => path.join(kept, createHash("sha256").update(file).digest("hex").slice(0, 16)); // nothing lies next to the code
+
 class Shown {
-  constructor(file) {
+  constructor(file, out) {
     this.file = file;
-    this.out = path.join(kept, createHash("sha256").update(file).digest("hex").slice(0, 16)); // nothing lies next to the code
+    this.out = out;
     fs.mkdirSync(this.out, { recursive: true });
     const e = process.env, says = e.LC_ALL || e.LC_MESSAGES || e.LANG || ""; // what the terminal below goes by
     const words = says.startsWith("ko") || vscode.env.language.startsWith("ko") ? "ko_KR.UTF-8" : "en_US.UTF-8";
@@ -218,12 +221,49 @@ class Shown {
   }
 }
 
-async function show(file) {
-  if (shown?.file !== file || shown.process.exitCode !== null) {
+async function show(file, out = place(file)) {
+  if (shown?.file !== file || shown.out !== out || shown.process.exitCode !== null) {
     shown?.end();
-    shown = new Shown(file);
+    shown = new Shown(file, out);
   }
   return shown.first;
+}
+
+// A server that a coding AI, a terminal or a script has started: `naya run` leaves a note in the folder of its record. Whether one runs, and
+// of which file, is for the compiler to say. An older one says nothing, and nothing happens.
+const NOTES = "**/events*.jsonl.page";
+let looking = Promise.resolve();
+let heard = new Set(), soon;
+
+function noted(uri) {
+  heard.add(uri.fsPath);
+  clearTimeout(soon);
+  soon = setTimeout(() => { look([...heard]); heard = new Set(); }, 200); // it is made first, and then written
+}
+
+function look(notes, asked = false) {
+  if (!notes.length) return looking;
+  return looking = looking.then(async () => {
+    const said = await new Promise(done => execFile(compiler(), ["panel", "--found", ...notes], { encoding: "utf8", timeout: 20000, env: { ...process.env, PYTHONUTF8: "1" } }, (e, out) => done(e ? "" : out)));
+    const it = said.split("\n").filter(Boolean).map(ln => JSON.parse(ln)).pop();
+    if (it) await meet(it, asked); else if (asked) other.hide();
+  }).catch(() => {});
+}
+
+async function meet(it, asked) {
+  const same = shown?.file === it.file && shown.out === it.out;
+  if (!asked && !same && shown?.state?.running && shown.process.exitCode === null) { // what is looked at stays
+    other.text = `$(pulse) ${path.basename(it.file)}`;
+    other.tooltip = vscode.l10n.t("This server was started outside this window. Click to see it.");
+    other.command = { command: "naya.other", title: "", arguments: [it.record + ".page"] };
+    other.show();
+    return;
+  }
+  other.hide();
+  if (asked) await memory.update("closed", false);
+  if (!(await show(it.file, it.out))) return;
+  shown.tell({ found: it.record });
+  if (!memory.get("closed")) shown.open();
 }
 
 async function picture() {
@@ -231,7 +271,7 @@ async function picture() {
   const file = doc && ours(doc) ? doc.uri.fsPath : shown?.file;
   if (!file) return;
   await memory.update("closed", false);
-  if (await show(file)) shown.open();
+  if (await show(file, file === shown?.file ? shown.out : undefined)) shown.open();
   else tooOld();
 }
 
@@ -282,10 +322,13 @@ exports.activate = context => {
   bar.name = "Naya";
   bar.command = "naya.picture";
   red = vscode.window.createTextEditorDecorationType({ isWholeLine: true, backgroundColor: new vscode.ThemeColor("diffEditor.removedLineBackground"), overviewRulerColor: new vscode.ThemeColor("editorError.foreground") });
+  other = vscode.window.createStatusBarItem("naya.other", vscode.StatusBarAlignment.Left, 49);
+  other.name = "Naya: another server";
   const onDisk = vscode.workspace.createFileSystemWatcher("**/*.naya");
+  const notes = vscode.workspace.createFileSystemWatcher(NOTES);
   const reread = uri => server && server.ready && server.tell("workspace/didChangeWatchedFiles", { changes: [{ uri: uri.toString(), type: 2 }] });
   context.subscriptions.push(
-    marks, onDisk, ...answers, bar, red, { dispose: () => shown?.end() },
+    marks, onDisk, ...answers, bar, other, red, notes, notes.onDidCreate(noted), notes.onDidChange(noted), notes.onDidDelete(uri => { if (other.command?.arguments[0] === uri.fsPath) other.hide(); }), { dispose: () => shown?.end() },
     vscode.window.onDidChangeVisibleTextEditors(() => shown?.paint()),
     onDisk.onDidChange(reread), onDisk.onDidCreate(reread), onDisk.onDidDelete(reread),
     vscode.workspace.onDidOpenTextDocument(doc => {
@@ -303,14 +346,16 @@ exports.activate = context => {
       if (server) server.stop();
       shown?.end(); // its picture came from the compiler that was set before
       told.clear();
-      start();
+      if (vscode.workspace.textDocuments.some(ours)) start();
     }),
     ...(vscode.lm?.registerMcpServerDefinitionProvider ? [vscode.lm.registerMcpServerDefinitionProvider("naya", agentTools)] : []),
     vscode.commands.registerCommand("naya.run", run),
     vscode.commands.registerCommand("naya.picture", picture),
     vscode.commands.registerCommand("naya.openResult", openResult),
+    vscode.commands.registerCommand("naya.other", note => look([note], true)),
   );
-  start();
-  return { resultPages, told, agentTools, shown: () => shown && { state: shown.state, open: !!shown.panel, bar: bar.text, out: shown.out } };
+  if (vscode.workspace.textDocuments.some(ours)) start(); // nobody pays for a compiler who has no Naya open
+  vscode.workspace.findFiles(NOTES, "**/node_modules/**").then(them => look(them.map(u => u.fsPath))); // those that were here before
+  return { resultPages, told, agentTools, shown: () => shown && { state: shown.state, open: !!shown.panel, bar: bar.text, out: shown.out, other: other.text } };
 };
 exports.deactivate = () => server && server.stop();

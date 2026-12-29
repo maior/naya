@@ -442,6 +442,10 @@ class Answer(BaseHTTPRequestHandler):
             text = str(Path(self.server.keeper.file).resolve()).encode()
             self.begin("text/plain; charset=utf-8", len(text))
             self.wfile.write(text)
+        elif self.path == "/program":  # and an editor, which file it is that runs
+            text = str(Path(self.server.keeper.p.path).resolve()).encode()
+            self.begin("text/plain; charset=utf-8", len(text))
+            self.wfile.write(text)
         elif self.path == "/now":
             text = json.dumps(self.server.now(), ensure_ascii=False).encode()
             self.begin("application/json", len(text))

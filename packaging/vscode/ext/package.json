@@ -14,7 +14,8 @@
   ],
   "main": "./extension.js",
   "activationEvents": [
-    "onLanguage:naya"
+    "onLanguage:naya",
+    "onStartupFinished"
   ],
   "capabilities": {
     "untrustedWorkspaces": {

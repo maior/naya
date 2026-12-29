@@ -286,10 +286,10 @@ class Sight:
 
 
 class Live(Sight):
-    def __init__(self, r, file, out, wake):
-        """r: what the compiler knows of the program that was started. wake(): somebody should look again."""
+    def __init__(self, r, file, out, wake, record=None):
+        """r: what the compiler knows of the program that was started. wake(): somebody should look again. record: of the one server that is meant."""
         super().__init__(r, file, Path(file).read_text(encoding="utf-8"))
-        self.out, self.wake, self.over = Path(out), wake, False
+        self.out, self.wake, self.over, self.record, self.gone = Path(out), wake, False, record, False
         self.ear = threading.Thread(target=self.follow, daemon=True)
         self.ear.start()
 
@@ -297,8 +297,15 @@ class Live(Sight):
         self.over = True
 
     def follow(self):
+        missed = 0
         while not self.over:
-            if url := next((url for _, url, name in reversed(home.living(self.out)) if name in ("", self.file.name)), None):
+            url = home.picture(self.record) if self.record else next((url for _, url, name in reversed(home.living(self.out)) if name in ("", self.file.name)), None)
+            missed = 0 if url else missed + 1
+            if self.record and missed == 3 and not self.gone:  # once may be a computer that is busy
+                self.gone = True
+                self.wake()
+            if url:
+                self.gone = False
                 try:
                     self.hear(url)
                 except (OSError, ValueError, http.client.HTTPException):

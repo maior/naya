@@ -1,7 +1,8 @@
 """`naya panel FILE --out DIR`: what an editor shows beside the code while the program runs (docs/cli-design.md, step 3 of five).
 
+`naya panel --found NOTE..` tells which of these notes of servers (events*.jsonl.page) are of one that runs: a line {"file", "out", "record"} each.
 An editor starts it, reads a line of JSON at a time ({"page": ..} once, then {"state": ..} whenever it is another one) and writes what
-happens: {"began": true}, {"ended": CODE}, {"do": "why"}, {"do": "keep", "n": 1}, and for a server that runs {"act": ..} (live.py). It opens no
+happens: {"began": true}, {"found": RECORD} for a server that somebody else has started, {"ended": CODE}, {"do": "why"}, {"do": "keep", "n": 1}, and for a server that runs {"act": ..} (live.py). It opens no
 port, never runs the program, and ends with its stdin. The words are those of `naya home`, so that an editor has nothing to say or to work out by itself.
 """
 from __future__ import annotations
@@ -12,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 from itertools import pairwise
 from pathlib import Path
 
@@ -197,13 +199,18 @@ class Panel:
         self.readers = []  # each takes away what its naya why has built
         self.wake, self.over = threading.Event(), False
         self.live = None  # the server that was started, as it was then: its file may be another one by now
+        self.outside = False  # somebody else has started it
 
-    def began(self):
-        self.code, self.note = "began", ""
-        (self.out / "rustc_check.json").unlink(missing_ok=True)
+    def began(self, record=None):
+        """record: of a server that runs already."""
+        if self.live:
+            self.live.close()
+        self.code, self.note, self.outside = "began", "", record is not None
+        if not record:
+            (self.out / "rustc_check.json").unlink(missing_ok=True)
         try:
             r = compile_source(self.file.read_text(encoding="utf-8"), str(self.file), need_main=False, fmt=False)
-            self.live = live.Live(r, self.file, self.out, self.wake.set) if web.serves(r.program) and not library(self.file) else None
+            self.live = live.Live(r, self.file, self.out, self.wake.set, record) if web.serves(r.program) and not library(self.file) else None
         except (NayaError, OSError, UnicodeDecodeError):  # naya run says it too
             self.live = None
 
@@ -243,6 +250,8 @@ class Panel:
                 busy = self.work and self.work.poll() is None
                 if m.get("began"):
                     self.began()
+                elif "found" in m:
+                    self.began(Path(str(m["found"])))
                 elif "ended" in m:
                     self.ended(m["ended"])
                 elif "act" in m and self.live:
@@ -256,7 +265,13 @@ class Panel:
             self.wake.set()
 
     def now(self):
+        if self.live and self.live.gone:
+            self.ended(0)
         s = state(self.file, self.out, self.code, self.korean)
+        if self.outside and s["kind"] == "server":  # nothing of it is in the terminal of the editor
+            s["say"] = "이 창 밖에서 켠 서버입니다" if self.korean else "It was started outside this window"
+            if self.code == "began":
+                s["title"] = "서버가 돌고 있습니다" if self.korean else "The server runs"
         if self.live and (seen := self.live.view(self.korean)):
             return s | {"kind": "server", "running": True, "map": None, "tests": [], **seen}
         busy = self.work is not None and self.work.poll() is None
@@ -284,7 +299,22 @@ class Panel:
                 t.join(5)
 
 
+def notes(pages):
+    """Which of these are of a server that runs. One that begins just now may not answer at once."""
+    for last in (False, False, True):
+        them = [home.found(p) for p in pages]
+        if all(them) or last:
+            break
+        time.sleep(0.3)
+    for it in them:
+        if it:
+            print(json.dumps(it, ensure_ascii=False))
+    return 0
+
+
 def main(argv):
+    if argv[:1] == ["--found"]:
+        return notes(argv[1:])
     if len(argv) != 3 or argv[1] != "--out":
         print("usage: naya panel FILE.naya --out DIR   for an editor that starts it: what it shows beside the code", file=sys.stderr)
         return 2

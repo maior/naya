@@ -152,6 +152,22 @@ def picture(record):
         return None
 
 
+def found(page):
+    """The server that such a note is of, whoever has started it: {"file", "out", "record"}, or None when it does not run."""
+    page = Path(page)
+    if not page.name.endswith(".jsonl" + PAGE):
+        return None
+    record = page.with_name(page.name.removesuffix(PAGE)).resolve()
+    if not (url := picture(record)):
+        return None
+    try:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(url + "/program", timeout=2) as r:
+            file = Path(r.read(5000).decode())
+        return {"file": str(file), "out": str(record.parent), "record": str(record)} if file.suffix == ".naya" and file.is_file() else None
+    except (OSError, ValueError):
+        return None
+
+
 def living(out):
     """The servers of this folder that run now, the one that began last at the end: (record, address of its picture, name of its file or "" before it is written)."""
     found = []

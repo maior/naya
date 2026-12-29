@@ -1,6 +1,7 @@
 """`naya run` of a server starts the keeper and its picture along with it (Naya Agents). It can be left out, and the server
 does not depend on it."""
 import contextlib
+import json
 import os
 import re
 import signal
@@ -447,3 +448,83 @@ def test_a_program_that_an_app_holds_finds_no_input_and_can_be_ended(folder):
     assert "ok" in p.stdout.readline() and p.stdout.readline() == "lines 0\n"
     p.stdin.close()
     assert p.wait(10) != 0 and "Traceback" not in p.stdout.read()
+
+
+# ---------------------------------------------------------------- beside the code, whoever has started it
+class Editor:
+    """naya panel, as an editor has it open."""
+    def __init__(self, found):
+        self.p = subprocess.Popen([sys.executable, str(HERE / "naya.py"), "panel", found["file"], "--out", found["out"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, encoding="utf-8", env={**os.environ, "LC_ALL": "en_US.UTF-8"})
+        self.p.stdin.write(json.dumps({"found": found["record"]}) + "\n")
+        self.p.stdin.flush()
+
+    def until(self, ok):
+        for ln in self.p.stdout:
+            s = json.loads(ln).get("state")
+            if s and ok(s):
+                return s
+        raise AssertionError("it has ended")
+
+
+def found(*pages):
+    r = subprocess.run([sys.executable, str(HERE / "naya.py"), "panel", "--found", *map(str, pages)], capture_output=True, encoding="utf-8", stdin=subprocess.DEVNULL, check=False)
+    assert r.returncode == 0 and not r.stderr, r.stderr
+    return [json.loads(ln) for ln in r.stdout.splitlines()]
+
+
+@pytest.fixture
+def editor():
+    all_ = []
+
+    def go(it):
+        all_.append(Editor(it))
+        return all_[-1]
+    yield go
+    for e in all_:
+        e.p.kill()
+        e.p.wait()
+        e.p.stdout.close()
+        with contextlib.suppress(OSError):
+            e.p.stdin.close()
+
+
+@pytest.mark.parametrize("project", [True, False])
+def test_an_editor_finds_a_server_that_somebody_else_has_started(folder, quiet, editor, project):
+    if project:
+        (folder / "naya.toml").write_text(TOML, encoding="utf-8")
+    q = quiet(folder, "shop" if project else "shop.naya")
+    q.until(PICTURE)
+    out = folder / ("out/shop" if project else "out")
+    page = out / "events.jsonl.page"
+    (out / "events7.jsonl.page").write_text("http://127.0.0.1:9\n")  # of a server that was killed
+    it, = found(out / "events7.jsonl.page", page)
+    assert {k: Path(v).resolve() for k, v in it.items()} == {"file": (folder / "shop.naya").resolve(), "out": out.resolve(), "record": (out / "events.jsonl").resolve()}
+    (out / "rustc_check.json").write_text("{}")
+    e = editor(it)
+    s = e.until(lambda s: s["ops"]["live"])
+    assert s["running"] and s["ops"]["port"] == q.port and (out / "rustc_check.json").exists()  # it looks on, and clears nothing away
+    body(f"http://127.0.0.1:{q.port}/share/5")
+    e.until(lambda s: s["ops"]["live"] and any(a["counts"][0] == 1 for a in s["ops"]["addresses"]))
+    os.killpg(q.p.pid, signal.SIGKILL)  # nobody can say goodbye
+    s = e.until(lambda s: not s["running"])
+    assert s["title"] == "The server is off" and s["say"] == "It was started outside this window"
+    assert e.p.poll() is None and found(page) == []
+    e.p.stdin.close()
+    assert e.p.wait(5) == 0
+
+
+def test_an_editor_that_has_two_servers_of_a_folder_sees_the_one_that_it_was_told(folder, quiet, editor):
+    one = quiet(folder, "shop.naya")
+    one.until(PICTURE)
+    two = quiet(folder, "shop.naya")
+    two.until(PICTURE)
+    a, b = found(folder / "out/events.jsonl.page", folder / "out/events2.jsonl.page")
+    assert [editor(x).until(lambda s: s["ops"]["live"])["ops"]["port"] for x in (a, b)] == [one.port, two.port]
+
+
+def test_a_page_file_that_is_none_opens_nothing(tmp_path):
+    """Such a file can come with a project of somebody else."""
+    for n, text in enumerate(("", "http://example.org:80", "http://127.0.0.1:1", "x" * 9000)):
+        (tmp_path / f"events{n}.jsonl.page").write_text(text)
+    (tmp_path / "other.txt").write_text("http://127.0.0.1:1")
+    assert found(*tmp_path.iterdir(), tmp_path / "gone.jsonl.page") == []

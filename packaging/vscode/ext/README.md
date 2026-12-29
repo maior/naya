@@ -28,6 +28,8 @@ like a precompiler, as Pro*C does for SQL in C: you and the AI work on a program
   gives the chosen answer to Claude Code, to keep it in your program; Naya checks that it really is. A file that other programs call shows its tests.
   With an AI chosen in the terminal (`naya ai`), one button looks for what may be done: each way is tried first, you choose, and
   the choice is written into a file of its own. Needs a `naya-lang` newer than 0.29.0; with an older one a program runs as before.
+- **Also when an AI has started it.** A server that Claude Code, another tool or a terminal starts in the open folder with `naya run`
+  comes up beside the code by itself. A picture that you closed stays closed.
 - **Open the result page** that a verifying agent has written with Naya Lens: what was asked for, what the program does,
   and what is left for you to decide.
 - Bracket matching, automatic closing of brackets and quotes, comment toggling and indentation.
