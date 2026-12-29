@@ -169,6 +169,17 @@ def test_the_new_one_goes_on_with_the_ledger_and_the_way_back_is_the_same(served
 
 
 @native
+def test_a_server_without_its_line_says_so_and_still_serves(exes, tmp_path):
+    p = subprocess.Popen([exes["old"]], cwd=tmp_path, env={**os.environ, swap.SOCKETS: "987654,987655"}, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+    try:
+        said = [p.stderr.readline(), p.stderr.readline()]
+    finally:
+        p.kill()
+        p.communicate()
+    assert "cannot be replaced" in said[0] and "serving on" in said[1], said
+
+
+@native
 def test_nothing_that_was_promised_is_lost_while_requests_come_in(served, exes):
     good, bad, on = [], [], [True]
 

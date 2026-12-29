@@ -142,6 +142,8 @@ LINE = '''
         static OPENING: AtomicBool = AtomicBool::new(false); // the ledger is here, and the door is not yet open
 
         fn dup(number: Number) -> std::io::Result<Own> {
+            #[cfg(windows)]
+            std::net::UdpSocket::bind((std::net::Ipv4Addr::LOCALHOST, 0))?; // no socket works there before std has opened one of its own
             // SAFETY: `naya run` gave these two numbers to this process, and nothing in it closes them
             unsafe { Lent::borrow_raw(number) }.try_clone_to_owned()
         }
@@ -150,7 +152,13 @@ LINE = '''
             TALK.get_or_init(|| {
                 let given = std::env::var("NAYA_SWAP").ok()?;
                 let (door, words) = given.split_once(',')?;
-                let out = Wire::from(dup(words.parse().ok()?).ok()?);
+                let out = match dup(words.parse().ok()?) {
+                    Ok(out) => Wire::from(out),
+                    Err(why) => {
+                        eprintln!("this server cannot be replaced while it runs: {why}");
+                        return None;
+                    }
+                };
                 let mut from = std::io::BufReader::new(out.try_clone().ok()?);
                 let (send, words) = std::sync::mpsc::channel();
                 std::thread::spawn(move || {
