@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 
 import session
-from nayac import ask, clock, vfs, web
+from nayac import ask, chosen, clock, vfs, web
 from nayac.errors import shown
 from nayac.lensmodel import uses_files, uses_time
 from nayac.modules import on_disk
@@ -92,6 +92,21 @@ class Author:
     def _judged(t, lines, code):
         actual = f"exit {code}" if t["order"] is None else lines[t["order"] - 1] if t["order"] <= len(lines) else None
         return {"test": t["name"], "requirement": t["requirement"].removeprefix("req:"), "expect": t["expect"], "actual": actual, "passed": actual == t["expect"]}
+
+    def chosen(self, file):
+        try:
+            x = chosen.look(file)
+        except chosen.No as e:
+            raise ToolError(str(e)) from None
+        out = {"kept": x.kept, "program": x.program.name, "requirement": x.requirement, "tests": x.tests, "calls": x.calls}
+        if x.unsure:
+            out["not_checked"] = x.unsure
+        if x.kept:
+            return out | {"in_program": x.name, "shown_by": x.shown, "next": f"Nothing is missing. Run `naya verify {x.program.name}`; the next start runs with it."}
+        more = {k: v for k, v in (("others", x.others), ("first", x.gap)) if v}
+        return out | {"missing": [m.en for m in x.missing], "write": x.write, "change": x.change, **more,
+                      "next": f"Put the lines of write into {x.program.name}: the requirement above the function that keeps it, the calls after the last call, the tests after the last test. "
+                              f"Make the change of the code. Keep whatever else is in {x.program.name}" + (": the lines in others are only there, most likely written meanwhile" if x.others else "") + f". Leave {Path(file).name} as it is. Then call chosen again."}
 
     def decisions(self, file, function):
         lens = compiled(file, need_main=False).lens

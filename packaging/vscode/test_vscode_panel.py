@@ -57,11 +57,12 @@ CARD = '''fn main() throws {
 
 fn share(n: Int) -> String = "${n / 3}"
 '''
+CLAUDE = "NAYA_NO_CLAUDE" not in os.environ  # to see by hand what somebody without Claude Code gets
 PAID, ZERO = ({"id": i, "card": "A", "amount": 90000, "months": m} for i, m in (("P1", 3), ("Z", 0)))
 LOOK = """() => { const q = s => [...document.querySelectorAll(s)], r = e => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round) };
  return { title: document.querySelector('#head h1')?.textContent, say: document.querySelector('#head p')?.textContent, wide: document.documentElement.scrollWidth - innerWidth, size: [innerWidth, innerHeight],
   boxes: q('[data-fn]').map(e => [e.dataset.fn, ...r(e), e.matches('.node') ? e.className.replace('node ', '') : getComputedStyle(e).stroke]), words: q('#map text,.node[data-fn] span').map(e => [e.textContent, ...r(e)]), lines: q('#map path').length, bars: q('#bars rect').map(r), ends: Object.fromEntries(q('[data-end]').map(e => [e.dataset.end, +e.textContent.replace(/\\D/g, '')])), red: q('.node.end.bad').length, steps: q('#steps > div').map(e => e.className), choice: q('#choice h3').map(e => e.textContent), numbers: q('#numbers b').map(e => parseInt(e.textContent)), text: document.body.innerText, hintAt: r(document.querySelector('#hint')), tests: q('#tests div').map(e => e.textContent),
-  ways: q('#ways section').map(e => [e.textContent, ...r(e)]), bold: q('#ways b').some(e => e.children.length) || !!document.querySelector('#ways h3 b'), act: document.querySelector('#act')?.hidden ? null : document.querySelector('#act').textContent, hint: document.querySelector('#hint').textContent, web: !document.querySelector('#web').hidden } }"""
+  ways: q('#ways section').map(e => [e.textContent, ...r(e)]), bold: q('#ways b').some(e => e.children.length) || !!document.querySelector('#ways h3 b'), act: document.querySelector('#act')?.hidden ? null : document.querySelector('#act').textContent, hint: document.querySelector('#hint').textContent, web: !document.querySelector('#web').hidden, give: document.querySelector('#give')?.hidden === false ? { state: document.querySelector('#give .path').dataset.state, text: document.querySelector('#give').innerText, at: r(document.querySelector('#give')), nodes: q('#give .path b').map(e => [e.textContent, ...r(e)]) } : null } }"""
 
 
 def free():
@@ -78,7 +79,8 @@ class Eyes(threading.Thread):
     """Looks into the picture through the debugging port of the editor and clicks there, when suite/panel.js says that it is its turn."""
     def __init__(self, port, turns, shots, serving):
         super().__init__(daemon=True)
-        self.ai, self.paying, self.answers = None, free(), []
+        self.ai, self.paying, self.answers, self.heard = None, free(), [], None
+        self.work, self.asked = turns.parent / "work", turns / "claude.asked"
         self.port, self.turns, self.shots, self.serving, self.saw, self.wrong, self.over = port, turns, shots, serving, {}, None, False
 
     def run(self):
@@ -159,6 +161,25 @@ class Eyes(threading.Thread):
         self.answers.append(self.pay(ZERO))
         self.press("#agent .do", "back", lambda x: x["title"].startswith("Held"))
         self.answers.append(self.pay({**ZERO, "id": "Y"}))
+        self.give()
+
+    def give(self):
+        """What the agent did is fine: it is given to the coding AI, which is played here. First it only says that it has done it."""
+        f = self.look("open", lambda x: x["give"] and x["give"]["state"] == "open" and x["title"].startswith("Held"))
+        f.click("#give .do")
+        self.look("given", lambda x: x["give"] and x["give"]["state"] == "given")
+        for _ in range(100):
+            if self.asked.exists():
+                break
+            time.sleep(0.1)
+        self.heard = self.asked.read_text(encoding="utf-8") if self.asked.exists() else None
+        program = self.work / "pay&co/card.naya"
+        text = program.read_text(encoding="utf-8")
+        program.write_text("// Zero months: done\n" + text, encoding="utf-8")
+        time.sleep(2.5)
+        self.look("claimed", lambda x: x["give"]["state"] == "given")
+        program.write_text("// A line of somebody else\n" + (self.work / "pay&co/card.fix.naya").read_text(encoding="utf-8"), encoding="utf-8")
+        self.look("given-back", lambda x: x["give"]["state"] == "kept")
 
     def press(self, button, name, ok):
         f = self.frame(lambda x: True)
@@ -198,24 +219,27 @@ def tried(vsix):  # noqa: F811
         (work / "well.naya").write_text(STOP.replace('["cafe", "food"]', '["cafe"]'))
         (work / "card.naya").write_text(CARD.replace("PORT", str(serving)))
         eyes = Eyes(port, turns, shots, serving)
-        (work / "pay").mkdir()
-        (work / "pay/card.naya").write_text(re.sub(r"serve\(\d+", f"serve({eyes.paying}", PAY))
-        (work / "pay/naya.toml").write_text(TOML % 5 + 'heal = "refuse"\nby = "ollama"\nmodel = "a:1"\n')
+        (work / "pay&co").mkdir()
+        (work / "pay&co/card.naya").write_text(re.sub(r"serve\(\d+", f"serve({eyes.paying}", PAY))
+        (work / "pay&co/naya.toml").write_text(TOML % 5 + 'heal = "refuse"\nby = "ollama"\nmodel = "a:1"\n')
         (work / "naya.toml").write_text('name = "w"\nversion = "0.1.0"\n\n[programs]\nstop = "stop.naya"\n\n[agents]\nai = "ask"\nby = "ollama"\nmodel = "a:1"\n')
         for s in ("till", "sheet"):
             shutil.copytree(ROOT / "samples" / s, work / s, ignore=shutil.ignore_patterns("out", "dist"))
         (d / "old").write_text(f"#!/bin/sh\ncase \"$1\" in run) echo \"$1 $(basename \"$2\")\" > {turns}/old.ran; exit 0;; esac\necho 'usage: naya check|build|run|verify|exe FILE.naya' >&2\nexit 2\n")
         (d / "old").chmod(0o755)
+        (d / "claude").mkdir()  # takes the documented address of Claude Code: vscode://anthropic.claude-code/open?prompt=..
+        (d / "claude/package.json").write_text(json.dumps({"name": "claude-code", "publisher": "anthropic", "version": "0.0.1", "engines": {"vscode": "^1.80.0"}, "main": "./x.js", "activationEvents": ["onUri"]}))
+        (d / "claude/x.js").write_text("exports.activate = () => require('vscode').window.registerUriHandler({ handleUri(u) { if (u.path === '/open') require('fs').writeFileSync(process.env.NAYA_TURNS + '/claude.asked', new URLSearchParams(u.query).get('prompt')); } });")
         with Fake(json.dumps(SAID), models={"a:1": 65536}) as ai:
             eyes.ai = ai
             eyes.start()
             try:
-                seen = in_the_editor(vsix, d, work, "panel.js", 600, args=(f"--remote-debugging-port={port}", "--disable-site-isolation-trials", "--disable-features=IsolateOrigins,site-per-process"), NAYA_TURNS=str(turns), NAYA_OLD=str(d / "old"), OLLAMA_HOST=ai.at)
+                seen = in_the_editor(vsix, d, work, "panel.js", 600, args=(f"--remote-debugging-port={port}", "--disable-site-isolation-trials", "--disable-features=IsolateOrigins,site-per-process", *([f"--extensionDevelopmentPath={d / 'claude'}"] if CLAUDE else [])), settings={"extensions.confirmedUriHandlerExtensionIds": ["anthropic.claude-code"]}, NAYA_TURNS=str(turns), NAYA_OLD=str(d / "old"), OLLAMA_HOST=ai.at)
             finally:
                 eyes.over = True
                 if eyes.wrong:
                     print(eyes.wrong, eyes.saw)
-            return seen | {"answers": eyes.answers}, eyes.saw, len(ai.asked)
+            return seen | {"answers": eyes.answers, "heard": eyes.heard}, eyes.saw, len(ai.asked)
     finally:
         shutil.rmtree(d, ignore_errors=True)
 
@@ -284,6 +308,18 @@ def test_the_agent_holds_a_stop_in_sight_and_a_person_decides_beside_the_code(tr
     assert not any("90000" in x["text"] or "months must not be 0" in x["text"] and k == "red" for k, x in saw.items())  # what a customer sent
 
 
+def test_the_chosen_answer_goes_to_claude_code_and_is_done_when_naya_found_it(tried):
+    seen, saw, _ = tried
+    asked = seen["heard"] if CLAUDE else seen["clipboard"]
+    assert "pay&co/card.fix.naya" in asked and "`chosen`" in asked and "naya verify card.naya" in asked and "\n" in asked  # whole, as it was written
+    states = {k: saw[k]["give"] for k in ("open", "given", "claimed", "given-back")}
+    assert [x["state"] for x in states.values()] == ["open", "given", "given", "kept"]
+    assert "requirement" in states["claimed"]["text"] and "R5" in states["given-back"]["text"] and "card.naya" in states["given-back"]["text"]
+    assert saw["given-back"]["title"] == "Held" and "next start" in saw["given-back"]["hint"]
+    for k, x in states.items():
+        assert saw[k]["wide"] <= 0 and len(x["nodes"]) == 3 and all(w > 20 and h < 60 for _, _, _, w, h in x["nodes"]), x
+
+
 def test_a_server_that_is_ended_is_told_as_off(tried):
     assert tried[0]["off"] == "The server is off"
 
@@ -296,7 +332,7 @@ def test_a_closed_picture_stays_closed_until_it_is_asked_for(tried):
 def test_the_last_run_is_still_known_and_nothing_is_left_beside_the_code(tried):
     seen, _, _ = tried
     assert seen["last"] == "average"
-    assert seen["big"]["left"] == ["card.lock", "card.naya", "naya.toml", "pay", "sheet", "stop.fix.naya", "stop.naya", "till", "well.naya"]
+    assert seen["big"]["left"] == ["card.lock", "card.naya", "naya.toml", "pay&co", "sheet", "stop.fix.naya", "stop.naya", "till", "well.naya"]
 
 
 def test_it_speaks_the_language_of_the_terminal_below(tried):

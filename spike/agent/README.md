@@ -55,7 +55,7 @@ pages in Chrome and checks that no Korean is left on an English page.
 - Answers go back by copying text, not through a channel.
 
 ## For the agent that writes (Track N7)
-`server.py` without `--head` serves the writer: `guide`, `compile`, `run`, `decisions` (`author.py`), and `review`, which opens the
+`server.py` without `--head` serves the writer: `guide`, `compile`, `run`, `decisions`, `chosen` (the answer that a person chose for a stop, and whether the program keeps it) (`author.py`), and `review`, which opens the
 verifying tools above. `guide.md` is the language in one document; `test_guide.py` runs everything it claims.
 Measured once per condition on five tasks (`../experiment/runs_guide/`): first drafts right 5/5 with the guide, 0/5 without; both
 5/5 in the end, after 5 and 24 checks.

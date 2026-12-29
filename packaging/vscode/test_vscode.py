@@ -39,14 +39,14 @@ def no_secrets():
     return {k: v for k, v in os.environ.items() if not re.search(r"KEY|TOKEN|SECRET|PASSW|CREDENTIAL|^ELECTRON_RUN_AS_NODE$", k, re.IGNORECASE)}
 
 
-def in_the_editor(vsix, d, work, suite, seconds, args=(), **env):
+def in_the_editor(vsix, d, work, suite, seconds, args=(), settings=None, **env):
     """Opens a real VS Code with nothing but the packed extension and the compiler from its wheel, runs suite/SUITE.js in it -> what that wrote down. d: an empty folder with a short name: VS Code's socket path has a length limit."""
     subprocess.run([sys.executable, str(HERE.parent / "pypi/make.py"), str(d / "dist")], check=True, capture_output=True)
     subprocess.run([sys.executable, "-m", "venv", str(d / "venv")], check=True)
     subprocess.run([str(d / "venv/bin/python"), "-m", "pip", "install", "-q", "--no-index", "--no-deps", *map(str, (d / "dist").glob("*.whl"))], check=True, capture_output=True)
     user = d / "user/User"
     user.mkdir(parents=True)
-    (user / "settings.json").write_text(json.dumps({"naya.path": str(d / "venv/bin/naya"), "security.workspace.trust.enabled": False, "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": False, "extensions.autoCheckUpdates": False}))
+    (user / "settings.json").write_text(json.dumps({"naya.path": str(d / "venv/bin/naya"), "security.workspace.trust.enabled": False, "telemetry.telemetryLevel": "off", "update.mode": "none", "extensions.autoUpdate": False, "extensions.autoCheckUpdates": False, **(settings or {})}))
     prof = ["--user-data-dir", str(d / "user"), "--extensions-dir", str(d / "ext")]
     p = subprocess.run([str(CODE), *prof, "--install-extension", str(vsix)], capture_output=True, text=True, timeout=90)
     assert "successfully installed" in p.stdout, p.stdout + p.stderr

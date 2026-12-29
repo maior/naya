@@ -928,10 +928,20 @@ Every repair then has one more button, "Put this one in". It shows what this cus
 - The repaired server is built beside the one that runs, which then hands over all that it remembers. Whoever comes meanwhile waits a moment and is not cut off.
 - When the repaired one does not start or cannot take over, the server that ran goes on.
 - "Go back" puts the old server back, together with what came in meanwhile.
-- The file of the program stays as it is, and the next start runs that one. To keep the repair, look at `shop.fix.naya` and take it over into your file.
+- The file of the program stays as it is, and the next start runs that one. To keep the repair, see "Keep the chosen answer in your program" below.
 - With `heal = "ask"` nothing is replaced or put back by itself. Who replaced what, and when, is written to `out/events.jsonl.swaps`.
 - Not for a server that writes files or changes another server before `serve`, that says `serve` more than once, or that runs on Windows. The page says why.
 - A server that has ended cannot be replaced: start it again with the repaired file. It works for servers started with `naya run`.
+
+### Keep the chosen answer in your program
+
+The repaired server answers as you chose, but your file does not yet. In VS Code, the picture has a button, "Give it to Claude Code". It writes a request into
+Claude Code: read it and send it. Without Claude Code it copies the request, for the AI that writes your code.
+
+- The AI calls the MCP tool `chosen` of Naya. It tells what is to be kept: your decision as a `// req`, its `// test` and `// call`, and the change. What was changed in your file meanwhile stays.
+- **Naya finds out whether it was done**, not the AI. Your file has to compile and pass its tests, hold the requirement and a test of it, and give the request that stopped it the answer that you chose. Until then the picture says what is missing.
+- The running server is not touched. From the next start on, your own file answers like this.
+- A program that asks an AI or another server, or calls Rust from outside, is not run for this, so that nothing is sent. The answers are not compared then, and Naya says so.
 
 ### Let the agent stop the stopping by itself
 

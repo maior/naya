@@ -42,7 +42,7 @@ def ask(tmp_path):
 
 def test_without_a_program_to_verify_it_serves_the_one_who_writes(ask):
     ((bad, text),) = ask(("guide", {}))
-    assert set(ask.tools) == {"guide", "compile", "run", "decisions", "review"} | VERIFY
+    assert set(ask.tools) == {"guide", "compile", "run", "decisions", "chosen", "review"} | VERIFY
     assert "guide" in ask.first["instructions"] and "not Kotlin" in ask.first["instructions"]
     assert not bad and text == (HERE / "guide.md").read_text(encoding="utf-8")
 
@@ -90,6 +90,23 @@ def test_decisions_explain_what_the_compiler_chose(ask, tmp_path):
     (d,) = json.loads(one[1])
     assert d["decision"] == "decision:param:grow.xs" and d["value"] == "mut_borrow" and "xs.add" in d["reason"] and d["line"] == 1 and "&mut" in d["rust"]
     assert none[0] and "grow, main" in none[1]
+
+
+def test_chosen_tells_what_a_person_decided_and_whether_the_program_keeps_it(ask, tmp_path):
+    src = '// req R1: Tells a share.\nfn share(n: Int) -> String = "${12 / n}"\n\n// call C1: GET /share/3\n// test T1 R1: 200 4\nfn main() throws {\n    serve(0) {\n        "GET /share/{n}" -> Response(200, share(toInt(n) catch e -> 1))\n    }?\n}\n'
+    fix = src.replace("fn share(n: Int) -> String =", '// req R2: Nobody gets 0.\nfn share(n: Int) -> String {\n    if n == 0 { return "0" }\n    return').replace('"${12 / n}"', '"${12 / n}"\n}').replace("// test T1", "// call C2: GET /share/0\n// test T1").replace("200 4\n", "200 4\n// test T2 R2: 200 0\n")
+    (tmp_path / "s.naya").write_text(src)
+    (tmp_path / "s.fix.naya").write_text(fix)
+    (bad, text), (bad2, no) = ask(("chosen", {"file": "s.fix.naya"}), ("chosen", {"file": "s.naya"}))
+    x = json.loads(text)
+    assert not bad and x["kept"] is False and x["program"] == "s.naya" and x["requirement"] == "Nobody gets 0." and x["tests"] == ["// test T2 R2: 200 0"] and x["calls"] == ["// call C2: GET /share/0"]
+    assert x["write"] == ["// req R2: Nobody gets 0.", "// call C2: GET /share/0", "// test T2 R2: 200 0"] and "others" not in x and "first" not in x
+    assert len(x["missing"]) == 3 and "+" in x["change"] and "s.fix.naya" in x["next"]
+    assert bad2 and "NAME.fix.naya" in no
+    (tmp_path / "s.naya").write_text(fix)
+    ((bad, text),) = ask(("chosen", {"file": "s.fix.naya"}))
+    x = json.loads(text)
+    assert not bad and x["kept"] is True and x["in_program"] == "R2" and x["shown_by"] == ["T2"] and not {"missing", "change", "write"} & set(x)
 
 
 def test_the_verifying_tools_wait_for_review_and_then_work(ask, tmp_path):

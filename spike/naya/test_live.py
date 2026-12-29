@@ -380,6 +380,67 @@ def test_the_agent_has_held_it_and_a_person_may_decide_otherwise(said):
     assert said.heard[-1][3]["do"] == "back"
 
 
+FIXED = CARD.replace("fn monthly(amount: Int, months: Int) -> Int = amount / months", "// req R2: Nothing is refused.\nfn monthly(amount: Int, months: Int) -> Int {\n    if months == 0 { return amount }\n    return amount / months\n}") + "\n// call C1: POST /payments 12\n// test T1 R2: 201 4\n"
+
+
+def test_the_chosen_answer_can_be_given_back_and_only_naya_says_that_it_is_kept(said, tmp_path):
+    now = {"by": "agent", "key": KEY, "option": 0, "title": "Refuse it", "gets": "no", "status": 400, "file": "card.fix.naya", "at": NOW, "question": "What of 0 months?", "stop": {}, "others": [{"option": 1, "title": "Pay at once", "gets": "the whole", "status": 201}]}
+    heal = {"able": True, "why": None, "step": None, "back": False, "error": None, "now": None, "alone": {"rests": False, "person": []}}
+    (tmp_path / "card.fix.naya").write_text(FIXED, encoding="utf-8")
+    assert said.until(lambda s: True)["ops"]["give"] is None  # nothing was chosen
+    said.says(groups=[STOP], walk=walk(4))
+    said.until(lambda s: s["tone"] == "work")
+    said.says(walk=walk(4, "watch", "done", until=NOW), heal={**heal, "now": now})
+    g = said.until(lambda s: s["ops"]["give"])["ops"]["give"]
+    assert (g["state"], g["file"], g["program"]) == ("open", "card.fix.naya", "card.naya") and str(tmp_path / "card.fix.naya") in g["request"] and g["missing"] == []
+    heard = len(said.heard)
+    said.live.press({"act": "give"})
+    s = said.until(lambda s: s["ops"]["give"]["state"] == "given")
+    assert len(said.heard) == heard and s["ops"]["give"]["missing"] and "One thing" in s["title"]  # the keeper has no part in it
+    (tmp_path / "card.naya").write_text(FIXED, encoding="utf-8")
+    s = said.until(lambda s: s["ops"]["give"]["state"] == "kept")
+    assert s["title"] == "Held" and s["ops"]["give"]["name"] == "R2" and s["ops"]["choice"]  # it can still be chosen otherwise
+    assert "is as it was" not in s["hint"] and "has changed since" not in s["hint"] and "next start" in s["hint"]
+    assert "card.naya" in said.live.view(True)["hint"] and "다시 켜도" in said.live.view(True)["hint"]
+    (tmp_path / "card.fix2.naya").write_text(FIXED.replace("Nothing is refused.", "The whole is paid."), encoding="utf-8")
+    said.says(heal={**heal, "now": {**now, "by": "person", "file": "card.fix2.naya"}}, groups=[], walk=IDLE)
+    assert said.until(lambda s: s["ops"]["give"] and s["ops"]["give"]["file"] == "card.fix2.naya")["ops"]["give"]["state"] == "open"  # another answer, not given yet
+    said.says(heal={**heal, "step": "build", "now": now})
+    assert said.until(lambda s: s["busy"])["ops"]["give"] is None
+    said.says(heal=heal)
+    assert said.until(lambda s: not s["busy"])["ops"]["give"] is None
+
+
+def test_what_was_not_compared_is_not_promised(said, tmp_path):
+    """A repair that names no request: the words are there, and more is not known."""
+    words = FIXED.split("\n// call")[0] + "\n"
+    for name in ("card.fix.naya", "card.naya"):
+        (tmp_path / name).write_text(words, encoding="utf-8")
+    now = {"by": "person", "key": KEY, "option": 0, "title": "t", "gets": "g", "status": 201, "file": "card.fix.naya", "at": NOW, "question": "q", "stop": {}, "others": []}
+    said.says(heal={"able": True, "why": None, "step": None, "back": False, "error": None, "now": now, "alone": {"rests": False, "person": []}})
+    s = said.until(lambda s: s["ops"]["give"])
+    assert s["ops"]["give"]["state"] == "kept" and not s["ops"]["give"]["sure"]
+    assert "next start" not in s["hint"] and "not compared" in s["hint"] and "비교하지 못했습니다" in said.live.view(True)["hint"]
+
+
+def test_what_was_kept_as_a_file_can_be_given_back_too(said, tmp_path):
+    """A server that cannot be replaced while it runs."""
+    (tmp_path / "card.fix.naya").write_text(FIXED, encoding="utf-8")
+    job = {"step": "done", "file": "card.naya", "line": 12, "cause": "c", "question": "q", "why": None, "asked": [], "dropped": 0, "options": OPTIONS}
+    said.says(groups=[STOP], heal={"able": False, "why": "no", "step": None, "back": False, "error": None, "now": None}, mend={"left": 3, "jobs": {KEY: job}})
+    said.until(lambda s: s["ops"]["choice"])
+    said.answer = (200, {"file": "card.fix.naya"})
+    said.live.press({"act": "keep", "key": KEY, "option": 1})
+    assert said.until(lambda s: s["ops"]["give"])["ops"]["give"]["state"] == "open"
+    assert "It is in the file" in said.live.view(False)["hint"]
+    (tmp_path / "card.naya").write_text(FIXED, encoding="utf-8")
+    s = said.until(lambda s: s["ops"]["give"]["state"] == "kept")
+    assert "It is in the file" not in s["hint"] and "next start" in s["hint"]
+    said.answer = (200, {"file": "../other.fix.naya"})  # a name, never a way somewhere else
+    said.live.press({"act": "keep", "key": KEY, "option": 1})
+    assert said.live.view(False)["ops"]["give"] is None
+
+
 def test_where_a_person_asks_the_ai_the_way_leads_from_the_question_to_the_choice(said):
     mend = {"left": 3, "jobs": {}}
     said.says(groups=[STOP], mend=mend)

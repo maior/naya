@@ -4,5 +4,6 @@
   "Which result? (newest first)": "어느 결과를 열까요? (최근 것이 위)",
   "This extension needs naya-lang 0.2.0 or newer. Update it with \"pip install -U naya-lang\".": "이 확장에는 naya-lang 0.2.0 이상이 필요합니다. \"pip install -U naya-lang\"으로 업데이트해 주세요.",
   "The picture beside the code needs a newer naya-lang. Update it with \"pip install -U naya-lang\".": "코드 옆의 그림에는 더 새로운 naya-lang이 필요합니다. \"pip install -U naya-lang\"으로 업데이트해 주세요.",
-  "The Naya compiler stopped: {0}": "Naya 컴파일러가 멈췄습니다: {0}"
+  "The Naya compiler stopped: {0}": "Naya 컴파일러가 멈췄습니다: {0}",
+  "The request is copied. Paste it into the AI that writes your code.": "부탁을 복사했습니다. 코드를 짜는 AI에 붙여 넣으세요."
 }

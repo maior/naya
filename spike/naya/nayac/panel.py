@@ -194,6 +194,7 @@ class Panel:
     def __init__(self, file, out):
         self.file, self.out, self.code, self.korean = file, out, None, saying.korean()
         self.told, self.work, self.note, self.keeps = None, None, "", False
+        self.readers = []  # each takes away what its naya why has built
         self.wake, self.over = threading.Event(), False
         self.live = None  # the server that was started, as it was then: its file may be another one by now
 
@@ -225,7 +226,8 @@ class Panel:
             p.wait()
             shutil.rmtree(self.out / "repairs", ignore_errors=True)
             self.wake.set()
-        threading.Thread(target=read, daemon=True).start()
+        self.readers.append(threading.Thread(target=read, daemon=True))
+        self.readers[-1].start()
 
     def hear(self):
         try:
@@ -265,17 +267,21 @@ class Panel:
         return s
 
     def run(self):
-        print(json.dumps({"page": PAGE.read_text(encoding="utf-8")}, ensure_ascii=False), flush=True)
-        threading.Thread(target=self.hear, daemon=True).start()
-        while not self.over:
-            self.wake.clear()
-            if (s := self.now()) != self.told:
-                self.told = s
-                print(json.dumps({"state": s}, ensure_ascii=False), flush=True)
-            self.wake.wait(1)
-        if self.work and self.work.poll() is None:
-            self.work.terminate()
-        return 0
+        try:
+            print(json.dumps({"page": PAGE.read_text(encoding="utf-8")}, ensure_ascii=False), flush=True)
+            threading.Thread(target=self.hear, daemon=True).start()
+            while not self.over:
+                self.wake.clear()
+                if (s := self.now()) != self.told:
+                    self.told = s
+                    print(json.dumps({"state": s}, ensure_ascii=False), flush=True)
+                self.wake.wait(1)
+            return 0
+        finally:
+            if self.work and self.work.poll() is None:
+                self.work.terminate()
+            for t in self.readers:  # else what was built stays in the folder of the editor
+                t.join(5)
 
 
 def main(argv):

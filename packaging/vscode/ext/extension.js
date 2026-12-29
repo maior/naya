@@ -130,6 +130,8 @@ let bar;            // the agent, in the row at the bottom
 let shown;          // the file whose picture this is, or undefined
 let red;            // the line at which it stopped
 
+const claude = () => vscode.extensions.getExtension("anthropic.claude-code");
+
 class Shown {
   constructor(file) {
     this.file = file;
@@ -156,7 +158,7 @@ class Shown {
     if (!m.state || shown !== this) return;
     this.state = m.state;
     this.begun(m.state);
-    this.panel?.webview.postMessage({ state: m.state });
+    this.draw();
     bar.text = `$(pulse) ${m.state.foot}`;
     bar.tooltip = m.state.title;
     bar.backgroundColor = m.state.tone === "bad" ? new vscode.ThemeColor("statusBarItem.errorBackground") : undefined;
@@ -182,7 +184,7 @@ class Shown {
     this.panel.webview.html = this.page.replaceAll("nonce-naya", "nonce-" + (this.nonce = randomBytes(16).toString("hex"))).replace('nonce="naya"', `nonce="${this.nonce}"`);
   }
   async hear(m) {
-    if (m.ready) this.panel?.webview.postMessage({ state: this.state });
+    if (m.ready) this.draw();
     else if (m.go) {
       const doc = await vscode.workspace.openTextDocument(this.where(m.go.file));
       const at = new vscode.Position(Math.min(m.go.line, doc.lineCount) - 1, 0);
@@ -190,7 +192,22 @@ class Shown {
     } else if (m.do === "open") {
       if (/^http:\/\/127\.0\.0\.1:\d+$/.test(m.url)) await vscode.env.openExternal(vscode.Uri.parse(m.url));
     } else if (m.do === "why" || m.do === "keep") this.tell({ do: m.do, n: m.n });
+    else if (m.give) await this.give();
     else if (m.act) this.tell({ act: m.act, key: m.key, option: m.option }); // a button for a server that runs
+  }
+  draw() {
+    this.panel?.webview.postMessage({ state: this.state, claude: !!claude() });
+  }
+  // The chosen answer goes to the coding AI. Claude Code writes the words into its box, and a person sends them.
+  async give() {
+    const words = this.state?.ops?.give?.request;
+    if (!words) return;
+    if (claude()) await vscode.env.openExternal(vscode.Uri.from({ scheme: vscode.env.uriScheme, authority: "anthropic.claude-code", path: "/open", query: `prompt=${encodeURIComponent(words)}` }));
+    else {
+      await vscode.env.clipboard.writeText(words);
+      vscode.window.showInformationMessage(vscode.l10n.t("The request is copied. Paste it into the AI that writes your code."));
+    }
+    this.tell({ act: "give" });
   }
   end() {
     this.gone = true;

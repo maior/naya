@@ -6,7 +6,7 @@ const path = require("path");
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
 exports.run = async () => {
-  const seen = {};
+  const seen = {}, clip = process.env.NAYA_NO_CLAUDE ? await vscode.env.clipboard.readText() : null; // of the person at this computer: it is put back, and never written down
   try {
     const dir = process.env.NAYA_WORK, turns = process.env.NAYA_TURNS;
     const ext = vscode.extensions.all.find(e => e.packageJSON.name === "naya-lang");
@@ -38,8 +38,10 @@ exports.run = async () => {
     vscode.tasks.taskExecutions.forEach(t => t.terminate());
     await until(() => now().state.tone === "wait", 20000, "the server is off");
     seen.off = now().state.title;
-    await press("pay/card.naya", s => s.tone === "ok" && s.kind === "server"); // its agent may hold a stop by itself
+    await press("pay&co/card.naya", s => s.tone === "ok" && s.kind === "server"); // its agent may hold a stop by itself
     await turn("guard");
+    if (clip !== null) seen.clipboard = await vscode.env.clipboard.readText();
+    if (clip !== null) await vscode.env.clipboard.writeText(clip);
     vscode.tasks.taskExecutions.forEach(t => t.terminate());
     await until(() => now().state.tone === "wait", 30000, "the guarded server is off");
     await press("till/pricing.naya", s => s.tone === "ok");

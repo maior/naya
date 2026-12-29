@@ -131,6 +131,9 @@ WRITE = {
             schema(["file"], file=FILE, args=WORDS, stdin=TEXT), "run"),
     "decisions": ("What the compiler decided about one function (borrow, move, copy ..), why, and the Rust it wrote.",
                   schema(["file", "function"], file=FILE, function=TEXT), "decisions"),
+    "chosen": (("The answer that a person chose for a stop of a running program lies beside it as NAME.fix.naya: its requirement, its tests, the change, "
+                "and what of it the program NAME.naya still lacks, which is found out by running it. Call it before you write the answer into the program, and again after."),
+               schema(["file"], file={**TEXT, "description": "path of the NAME.fix.naya file"}), "chosen"),
     "review": (("Start verifying a program someone else wrote: then use overview, diff, intent, check, try, report and show. `base`: "
                "the file before the change; `request`: what the person asked for, in their words; `out`: folder for the result page."),
                schema(["file"], file=FILE, base=TEXT, request=TEXT, out=TEXT), "review"),
