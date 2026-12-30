@@ -321,11 +321,17 @@ def facts(root, bars=None):
     f["korean"] |= any(re.search("[가-힣]", text(x.file)) for x in (*p.programs, *p.libraries))
     for x in (*p.programs, *p.libraries):
         out = Path("out") / x.name
-        record, url, _ = next(reversed(living(out)), (out / RECORD, None, ""))
+        *before, (record, url, _) = living(out) or [(out / RECORD, None, "")]
+        for other, at, _ in before:  # several of the same program
+            serving(f, bars, x.name, other, at)
         mended = serving(f, bars, x.name, record, url)
         state, passed, tests = checked(out)
         f["parts"].append({"name": x.name, "kind": kind(x), "file": str(x.file), "record": str(record), "state": state, "passed": passed, "tests": tests, "stops": 0 if url else stops(record, mended)})
         f["runs"] += ran(out, f["korean"], x.name, p.ai == "ask")
+    known = {Path(x.file).name: x.name for x in p.programs}
+    for record, url, name in living("out"):  # started by its file, which naya.toml may not name
+        serving(f, bars, known.get(name, name) or record.name, record, url)
+    f["runs"] += ran("out", f["korean"], None, p.ai == "ask")
     f["updates"] = updates(root)
     return f
 

@@ -264,6 +264,8 @@ naya exe    hello.naya     # 실행 파일 만들기
 naya lib    pricing.naya   # Python과 Rust에서 부르는 라이브러리 만들기
 naya new    shop           # 프로젝트 시작: naya.toml에 적은 것을 naya build가 한 번에 만듦
 naya lsp                   # 편집기용 언어 서버 (VS Code 확장이 씀)
+naya ai                    # 고칠 방법을 찾을 AI 고르기: 이 컴퓨터의 ollama, 또는 다른 것
+naya why    settle         # 멈춘 프로그램을 어떻게 고칠 수 있는지
 naya samples               # 샘플 프로그램 20개와 짧은 예제 70개를 naya-samples/ 에 복사
 ```
 

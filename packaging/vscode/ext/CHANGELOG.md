@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.30.0
+
+- New: **a picture beside the code** for every run: the functions and who calls whom, and Naya's agent, which says how it went. A program that stopped shows the
+  place, the reason and the way there, and the line is marked. "Naya: Show the Picture of This File" opens it again.
+- While a server runs, it shows the way of the requests, the last five minutes and what the agent does. You choose another repair or go back right there.
+- A server that Claude Code, another tool or a terminal starts in the open folder comes up beside the code by itself. A picture that you closed stays closed.
+- While a program is made, the same picture fills: a box at the function with the mistake, the tests of each requirement, and every try so far.
+- One button gives the answer you chose to Claude Code, to keep it in your program.
+- All of this needs `naya-lang` 0.30.0. With an older one a program runs as before.
+
 ## 0.29.0
 
 - With `naya-lang` 0.29.0 the picture of a running server shows what the agent is doing, step by step, while it works. `naya home` shows all your servers in

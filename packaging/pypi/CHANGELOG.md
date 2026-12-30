@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.30.0
+
+- New: **a program says by itself where and why it stopped**, and the way there when there is only one. It needs no AI, and for a file that `naya exe` made
+  no Naya either. `naya verify` says it for a test that got no answer.
+- New: **a server has its agent and its picture whoever starts it**: you, Claude Code or Codex, a service, or the file that `naya exe` made when you start it
+  alone. Such a file needs the Naya that made it on the same computer; elsewhere it runs by itself. `NAYA_BESIDE=off` starts it alone, and `NAYA_OPEN=off` opens no browser.
+- New: **`naya ai`** chooses the AI once for a project: a model in ollama, which keeps your code on this computer, Claude Code, the Anthropic API, or one of
+  your company. A key stands in the environment, never in `naya.toml`.
+- New: **`naya why NAME`** looks for what may be done about a program that ran once and stopped. It never runs yours again: every way is tried in memory, and `--keep`
+  writes the one you take into a file of its own.
+- New picture of a running server: the way of the requests through the functions, with a box at the one in trouble that says why, and below it the last five
+  minutes and what the agent did.
+- **Before a running server is changed or put back by a button, a Mac asks for your fingerprint or password**, for any program on the computer can press a button.
+  Linux and Windows cannot ask yet. There a button changes no running server any more: get the repair as a file. What `heal = "refuse"` puts in by itself is not touched by this.
+- New: a chosen answer finds its way into your program. The MCP tool `chosen` tells a coding AI what to keep, and Naya checks that it was kept.
+- New: `naya check`, `verify`, `build` and `run`, and the tools of a coding AI, note in `out/making` what was done and how it went, for the picture in VS Code.
+  No code is in there. `NAYA_MAKING=off` turns it off.
+- On Windows a running server can be replaced too, with all that it remembers.
+- `naya home` and `naya` alone tell a server, a program that ends and a library apart, and show the agent of every server that runs.
+- Fixed: they said "All is well" while a server stopped that was started by its file and that `naya.toml` does not name. Such a program is shown too now.
+
 ## 0.29.0
 
 - New: **`naya home`** shows the first screen as a picture in the browser: what runs, what the agent did, and what needs you, which is there only when there is

@@ -248,9 +248,7 @@ fn screen(f: Facts) -> Screen {
     parts.add(Section(say(f, "꼭 사람이 필요한 것", "what needs you"), rows(all, "need")))
     parts.add(Section(say(f, "돌고 있는 것", "running"), rows(all, "live")))
     parts.add(Section(say(f, "마지막 확인", "last check"), f.parts.map { told(f, it) }))
-    if f.parts.size == 0 {
-        parts.add(Section(say(f, "마지막 실행", "last run"), f.runs.map { alone(f, it) }))
-    }
+    parts.add(Section(say(f, "마지막 실행", "last run"), f.runs.filter { !named(f, it.name) }.map { alone(f, it) }))
     var title = say(f, "시간 날 때 볼 것", "when you have time")
     if f.files.size > 0 {
         title = say(f, "여기 있는 프로그램", "programs here")
@@ -350,6 +348,9 @@ fn kind(f: Facts, p: Part) -> String {
     return p.kind
 }
 
+// req R9: What was started by its file, and naya.toml does not name, is shown as well: nothing is called well while it stops.
+fn named(f: Facts, name: String) -> Bool = f.parts.any { it.name == name }
+
 fn live(f: Facts, p: Part) -> Bool = f.running.any { it.name == p.name && !it.ended }
 
 fn what(f: Facts, p: Part) -> String {
@@ -389,21 +390,19 @@ fn picture(f: Facts) -> Picture {
         }
         tiles.add(Tile(p.name, kind(f, p), what(f, p), r.say, tone, live(f, p), r.share))
     }
-    if f.parts.size == 0 {
-        for r in f.running {
-            var tone = "quiet"
-            var is = say(f, "서버, 켜져 있음", "server, running")
-            if needs(r) {
-                tone = "bad"
-            }
-            if r.ended {
-                is = say(f, "서버, 꺼져 있음", "server, switched off")
-            }
-            tiles.add(Tile(r.name, "server", is, "", tone, !r.ended, -1))
+    for r in f.running.filter { !named(f, it.name) } {
+        var tone = "quiet"
+        var is = say(f, "서버, 켜져 있음", "server, running")
+        if needs(r) {
+            tone = "bad"
         }
-        for r in f.runs {
-            tiles.add(Tile(r.name, "once", last(f, r), "", alone(f, r).tone, false, -1))
+        if r.ended {
+            is = say(f, "서버, 꺼져 있음", "server, switched off")
         }
+        tiles.add(Tile(r.name, "server", is, "", tone, !r.ended, -1))
+    }
+    for r in f.runs.filter { !named(f, it.name) } {
+        tiles.add(Tile(r.name, "once", last(f, r), "", alone(f, r).tone, false, -1))
     }
     return Picture(f.project, under(f), head(f, choices(f)), robots(f), cards, tiles)
 }

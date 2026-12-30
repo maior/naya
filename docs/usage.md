@@ -950,13 +950,13 @@ Every repair then has one more button, "Put this one in". It shows what this cus
 
 - **The computer then asks whether it is you**: on a Mac with the fingerprint or the password of the computer. The press alone counts for nothing, for any program on this
   computer can press, an AI that writes your code too. Without your yes nothing changes. Naya never gets the password.
-- On Linux Naya cannot ask yet. There a running server is not replaced from the page: get the repair as a file and start the server with it.
+- On Linux and Windows Naya cannot ask yet. There a running server is not replaced from the page: get the repair as a file and start the server with it.
 - The repaired server is built beside the one that runs, which then hands over all that it remembers. Whoever comes meanwhile waits a moment and is not cut off.
 - When the repaired one does not start or cannot take over, the server that ran goes on.
 - "Go back" puts the old server back, together with what came in meanwhile.
 - The file of the program stays as it is, and the next start runs that one. To keep the repair, see "Keep the chosen answer in your program" below.
 - With `heal = "ask"` nothing is replaced or put back by itself. Who replaced what, when, and how they were confirmed is written to `out/events.jsonl.swaps`.
-- Not for a server that writes files or changes another server before `serve`, that says `serve` more than once, or that runs on Windows. The page says why.
+- Not for a server that writes files or changes another server before `serve`, or that says `serve` more than once. The page says why.
 - A server that has ended cannot be replaced: start it again with the repaired file. It works for servers started with `naya run`.
 
 ### Keep the chosen answer in your program

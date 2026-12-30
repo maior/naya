@@ -27,7 +27,7 @@ like a precompiler, as Pro*C does for SQL in C: you and the AI work on a program
   requests, the last five minutes and the steps of the agent, and you choose another repair or go back right there. One button
   gives the chosen answer to Claude Code, to keep it in your program; Naya checks that it really is. A file that other programs call shows its tests.
   With an AI chosen in the terminal (`naya ai`), one button looks for what may be done: each way is tried first, you choose, and
-  the choice is written into a file of its own. Needs a `naya-lang` newer than 0.29.0; with an older one a program runs as before.
+  the choice is written into a file of its own. Needs `naya-lang` 0.30.0; with an older one a program runs as before.
 - **Also when an AI has started it.** A server that Claude Code, another tool or a terminal starts in the open folder with `naya run`
   comes up beside the code by itself. A picture that you closed stays closed.
 - **While it is made.** Each `naya check`, `naya verify` or tool of a coding AI fills the picture: the functions, a box at the one with

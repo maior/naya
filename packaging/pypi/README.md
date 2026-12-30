@@ -361,6 +361,8 @@ If `naya` lives in a virtual environment, give its full path as the command. In 
 | `naya check`, `verify`, `build` `[NAME]` | Without a file: everything that `naya.toml` in this folder names, or one of it. `build` writes to `dist/`. |
 | `NAYA_MAKING=off` | Each command, and each tool that a coding AI uses, notes in `out/making` what was done, when, and how it went, for the picture in VS Code. No code and no conversation is in there, and git does not see the folder. With this set nothing is noted. |
 | `naya run [NAME] [-- ARGS]` | Runs a program of `naya.toml`. |
+| `naya ai [NAME [MODEL]]`, `off` | Chooses the AI that looks for repairs and answers an `agent fn`: a model in ollama, Claude Code, the Anthropic API or one of your company. Alone it lists what is there, and where your code goes with each. |
+| `naya why NAME [--keep N]` | What may be done about a program that has stopped. The AI you chose is asked, every way is tried first, and your program is not run again. |
 | `naya samples [DIR]` | Copies the sample programs to a new folder, `naya-samples` unless you name one. |
 | `naya init` | Sets the current folder up for coding agents. |
 | `naya guide` | Prints the language guide for coding agents. |

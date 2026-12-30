@@ -254,6 +254,8 @@ naya exe    hello.naya     # make an executable
 naya lib    pricing.naya   # make a library for Python and Rust
 naya new    shop           # begin a project: naya build makes all that naya.toml names
 naya lsp                   # language server for editors (the VS Code extension uses it)
+naya ai                    # choose the AI that looks for repairs: ollama on your computer, or another
+naya why    settle         # what may be done about a program that has stopped
 naya samples               # copy the samples to naya-samples/
 ```
 

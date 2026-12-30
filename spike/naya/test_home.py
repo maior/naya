@@ -84,6 +84,19 @@ def test_a_file_without_a_project_has_a_last_run_too(tmp_path, monkeypatch):
 
 
 @rust
+def test_a_program_that_the_project_does_not_name_has_a_last_run_too(shop):
+    (shop / "share.naya").write_text("fn main() {\n    print(6 / args().size)\n}\n")
+    assert main(["run", "share.naya"]) == 101
+    p = home.decided("picture", home.facts(Path.cwd()))
+    assert p["head"]["tone"] == "bad" and "divide by 0" in p["cards"][0]["say"] and "share.naya" in shown()
+    assert [(t["name"], t["kind"], t["tone"]) for t in p["tiles"] if t["name"] == "share.naya"] == [("share.naya", "once", "bad")]
+    assert main(["run", "share.naya", "--", "a"]) == 0
+    p = home.decided("picture", home.facts(Path.cwd()))
+    assert [t["tone"] for t in p["tiles"] if t["name"] == "share.naya"] == ["good"] and not [c for c in p["cards"] if c["kind"] == "need"]
+    assert "ended well" in shown()
+
+
+@rust
 def test_an_end_with_a_number_of_its_own_is_no_stop(shop):
     (shop / "stand.naya").write_text("fn main() -> Int {\n    return 3\n}\n")
     assert main(["run", "stand"]) == 3
@@ -214,6 +227,53 @@ def test_a_server_that_runs_is_shown_with_its_picture(picture):
     (r,) = home.facts(Path.cwd())["running"]
     assert (r["name"], r["page"], r["known"], r["stops"], r["agent"]["state"]) == ("stand", picture.url, True, 0, "off")
     assert picture.url in shown() and act("1") == {"Open": {"page": picture.url}}
+
+
+def moved(picture, to, program):
+    """The server of the fixture, as if it had been started another way: its record lies there and names that file."""
+    record = Path(to).resolve()
+    record.parent.mkdir(parents=True, exist_ok=True)
+    record.write_text(json.dumps({"event": "start", "at": 1, "program": program}) + "\n")
+    picture.note.unlink()
+    picture.says, picture.note = str(record), Path(f"{record}.page")
+    picture.note.write_text(picture.url)
+
+
+def test_a_server_that_the_project_does_not_name_is_shown_too(picture):
+    """naya run other.naya, or a file that naya exe made of it: the record lies in out/ itself."""
+    picture.now = {**NOW, "stops": 1, "where": "GET /share"}
+    moved(picture, "out/events.jsonl", "other.naya")
+    facts = home.facts(Path.cwd())
+    p = home.decided("picture", facts)
+    assert [r["name"] for r in facts["running"]] == ["other.naya"] and "All is well" not in shown(facts) and "GET /share" in shown(facts)
+    assert p["head"]["tone"] == "bad" and act("1", facts) == {"Open": {"page": picture.url}}
+    assert [(t["name"], t["kind"], t["live"], t["tone"]) for t in p["tiles"] if t["name"] == "other.naya"] == [("other.naya", "server", True, "bad")]
+    assert {t["name"] for t in p["tiles"]} == {"stand", "pricing", "other.naya"}
+
+
+def test_a_program_of_the_project_that_was_started_by_its_file_is_the_same_one(picture):
+    moved(picture, "out/events.jsonl", "stand.naya")
+    p = home.decided("picture", home.facts(Path.cwd()))
+    assert [(t["name"], t["live"]) for t in p["tiles"]] == [("stand", True), ("pricing", False)]
+
+
+def test_of_two_servers_of_one_program_both_are_shown(picture):
+    """The one that began first stops: the other one is well, and that hides nothing."""
+    second = ThreadingHTTPServer(("127.0.0.1", 0), Which)
+    record = Path("out/stand/events2.jsonl").resolve()
+    record.write_text('{"event":"start","at":2}\n')
+    second.now, second.says = NOW, str(record)
+    threading.Thread(target=second.serve_forever, daemon=True).start()
+    try:
+        Path(f"{record}.page").write_text(f"http://127.0.0.1:{second.server_port}")
+        os.utime(picture.note, (1, 1))
+        picture.now = {**NOW, "stops": 1, "where": "GET /share"}
+        facts = home.facts(Path.cwd())
+        assert [r["page"] for r in facts["running"]] == [picture.url, f"http://127.0.0.1:{second.server_port}"]
+        assert home.screen(facts)["head"]["tone"] == "bad"
+    finally:
+        second.shutdown()
+        second.server_close()
 
 
 def test_another_program_at_that_port_is_not_taken_for_it(picture):
