@@ -3,6 +3,7 @@ of the project (docs/cli-design.md). The tools of a coding AI (agent/author.py) 
 which makes a picture of it. The code, and what was said to an AI, are not in there. Where nothing can be written the command goes on without it."""
 import contextlib
 import hashlib
+import itertools
 import json
 import os
 import re
@@ -13,6 +14,7 @@ from pathlib import Path
 from .errors import NayaError
 
 KEPT, LONG = 50, 300
+TURN = itertools.count()
 OLD = 60 * 60 * 1000  # a number of a process is given out again some day
 
 
@@ -52,13 +54,17 @@ def found(record):
     return {"file": str(file), "out": str(record.resolve().parent), "record": str(record.resolve())}
 
 
+def mark(text):
+    return hashlib.sha256(text).hexdigest()[:16]
+
+
 def texts(file):
     """The files that it can be made of, as they are now."""
     found = {}
     with contextlib.suppress(OSError):
         for p in sorted(Path(file).resolve().parent.iterdir()):
             if p.suffix in (".naya", ".rs") and (p.name == Path(file).name or not re.search(r"\.fix\d*\.naya$", p.name)):
-                found[p.name] = hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+                found[p.name] = mark(p.read_bytes())
     return found
 
 
@@ -108,7 +114,7 @@ def trying(file, what, out=None):
         yield t
         return
     record, now = place(file), lambda: int(time.time() * 1000)
-    it = f"{os.getpid()}-{time.time_ns()}"
+    it = f"{os.getpid()}-{time.time_ns()}-{next(TURN)}"  # the clock of Windows stands still for a while, and two would be one
     whose = Path(file).resolve().relative_to(record.parents[2]).as_posix()
     _write(record, {"id": it, "file": whose, "what": what, "at": now(), "pid": os.getpid(), "files": texts(file), **({"out": os.path.relpath(Path(out).resolve(), record.parent)} if out and _near(out, record) else {})}, first=True)
     try:

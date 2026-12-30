@@ -31,10 +31,11 @@ def view(record, korean):
     making_ = {"promises": [], "more": 0, "box": None, "good": [], "tries": strip, "words": what, "agent": False}
     s = panel.blank(file or record.with_suffix(".naya"), record.parent, korean) | {"making": making_, "out": None, "running": last["ok"] is None, "foot": say("Agent: waiting", "에이전트: 기다리는 중")}
     try:
-        text = file.read_text(encoding="utf-8")
+        raw = file.read_bytes()
+        text = raw.decode("utf-8").replace("\r\n", "\n")
     except (AttributeError, OSError, UnicodeDecodeError):
         return s | {"tone": "bad", "running": False, "title": say("The file cannot be read", "파일을 읽을 수 없습니다"), "say": ""}
-    now = making.texts(file)
+    now = making.texts(file) | {file.name: making.mark(raw)}  # it may be another one since it was read, and then this is still about the one before
     r = known(file, text, now)
     serves = r is not None and web.serves(r.program) and not panel.library(file)
     if serves:

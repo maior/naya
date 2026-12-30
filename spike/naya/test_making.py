@@ -161,6 +161,34 @@ def test_only_the_last_are_kept(at):
     assert making.KEPT <= len(all_) < 2 * making.KEPT and all(t["ok"] for t in all_)
 
 
+def test_two_in_the_same_instant_are_two(at, monkeypatch):
+    """The clock of Windows may stand still for some milliseconds."""
+    at(GOOD)
+    monkeypatch.setattr(making.time, "time_ns", lambda: 7)
+    for _ in range(3):
+        with making.trying("pay.naya", "build"):
+            pass
+    assert len(making.tries(making.place("pay.naya"))) == 3
+
+
+def test_a_repair_while_the_picture_is_made_is_not_taken_for_the_code_before(at, monkeypatch):
+    """What did not compile must not be remembered as the text that is there by now."""
+    at(GOOD)
+    with making.trying("pay.naya", "build"):
+        pass
+    at(BROKEN)
+    real = making.texts
+
+    def repaired(file):
+        at(GOOD)
+        return real(file)
+    with monkeypatch.context() as m:
+        m.setattr(making, "texts", repaired)
+        assert seen()["title"] == "The code has changed"  # what was read is not what was built
+    s = seen()
+    assert s["title"] == "It is built" and s["map"]["known"]
+
+
 def test_it_costs_next_to_nothing(at):
     at(GOOD)
     t = time.perf_counter()
