@@ -23,7 +23,7 @@ def groups():
     return {**{f"compiler-{k + 1}": compiler[k::PARTS] for k in range(PARTS)},
             **{f"agent-{k + 1}": agent[k::3] for k in range(3)},
             "tools": [*files(".github"), *files("spike/lens"), *files("spike/agent/eval"), *files("spike/agents"), *files("spike/agents/ab"), *files("spike/agents/ab2")],
-            "packages": [*files("packaging"), *files("packaging/pypi"), *files("packaging/vscode"), *files("packaging/mac"), *files("packaging/windows")]}
+            "packages": [*files("packaging"), *files("packaging/pypi"), *files("packaging/vscode"), *files("packaging/mac"), *files("packaging/windows"), *files("packaging/linux")]}
 
 
 def tell(file, title, text):
