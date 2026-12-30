@@ -10,6 +10,8 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+os.environ.setdefault("NAYA_HOME", tempfile.mkdtemp(prefix="naya-home-"))  # not that of whoever runs them
+os.environ["NAYA_OPEN"] = "off"
 ROOT = Path(__file__).resolve().parent.parent
 PARTS = 4  # of the compiler tests, which take the longest
 

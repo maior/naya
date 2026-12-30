@@ -63,8 +63,8 @@ ZERO = {"id": "Z", "card": "B", "amount": 90000, "months": 0}
 
 
 class Run:
-    def __init__(self, folder, src=CARD, toml=HEAL, said=SAID, finger="yes"):
-        """finger: what the person says when the computer asks for them: yes, no, late, or cannot (be asked)."""
+    def __init__(self, folder, src=CARD, toml=HEAL, said=SAID, finger="yes", exe=False):
+        """exe: the file that `naya exe` makes, started by itself from another folder. Its keeper is that of Naya: nobody may press anything there. finger: what the person says when the computer asks for them: yes, no, late, or cannot (be asked)."""
         self.folder, self.own, self.lines = folder, Messenger(), []
         self.finger(finger)
         (folder / "keeper_of_the_test.py").write_text(KEEPER, encoding="utf-8")
@@ -77,8 +77,13 @@ class Run:
         with open(folder / "model.py", "a", encoding="utf-8") as f:  # what is said last is said again
             f.write(f"from pathlib import Path\nat = Path({str(folder)!r})\nn = len(list(at.glob('question*')))\n(at / f'question{{n}}').write_text('')\n"
                     "f = at / f'said{n}.txt'\nprint((f if f.exists() else max(at.glob('said*.txt'))).read_text(encoding='utf-8'))\n")
-        self.p = subprocess.Popen([sys.executable, str(folder / "naya_of_the_test.py"), "run", "card.naya", *["--held"] * bool(HELD)], cwd=folder, **HELD, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8",
-                                  env={**os.environ, "NAYA_ALERT_WEBHOOK": self.own.url, "NAYA_AI": f'"{sys.executable}" "{folder / "model.py"}"', "LANG": "en"})
+        self.exe, cmd, home = exe, [sys.executable, str(folder / "naya_of_the_test.py"), "run", "card.naya", *["--held"] * bool(HELD)], {"NAYA_HOME": str(folder / "home")}
+        if exe:
+            (folder / "away").mkdir()
+            subprocess.run([sys.executable, str(HERE.parent / "naya/naya.py"), "exe", "card.naya", "-o", "away/card"], cwd=folder, env={**os.environ, **home}, check=True, capture_output=True)
+            cmd = [str(next((folder / "away").iterdir()))]
+        self.p = subprocess.Popen(cmd, cwd=folder / "away" if exe else folder, **HELD, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                                  env={**os.environ, **home, "NAYA_ALERT_WEBHOOK": self.own.url, "NAYA_AI": f'"{sys.executable}" "{folder / "model.py"}"', "LANG": "en"})
         threading.Thread(target=lambda: self.lines.extend(self.p.stderr), daemon=True).start()
         self.port, self.picture = int(self.until(r"serving on http://127\.0\.0\.1:(\d+)")), int(self.until(r"picture +http://127\.0\.0\.1:(\d+)"))
 
@@ -120,7 +125,7 @@ class Run:
 
     def end(self):
         if self.p.poll() is None:
-            self.p.stdin.close() if HELD else self.p.terminate()
+            self.p.kill() if HELD and self.exe else self.p.stdin.close() if HELD else self.p.terminate()
         code = self.p.wait(40)
         return code
 
@@ -608,6 +613,20 @@ def test_where_nobody_can_be_asked_the_other_answer_is_still_given_as_a_file(run
     file = json.loads(got.read())["file"]
     assert file.startswith("card.fix") and (r.folder / file).read_text(encoding="utf-8") != (r.folder / now["file"]).read_text(encoding="utf-8")
     assert r.ask("POST", "/payments", {**ZERO, "id": "Z2"})[0] == 400 and [x["by"] for x in r.swaps()] == ["agent"]
+
+
+@real
+def test_the_agent_of_a_file_that_was_started_by_itself_stops_the_stopping_too(run):
+    r = run(toml=ALONE, said={**SAID, "repairs": [WHOLE, SAFE]}, exe=True)
+    paid = {"id": "P1", "card": "A", "amount": 90000, "months": 3}
+    assert r.ask("POST", "/payments", paid)[0] == 201
+    first, begun = r.ask("POST", "/payments", paid), time.time()
+    assert r.ask("POST", "/payments", ZERO)[0] == 500
+    while (got := r.ask("POST", "/payments", ZERO))[0] == 500:
+        assert time.time() - begun < 90, "".join(r.lines)
+        time.sleep(0.3)
+    assert got == (400, '{"error":"months must not be 0"}') and r.ask("POST", "/payments", paid) == first  # with its ledger
+    assert [x["by"] for x in r.swaps()] == ["agent"] and (r.folder / "card.fix.naya").exists()
 
 
 @real

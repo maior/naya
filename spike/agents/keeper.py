@@ -10,6 +10,8 @@ asked to be told (alerts.py) or naya.toml lets a person ask a model why it stopp
 """
 import argparse
 import bisect
+import contextlib
+import hashlib
 import json
 import math
 import os
@@ -17,6 +19,7 @@ import re
 import secrets
 import signal
 import socketserver
+import subprocess
 import sys
 import threading
 import time
@@ -33,6 +36,7 @@ import person
 import seen
 import walk
 from nayac import ai, alongside, live, project, saying
+from nayac.beside import folder
 from nayac.errors import NayaError
 from nayac.flow import NOTE, called, says
 
@@ -42,6 +46,7 @@ FEWEST, TIMES, CHANCE = 5, 3, 1e-7  # it is told when it came so often among the
 ROW = 10  # or so often in a row
 CODE = re.compile(r'(?:[^"/]|"(?:[^"\\]|\\.)*"|/(?!/))*')  # a line up to its comment
 WAYS = 12  # so many of the last messages of an agent fn can be looked at
+COMES, BACK = 3600, 6  # seconds: so long a page that was left open is waited for at the next run, and so long it needs to come back
 SPAN, BARS = 5, 60  # what came is kept in steps of so many seconds, and so many of them
 
 
@@ -335,6 +340,7 @@ class Page(ThreadingHTTPServer):
         self.sight = Sight(keeper.p)
         self.heal, self.alerts = None, []  # alerts: the ways by which somebody is told
         self.walk = walk.Walk(self.names(), lambda w: print(walk.line(w, self.korean), file=sys.stderr, flush=True))
+        self.pages, self.over = 0, False  # how many look at it now
         self.korean = False  # what the lines of the agent in the terminal are written in
 
     def may_ask(self, desk):
@@ -375,6 +381,32 @@ class Page(ThreadingHTTPServer):
             self.state["view"] = {name: self.sight.view(name == "ko") for name in ("en", "ko")}
             self.count += 1
             self.news.notify_all()
+
+    def show(self):
+        """In the browser. A page that is open since an earlier run comes back by itself within some seconds, and then there is no need for another."""
+        url, note = f"http://127.0.0.1:{self.server_port}", folder() / "open"
+
+        def go():
+            with contextlib.suppress(OSError, ValueError):
+                left = json.loads(note.read_text(encoding="utf-8"))
+                if left["port"] == self.server_port and 0 <= time.time() - left["at"] < COMES:
+                    end = time.time() + BACK
+                    while time.time() < end and not self.over:
+                        if self.pages:
+                            return
+                        time.sleep(0.1)
+            if not self.over:  # a process of its own: what a browser says is not for `naya run`, which listens here
+                subprocess.Popen([sys.executable, "-m", "webbrowser", url], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        threading.Thread(target=go, daemon=True).start()
+
+    def leave(self):
+        """For the next run: whether somebody still looks at this port."""
+        self.over = True
+        if self.pages:
+            with contextlib.suppress(OSError):
+                note = folder() / "open"
+                note.parent.mkdir(parents=True, exist_ok=True)
+                note.write_text(json.dumps({"port": self.server_port, "at": time.time()}), encoding="utf-8")
 
     def handle_error(self, request, client_address):
         pass  # whoever looked has closed the page
@@ -452,7 +484,13 @@ class Answer(BaseHTTPRequestHandler):
             self.wfile.write(text)
         elif self.path == "/live":
             self.begin("text/event-stream")
-            self.live()
+            with self.server.news:
+                self.server.pages += 1
+            try:
+                self.live()
+            finally:
+                with self.server.news:
+                    self.server.pages -= 1
         else:
             self.send_error(404)
 
@@ -495,6 +533,9 @@ def main(argv=None):
     a.add_argument("--try", dest="tried", action="store_true", help="send a test alert to all who are to be told (NAYA_ALERT_..)")
     a.add_argument("--held", action="store_true", help=argparse.SUPPRESS)
     a.add_argument("--from", dest="start", type=int, default=0, help=argparse.SUPPRESS)
+    a.add_argument("--show", action="store_true", help=argparse.SUPPRESS)  # in the browser, unless a page of an earlier run is still open
+    a.add_argument("--rust", metavar="SHA256", help=argparse.SUPPRESS)  # of the program that runs, when it was made at another time (nayac/beside.py)
+    a.add_argument("--able", action="store_true", help=argparse.SUPPRESS)  # it was built as one that can be replaced, whether or not it is to be
     a.add_argument("--heal", metavar="DIR", help=argparse.SUPPRESS)  # the server can be replaced, and this is where the repaired ones go
     a.add_argument("--no-heal", metavar="WHY", help=argparse.SUPPRESS)
     parser, a = a, a.parse_args(argv)
@@ -526,7 +567,9 @@ def main(argv=None):
     try:
         if not a.held:
             seen.entries(a.events)  # says what is wrong with a file that is no record
-        k = Keeper(a.program, a.events, a.start, swap=bool(a.heal))
+        k = Keeper(a.program, a.events, a.start, swap=bool(a.heal) or a.able)
+        if a.rust and hashlib.sha256(k.p.compiled.rust.encode()).hexdigest() != a.rust:  # the lines in the record would be taken for others
+            raise OSError("this file was made by another version of Naya, or with another Rust: make it again")
         while a.held and not Path(f"{a.events}.counts").exists():  # the server takes its port first
             if over.wait(0.1):
                 return 0
@@ -553,6 +596,8 @@ def main(argv=None):
     print(f"picture    http://127.0.0.1:{s.server_port}", file=sys.stderr, flush=True)
     if alone and not a.no_heal:
         print(f"agent      [o_o] {walk.words(s.korean)['watch']}", file=sys.stderr, flush=True)
+    if a.show:
+        s.show()
     ways, teller = alerts.routes(os.environ), None
     s.alerts = sorted(ways)
     s.tell()
@@ -571,6 +616,7 @@ def main(argv=None):
 
     def end():
         nonlocal teller
+        s.leave()
         last = k.look() or k.state()
         k.over = True
         s.tell({**last, "ended": True})

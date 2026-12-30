@@ -14,12 +14,14 @@ from .errors import NayaError
 
 
 class Bench:
-    def __init__(self, exe, args, path, out, env=None):
+    def __init__(self, exe, args, path, out, env=None, target=None):
+        """target: the folder of cargo where `naya exe` has built it; else exe lies in there."""
         from .driver import compile_source, write
         self.compile, self.write = compile_source, write
         self.args, self.path, self.out = args, Path(path), Path(out).resolve()
         self.folder = self.out / "repaired"
-        self.target = Path(exe).resolve().parents[1]  # where the parts of others were built
+        self.target = Path(target or Path(exe).resolve().parents[1])  # where the parts of others were built
+        self.how = ["--release"] if target else []
         first = self.folder / "first"
         shutil.rmtree(self.folder, ignore_errors=True)  # of an earlier run
         first.mkdir(parents=True)
@@ -34,7 +36,7 @@ class Bench:
             raise swap.No(why)
         self.write(r, file, folder)
         shutil.copy(self.out / "build/Cargo.lock", folder / "build/Cargo.lock")
-        p = subprocess.run(["cargo", "build", "--quiet", "--message-format=json", "--target-dir", str(self.target)], cwd=folder / "build", capture_output=True, encoding="utf-8", errors="replace")
+        p = subprocess.run(["cargo", "build", *self.how, "--quiet", "--message-format=json", "--target-dir", str(self.target)], cwd=folder / "build", capture_output=True, encoding="utf-8", errors="replace")
         if p.returncode:
             raise swap.No("the repaired program does not build")
         made = next(m["executable"] for ln in reversed(p.stdout.splitlines()) if ln.startswith("{") and (m := json.loads(ln)).get("executable"))

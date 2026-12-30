@@ -43,14 +43,15 @@ def folder(tmp_path):
 
 
 class Terminal:
-    """naya run as a person starts it: in a terminal, which sends Ctrl+C to all that it holds."""
-    def __init__(self, folder, *args, env=None):
+    """naya run as a person starts it: in a terminal, which sends Ctrl+C to all that it holds. cmd: something else."""
+    def __init__(self, folder, *args, env=None, cmd=None):
         self.pid, self.fd = pty.fork()
         if self.pid == 0:
             os.chdir(folder)
             os.environ.update(env or {})
             signal.signal(signal.SIGINT, signal.SIG_DFL)  # a terminal starts it so; tests that a shell runs with & would hand on that it is ignored
-            os.execv(sys.executable, [sys.executable, str(HERE / "naya.py"), "run", *args])
+            cmd = cmd or [sys.executable, str(HERE / "naya.py"), "run", *args]
+            os.execv(cmd[0], cmd)
         self.said = ""
 
     def until(self, pattern, seconds=120):

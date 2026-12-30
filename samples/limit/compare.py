@@ -68,7 +68,7 @@ def main(seconds, clients):
                 s.bind(("127.0.0.1", 0))
                 port = s.getsockname()[1]
             ledger = Path(folder, f"{name}.jsonl")
-            server = subprocess.Popen([*cmd, str(ledger), str(port)], stdout=subprocess.DEVNULL)
+            server = subprocess.Popen([*cmd, str(ledger), str(port)], stdout=subprocess.DEVNULL, env={**os.environ, "NAYA_BESIDE": "off"})  # the server alone, without its agent
             try:
                 for _ in range(200):
                     try:

@@ -100,7 +100,7 @@ class Running:
         bank(at, self.got)
         self.said = folder / "said.txt"
         with open(self.said, "w", encoding="utf-8") as f:
-            self.p = subprocess.Popen([*CAGE, *cmd, str(self.port), f"http://127.0.0.1:{at}"], cwd=folder, stdout=f, stderr=f, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+            self.p = subprocess.Popen([*CAGE, *cmd, str(self.port), f"http://127.0.0.1:{at}"], cwd=folder, stdout=f, stderr=f, env={**os.environ, "NAYA_BESIDE": "off", "PYTHONDONTWRITEBYTECODE": "1"})
 
     def __enter__(self):
         for _ in range(200):

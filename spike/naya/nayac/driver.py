@@ -372,11 +372,7 @@ def on_file(argv, out, prog_args, alone, put_in, told):
         from . import alongside
         with_picture, heal = not alone and alongside.wanted(web.serves(r.program)), None
         if with_picture and alongside.heals():
-            heal = handing.reason(r.program) or ""
-            if not heal:
-                r = compile_source(Path(argv[1]).read_text(encoding="utf-8"), argv[1], swap=True)
-                write(r, argv[1], outdir)
-                speak(r, outdir)
+            r, heal = replaceable(r, argv[1], outdir)
         p = subprocess.run(["cargo", "build", "--quiet", *crates.flags(outdir / "build"), "--message-format=json-render-diagnostics"],
                            cwd=outdir / "build", stdout=subprocess.PIPE, encoding="utf-8", errors="replace")
         crates.keep(outdir / "build")
@@ -395,8 +391,24 @@ def on_file(argv, out, prog_args, alone, put_in, told):
             code = once(r, cmd, argv[1], outdir, env)
         return code if code >= 0 else 128 - code  # stopped by a signal, as a shell tells it
     if argv[0] == "exe":
+        if web.serves(r.program):
+            from . import alongside, beside
+            heal = None
+            if alongside.heals():
+                r, heal = replaceable(r, argv[1], outdir)
+            beside.put(r, argv[1], outdir, heal == "", heal)
         return exe(r, outdir, Path(argv[argv.index("-o") + 1]) if "-o" in argv else outdir / Path(argv[1]).stem)
     return 0
+
+
+def replaceable(r, path, outdir):
+    """(the server built so that a repair can take its place while it runs, ""), or (r, why that is not possible)."""
+    if why := handing.reason(r.program):
+        return r, why
+    r = compile_source(Path(path).read_text(encoding="utf-8"), path, swap=True)
+    write(r, path, outdir)
+    speak(r, outdir)
+    return r, ""
 
 
 def summary(check):

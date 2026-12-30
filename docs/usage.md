@@ -826,7 +826,24 @@ watch = false
 
 - It also stays away in `naya verify` and with `--calls`, which start no real server.
 - `naya home` in the same folder shows every server that runs there, also one that an AI has started, and also where there is no `naya.toml`.
-- A built server has no picture. Start it with `NAYA_EVENTS=shop.events` and open `naya watch shop.naya shop.events`.
+- At a terminal the page opens in your browser by itself, and not a second time while one is open. It does not open in VS Code, which shows it beside
+  the code, over ssh, or when a service or an AI has started the server. `NAYA_OPEN=off` turns it off.
+
+**A server that `naya exe` has made** brings its agent along too when you start the file itself, from whatever folder:
+
+```text
+$ ./shop
+serving on http://127.0.0.1:8080 (Ctrl+C ends it)
+picture    http://127.0.0.1:8081
+```
+
+- It needs the Naya that made it, on the same computer. Elsewhere the server runs by itself: it still says where and why it stops, and at a terminal it says
+  in one line why there is no agent.
+- The settings, the alerts and the AI are those of the `naya.toml` in the folder where you made it. With `heal` a repair is put in as with `naya run`, which needs Rust.
+- `NAYA_BESIDE=off ./shop` starts the server alone, and so does `watch = false`.
+- `naya exe` keeps what it needs for this in `~/.naya/made`, readable by you alone, for the last 200 servers: which file it was, and a copy of the source for when you change
+  it later. The server itself holds only a number that points there. You can delete the folder at any time, and choose another one with `NAYA_HOME`.
+- When a file was made by another version of Naya, it says "make it again" and shows no picture, because the lines could be wrong.
 - A wrong answer that was given as a good one is not seen here. That is for the tests and Naya Lens, before it runs.
 
 ### A program says by itself where and why it stopped
@@ -1017,7 +1034,7 @@ info = ["slack"]
 - Sent: the comment above the address (or its shape), why it was refused in the words of the program (without what is put into them), how many, since when, file, line and function. Not sent: names, accounts, amounts, what was in a
   request, code.
 - The server never waits for a messenger, and does not know the addresses of the alerts.
-- With `watch = false` there are no alerts. A built server tells while `naya watch shop.naya shop.events` runs beside it.
+- With `watch = false` there are no alerts. A built server tells too, as long as it finds its Naya. Elsewhere it does while `naya watch shop.naya shop.events` runs beside it.
 
 ### The sample stand
 
