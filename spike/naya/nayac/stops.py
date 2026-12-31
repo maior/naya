@@ -103,6 +103,15 @@ def whole(n):
     return n[1:] if n[:1] in (("#",), ("0",)) else n
 
 
+def added(a, b):
+    out = {n: a.get(n, 0) + b.get(n, 0) for n in {*a, *b}}
+    return {n: k for n, k in out.items() if k}
+
+
+def sum_of(terms):
+    return "=", ("sum", *sorted(terms.items(), key=repr))
+
+
 class Again:
     """name(e): of an expression that gives the same value whenever it is worked out, as long as nothing is changed; or None."""
 
@@ -194,7 +203,7 @@ class Facts:
 
     def given(self, n):
         """What is true of a name without any condition."""
-        if is_worked(n) and n[1][0] == "*":  # a product as it would be if an Int had no end
+        if is_worked(n) and n[1][0] in ("*", "sum"):  # a product or a sum as it would be if an Int had no end
             return -(2 ** (64 * len(n[1]))), 2 ** (64 * len(n[1]))
         return (0, 0) if n == ZERO else SIZE if is_size(n) else (-FAR, FAR) if n in self.counters else INT
 
@@ -334,14 +343,28 @@ class Walk:
     def unbound(self, e, st):
         """The same before anything stops at the ends of an Int."""
         lo, hi = self.by_itself(e, st)
-        for n in self.said(e, st):
+        for n, c in self.said(e, st):
             low, high = st.range(n)
-            lo, hi = max(lo, low), min(hi, high)
+            lo, hi = max(lo, low + c), min(hi, high + c)
         return lo, hi
 
     def said(self, e, st):
-        """The names of e of which something was said when it was worked out before."""
-        return [n for n in (self.again.name(e), self.product(e)) if n in st.worked] if st.worked else []
+        """[(name, c)]: e is name + c, and something was said of it when it was worked out before."""
+        if not st.worked:
+            return []
+        found = [(self.again.name(e), 0), (self.product(e), 0)]
+        if isinstance(e, Binary) and e.op in ("+", "-") and e.ty == "Int" and (at := self.terms(e)):
+            found.append((sum_of(at[0]), at[1]))
+        return [(n, c) for n, c in found if n in st.worked]
+
+    def terms(self, e, sign=1):
+        """({name: how often}, c): e is the sum of these as it would be if an Int had no end; or None."""
+        if at := self.linear(e):
+            return {at[0]: sign} if at[0] != ZERO else {}, sign * at[1]
+        if isinstance(e, Binary) and e.op in ("+", "-") and e.ty == "Int":
+            a, b = self.terms(e.left, sign), self.terms(e.right, sign if e.op == "+" else -sign)
+            return a and b and (added(a[0], b[0]), a[1] + b[1])
+        return ({n: sign}, 0) if (n := self.again.name(e)) else None
 
     def factors(self, e):
         """What is multiplied in e, each as linear() tells it; or None."""
@@ -521,6 +544,12 @@ class Walk:
         if n := self.again.name(y):
             st.worked.add(n)
             st.add(ZERO, n, c - least)
+        # x <= k - b is x + b <= k. What is known of a sum is known of it with the other sign too
+        if (a := self.terms(x)) and (b := self.terms(y, -1)) and sum(map(abs, (of := added(a[0], b[0])).values())) > 1:
+            n, back = sum_of(of), sum_of({k: -t for k, t in of.items()})
+            st.worked |= {n, back}
+            st.add(n, ZERO, c - a[1] - b[1])
+            st.add(ZERO, back, c - a[1] - b[1])
         # x <= k / b / c is x * b * c <= k, and x > k / b / c is x * b * c > k, where b and c are above 0
         if (q := self.quotient(y, st)) and (n := self.product_of((of := self.factors(x)) and of + q[1])):
             st.worked.add(n)
@@ -530,10 +559,10 @@ class Walk:
             st.add(ZERO, n, -q[0] - 1)
 
     def quotient(self, e, st):
-        """(k, [b, c]) when e is k / b / c, with a k that is known and not below 0, and b and c above 0."""
+        """(k, [b, c]) when e is k / b / c or k / (b * c), with a k that is known and not below 0, and nothing that it is divided by below 1."""
         by = []
-        while isinstance(e, Binary) and e.op == "/" and (at := self.linear(e.right)) and self.range(e.right, st)[0] > 0:
-            by.append(at)
+        while isinstance(e, Binary) and e.op == "/" and (of := self.factors(e.right)) and self.range(e.right, st)[0] > 0:
+            by += of
             e = e.left
         lo, hi = self.range(e, st)
         return (lo, by) if by and lo == hi >= 0 else None
@@ -797,7 +826,7 @@ class Walk:
             if e.op in "/%":
                 lo, hi = self.range(e.right, st)
                 at = self.linear(e.right)
-                if lo <= 0 <= hi and not (at and st.differs(at[0], -at[1])) and not any(st.differs(n, 0) for n in self.said(e.right, st)):
+                if lo <= 0 <= hi and not (at and st.differs(at[0], -at[1])) and not any(st.differs(n, -c) for n, c in self.said(e.right, st)):
                     self.tell("divide", e, f"{text(e.right)} is 0")
                 if lo <= -1 <= hi and self.range(e.left, st)[0] == LOW:
                     self.tell("overflow", e, f"{text(e.left)} is the smallest Int and {text(e.right)} is -1")

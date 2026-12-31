@@ -110,6 +110,9 @@ END = str(M)
     (INTEREST, f"a.rate > 0 && a.won > {END} / a.rate"),
     (RAISE, f"a.won > 0 && a.rate > {END} / a.won"),
     (RAISE, f"a.won > 0 && (a.won > 9132051521638391889 || a.rate > {END} / a.won)"),
+    (INTEREST, f"a.won > 0 && a.rate > 0 && a.days > 0 && (a.rate > {END} / a.won || a.days > {END} / (a.won * a.rate))"),  # as the real AI wrote it
+    (RAISE, f"a.won > 0 && a.rate > {END} / a.won || a.won > 0 && a.won * a.rate / 100 > {END} - a.won"),                 # and this
+    (RAISE, f"a.won > 0 && (a.rate > {END} / a.won || {END} - a.won < a.won * a.rate / 100)"),
 ])
 def test_the_end_of_an_int_may_be_told_by_division(line, cond):
     v = judged(line, cond)
@@ -131,6 +134,13 @@ def test_the_end_of_an_int_may_be_told_by_division(line, cond):
     (INTEREST, f"a.rate > 0 && a.days > 0 && a.won > {END} / (a.rate / a.days)"),
     (RAISE, f"a.won > 0 && a.rate > {END} / a.won - 1"),
     (RAISE, "a.won > 0 && a.won > 9132051521638391888"),
+    (INTEREST, f"a.won > 0 && a.rate > 0 && a.days > 0 && (a.rate > {END} / a.won || a.days >= {END} / (a.won * a.rate))"),
+    (INTEREST, f"a.won > 0 && a.rate > 0 && a.days > 0 && (a.rate > {END} / a.won || a.days > {END} / (a.won * a.rate) - 1)"),
+    (INTEREST, f"a.rate != 0 && a.won != 0 && a.rate < 3 && a.won < 3 && a.days > {END} / (a.won * a.rate)"),               # the product may be below 0
+    (RAISE, f"a.won > 0 && (a.rate > {END} / a.won || a.won * a.rate / 100 >= {END} - a.won)"),
+    (RAISE, f"a.won > 0 && (a.rate > {END} / a.won || a.won * a.rate / 100 > 9223372036854775806 - a.won)"),
+    (RAISE, f"a.won > 0 && (a.rate > {END} / a.won || a.won * a.rate / 10 > {END} - a.won)"),
+    (RAISE, f"a.won > 0 && (a.rate > {END} / a.won || a.won * a.rate / 100 > {END} + a.won)"),
 ])
 def test_a_little_beside_it_is_not_let_through(line, cond):
     v = judged(line, cond)
@@ -152,6 +162,29 @@ def test_the_control_of_the_one_above():
     src = DESK.replace("small(n)? + left / toInt(days)?", "left / toInt(days)? + small(n)?")
     v = judged('    return Response(200, "${left / toInt(days)? + small(n)?}")', "toInt(days)? == 0", src)
     assert v.no is None and v.guards[0].exact
+
+
+SUMS = """fn f(a: Int, b: Int, k: Int) -> Response {
+    return Response(200, "${WORK}")
+}
+
+fn main() throws {
+    serve(0) {
+        "GET /{a}/{b}/{k}" -> f(a.length, b.length, k.length)
+    }?
+}
+"""
+@pytest.mark.parametrize("work, cond, exact", [
+    ("a + b", f"b > 0 && a > {END} - b", True), ("b + a", f"b > 0 && a > {END} - b", True), ("a + b", f"b > 0 && {END} - b < a", True), ("a + b", f"a > 0 && b > {END} - a", True),
+    ("a + b + 1", f"b > 0 && a > {END} - b", True), ("a + b + 1", f"b > 0 && a > {END} - b - 1", True), ("a + b + 1", f"b > 0 && a > {END} - b - 2", False),
+    ("a + b + k", f"b > 0 && k > 0 && k <= 9 && b <= 9 && a > {END} - b - k", True), ("a + b + k", f"b > 0 && a > {END} - b", True), ("a + k + b", f"b > 0 && a > {END} - b", False),  # there it depends on k
+    ("a - b", f"b < 0 && a > {END} + b", True), ("a - b", f"b > 0 && a < 0 - {END} - 1 + b", True), ("a - b", f"b > 0 && a < 0 - {END} + b", False),
+    ("a + b", f"b > 0 && a >= {END} - b", False), ("a + b", "b > 0 && a > 9223372036854775806 - b", False), ("a + b", f"b > 0 && a > {END} - k", False), ("a - b", f"b > 0 && a > {END} - b", False),
+    ("a + a", f"a > 0 && a > {END} - a", True), ("a + b", f"b > 0 && a < {END} - b", False)])
+def test_the_end_of_a_sum_may_be_told_by_what_is_left_of_it(work, cond, exact):
+    a = SUMS.replace("WORK", work)
+    v = judged(f'    return Response(200, "${{{work}}}")', cond, a, 'return Response(409, "no")')
+    assert v.guards == [] and v.no and not exact or [g.exact for g in v.guards] == [exact], v
 
 
 def test_a_sum_may_be_worked_out_beforehand():
@@ -229,6 +262,12 @@ def test_a_decimal_that_is_changed_is_another_one(lines, kinds):
     ("b < 1 || a <= 100 / b", "a * b - 101", True),          # 101 may come
     ("b < 1 || a <= 100 / b", "a * b - 100", False),
     ("b < -3 || b == 0 || a > 100 / b", "101 - a * b", True),  # b = -1, a = -101
+    ("a <= 5 - b", "a + b - 5", False),                      # a + b is 6 or more
+    ("a <= 5 - b", "a + b - 6", True),
+    ("a <= 5 - b", "a + b + 5", False),
+    ("a >= 5 - b", "a + b + 5", True),
+    ("a >= 5 - b", "a + b - 5", False),
+    ("a >= 5 - b", "a + b", True),
     ("b < 1 || a > -7 / b", "a * b + 6", True),              # -7 / 2 is -3, and 2 * -3 is -6
     ("b < 1 || k < 0 || k > 100 || a > k / b", "a * b - 1", True)])  # only k's ends are known
 def test_what_a_quotient_says_of_a_product(asked, by, stops):
@@ -410,7 +449,8 @@ FNS = """fn half(n: Int) -> Int = n / 2
 fn sum(xs: List<Int>) -> Int = xs.sumOf { it }
 """
 RISKY = [("a * b * c", "PROD"), ("c * b", "TWO"), ("10 / sum(xs)", "sum(xs) == 0"), ("10 / half(a)", "half(a) == 0"), ("10 / toInt(t)?", "toInt(t)? == 0"), ("5.toDecimal().divideDown(d, 2).toInt()", "d == 0.0"),
-         ("7 / xs.sumOf { it }", "xs.sumOf { it } == 0"), ("c + c * b / 100", "TWO"), ("10 / (a * b)", "a * b == 0")]
+         ("7 / xs.sumOf { it }", "xs.sumOf { it } == 0"), ("c + c * b / 100", "TWO"), ("10 / (a * b)", "a * b == 0"),
+         ("b + c", "SUM"), ("c + b + 1", "SUM"), ("a + c + b", "SUM"), ("c - b", "LESS"), ("c + c * b / 100", "GROWN"), ("a * b * c", "BOTH"), ("10 / (c + b - 1)", "c + b == 1")]
 
 
 def made(r):
@@ -423,6 +463,13 @@ def made(r):
         if cond == "TWO":
             x, y = r.sample("bc", 2)
             return " && ".join([w for w in (f"{y} > 0",) if r.random() < 0.85] + [f"{x} {op} {ends} / {y}"])
+        if cond in ("SUM", "LESS"):
+            x, y = r.sample("bc", 2)
+            minus, low = r.choice([("- ", "0 - 9223372036854775807 - 1"), ("+ ", ends)]) if cond == "LESS" else ("- ", ends)
+            return " && ".join([w for w in (f"{y} {r.choice('>><')} 0",) if r.random() < 0.85] + [r.choice([f"{x} {op} {ends} - {y}", f"{ends} - {y} {'<' if op == '>' else '>'} {x}", f"{x} {op} {low} {minus}{y}", f"{x} < {low} {minus}{y}", f"{x} > {ends} - {y} - 1"])])
+        if cond in ("GROWN", "BOTH"):
+            last = f"c * b / {r.choice(['100', '100', '100', '10'])} {op} {ends} - c" if cond == "GROWN" else f"a {op} {ends} / (b * c)"
+            return " && ".join([w for w in ("c > 0", *(["b > 0"] if cond == "BOTH" else [])) if r.random() < 0.85] + [f"({r.choice(['b > ' + END + ' / c', 'c > ' + END + ' / b', 'b > ' + ends + ' / c'])} || {last})"])
         if r.random() < 0.35:
             cond = cond.replace("== 0", r.choice(["<= 0", "!= 0", "== 1", "< 1", "> 0"]))
         return cond if r.random() < 0.8 else f"{cond} {r.choice(['||', '&&'])} a {r.choice(['==', '>'])} 1"
