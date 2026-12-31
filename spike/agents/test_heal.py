@@ -391,8 +391,8 @@ def test_the_compiler_says_no_even_when_no_request_showed_a_difference(tmp_path,
 class Stopped:
     """A keeper and a desk that have a stop to show, without a server."""
 
-    def __init__(self, folder, *repairs, why=None, finger="yes"):
-        p, found = options(folder, *repairs)
+    def __init__(self, folder, *repairs, why=None, finger="yes", src=CARD):
+        p, found = options(folder, *repairs, src=src)
         self.asked, self.told, self.jobs, self.no = [], [], {}, None
         x = explain.Explained(options=found, question="What about 0 months?", program=p)
         self.p, self.p_ended = SimpleNamespace(lens=p.compiled.lens), False
@@ -689,6 +689,55 @@ def test_the_agent_puts_nothing_in_that_only_a_person_can_decide(run):
     assert r.ask("POST", "/payments", {**ZERO, "id": "Z4"})[0] == 500 and d.state["heal"]["now"] is None
     assert d.post(do="swap", option=0).status == 202  # and the person can
     assert healed(d)[1]["heal"]["now"]["by"] == "person"
+
+
+# ---------------------------------------------------------------- a line that can stop in two ways
+TWICE = CARD.replace("let monthly = a.amount / a.months\n", "let monthly = a.amount * 1850000000000 / a.months / 1850000000000\n")
+HUGE = {"id": "H", "card": "B", "amount": 5000000, "months": 3}
+BOTH = "a.months == 0 || a.amount > 4985606 || a.amount < -4985606"
+
+
+def test_half_a_refusal_is_put_in_and_what_is_left_is_told(tmp_path):
+    p, (half, all_, wide) = options(tmp_path, SAFE, guard(BOTH), guard("a.months < 1"), src=TWICE)
+    assert heal.proved(p, half).left and "still" in heal.proved(p, half).left and heal.safe(p, half)
+    assert heal.proved(p, all_).left is None and heal.safe(p, all_) and not heal.safe(p, wide)
+
+
+@pytest.mark.parametrize("repairs, title, still", [([SAFE], "Refuse it", True), ([SAFE, {**guard(BOTH), "title": "Refuse both"}], "Refuse both", False)])
+def test_the_agent_takes_the_one_that_leaves_nothing_if_there_is_one(tmp_path, repairs, title, still):
+    s = Stopped(tmp_path, *repairs, src=TWICE)
+    told = []
+    s.h.mended = lambda key, still: told.append((key, still))
+    assert s.look() == ["swap"]
+    s.h.answer({"done": True})
+    now = s.h.state()["now"]
+    assert (now["title"], now["still"], told) == (title, still, [("K", still)])
+
+
+@real
+def test_what_stops_in_the_other_way_is_held_too(run):
+    """The first refusal leaves a stop in the same line. When it comes the agent looks again, at the program that runs by now."""
+    second = {"cause": "The amount is too large.", "question": "What about such an amount?", "requests": [f"POST /payments {json.dumps({**HUGE, 'id': 'N2'})}"],
+              "repairs": [{**REFUSE, "title": "Refuse it too", "changes": [{"old": "    let monthly =", "new": '    if a.amount > 4985606 { throw "the amount is too large" } // too large\n    let monthly ='}]}]}
+    r = run(src=TWICE, toml=ALONE, said=[{**SAID, "repairs": [SAFE]}, second])
+    paid = {"id": "P1", "card": "A", "amount": 90000, "months": 3}
+    assert r.ask("POST", "/payments", paid)[0] == 201
+    first = r.ask("POST", "/payments", paid)
+    for n, (body, status, words) in enumerate([(ZERO, 400, "months must not be 0"), (HUGE, 400, "the amount is too large")]):
+        begun = time.time()
+        assert r.ask("POST", "/payments", body)[0] == 500
+        while (got := r.ask("POST", "/payments", body))[0] == 500:
+            assert time.time() - begun < 120, "".join(r.lines)
+            time.sleep(0.3)
+        assert got[0] == status and words in got[1] and len(r.swaps()) == n + 1
+        assert r.ask("POST", "/payments", paid) == first
+    assert r.ask("POST", "/payments", ZERO)[0] == 400  # and the first one is still held
+    assert [x["by"] for x in r.swaps()] == ["agent", "agent"] and r.asked() == []
+    for _ in range(100):
+        if len(alerts := [a["text"] for a in r.own.got if a["event"] == "mended"]) == 2:
+            break
+        time.sleep(0.1)
+    assert "another way" in alerts[0], alerts
 
 
 def test_it_says_why_a_repair_is_not_safe(tmp_path):

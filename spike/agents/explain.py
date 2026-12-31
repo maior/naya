@@ -60,8 +60,8 @@ repairs: 2 or 3 different answers to that question, each complete by itself, the
   No other request may be answered differently than before, not even one that is refused: put the change where only the stop is reached.
   The last repair is always the plain refusal, of the kind "refuse", for the server may put it in by itself until the business has decided: one `if`,
   in the function that stops, directly in front of the statement that stops and before anything is changed. It is true exactly when that statement
-  would stop, only compares values and calls no function, and holds nothing but a throw or the return of a refusal with a reason. The statement
-  itself stays as it is. Besides, only `throws`, `?` and `catch` are added, where the refusal has to pass on its way to the answer.
+  would stop. It only compares values, and works nothing out but what the statement itself works out, written in the same way. It holds nothing
+  but a throw or the return of a refusal with a reason. The statement itself stays as it is. Besides, only `throws`, `?` and `catch` are added, where the refusal has to pass on its way to the answer.
 """
 ONE = ('"changes": [{"old"', '"old" is text of the program, copied')
 EACH = ('"changes": [{"file": "..", "old"', '"file" names one of the files below, "old" is text of it, copied')  # in their place when there are several
@@ -184,7 +184,9 @@ That is not proved to be safe: {why}
 Give only the plain refusal once more, so that it can be proved: the same requests, cause and question, and one repair in "repairs", of the kind
 "refuse". Its `if` stands in the function {fn}, directly in front of this statement, which stays as it is, and not in a function that calls it:
 {line}
-Its condition is as simple as it can be, such as `n == 0` in front of a division by n. Nothing else is put in: no `let`, no function, no struct.
+Its condition is as simple as it can be, such as `n == 0` in front of a division by n, `total(xs) == 0` in front of a division by total(xs), and
+`a > 0 && b > 0 && b > 9223372036854775807 / a` in front of a * b. `x == 0.0` tells whether a Decimal is 0. Nothing else is put in:
+no `let`, no function, no struct.
 """
 
 

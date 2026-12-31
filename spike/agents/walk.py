@@ -21,6 +21,8 @@ def says(w, korean):
     """One sentence about a walk."""
     t, seconds = words(korean), w["until"] and max(1, round((w["until"] - w["since"]) / 1000))
     if w["end"] == "done":
+        if w["still"]:
+            return f"{seconds}초 만에 막았습니다. 같은 줄에서 다른 까닭으로 멈추면 다시 보겠습니다" if korean else f"stopped the stopping after {seconds} s. If it stops there in another way, the agent looks again"
         return f"{seconds}초 만에 막았습니다. 멈추던 요청만 까닭을 말하며 거절합니다" if korean else f"stopped the stopping after {seconds} s: only what stopped the server is refused, with a reason"
     if w["end"] and not w["found"]:
         return "고칠 방법을 찾지 못했습니다. 그림에서 무엇이 멈추는지 보세요" if korean else "found no repair: see in the picture what stops it"
@@ -58,7 +60,7 @@ class Walk:
                 key = next((k for k in stops if k not in self.over and k not in jobs), None)
             if key is not None and key in stops:
                 g, self.walk = stops[key], {"key": key, "at": None}
-                self.walk |= {"where": self.names.get(g["address"]) or g["address"] or "", "since": g["first"], "until": None, "end": None, "again": False, "own": does == "watch", "found": False}
+                self.walk |= {"where": self.names.get(g["address"]) or g["address"] or "", "since": g["first"], "until": None, "end": None, "again": False, "own": does == "watch", "found": False, "still": False}
                 if does == "watch":
                     self.step(0)
                 self.on(key, jobs, heal, alone, does)
@@ -71,6 +73,7 @@ class Walk:
         if heal and heal["step"] not in (None, "person") and not heal["back"]:  # while a person is asked (person.py) the agent does nothing
             return self.step(3 if heal["step"] == "build" else 4)
         if now and now["by"] == "agent" and now.get("key") == key and self.walk["at"] >= 3:
+            self.walk["still"] = now.get("still", False)
             return self.end("done", True, now["at"])
         if job and job["step"] != "done":
             return self.step(AT[job["step"]])

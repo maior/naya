@@ -134,9 +134,9 @@ WRONG = [  # name, program, changes, a word of the reason
     ("another way out", DIVIDE, [before(RETURN, "f.perBox == 0", "return boxes(fruits, name)?")], "refus"),
     ("passes over it", DIVIDE, [before(RETURN, "f.perBox == 0", "continue")], "refus"),
     ("refuses the wrong thing", DIVIDE, [before(RETURN, "f.left == 0")], "still"),
-    ("refuses half of it", INDEX, [(AT, 'fn at(queue: List<String>, place: Int) -> Response {\n    if place < 1 {\n        return Response(400, "from 1")\n    }\n    return')], "still"),
     ("changes nothing", DIVIDE, [], "still"),
-    ("stops itself", OVERFLOW, [before(PRICE, "count * 12500 > 1000000000")], "new place"),
+    ("stops itself", OVERFLOW, [before(PRICE, "count * 12500 > 1000000000")], "still"),
+    ("stops somewhere else", OVERFLOW, [before(PRICE, "count * 12501 > 1000000000")], "new place"),
     ("divides itself", TILL, [before(SHARE, "by == 0 || 7 / till.count == 1", 'throw Other("x")')], "new place"),
     ("after a change", TILL, [before("    let part = sum / of", "of == 0")], "changed"),
     ("a refusal that becomes a value", TILL, [before("    return till.count / by", "by == 0")], "value"),
@@ -153,8 +153,26 @@ def test_thirty_are_wrong():
 
 @pytest.mark.parametrize("name, src, changes, word", WRONG, ids=[w[0] for w in WRONG])
 def test_what_is_more_or_less_than_a_refusal_is_for_a_person(name, src, changes, word):
-    v = judged(src, *changes, stopped="queue[place - 1]" if name == "refuses half of it" else None)
+    v = judged(src, *changes)
     assert v.no and word.lower() in v.no.lower(), v
+
+
+def test_half_of_it_is_a_refusal_and_the_other_half_is_told():
+    """Whoever puts it in has to know that it can still stop there: that is no reason to go on stopping in both ways."""
+    half = (AT, 'fn at(queue: List<String>, place: Int) -> Response {\n    if place < 1 {\n        return Response(400, "from 1")\n    }\n    return')
+    v = judged(INDEX, half, stopped="queue[place - 1]")
+    assert v.no is None and v.guards[0].exact and "still" in v.left
+    more = judged(INDEX, (half[0], half[1].replace("place < 1", "place < 2")), stopped="queue[place - 1]")
+    assert "still" in more.no and more.left is None
+    assert judged(INDEX, (AT, TWO), stopped="queue[place - 1]").left is None
+    assert judged(INDEX, (AT, TWO)).left is None
+
+
+def test_what_else_can_stop_in_the_statement_is_told():
+    """n / of is held, and n * 1000 in front of it can go beyond the end of an Int as before."""
+    src = DIVIDE.replace("f.left / f.perBox", "f.left * 1000 / f.perBox")
+    v = judged(src, before(RETURN.replace("f.left / f.perBox", "f.left * 1000 / f.perBox"), "f.perBox == 0"))
+    assert v.no is None and "still" in v.left and "f.left * 1000" in v.left, v
 
 
 @pytest.mark.parametrize("cond, exact", [

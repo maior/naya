@@ -608,9 +608,9 @@ def main(argv=None):
         teller.look(state)
     stopped = {}  # the last that was seen of each stop, for the alert that the agent has mended it
 
-    def mended(key):
+    def mended(key, still):
         if teller and key in stopped:
-            teller.tell("warning", "mended", [teller.item(stopped[key])])
+            teller.tell("warning", "mended", [{**teller.item(stopped[key]), "still": still}])
     if healer:
         healer[0].mended = mended
 

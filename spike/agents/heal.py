@@ -37,13 +37,18 @@ def unsafe(p, o):
     if other := o.difference.changed or o.difference.other_words:
         return f"another request is answered differently than before: {' '.join(other[0].asked[-1]).strip()}"
     try:
-        v = judge(p.compiled, p.with_texts(o.bare), p.texts, o.bare)
+        v = proved(p, o)
     except NayaError as e:
         return f"it does not compile: {e}"
     if v.no is not None or not v.guards:
         return v.no or "there is no refusal in it"
     wide = next((g for g in v.guards if not g.exact), None)
     return wide and f"it is not certain that the program would stop whenever `{wide.cond}` is true"
+
+
+def proved(p, o):
+    """The Verdict on the refusal. Its `left` says how the program can still stop there: it did before, so it is no reason to leave the rest too."""
+    return judge(p.compiled, p.with_texts(o.bare), p.texts, o.bare)
 
 
 class Heal:
@@ -56,7 +61,7 @@ class Heal:
         self.lock, self.step, self.error, self.denied, self.asked = threading.Lock(), None, None, None, None  # denied: why the person did not confirm it
         self.runs = [{"path": desk.path, "files": [desk.path.name], "now": None}]  # what ran, one after the other; the last one runs
         self.about = lambda key: {}  # where a stop is and when it first came, for the log
-        self.alone, self.mended = None, lambda key: None  # alone: the agent that may act by itself. mended(key): it has
+        self.alone, self.mended = None, lambda key, still: None  # alone: the agent that may act by itself. mended(key, still): it has; still: it can stop there in another way
 
     def state(self):
         with self.lock:
@@ -104,7 +109,7 @@ class Heal:
         """The program that the repairs of this stop are of, when the agent has refused it: the one that ran before."""
         return self.runs[-2]["path"] if self.waits(key) else None
 
-    def swap(self, key, option, by="person"):
+    def swap(self, key, option, by="person", still=False):
         on = self.before(key)
         if on and option == self.runs[-1]["now"]["option"]:
             raise No(400, "it runs already")
@@ -115,7 +120,7 @@ class Heal:
             raise No(400, "no such repair")
         o, more = x.options[option], {"by": by, "stop": self.runs[-1]["now"]["stop"] if on else {"key": key, **self.about(key)}}
         if by == "agent":
-            more |= {"key": key, "option": option, "question": x.question, "others": [{"option": n, "title": z.title, "gets": z.gets, "status": z.status} for n, z in enumerate(x.options) if n != option]}
+            more |= {"key": key, "option": option, "still": still, "question": x.question, "others": [{"option": n, "title": z.title, "gets": z.gets, "status": z.status} for n, z in enumerate(x.options) if n != option]}
         path = self.folder / several.short(o.texts) / self.desk.path.name if self.folder else None
 
         def go():
@@ -181,7 +186,7 @@ class Heal:
                 self.step, self.desk.runs = None, self.runs[-1]["path"]
                 self.write(old, self.runs[-1])
                 if self.asked["do"] == "swap" and self.asked["now"]["by"] == "agent":
-                    self.mended(self.asked["now"]["key"])
+                    self.mended(self.asked["now"]["key"], self.asked["now"]["still"])
         self.desk.changed()
 
     def write(self, old, new):
@@ -244,11 +249,12 @@ class Alone:
     def decide(self, key):
         desk = self.heal.desk
         x = desk.get(key)
-        n = next((n for n, o in enumerate(x.options if x else ()) if safe(x.program, o)), None)
+        ways = [(bool(proved(x.program, o).left), n) for n, o in enumerate(x.options if x else ()) if safe(x.program, o)]
+        still, n = min(ways, default=(False, None))  # rather one after which it cannot stop there any more
         try:
             if n is None:
                 raise No(409, "a person has to decide")
-            self.heal.swap(key, n, by="agent")
+            self.heal.swap(key, n, by="agent", still=still)
         except No:
             self.leave((desk.runs, key))
 

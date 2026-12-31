@@ -3,9 +3,12 @@
 judge() compares the syntax trees of the program before and after. It lets through only this: `if .. { throw "why" }` or `{ return
 Response(4xx, ..) }` in front of a statement that is still there; and `throws`, `?` and `catch` where such a refusal has to pass. The
 refusal must reach whoever asked as a status from 400 to 499, nothing may have been changed before it, a stop must be gone and none new.
+The condition only looks. It may work something out when the statement behind it begins with the same: `if total(jar) == 0 { .. }` in front of
+`n / total(jar)` stops, or throws, only where that statement would have done it.
 Everything else is told as `no`, for a person to look at: what is let through is right in its form, not in what the author meant.
 
 A guard is `exact` when it refuses only where the program would have stopped: then no answer that was given before is another one now.
+When all are, and it can still stop there in another way, it is told as `left` and is no reason against it: that stop was there before.
 """
 from __future__ import annotations
 
@@ -35,6 +38,7 @@ class Verdict:
     no: str | None = None                       # why this is more, or less, than refusals
     guards: list = field(default_factory=list)
     gone: list = field(default_factory=list)    # the stops that can no longer happen
+    left: str | None = None                     # how it can still stop, although all that is refused would have stopped
 
 
 class No(Exception):
@@ -51,9 +55,13 @@ def judge(old, new, src, text, at=None):
         for file in was:
             words(was[file], now[file])
         c = Compared(old.program, new.program, *({f: x.split("\n") for f, x in t.items()} for t in (was, now)))
-        Landing(new, c)
-        guards = exact(new, c.guards)
-        return Verdict(None, guards, fewer(old.stops, new.stops, at))
+        again = stops.Again(new.program, new.ownership)
+        early = Landing(new, c, again).early
+        guards = exact(new, c.guards, again)
+        gone, still = fewer(old.stops, new.stops, at, {id(x) for g in c.guards for x in walk_exprs(g.node.cond)}, early)
+        if still and not (guards and all(g.exact for g in guards)):
+            raise No(still)
+        return Verdict(None, guards, gone, still or beside(new.stops, guards))
     except No as why:
         return Verdict(str(why), guards)
 
@@ -166,14 +174,15 @@ def error(f):
 class Landing:
     """Follows every refusal from its guard through the functions that let it pass, to the answer that somebody gets."""
 
-    def __init__(self, new, c):
+    def __init__(self, new, c, again):
+        self.again, self.early = again, set()  # early: what a condition works out that the statement behind it begins with anyway
         self.fns, self.new, self.c = {f.name: f for f in new.program.fns}, new, c
         self.variants = {v: fs for en in new.program.enums for v, fs in en.variants}
         self.order = {f.name: Order(f, new) for f in new.program.fns}
         todo = []
         for g in c.guards:
             out = g.node.then[0]
-            if not self.pure(g.node.cond):
+            if not self.looks(g.node.cond, self.begins(g.after)):
                 raise No(f"line {g.line}: the condition does more than look: {g.cond}")
             if not self.reason(out):
                 raise No(f"line {g.line}: more than a refusal with a reason: {g.how}")
@@ -195,6 +204,30 @@ class Landing:
     def pure(self, e):
         """Nothing but looking: no function, nothing that changes."""
         return not any(isinstance(x, (Call, Try, Catch, Match)) or isinstance(x, MethodCall) and x.method.effect == "mut" for x in walk_exprs(e))
+
+    def begins(self, s):
+        """The names of what the statement s works out before it can end in any other way than by a stop."""
+        found = set()
+
+        def on(es):
+            for e in es:
+                if not on(stops.certainly(e)):
+                    return False
+                if n := self.again.name(e):
+                    found.add(n)
+                if isinstance(e, (Try, Catch, Match)) or isinstance(e, LambdaCall) and not n or isinstance(e, Call) and e.name in self.fns and not n or isinstance(e, MethodCall) and e.method.effect == "mut":
+                    return False
+            return True
+        if s is not None:
+            on(stops.first(s))
+        return found
+
+    def looks(self, e, begun):
+        """Nothing but looking, and working out what is in begun."""
+        if self.again.name(e) in begun:
+            self.early |= {id(x) for x in walk_exprs(e)}
+            return True
+        return not (isinstance(e, (Call, Try, Catch, Match)) or isinstance(e, MethodCall) and e.method.effect == "mut") and all(self.looks(x, begun) for x in stops.Walk.parts(e))
 
     def reason(self, out):
         """Is this a refusal that says why?"""
@@ -351,11 +384,16 @@ class Order:
 
 
 # ---------------------------------------------------------------- what no longer stops, and what else is refused
-def fewer(old, new, at):
-    was, now = (Counter((s.kind, s.fn, s.file, s.what) for s in x) for x in (old, new))
-    if more := now - was:
+def fewer(old, new, at, asked, early):
+    """-> the stops that are gone, and how it can still stop, or None. asked: the nodes of the new conditions; early: those of them that stop only
+    where the statement behind them would."""
+    def count(found):
+        return Counter((s.kind, s.fn, s.file, s.what) for s in found)
+    was, now = count(old), count(s for s in new if id(s.node) not in asked)
+    if more := count(s for s in new if id(s.node) in asked - early) or now - was:
         k, fn, _, what = next(iter(more))
         raise No(f"a new place where it can stop: {what} in {fn} ({k})")
+    now |= count(s for s in new if id(s.node) in early)  # it stops one line earlier, and as before
     left, gone = was - now, []
     for s in old:
         key = (s.kind, s.fn, s.file, s.what)
@@ -363,30 +401,35 @@ def fewer(old, new, at):
             left[key] -= 1
             gone.append(s)
     if at and any((s.file, s.pos[0], s.kind) == at and s not in gone for s in old):
-        raise No(f"it can still stop where it stopped, in line {at[1]}")
-    if not gone:
-        raise No("it can still stop wherever it could before")
-    return gone
+        return gone, f"it can still stop where it stopped, in line {at[1]}"
+    return gone, None if gone else "it can still stop wherever it could before"
 
 
-def exact(new, guards):
+def beside(new, guards):
+    """How the statement behind a guard can still stop, or None."""
+    near = {id(x) for g in guards if g.after for e in stops.first(g.after) for x in walk_exprs(e)}
+    s = next((s for s in new if id(s.node) in near), None)
+    return s and f"it can still stop in line {s.pos[0]}: {s.what}, when {s.when}"
+
+
+def exact(new, guards, again):
     for f in new.program.fns:
         if mine := [g for g in guards if g.fn == f.name]:
-            Exact(new.program, new.ownership, f, mine)
+            Exact(new.program, new.ownership, f, mine, again)
     return guards
 
 
 class Exact(stops.Walk):
     """Is what a guard refuses certain to stop in the statement after it?"""
 
-    def __init__(self, prog, own, f, guards):
+    def __init__(self, prog, own, f, guards, again):
         self.at, self.reach = {id(g.node): g for g in guards}, web.Reach(prog)
-        super().__init__(prog, own, f, lambda *_: None)
+        super().__init__(prog, own, f, lambda *_: None, again)
 
     def stmt(self, s, st):
         if (g := self.at.get(id(s))) and not self.quiet:
             ways = [w for w in self.ways(s.cond, True, st.copy()) if w is not None]
-            g.exact = g.after is not None and bool(ways) and all(self.ends_here(self.first(g.after), w) for w in ways)
+            g.exact = g.after is not None and bool(ways) and all(self.ends_here(stops.first(g.after), w) for w in ways)
         return super().stmt(s, st)
 
     def ways(self, e, truth, st):
@@ -402,33 +445,12 @@ class Exact(stops.Walk):
             return self.ways(e.left, truth, st.copy()) + [y for x in self.ways(e.left, not truth, st.copy()) if x is not None for y in self.ways(e.right, truth, x)]
         return [self.assume(e, truth, st)]
 
-    @staticmethod
-    def first(s):
-        """The expressions of a statement that are worked out in any case, in their order."""
-        if isinstance(s, Serve):
-            return []
-        if isinstance(s, For):
-            return [s.iter.lo, s.iter.hi] if isinstance(s.iter, Range) else [s.iter]
-        if isinstance(s, (If, While)):
-            return [s.cond]
-        if isinstance(s, Assign):
-            return [s.value]
-        return [x for x in (getattr(s, "init", None), getattr(s, "value", None), getattr(s, "expr", None)) if isinstance(x, Node)]
-
     def ends_here(self, es, st):
         """True: it stops in one of these. None: something in them can do more than stop, so nothing is certain any more."""
         for e in es:
-            if isinstance(e, Elvis) or isinstance(e, Binary) and e.op in ("&&", "||"):
-                inner = [e.left]
-            elif isinstance(e, Match):
-                inner = [e.subject]
-            elif isinstance(e, Catch):
-                inner = [e.call]
-            elif isinstance(e, LambdaCall):
-                inner = [e.obj]
-            else:
-                inner = self.parts(e)
-            if (got := self.ends_here(inner, st)) is not False:
+            if self.again.name(e) in st.worked:  # the condition has worked it out already, and it had a value
+                continue
+            if (got := self.ends_here(stops.certainly(e), st)) is not False:
                 return got
             if self.certain(e, st):
                 return True
@@ -448,5 +470,7 @@ class Exact(stops.Walk):
             return lo > stops.HIGH or hi < stops.LOW
         if isinstance(e, MethodCall) and e.args:
             lo, hi = self.range(e.args[0], st)
+            if e.obj.ty == "Decimal" and e.name.startswith("divide"):
+                return (p := stops.path(e.args[0])) is not None and st.range(stops.zero_name(p)) == (0, 0)
             return e.obj.ty == "Int" and e.name in ("shl", "shr") and (hi < 0 or lo > 63) or e.obj.ty.startswith("List<") and e.name == "take" and hi < 0
         return False

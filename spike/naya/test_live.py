@@ -421,6 +421,16 @@ def test_the_line_of_the_agent_is_what_it_did_and_when(said):
     assert trace(said.until(lambda s: trace(s)[-1][0] == "end"))[-2:] == [("watch", None), ("end", None)]
 
 
+@pytest.mark.parametrize("still", [False, True])
+def test_the_picture_says_when_it_can_still_stop_in_another_way(said, still):
+    now = {"by": "agent", "key": KEY, "option": 0, "title": "Refuse it", "gets": "no", "status": 400, "file": "card.fix.naya", "at": NOW, "question": "", "stop": {}, "others": [], "still": still}
+    said.says(groups=[STOP], walk=walk(4))
+    said.until(lambda s: s["tone"] == "work")
+    said.says(groups=[], walk=walk(4, "watch", "done", until=NOW), heal={"able": True, "why": None, "step": None, "back": False, "error": None, "now": now, "alone": {"rests": False, "person": []}})
+    s = said.until(lambda s: trace(s)[-1][0] == "hold")
+    assert ("another way" in s["hint"]) == still and s["title"] == "Held"
+
+
 def test_who_looks_only_now_sees_no_more_than_is_known(said):
     """The keeper knows when the walk began and when it was done, and not when each step was."""
     now = {"by": "agent", "key": KEY, "option": 0, "title": "Refuse it", "gets": "no", "status": 400, "file": "card.fix.naya", "at": NOW, "question": "", "stop": {}, "others": []}

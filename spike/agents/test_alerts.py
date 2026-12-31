@@ -104,6 +104,13 @@ def bad(begin, n, own=None, **more):
 
 
 # ---- what is sent, and to whom
+@pytest.mark.parametrize("language, words", [("en", "another way"), ("ko", "다른 까닭")])
+def test_an_alert_does_not_say_that_all_is_held_when_it_can_still_stop(language, words):
+    item = {"what": "Pay", "address": "POST /pay", "count": 1, "all": False, "file": None, "line": None, "function": None, "since": 0, "why": None}
+    said = {still: alerts.text({"level": "warning", "event": "mended", "program": "p", "items": [{**item, "still": still}]}, language) for still in (True, False)}
+    assert words in said[True] and words not in said[False] and "Pay" in said[False]
+
+
 def test_nothing_leaves_this_computer_unless_someone_asked_for_it():
     assert alerts.routes({"PATH": "/bin", "NAYA_EVENTS": "x"}) == {}
     assert list(alerts.routes({"NAYA_ALERT_SLACK": "https://hooks.slack.com/x"})) == ["slack"]

@@ -29,6 +29,13 @@ def test_every_step_is_told_once_until_it_is_stopped():
     assert last["state"] == "watch" and last["walk"]["where"] == "Pay by card" and (last["walk"]["until"] - last["walk"]["since"]) == 8000
 
 
+@pytest.mark.parametrize("still", [False, True])
+def test_a_line_that_can_still_stop_is_not_told_as_done(still):
+    done = state({"K": {"step": "done"}}, None, {**BY, "still": still})
+    _, last = walked(state(), state({"K": {"step": "done"}}, "build"), done)
+    assert last["walk"]["end"] == "done" and ("another way" in last["en"]["say"], "다른 까닭" in last["ko"]["say"]) == (still, still)
+
+
 def test_a_repair_of_another_stop_is_not_taken_for_this_one():
     here = state(), state({"K": {"step": "ask"}}), state({"K": {"step": "done"}}, "build")
     assert walked(*here, state({"K": {"step": "done"}}, None, {**BY, "key": "OTHER"}))[1]["walk"]["end"] != "done"
@@ -99,7 +106,7 @@ def test_the_lines_of_the_terminal_name_every_step_in_both_languages():
     for korean in (True, False):
         words = walk.words(korean)
         assert len(words["steps"]) == 5 == len(set(words["steps"]))
-        lines = [walk.line({"at": n, "end": None, "where": "Pay by card", "since": 0, "until": None, "again": False, "own": True, "found": False}, korean) for n in range(5)]
+        lines = [walk.line({"at": n, "end": None, "where": "Pay by card", "since": 0, "until": None, "again": False, "own": True, "found": False, "still": False}, korean) for n in range(5)]
         assert len(set(lines)) == 5 and all(ln.count("●") == n + 1 and ln.count("○") == 4 - n for n, ln in enumerate(lines)) and "Pay by card" in lines[0]
-    done = {"at": 4, "end": "done", "where": "x", "since": 1000, "until": 29000, "again": False, "own": True, "found": True}
+    done = {"at": 4, "end": "done", "where": "x", "since": 1000, "until": 29000, "again": False, "own": True, "found": True, "still": False}
     assert "28" in walk.line(done, True) and "28" in walk.line(done, False) and "\x1b" not in walk.line({**done, "where": "a\x1b[2Jb"}, True)

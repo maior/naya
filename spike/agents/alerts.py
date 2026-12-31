@@ -132,6 +132,7 @@ WORDS = {
     "en": {"urgent": "URGENT", "warning": "Warning", "info": "Info", "refused": "{what}: refused far more often than usual ({count})", "all": "{what}: all that come in are refused ({count})",
            "slow": "{what}: slow far more often than usual ({count})", "stop": "{what}: the program stopped while it answered ({count})", "over": "{what}: goes well again",
            "mended": "{what}: the agent has stopped the stopping by itself. What would stop is refused with a reason from now on. Look at the picture: the rule is yours to choose",
+           "still": "    it can still stop in the same line in another way: when it does, the agent looks again",
            "started": "The server is watched from now on.", "ended": "The server has ended.", "gone": "The server is gone and did not say why. Is it still needed?", "try": "This is a test. Alerts arrive here.",
            "full": "The record is full (10 MB). What is refused from now on is not seen. Start the server again with a new record.",
            "many": "There are more alerts than fit here. For an hour only the picture tells them.", "where": "    in {function}, {file} line {line}", "file": "    {file} line {line}", "since": "    since {since}", "why": "    why: {why}", "nowhere": "requests that did not reach the program",
@@ -139,6 +140,7 @@ WORDS = {
     "ko": {"urgent": "급함", "warning": "주의", "info": "알림", "refused": "{what}: 거절이 평소보다 훨씬 많습니다 ({count}건)", "all": "{what}: 들어오는 요청이 모두 거절되고 있습니다 ({count}건)",
            "slow": "{what}: 느린 답이 평소보다 훨씬 많습니다 ({count}건)", "stop": "{what}: 처리하다가 멈췄습니다 ({count}건)", "over": "{what}: 다시 잘 됩니다",
            "mended": "{what}: 에이전트가 스스로 멈춤을 막았습니다. 멈추던 요청은 이제 까닭을 말하며 거절합니다. 어떻게 답할지는 그림에서 골라 주세요",
+           "still": "    같은 줄에서 다른 까닭으로는 아직 멈출 수 있습니다. 그때 에이전트가 다시 봅니다",
            "started": "서버 감시를 시작했습니다.", "ended": "서버가 꺼졌습니다.", "gone": "서버가 갑자기 꺼졌습니다. 까닭은 남기지 못했습니다.", "try": "시험 알림입니다. 알림이 여기로 옵니다.",
            "full": "기록이 가득 찼습니다(10 MB). 이제부터 거절되는 것은 보이지 않습니다. 새 기록으로 서버를 다시 켜 주세요.",
            "many": "알림이 너무 많습니다. 한 시간 동안은 그림에서만 알립니다.", "where": "    {function}, {file} {line}번째 줄", "file": "    {file} {line}번째 줄", "since": "    {since}부터", "why": "    까닭: {why}", "nowhere": "프로그램까지 가지 않은 요청",
@@ -150,6 +152,8 @@ def text(alert, language):
     t, out = WORDS[language], []
     for g in alert["items"]:
         out.append(t["all" if alert["event"] == "refused" and g["all"] else alert["event"]].format(**g))
+        if g.get("still"):
+            out.append(t["still"])
         if alert["event"] != "over":
             if g["why"]:
                 out.append(t["why"].format(**g))

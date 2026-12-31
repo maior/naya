@@ -7,6 +7,8 @@ can hold a place that never stops, and never the other way round (test_stops.py 
 
 What is known at a line is a set of differences `x - y <= c` (Facts) between the Ints that have a name: variables, fields, and the
 size of a list or text. Conditions add to it, an assignment or a change takes away. A loop keeps what every round leaves true.
+Of a Decimal it is only known whether it is 0. A value that has no name but is the same whenever it is worked out, such as `total(jar)`,
+has one until the end of the next statement: `if total(jar) == 0 { .. }` says something about the `n / total(jar)` that follows (Again).
 
 Three things are taken for granted: a list or text has fewer than 2^57 items (no memory holds more), a variable that only steps by
 at most 10 does not reach 2^62 (at a step per nanosecond that takes 14 years), and a clock shows less than 2^60.
@@ -24,6 +26,8 @@ LOW, HIGH = -(2 ** 63), 2 ** 63 - 1
 INT = (LOW, HIGH)
 MOST, FAR, STEP, CLOCK = 2 ** 57, 2 ** 62, 10, 2 ** 60
 SIZE = (0, MOST)
+PURE = {"toInt", "toDecimal"}  # functions of the language that only calculate
+OTHER = {"==": "!=", "!=": "==", "<": ">=", ">": "<=", "<=": ">", ">=": "<"}  # what holds when it does not
 ZERO = ()  # the name of the number 0: x - ZERO <= c is x <= c
 SAME_SIZE = ("map", "sortedBy", together.NAME)
 TIMES = {"+": 1, "-": 1, "*": 2, "/": 2, "%": 2}
@@ -86,8 +90,64 @@ def is_size(n):
     return n[:1] == ("#",)
 
 
+def zero_name(of):
+    """The name of a number that is 0 when the Decimal with the name `of` is, and else is not."""
+    return ("0", *of)
+
+
+def is_worked(n):
+    return n[:1] == ("=",)
+
+
 def whole(n):
-    return n[1:] if is_size(n) else n
+    return n[1:] if n[:1] in (("#",), ("0",)) else n
+
+
+class Again:
+    """name(e): of an expression that gives the same value whenever it is worked out, as long as nothing is changed; or None."""
+
+    def __init__(self, prog, own):
+        self.prog, self.modes, self.fns, self.names, self.reach = prog, own.modes, {f.name: f for f in prog.fns}, {}, None
+
+    def name(self, e):
+        if id(e) not in self.names:
+            k = None if isinstance(e, (Var, FieldGet, IntLit, FloatLit, BoolLit, StrLit, NoneLit)) else self.key(e, {})
+            self.names[id(e)] = k and ("=", k), e  # e is kept, so that its id stays its own
+        return self.names[id(e)][0]
+
+    def key(self, e, its):
+        if isinstance(e, Try):
+            return self.key(e.expr, its)  # there is a value only where nothing was thrown
+        if isinstance(e, Var):
+            return its.get(id(e.sym)) or ("v", *path(e)) if getattr(e, "sym", None) else None
+        if isinstance(e, (IntLit, FloatLit, BoolLit, NoneLit)):
+            return type(e).__name__, getattr(e, "value", None)
+        if isinstance(e, Call) and not self.looks(e) or isinstance(e, MethodCall) and e.method.effect == "mut":
+            return None
+        if not isinstance(e, (StrLit, FieldGet, SafeNav, Index, Unary, Binary, Elvis, Call, MethodCall, LambdaCall)):
+            return None
+        out = [type(e).__name__]
+        for f in fields(e):
+            if f.name != "pos":
+                inner = its
+                if isinstance(e, LambdaCall) and f.name == "body":
+                    inner = {**its, **{id(x.sym): ("it", len(its)) for x in walk_exprs(e.body) if isinstance(x, Var) and getattr(x, "sym", None) and x.sym.kind == "lambda" and id(x.sym) not in its}}
+                v = getattr(e, f.name)
+                for x in v if isinstance(v, list) else [v]:
+                    if isinstance(x, Node) and (x := self.key(x, inner)) is None:
+                        return None
+                    out.append(x)
+                out.append("/")
+        return tuple(out)
+
+    def looks(self, e):
+        """Does this call nothing but calculate? What it works with may be changed by others, but not while it is asked."""
+        if e.name in PURE and e.name not in self.fns:
+            return True
+        if e.name not in self.fns:
+            return False
+        self.reach = self.reach or web.Reach(self.prog)
+        return all(n in self.fns or n in PURE for n in self.reach.reached({e.name})) and not any(self.modes[(e.name, p.name)] in ("mut_borrow", "move") for p in self.fns[e.name].params)
 
 
 class Facts:
@@ -95,9 +155,19 @@ class Facts:
         self.most = dict(most or {})   # (x, y) -> c: x - y <= c
         self.never = set(never)        # (x, v): x is not v
         self.counters = counters
+        self.worked = set()            # the names of Again of which something was said; each of them has had a value
 
     def copy(self):
-        return Facts(self.most, self.never, self.counters)
+        out = Facts(self.most, self.never, self.counters)
+        out.worked = set(self.worked)
+        return out
+
+    def end_worked(self):
+        """Something was changed, or the statement is over: what was worked out may be another value now."""
+        if self.worked:
+            self.most = {k: c for k, c in self.most.items() if not any(map(is_worked, k))}
+            self.never = {(n, v) for n, v in self.never if not is_worked(n)}
+            self.worked = set()
 
     def upper(self, x, y):
         """The smallest known c with x - y <= c, or None."""
@@ -124,6 +194,8 @@ class Facts:
 
     def given(self, n):
         """What is true of a name without any condition."""
+        if is_worked(n) and n[1][0] == "*":  # a product as it would be if an Int had no end
+            return -(2 ** (64 * len(n[1]))), 2 ** (64 * len(n[1]))
         return (0, 0) if n == ZERO else SIZE if is_size(n) else (-FAR, FAR) if n in self.counters else INT
 
     def says(self, x, y, c):
@@ -178,6 +250,7 @@ class Facts:
         """What of this also holds in all the others."""
         self.most = {(x, y): c for (x, y), c in self.most.items() if all(o.holds(x, y, c) for o in others)}
         self.never = {(n, v) for n, v in self.never if all(o.differs(n, v) for o in others)}
+        self.worked = self.worked.intersection(*(o.worked for o in others))
         return self
 
 
@@ -191,12 +264,14 @@ def either(*ways):
         if None not in (cs := [w.upper(x, y) for w in ways]) and out.says(x, y, max(cs)):
             out.most[x, y] = max(cs)
     out.never = {p for w in ways for p in w.never if all(o.differs(*p) for o in ways)}
+    out.worked = set.intersection(*(w.worked for w in ways))
     return out
 
 
 # ---------------------------------------------------------------- the walk through one function
 class Walk:
-    def __init__(self, prog, own, f, report):
+    def __init__(self, prog, own, f, report, again=None):
+        self.again = again or Again(prog, own)
         self.fns = {g.name: g for g in prog.fns}
         self.known = self.fns.keys() | {g.name for x in prog.externs for g in x.fns}
         self.own, self.f, self.report = own, f, report
@@ -258,6 +333,31 @@ class Walk:
 
     def unbound(self, e, st):
         """The same before anything stops at the ends of an Int."""
+        lo, hi = self.by_itself(e, st)
+        for n in self.said(e, st):
+            low, high = st.range(n)
+            lo, hi = max(lo, low), min(hi, high)
+        return lo, hi
+
+    def said(self, e, st):
+        """The names of e of which something was said when it was worked out before."""
+        return [n for n in (self.again.name(e), self.product(e)) if n in st.worked] if st.worked else []
+
+    def factors(self, e):
+        """What is multiplied in e, each as linear() tells it; or None."""
+        if isinstance(e, Binary) and e.op == "*" and e.ty == "Int":
+            a, b = self.factors(e.left), self.factors(e.right)
+            return a and b and a + b
+        return [at] if (at := self.linear(e)) else None
+
+    def product(self, e):
+        return self.product_of(self.factors(e)) if isinstance(e, Binary) and e.op == "*" else None
+
+    @staticmethod
+    def product_of(factors):
+        return factors and ("=", ("*", *sorted(factors, key=repr)))
+
+    def by_itself(self, e, st):
         if at := self.linear(e):
             lo, hi = st.range(at[0])
             return lo + at[1], hi + at[1]
@@ -367,10 +467,25 @@ class Walk:
             return st if (st.add(n, ZERO, 0) if truth else st.add(ZERO, n, -1)) else None
         if isinstance(e, Binary) and e.op in ("==", "!=", "<", ">", "<=", ">=") and e.left.ty == e.right.ty == "Int":
             return self.compare(e, truth, st.copy())
+        if isinstance(e, Binary) and e.op in OTHER and e.left.ty == e.right.ty == "Decimal":
+            return self.compare_with_0(e, truth, st.copy())
+        return st
+
+    def compare_with_0(self, e, truth, st):
+        op = e.op if truth else OTHER[e.op]
+        for x, y in ((e.left, e.right), (e.right, e.left)):
+            if isinstance(y, FloatLit) and not y.decimal[0] and (p := path(x)) is not None:
+                n = zero_name(p)
+                if op == "==":
+                    return st if not st.differs(n, 0) and st.add(n, ZERO, 0) and st.add(ZERO, n, 0) else None
+                if op in ("!=", "<", ">"):
+                    if st.range(n) == (0, 0):
+                        return None
+                    st.never.add((n, 0))
         return st
 
     def compare(self, e, truth, st):
-        op = e.op if truth else {"==": "!=", "!=": "==", "<": ">=", ">": "<=", "<=": ">", ">=": "<"}[e.op]
+        op = e.op if truth else OTHER[e.op]
         a, b = (e.right, e.left) if op in (">", ">=") else (e.left, e.right)
         ways = {"==": [(a, b, 0), (b, a, 0)], "!=": [], "<": [(a, b, -1)], ">": [(a, b, -1)], "<=": [(a, b, 0)], ">=": [(a, b, 0)]}[op]
         for x, y, c in ways:  # x - y <= c
@@ -381,9 +496,13 @@ class Walk:
                 return None
             if to and not at and not st.add(ZERO, to[0], c - self.range(x, st)[0] + to[1]):
                 return None
+            self.compare_worked(x, y, c, st)
         if op == "!=":
             for x, y in ((a, b), (b, a)):
                 lo, hi = self.range(y, st)
+                if lo == hi and (n := self.again.name(x)):
+                    st.worked.add(n)
+                    st.never.add((n, lo))
                 if lo == hi and (at := self.linear(x)):
                     if at[0] == ZERO:
                         return None if at[1] == lo else st
@@ -392,6 +511,32 @@ class Walk:
                     if low > high or not (st.add(at[0], ZERO, high) and st.add(ZERO, at[0], -low)):
                         return None
         return st
+
+    def compare_worked(self, x, y, c, st):
+        """x - y <= c, for the sides that have no name of their own."""
+        (_, most), (least, _) = self.range(y, st), self.range(x, st)
+        if n := self.again.name(x):
+            st.worked.add(n)
+            st.add(n, ZERO, most + c)
+        if n := self.again.name(y):
+            st.worked.add(n)
+            st.add(ZERO, n, c - least)
+        # x <= k / b / c is x * b * c <= k, and x > k / b / c is x * b * c > k, where b and c are above 0
+        if (q := self.quotient(y, st)) and (n := self.product_of((of := self.factors(x)) and of + q[1])):
+            st.worked.add(n)
+            st.add(n, ZERO, q[0])
+        if c == -1 and (q := self.quotient(x, st)) and (n := self.product_of((of := self.factors(y)) and of + q[1])):
+            st.worked.add(n)
+            st.add(ZERO, n, -q[0] - 1)
+
+    def quotient(self, e, st):
+        """(k, [b, c]) when e is k / b / c, with a k that is known and not below 0, and b and c above 0."""
+        by = []
+        while isinstance(e, Binary) and e.op == "/" and (at := self.linear(e.right)) and self.range(e.right, st)[0] > 0:
+            by.append(at)
+            e = e.left
+        lo, hi = self.range(e, st)
+        return (lo, by) if by and lo == hi >= 0 else None
 
     # ---- what changes
     def give(self, n, e, st):
@@ -431,6 +576,7 @@ class Walk:
     def lose_shared(self, st):
         """Something inside of a list, a struct or an enum was changed, and another name can lead to the same."""
         self.changes += 1
+        st.end_worked()
         self.lose(lambda n: is_size(n) or len(n) > 1, st)
 
     def set(self, target, value, st):
@@ -458,6 +604,8 @@ class Walk:
             if st is None:
                 return None
             st = self.stmt(s, st)
+            if st is not None and not isinstance(s, If):  # an `if` in front of a statement is there to say something about it
+                st.end_worked()
         return st
 
     def stmt(self, s, st):
@@ -515,6 +663,7 @@ class Walk:
             breaks, goes_on = self.loops.pop()
             return past, breaks, [x for x in (end, *goes_on) if x is not None]
         head = st.copy()
+        head.end_worked()
         self.quiet += 1
         while True:
             had = len(head.most), len(head.never)
@@ -555,6 +704,8 @@ class Walk:
         st = self.expr(s.start, st)
         if st is None:
             return None
+
+        st.end_worked()
 
         def turn(head):
             out = []
@@ -646,7 +797,7 @@ class Walk:
             if e.op in "/%":
                 lo, hi = self.range(e.right, st)
                 at = self.linear(e.right)
-                if lo <= 0 <= hi and not (at and st.differs(at[0], -at[1])):
+                if lo <= 0 <= hi and not (at and st.differs(at[0], -at[1])) and not any(st.differs(n, 0) for n in self.said(e.right, st)):
                     self.tell("divide", e, f"{text(e.right)} is 0")
                 if lo <= -1 <= hi and self.range(e.left, st)[0] == LOW:
                     self.tell("overflow", e, f"{text(e.left)} is the smallest Int and {text(e.right)} is -1")
@@ -674,7 +825,7 @@ class Walk:
         if e.name.startswith("divide"):
             by = e.args[0]
             by = by.expr if isinstance(by, Unary) else by
-            if not (isinstance(by, FloatLit) and by.decimal[0]):
+            if not (isinstance(by, FloatLit) and by.decimal[0] or (p := path(by)) is not None and st.differs(zero_name(p), 0)):
                 self.tell("divide", e, f"{text(e.args[0])} is 0")
             self.tell("digits", e, "the result has too many digits")
         elif e.name != "text" and self.range(e.args[-1], st)[0] < 0:
@@ -708,6 +859,7 @@ class Walk:
         """What running e changes."""
         if isinstance(e, MethodCall) and e.name in ("add", "put") and e.method.effect == "mut":
             self.changes += 1
+            st.end_worked()
             n = self.size_of(e.obj)
             if n and e.name == "add":
                 st.shift(n, 1)
@@ -728,6 +880,28 @@ class Walk:
         st.add(ZERO, n, -lo)
 
 
+def first(s):
+    """The expressions of a statement that are worked out in any case, in their order."""
+    if isinstance(s, Serve):
+        return []
+    if isinstance(s, For):
+        return [s.iter.lo, s.iter.hi] if isinstance(s.iter, Range) else [s.iter]
+    if isinstance(s, (If, While)):
+        return [s.cond]
+    if isinstance(s, Assign):
+        return [s.value]
+    return [x for x in (getattr(s, "init", None), getattr(s, "value", None), getattr(s, "expr", None)) if isinstance(x, Node)]
+
+
+def certainly(e):
+    """The parts of an expression that are worked out in any case, in their order."""
+    if isinstance(e, Elvis) or isinstance(e, Binary) and e.op in ("&&", "||"):
+        return [e.left]
+    if isinstance(e, (Match, Catch, LambdaCall)):
+        return [e.subject if isinstance(e, Match) else e.call if isinstance(e, Catch) else e.obj]
+    return Walk.parts(e)
+
+
 def cut(a, b):
     q = abs(a) // abs(b)
     return q if (a < 0) == (b < 0) else -q
@@ -735,7 +909,7 @@ def cut(a, b):
 
 # ---------------------------------------------------------------- the program
 def stops(prog, own):
-    found, reach = [], web.Reach(prog)
+    found, reach, again = [], web.Reach(prog), Again(prog, own)
     routes = [(r.address, reach.reached({e.name for e in walk_exprs(r.then) if isinstance(e, Call)}))
               for f in prog.fns for s in walk_stmts(f.body) if isinstance(s, Serve) for r in s.body]
 
@@ -751,7 +925,7 @@ def stops(prog, own):
     for f in prog.fns:
         if f.name in reach.reached(reach.names[f.name]):
             report("deep", f, f, f.name, "it calls itself too many times")
-        Walk(prog, own, f, report)
+        Walk(prog, own, f, report, again)
     return sorted(found, key=lambda s: (s.file, s.pos))
 
 

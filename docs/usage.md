@@ -985,6 +985,7 @@ When a request stops the server, the agent now asks the AI without anybody press
 - You are told: on the page and as an alert (below). "Go back" takes it back, once you have confirmed that it is you, and then the agent changes nothing by itself until the next start.
 - You see what it does, step by step: a line for each step in the terminal of `naya run`, and a moving robot in the picture of the server and in `naya home`.
 - When no repair is safe, it changes nothing, and the page asks you to choose.
+- A line that can stop in two ways (a division by 0 and a number that is too large) is held in the way that happened. The page and the alert say so when another way is left, and when it does stop, the agent looks again.
 - The code goes to the AI without a press, at most `ai_calls` times a day. Each stop is asked about once. When no repair of the answer can be proved safe, the AI is told why
   and gives the refusal once more; that is a second question.
 - It works where somebody can hear of it: at a terminal, or with alerts set up.
