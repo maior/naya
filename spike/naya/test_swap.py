@@ -350,15 +350,16 @@ def test_the_new_one_that_is_told_to_end_before_the_door_is_open(served, exes, t
 
 
 @native
-def test_who_was_let_in_last_is_still_answered(served, exes):
-    """They come every 10 ms and say what they want 100 ms later."""
+@pytest.mark.parametrize("every, later", [(0.01, 0.1), (0.05, 0.5), (0.05, 1.2)])
+def test_who_was_let_in_last_is_still_answered(served, exes, every, later):
+    """They come one after the other, and each says only a while later what it wants."""
     failed, on = [], [True]
 
     def customer(k):
         c = http.client.HTTPConnection("127.0.0.1", served.ask.port, timeout=20)
         try:
             c.connect()
-            time.sleep(0.1)
+            time.sleep(later)
             if served.ask("GET", "/pay/first", line=c)[0] != 200:
                 failed.append(k)
         except (OSError, http.client.HTTPException) as e:
@@ -379,9 +380,51 @@ def test_who_was_let_in_last_is_still_answered(served, exes):
     while on:
         ts.append(threading.Thread(target=customer, args=(len(ts),)))
         ts[-1].start()
-        time.sleep(0.01)
+        time.sleep(every)
     [x.join() for x in (t, *ts)]
     assert failed == [] and came[0] > 3 and len(ts) > came[1] + 3  # before it and after it, however long it takes here
+
+
+@native
+def test_who_never_says_anything_does_not_hold_up_the_others(served, exes):
+    """Whoever came long ago and is silent is not waited for, nor is who has been answered. Whoever has just come is, but not for ever."""
+    lines = []
+
+    def comes(asks=False):
+        lines.append(http.client.HTTPConnection("127.0.0.1", served.ask.port, timeout=20))
+        lines[-1].connect()
+        if asks:
+            assert served.ask("GET", "/size", line=lines[-1])[0] == 200
+
+    def swapped(to, asks):
+        """How long it takes while others keep coming."""
+        on = [True]
+
+        def keep_coming():
+            while on:
+                comes(asks)
+                time.sleep(0.05)
+        t = threading.Thread(target=keep_coming)
+        t.start()
+        since = time.monotonic()
+        try:
+            served.swap([exes[to]])
+            return time.monotonic() - since
+        finally:
+            on.clear()
+            t.join()
+    try:
+        comes()
+        time.sleep(2.5)
+        answered = []
+        for to in ("new", "old", "new"):  # the quickest of three: the computer may be busy with something else
+            comes(asks=True)  # and it stays, with nothing more to ask
+            answered.append(swapped(to, True))
+        silent = swapped("old", False)
+        assert min(answered) + 1.1 < silent < 15, (answered, silent)
+        assert served.ask("GET", "/pay/first")[0] == 200
+    finally:
+        [c.close() for c in lines]
 
 
 def test_a_late_word_of_another_hand_over_is_left_out():

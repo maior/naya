@@ -122,10 +122,15 @@ LINE = '''
         use std::os::{fd::{BorrowedFd as Lent, OwnedFd as Own, RawFd as Number}, unix::net::UnixStream as Wire};
         #[cfg(windows)]
         use std::{net::TcpStream as Wire, os::windows::io::{BorrowedSocket as Lent, OwnedSocket as Own, RawSocket as Number}};
-        use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+        use std::collections::BTreeSet;
+        use std::pin::Pin;
+        use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+        use std::task::{Context, Poll};
+        use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
         const NOTICE: Duration = Duration::from_secs(1); // so long every answer says that its connection will be closed
         const ARRIVE: Duration = Duration::from_millis(200); // for the requests of those who were let in last
+        const LISTEN: Duration = Duration::from_secs(2); // so long after coming in somebody may be silent, and is not cut off
         type Word = (String, u32, Vec<String>);
         struct Talk {
             door: Number,
@@ -134,6 +139,7 @@ LINE = '''
         }
         static CLOSING: AtomicBool = AtomicBool::new(false);
         static SHUT: AtomicBool = AtomicBool::new(false); // nobody is let in any more, and those who are inside are still served
+        static SILENT: Mutex<BTreeSet<(Instant, u64)>> = Mutex::new(BTreeSet::new()); // who came in, and has not said anything yet
         static QUIET: AtomicU32 = AtomicU32::new(0); // the hand-over for which the server has ended
         static ENDING: AtomicBool = AtomicBool::new(false); // it was told to end while it was quiet
         static TAKING: AtomicU32 = AtomicU32::new(0);
@@ -166,6 +172,10 @@ LINE = '''
                             std::thread::sleep(NOTICE);
                             SHUT.store(true, Ordering::SeqCst);
                             std::thread::sleep(ARRIVE);
+                            // the end of the server closes every connection on which nothing has been said
+                            while SILENT.lock().unwrap().last().is_some_and(|(came, _)| came.elapsed() < LISTEN) {
+                                std::thread::sleep(Duration::from_millis(5));
+                            }
                             if !stop(word.1) {
                                 say("cannot", word.1, &["it is ending".to_string()]);
                             }
@@ -254,16 +264,65 @@ LINE = '''
             let listener = door(at, 0).map_err(|e| e.to_string())?;
             Ok(Line { jobs: begin(listener, at, pages) })
         }
+        /// A connection. Until something is said on it, it is in SILENT.
+        struct Guest {
+            line: tokio::net::TcpStream,
+            silent: Option<(Instant, u64)>,
+        }
+        impl Guest {
+            fn new(line: tokio::net::TcpStream) -> Guest {
+                static COUNT: AtomicU64 = AtomicU64::new(0);
+                let me = (Instant::now(), COUNT.fetch_add(1, Ordering::Relaxed));
+                SILENT.lock().unwrap().insert(me);
+                Guest { line, silent: Some(me) }
+            }
+            fn speaks(&mut self) {
+                if let Some(me) = self.silent.take() {
+                    SILENT.lock().unwrap().remove(&me);
+                }
+            }
+        }
+        impl Drop for Guest {
+            fn drop(&mut self) {
+                self.speaks();
+            }
+        }
+        impl AsyncRead for Guest {
+            fn poll_read(mut self: Pin<&mut Self>, cx: &mut Context<'_>, into: &mut ReadBuf<'_>) -> Poll<std::io::Result<()>> {
+                let read = Pin::new(&mut self.line).poll_read(cx, into);
+                if read.is_ready() {
+                    self.speaks(); // or it is gone
+                }
+                read
+            }
+        }
+        impl AsyncWrite for Guest {
+            fn poll_write(mut self: Pin<&mut Self>, cx: &mut Context<'_>, from: &[u8]) -> Poll<std::io::Result<usize>> {
+                Pin::new(&mut self.line).poll_write(cx, from)
+            }
+            fn poll_write_vectored(mut self: Pin<&mut Self>, cx: &mut Context<'_>, from: &[std::io::IoSlice<'_>]) -> Poll<std::io::Result<usize>> {
+                Pin::new(&mut self.line).poll_write_vectored(cx, from)
+            }
+            fn is_write_vectored(&self) -> bool {
+                self.line.is_write_vectored()
+            }
+            fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+                Pin::new(&mut self.line).poll_flush(cx)
+            }
+            fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<std::io::Result<()>> {
+                Pin::new(&mut self.line).poll_shutdown(cx)
+            }
+        }
         /// Lets people in until it is shut. Who comes then waits for the next one that opens the same door.
         struct Door(tokio::net::TcpListener);
         impl axum::serve::Listener for Door {
-            type Io = tokio::net::TcpStream;
+            type Io = Guest;
             type Addr = std::net::SocketAddr;
             async fn accept(&mut self) -> (Self::Io, Self::Addr) {
                 loop {
-                    let next = std::future::poll_fn(|cx| if SHUT.load(Ordering::SeqCst) { std::task::Poll::Pending } else { self.0.poll_accept(cx) });
+                    let next = std::future::poll_fn(|cx| if SHUT.load(Ordering::SeqCst) { Poll::Pending } else { self.0.poll_accept(cx) });
                     match next.await {
-                        Ok(come) => return come,
+                        Ok((line, from)) => return (Guest::new(line), from),
                         Err(_) => tokio::time::sleep(Duration::from_millis(50)).await, // that one is gone, or there are too many
                     }
                 }

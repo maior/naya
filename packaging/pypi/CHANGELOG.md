@@ -9,6 +9,8 @@
   such as `total(xs) == 0`, and of a product or a sum that would be too large.
 - Changed: a refusal is also put in when the same line can still stop in another way, as long as every request that it refuses would have stopped the server. The
   picture, the terminal and the alerts say that another way is left, and the agent looks again when it happens.
+- Fixed: when a running server was replaced, a customer who had just connected and took longer than 0.2 seconds to ask was cut off. The server now waits up to
+  two seconds for them, and only when there is one.
 
 ## 0.30.0
 
