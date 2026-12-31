@@ -368,12 +368,20 @@ def test_who_was_let_in_last_is_still_answered(served, exes, every, later):
             c.close()
     ts, came = [], []
 
+    def more(than):
+        """Some more have come, however long that takes here."""
+        until = time.monotonic() + 20
+        while len(ts) <= than + 3 and time.monotonic() < until:
+            time.sleep(0.01)
+
     def change():
         time.sleep(0.3)
+        more(0)
         came.append(len(ts))
         served.swap([exes["new"]])
         came.append(len(ts))
         time.sleep(0.3)
+        more(came[1])
         on.clear()
     t = threading.Thread(target=change)
     t.start()
@@ -382,7 +390,7 @@ def test_who_was_let_in_last_is_still_answered(served, exes, every, later):
         ts[-1].start()
         time.sleep(every)
     [x.join() for x in (t, *ts)]
-    assert failed == [] and came[0] > 3 and len(ts) > came[1] + 3  # before it and after it, however long it takes here
+    assert failed == [] and came[0] > 3 and len(ts) > came[1] + 3  # before it and after it
 
 
 @native

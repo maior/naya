@@ -161,7 +161,7 @@ class Eyes(threading.Thread):
         self.ai.says = json.dumps({**CARDS, "repairs": [SAFE, WHOLE]})
         self.frame(lambda x: "running" in x["title"])
         self.answers = [self.pay({**PAID, "id": f"P{n}"}) for n in range(5)] + [self.pay(ZERO)]
-        self.look("red", lambda x: any(b[5] == "bad" for b in x["boxes"]))
+        self.look("red", lambda x: any(b[5] == "bad" for b in x["boxes"]) and x["ends"].get("good"))  # a stop is written down at once, the answers once a second
         self.look("held", lambda x: x["title"].startswith("Held") and x["choice"], 900)  # it builds and proves: on a busy computer that takes more than half a minute
         self.answers.append(self.pay(ZERO))
         self.press("#choice section:not(.on) .do", "swapped", lambda x: x["title"] == "It is running")
