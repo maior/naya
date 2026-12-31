@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.31.0
+
+- With `naya-lang` 0.31.0 the picture beside the code also offers repairs for programs of several files, and the agent changes all of them together.
+- When the agent holds a line that can still stop in another way, the picture says so.
+
 ## 0.30.0
 
 - New: **a picture beside the code** for every run: the functions and who calls whom, and Naya's agent, which says how it went. A program that stopped shows the

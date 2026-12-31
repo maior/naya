@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.31.0
+
+- New: **the agent repairs programs of several files**, for a running server and with `naya why`. All your own files are read, tried and replaced together. A repair of
+  several files lies beside your program as the folder `NAME.fix`. The code of a package is not repaired: Naya says in which one it stopped, and asks no AI.
+- With `heal = "refuse"` **the agent can hold more servers by itself**. Of 20 finance servers that stop it held 14 before. Asked anew, with Claude Sonnet 5.6, it was 17;
+  with two more proofs learnt from those answers, the same answers make 19. Naya now proves a refusal of a Decimal that is 0, of a value that a function works out,
+  such as `total(xs) == 0`, and of a product or a sum that would be too large.
+- Changed: a refusal is also put in when the same line can still stop in another way, as long as every request that it refuses would have stopped the server. The
+  picture, the terminal and the alerts say that another way is left, and the agent looks again when it happens.
+
 ## 0.30.0
 
 - New: **a program says by itself where and why it stopped**, and the way there when there is only one. It needs no AI, and for a file that `naya exe` made
