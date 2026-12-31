@@ -11,7 +11,6 @@ what the picture says about it. Off unless naya.toml says
 A press is not yet a person: before anything changes the computer asks for its owner (person.py). What the agent may do by itself needs nobody."""
 import datetime
 import getpass
-import hashlib
 import json
 import sys
 import threading
@@ -20,6 +19,7 @@ from pathlib import Path
 import person as people
 import seen
 from mend import No
+from nayac import several
 from nayac.errors import NayaError
 from nayac.refusals import judge
 
@@ -37,7 +37,7 @@ def unsafe(p, o):
     if other := o.difference.changed or o.difference.other_words:
         return f"another request is answered differently than before: {' '.join(other[0].asked[-1]).strip()}"
     try:
-        v = judge(p.compiled, p.with_text(o.bare), p.text, o.bare)
+        v = judge(p.compiled, p.with_texts(o.bare), p.texts, o.bare)
     except NayaError as e:
         return f"it does not compile: {e}"
     if v.no is not None or not v.guards:
@@ -54,7 +54,7 @@ class Heal:
         self.say = say or (lambda words: print(json.dumps(words), flush=True))
         self.person = person
         self.lock, self.step, self.error, self.denied, self.asked = threading.Lock(), None, None, None, None  # denied: why the person did not confirm it
-        self.runs = [{"path": desk.path, "now": None}]  # what ran, one after the other; the last one runs
+        self.runs = [{"path": desk.path, "files": [desk.path.name], "now": None}]  # what ran, one after the other; the last one runs
         self.about = lambda key: {}  # where a stop is and when it first came, for the log
         self.alone, self.mended = None, lambda key: None  # alone: the agent that may act by itself. mended(key): it has
 
@@ -116,19 +116,19 @@ class Heal:
         o, more = x.options[option], {"by": by, "stop": self.runs[-1]["now"]["stop"] if on else {"key": key, **self.about(key)}}
         if by == "agent":
             more |= {"key": key, "option": option, "question": x.question, "others": [{"option": n, "title": z.title, "gets": z.gets, "status": z.status} for n, z in enumerate(x.options) if n != option]}
-        path = self.folder / hashlib.sha256(o.text.encode()).hexdigest()[:12] / self.desk.path.name if self.folder else None
+        path = self.folder / several.short(o.texts) / self.desk.path.name if self.folder else None
 
         def go():
             file = self.desk.keep(key, option, on)  # the developer gets it too: the next start is with the file of the program again
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(o.text, encoding="utf-8")
+            several.write(o.texts, path.parent)
             with self.lock:
                 self.asked["now"]["file"], self.step = file, "build"
             self.desk.changed()
             self.ready(path)
         with self.lock:
             asking = by == "person" and self.confirmed({"do": "swap", "title": o.title, "gets": o.gets, "status": o.status}, go)
-            self.begin({"do": "swap", "path": path, "now": {"title": o.title, "gets": o.gets, "status": o.status, "file": None, **more}}, "person" if asking else "build")
+            self.begin({"do": "swap", "path": path, "files": list(o.texts), "now": {"title": o.title, "gets": o.gets, "status": o.status, "file": None, **more}}, "person" if asking else "build")
         (asking or threading.Thread(target=self.by_itself, args=(go,), daemon=True)).start()
         self.desk.changed()
 
@@ -140,7 +140,7 @@ class Heal:
 
     def ready(self, path):
         try:
-            self.keeper.knows(seen.Program(path, swap=True))
+            self.keeper.knows(seen.Program(path, swap=True, at=self.desk.path))
             self.say({"do": "swap", "file": str(path)})
         except Exception as e:  # noqa: BLE001 - whatever it is, the server goes on
             self.answer({"no": f"{type(e).__name__}: {e}"[:300]})
@@ -172,7 +172,8 @@ class Heal:
             else:
                 old = self.runs[-1]
                 if self.asked["do"] == "swap":
-                    self.runs.append({"path": self.asked["path"], "now": {**self.asked["now"], "at": int(datetime.datetime.now().timestamp() * 1000)}})
+                    old["files"] = self.asked["files"]  # a repair has the files of its program
+                    self.runs.append({"path": self.asked["path"], "files": self.asked["files"], "now": {**self.asked["now"], "at": int(datetime.datetime.now().timestamp() * 1000)}})
                 else:
                     self.runs.pop()
                     if self.alone and old["now"]["by"] == "agent":
@@ -186,7 +187,7 @@ class Heal:
     def write(self, old, new):
         """Who changed what, for whoever has to answer for it. What customers sent is not in it."""
         def sha(run):
-            return hashlib.sha256(run["path"].read_bytes()).hexdigest()
+            return several.mark(run["path"], run["files"])
         try:
             user = getpass.getuser()
         except (OSError, KeyError, ImportError):

@@ -886,7 +886,8 @@ the AI says is shown only after Naya has tried it:
 | the others | some hundred other requests are given to the program before and after the repair. Every dot is one; a red one gets another answer than before, and the first of them is shown |
 
 You choose by what the customer gets, not by code. The chosen program is written beside yours, as `shop.fix.naya`, with your decision as a `// req` and
-the requests that stopped it as `// call` and, where it can, `// test`. The running server and `shop.naya` stay as they are.
+the requests that stopped it as `// call` and, where it can, `// test`. The running server and `shop.naya` stay as they are. A program of several files is
+repaired in all of them at once, and lies beside yours as the folder `shop.fix`, with `shop.fix/shop.naya` to start.
 
 - Needed: an AI, chosen with `naya ai` (see "Choose the AI" below). Without a choice it is the program in `NAYA_AI`, for a model inside your company, and else `claude` (Claude Code, signed in).
 
@@ -898,7 +899,7 @@ naya run shop.naya
 - What goes to the AI: the code (with any password that stands in it), the line that stopped, how often, and the guide to Naya. What customers sent does not: the record does not have it.
 - When a request stops after it has begun to change something, the server ends. With `ai = "ask"` its picture then stays until Ctrl+C.
 - "No other answer has changed" holds for the requests that were tried, and their number stands beside it. What was not tried is not known.
-- Not yet: programs of several files, and those that call Rust from outside.
+- Not repaired: the code of a package that you took in, and programs that call Rust from outside. When it stops inside a package, Naya says in which one, and asks no AI.
 
 ### Choose the AI
 
@@ -931,12 +932,12 @@ naya why settle --keep 1
 ```
 
 `naya run` says where and why it stopped. `naya why` asks the AI that you chose what may be done, and shows only what passed every check. `--keep` writes
-the one you take beside your program, as `settle.fix.naya`. `naya home` has the same as a button.
+the one you take beside your program, as `settle.fix.naya`, or as the folder `settle.fix` when it has several files. `naya home` has the same as a button.
 
 - **Your program is not run again**, for it may have sent money already. It is tried in memory, with the arguments of its last run and a copy of the files beside it.
 - A repair has to build, keep every `// req` and `// test`, print the same up to the place of the stop, and never stop there for up to 200 other inputs. An answer that is another one than before is counted and shown.
 - The AI gets the code, the line and the reason. The arguments and the files stay here.
-- Not yet: programs of several files, and those that ask other servers, ask an AI, call Rust from outside or read what is typed. Naya says so, and asks nobody.
+- Not yet: programs that stop in the code of a package, and those that ask other servers, ask an AI, call Rust from outside or read what is typed. Naya says so, and asks nobody.
 
 ### Put the chosen repair into the running server
 

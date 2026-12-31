@@ -9,15 +9,15 @@ import sys
 import threading
 from pathlib import Path
 
-from . import swap
+from . import several, swap
 from .errors import NayaError
 
 
 class Bench:
     def __init__(self, exe, args, path, out, env=None, target=None):
         """target: the folder of cargo where `naya exe` has built it; else exe lies in there."""
-        from .driver import compile_source, write
-        self.compile, self.write = compile_source, write
+        from .driver import write
+        self.write = write
         self.args, self.path, self.out = args, Path(path), Path(out).resolve()
         self.folder = self.out / "repaired"
         self.target = Path(target or Path(exe).resolve().parents[1])  # where the parts of others were built
@@ -31,7 +31,7 @@ class Bench:
     def exe(self, file):
         """The program in file, built. The parts of others are there already, so only its own code is compiled."""
         folder = Path(file).parent
-        r = self.compile(Path(file).read_text(encoding="utf-8"), str(file), swap=True)
+        r, _ = several.read(file, self.path, swap=True)
         if why := swap.reason(r.program):
             raise swap.No(why)
         self.write(r, file, folder)

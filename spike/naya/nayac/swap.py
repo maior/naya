@@ -35,8 +35,6 @@ def reason(prog):
         return "it does not say serve"
     if len(places) > 1:
         return "it says serve more than once"
-    if any(getattr(d, "module", None) for d in [*prog.fns, *prog.structs, *prog.enums]):
-        return "it has more than one file"
     if any(x.fns for x in prog.externs):
         return "it calls external functions, and nobody knows what they remember"
     reach, (f, at) = web.Reach(prog), places[0]

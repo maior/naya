@@ -6,7 +6,7 @@ The program itself is never run again, for it may have sent money already. It is
 and a copy of the files beside it that only lives in memory. What cannot be tried like that is told, and then no model is asked either.
 
     python3 once.py NAME            what the last run of this program needs; NAME is of naya.toml, or a file
-    python3 once.py NAME --keep 1   writes the first of what was found beside it, as NAME.fix.naya
+    python3 once.py NAME --keep 1   writes the first of what was found beside it, as NAME.fix.naya (with several files: the folder NAME.fix)
 
 What the model gets is the program and the place. The arguments and the files stay here."""
 import html
@@ -24,9 +24,8 @@ import differ
 import explain
 import mend
 from explain import LANGUAGES, REPAIRS, ROLE, ROUNDS, Wrong, changed, sentence, verified
-from nayac import ai, ask, home, panel, project, saying
+from nayac import ai, ask, home, panel, project, saying, several
 from nayac.compared import numbers
-from nayac.driver import compile_source
 from nayac.errors import NayaError
 from nayac.interp import TIMEOUT
 from nayac.nodes import Call, walk_exprs
@@ -84,7 +83,7 @@ class Option:
     title: str
     gets: str
     requirement: str
-    text: str
+    texts: dict   # {file: text}
     code: int
     after: list   # what it prints where it stopped before
     detail: str   # the error with which it ends
@@ -143,7 +142,7 @@ def copied(folder="."):
 @dataclass
 class Run:
     end: object   # the Outcome
-    stop: tuple | None  # (line, function)
+    stop: tuple | None  # (file, line, function)
     left: dict
     asked: set
     steps: int
@@ -159,16 +158,14 @@ def run(r, args, files):
         sys.setrecursionlimit(limit)
     stop = None
     if end.code == STOPPED and it.first:
-        node = it.first[0]
-        stop = node.pos[0], differ.holder(r.program, node).name
+        f = differ.holder(r.program, it.first[0])
+        stop = f.naya_file, it.first[0].pos[0], f.name
     return Run(end, stop, it.files.left(), it.files.asked, EACH - max(it.fuel, 0))
 
 
 def untried(r):
     """Why this program cannot be tried here, or None."""
     p = r.program
-    if len(r.lens["modules"]) != 1:
-        return "the program has several files, and only one can be repaired so far", "파일이 여러 개인 프로그램은 아직 고칠 수 없습니다"
     if p.externs:
         return "it calls Rust from outside, and what that answers is not known without running it", "바깥의 Rust를 부르는 프로그램이라, 돌리지 않고는 시험할 수 없습니다"
     if p.agents:
@@ -219,18 +216,21 @@ def shown(o):
 class Case:
     """The stop, as it happens again in the interpreter; and the same program for other inputs."""
     def __init__(self, was):
-        self.was, self.text = was, was.path.read_text(encoding="utf-8")
-        self.old = compile_source(self.text, str(was.path))
+        self.was = was
+        self.old, self.texts = several.read(was.path)
         if why := untried(self.old):
             raise No(*why)
         self.args = [str(a) for a in was.note.get("args", [])]
         self.files = copied()
-        self.line, self.fn = was.note["line"], was.note["fn"]
+        self.file, self.line, self.fn = self.at = was.note.get("in", was.path.name), was.note["line"], was.note["fn"]
+        if self.file not in self.texts:
+            raise No("it stopped in a package, and the code of a package is not repaired here", "내려받은 패키지 안에서 멈췄습니다. 패키지의 코드는 여기서 고치지 않습니다")
+        self.packages = [m["package"] for m in self.old.lens["modules"] if "package" in m]
         self.first = run(self.old, self.args, self.files)
-        if self.first.stop != (self.line, self.fn):
+        if self.first.stop != self.at:
             raise No("it does not stop there again with the files as they are now, so a repair could not be tried", "지금 있는 파일로는 같은 자리에서 다시 멈추지 않아, 고칠 방법을 시험할 수 없습니다")
         self.others, left = [], ALL
-        for what, args, files in variations(self.text, self.args, self.files, self.first.asked):
+        for what, args, files in variations("\n".join(self.texts.values()), self.args, self.files, self.first.asked):
             got = run(self.old, args, files)
             left -= got.steps
             if got.end.code != TIMEOUT:
@@ -240,11 +240,12 @@ class Case:
 
     def tried(self, r):
         """The Option that a repair is, or Wrong."""
-        text = changed(self.text, r["changes"])
+        texts = changed(self.texts, r["changes"])
         try:
-            new = compile_source(text, str(self.was.path), fmt=False)
+            new = several.compiled(texts, self.was.path, fmt=False)
         except NayaError as e:
             raise Wrong(f"it does not compile: {e}") from None
+        explain.same_files(texts, new)
         if why := untried(new):
             raise Wrong(why[0])
         got, before = run(new, self.args, self.files), self.first.end.stdout
@@ -256,10 +257,10 @@ class Case:
             raise Wrong("it prints something else before it stopped")
         if (got.end.code == 0) != (r["kind"] == "answer"):
             raise Wrong(f"it says {r['kind']}, and the program ends with {got.end.code}")
-        o = Option(r["title"], r["gets"], r["requirement"], self.asked_for(text, r["requirement"]), got.end.code, got.end.stdout[len(before):].splitlines(), got.end.detail)
+        o = Option(r["title"], r["gets"], r["requirement"], explain.required(texts, self.file, self.fn, f"R{explain.number(texts, 'req', 'R')}", r["requirement"]), got.end.code, got.end.stdout[len(before):].splitlines(), got.end.detail)
         for what, args, files, was in self.others:
             now = run(new, args, files)
-            if now.end.code == STOPPED and (was.stop is None or was.stop == (self.line, self.fn)):
+            if now.end.code == STOPPED and (was.stop is None or was.stop == self.at):
                 raise Wrong(f"it still stops when the input is another one ({what.partition(':')[0]}): {now.end.detail}" if was.stop else "it stops for an input for which it did not stop before")
             same = was.stop is not None or (was.end, was.left) == (now.end, now.left)
             o.tried, o.marks = o.tried + 1, o.marks + ("f" if was.stop and now.end.code != STOPPED else "s" if same else "c")
@@ -267,20 +268,13 @@ class Case:
                 o.changed.append(Changed(what, shown(was.end), shown(now.end)))
         return o
 
-    def asked_for(self, text, requirement):
-        """The repaired program with the decision above the function that stopped."""
-        lines = text.split("\n")
-        n = 1 + max((int(x) for ln in lines for x in re.findall(r"//\s*req\s+R(\d+)\b", ln)), default=0)
-        at = next(k for k, ln in enumerate(lines) if re.match(rf"\s*fn\s+{re.escape(self.fn)}\b", ln))
-        return "\n".join([*lines[:at], f"// req R{n}: {requirement}", *lines[at:]])
-
 
 # ---------------------------------------------------------------- asking
 def question(c, language, wrong=None):
-    en = saying.words(next(s for s in c.old.stops if s.fn == c.fn and s.pos[0] == c.line))[0] if c.was.note.get("en") is None else c.was.note["en"]
+    en = saying.words(next(s for s in c.old.stops if (s.file, s.pos[0], s.fn) == c.at))[0] if c.was.note.get("en") is None else c.was.note["en"]
     again = f"\nYour last answer was not used: {wrong}\n" if wrong else ""
-    return (f"The program below ran and stopped here:\nline {c.line}: {c.text.split(chr(10))[c.line - 1].strip()}\n{en}\n"
-            f"What its input was is not told to you.\n{again}\n{FORM}Write cause, question, title, gets and requirement in {LANGUAGES[language]}.\n\n```naya\n{c.text}\n```\n")
+    return (f"The program below ran and stopped here:\n{explain.at_line(c.texts, c.file, c.line)}\n{en}\n"
+            f"What its input was is not told to you.\n{again}\n{explain.form(FORM, c.texts)}Write cause, question, title, gets and requirement in {LANGUAGES[language]}.\n\n{explain.code(c.texts, dict.fromkeys(c.packages))}")
 
 
 def read(said):
@@ -327,11 +321,11 @@ def find(was, settings, env, language="en", build=True, told=lambda step: None, 
                 out.dropped.append(f"{r['title']}: {e}")
         if build and good:
             told("build")
-            work = was.out.resolve() / "repairs"
+            work = was.out.resolve() / "repairs" if not c.packages else was.path.resolve().parent / "out/repairs"  # there its naya.toml is found
 
             def built(k, o, work=work):
                 try:
-                    verified(explain.Beside(was.path), o.text, work, f"repair{k}", env)
+                    verified(explain.Beside(was.path.resolve()), o.texts, work, f"repair{k}", env)
                 except Wrong as e:
                     return f"{o.title}: {e}"
             with ThreadPoolExecutor(REPAIRS) as several:
@@ -393,17 +387,11 @@ def page(was, x, language):
 
 
 def keep(was, x, k):
-    """Writes the chosen program beside the one that stopped; the name of the file."""
-    for n in ("", *range(2, 100)):
-        file = was.path.with_name(f"{was.path.stem}.fix{n}.naya")
-        try:
-            with open(file, "x", encoding="utf-8") as f:
-                f.write(x.options[k].text)
-            return file.name
-        except FileExistsError:
-            if file.read_text(encoding="utf-8", errors="replace") == x.options[k].text:
-                return file.name
-    raise No("there are too many files of repairs", "고친 파일이 너무 많습니다")
+    """Writes the chosen program beside the one that stopped; the name of the file (several.keep)."""
+    name = several.keep(was.path, x.options[k].texts)
+    if name is None:
+        raise No("there are too many files of repairs", "고친 파일이 너무 많습니다")
+    return name
 
 
 def found(was):

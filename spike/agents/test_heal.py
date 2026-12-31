@@ -305,7 +305,7 @@ def test_a_server_that_has_ended_is_not_replaced(tmp_path):
     (tmp_path / "new.naya").write_text(CARD + "\n// more\n", encoding="utf-8")
     desk = SimpleNamespace(path=tmp_path / "card.naya", runs=tmp_path / "new.naya", changed=lambda: None)
     h = heal.Heal(SimpleNamespace(state=lambda: {"ended": ended[0]}), desk, tmp_path / "log", tmp_path, say=told.append, person=SimpleNamespace(why=None, ask=lambda words: {"how": "a test"}))
-    h.runs.append({"path": tmp_path / "new.naya", "now": {}})
+    h.runs.append({"path": tmp_path / "new.naya", "files": ["new.naya"], "now": {}})
     with pytest.raises(heal.No, match="has ended"):
         h.back()
     assert told == [] and h.state()["step"] is None

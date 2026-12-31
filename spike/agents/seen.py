@@ -12,7 +12,7 @@ from datetime import datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "naya"))
-from nayac import compile_source
+from nayac import several
 from nayac.errors import NayaError
 
 BINS = 48  # the bars that show when it happened
@@ -40,14 +40,15 @@ def entries(file):
 
 
 class Program:
-    def __init__(self, path, swap=False):
-        """swap: the server was built so that it can be replaced, and the lines of its Rust are others."""
-        text = Path(path).read_text(encoding="utf-8")
-        self.path, self.text, self.compiled = Path(path), text, compile_source(text, str(path), swap=swap)
+    def __init__(self, path, swap=False, at=None):
+        """swap: the server was built so that it can be replaced, and the lines of its Rust are others. at: as in several.read."""
+        self.path = Path(path)
+        self.compiled, self.texts = several.read(path, at, swap=swap)
+        self.text = self.texts[self.path.name]
         self.lens = self.compiled.lens
         self.fns = {s["name"]: s for s in self.lens["symbols"] if s["kind"] == "fn"}
         self.addresses = {re.sub(r"\{\w+\}", "{}", a["address"]): a for a in self.lens["addresses"]}
-        self.lines = {f.name: f.read_text(encoding="utf-8").splitlines() for f in (Path(path).parent / m for m in {s["naya_file"] for s in self.fns.values()})}
+        self.lines = {m: (self.texts[m] if m in self.texts else (Path(at or path).parent / m).read_text(encoding="utf-8")).splitlines() for m in {s["naya_file"] for s in self.fns.values()}}
         self.refusals = {(r["file"], r["line"]): r for r in self.lens["refusals"]}
         self.calls = {}
         for c in self.lens["calls"]:

@@ -321,7 +321,7 @@ class Sight(live.Sight):
     """The picture of this server, which the page beside the code shows too. What a person chooses is asked on the page itself (mend.py)."""
 
     def __init__(self, p, before=None):
-        super().__init__(p.compiled, p.path, p.text)
+        super().__init__(p.compiled, p.path, p.texts)
         self.of = p
         if before:  # another program runs in the same server now: what was known of it still holds
             self.places, self.steps, self.saw = before.places, before.steps, before.saw

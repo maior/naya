@@ -14,6 +14,7 @@ from pathlib import Path
 
 import differ
 import explain
+from nayac import several
 
 
 class No(Exception):
@@ -89,7 +90,7 @@ class Mend:
             x = explain.explain(p, event, language=self.language, told=told, prove=self.prove, choice=self.choice)
             with self.lock:
                 self.found[on, key] = x
-            self.step(on, key, {"step": "done", "file": self.path.name, "line": x.line, "cause": x.cause, "question": x.question, "why": x.why,
+            self.step(on, key, {"step": "done", "file": x.file or self.path.name, "line": x.line, "cause": x.cause, "question": x.question, "why": x.why,
                             "asked": [" ".join(q).strip() for q in x.asked], "dropped": len(x.dropped), "options": [shown(p, o) for o in x.options]})
         except Exception as e:  # noqa: BLE001 - whatever it is, the picture goes on
             self.step(on, key, {"step": "done", "why": f"{type(e).__name__}: {e}"[:300], "cause": None, "options": []})
@@ -100,22 +101,15 @@ class Mend:
         self.changed()
 
     def keep(self, key, option, on=None):
-        """Writes the chosen program beside the one that runs; the name of the file."""
+        """Writes the chosen program beside the one that runs; the name of the file (several.keep)."""
         with self.lock:
             x = self.found.get((on or self.runs, key))
             if x is None or type(option) is not int or not 0 <= option < len(x.options):
                 raise No(400, "no such repair")
-            text = x.options[option].text
-            for n in ("", *range(2, 100)):
-                file = self.path.with_name(f"{self.path.stem}.fix{n}.naya")
-                try:
-                    with open(file, "x", encoding="utf-8") as f:
-                        f.write(text)
-                    return file.name
-                except FileExistsError:
-                    if file.read_text(encoding="utf-8", errors="replace") == text:
-                        return file.name
-        raise No(409, "there are too many files of repairs")
+            name = several.keep(self.path, x.options[option].texts)
+        if name is None:
+            raise No(409, "there are too many files of repairs")
+        return name
 
 
 def shown(p, o):
@@ -124,4 +118,8 @@ def shown(p, o):
     return {"title": o.title, "gets": o.gets, "requirement": o.requirement, "status": o.status, "body": o.body[:2000], "tried": d.tried, "marks": d.marks,
             "fixed": len(d.fixed), "changed": len(d.changed), "words": len(d.other_words),
             "example": first and {"asked": " ".join(first.asked[-1]).strip()[:400], "before": first.before, "after": first.after or differ.STOPPED},
-            "diff": "\n".join(list(difflib.unified_diff(p.text.split("\n"), o.text.split("\n"), lineterm="", n=1))[2:])}
+            "diff": "\n".join(ln for f in p.texts if p.texts[f] != o.texts[f] for ln in [*([f] if len(p.texts) > 1 else []), *_diff(p.texts[f], o.texts[f])])}
+
+
+def _diff(a, b):
+    return list(difflib.unified_diff(a.split("\n"), b.split("\n"), lineterm="", n=1))[2:]

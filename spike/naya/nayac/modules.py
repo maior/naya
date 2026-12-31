@@ -51,10 +51,13 @@ def load(src, filename, read=on_disk, instead=None):
             p = str(Path(path).parent / f"{name}.naya")
             if os.path.abspath(p) in seen:
                 continue
-            if not os.path.isfile(p):
-                raise NayaError(f"cannot find module '{name}' (looked for {p})", pos[0], pos[1], path)
+            try:
+                files.append(parsed(p))
+            except OSError:
+                if os.path.isfile(p):
+                    raise
+                raise NayaError(f"cannot find module '{name}' (looked for {p})", pos[0], pos[1], path) from None
             seen.add(os.path.abspath(p))
-            files.append(parsed(p))
             visit(p, files[-1][2], files, seen)
 
     visit(filename, entry)

@@ -18,7 +18,7 @@ def repaired(folder, how):
     """The program with a repair, its requirement and its test, as the keeper writes it beside the one that runs."""
     p = explain.Program(folder / "card.naya")
     said = explain.read(explain.json.dumps(SAID))
-    return explain.tried(p, explain.halts(p, {21}, said["asked"]), said["asked"], how).text
+    return explain.tried(p, explain.halts(p, {("card.naya", 21)}, said["asked"]), said["asked"], how).text
 
 
 @pytest.fixture
@@ -62,7 +62,7 @@ def test_words_alone_keep_nothing(at):
 
 
 def test_code_alone_keeps_nothing(at):
-    x = at(explain.changed(CARD, SAFE["changes"]))
+    x = at(explain.changed({"card.naya": CARD}, SAFE["changes"])["card.naya"])
     assert codes(x) == ["requirement", "test"]
 
 
@@ -108,7 +108,7 @@ def test_written_as_it_says_it_is_kept(at):
     """The lines and the change are all that is needed."""
     now = CARD.replace("fn limit()", "// req R5: The limit is fixed.\nfn limit()")
     req, call, test = at(now).write
-    text = explain.changed(now, SAFE["changes"]).replace("fn plan(", req + "\nfn plan(")
+    text = explain.changed({"card.naya": now}, SAFE["changes"])["card.naya"].replace("fn plan(", req + "\nfn plan(")
     for new, kind in ((call, "// call "), (test, "// test ")):
         text = text.replace(lines(now, kind)[-1], lines(now, kind)[-1] + "\n" + new)
     x = at(text)
@@ -143,7 +143,7 @@ def test_the_second_repair_belongs_to_the_same_program(at):
 @pytest.mark.parametrize("more", ["agents", "extern"])
 def test_what_would_ask_somebody_outside_is_not_run(at, monkeypatch, more):
     """To look must not send anything: not to an AI, not to another server, not to a library."""
-    real = chosen.compile_source
+    real = chosen.several.compile_source
 
     def with_outside(*a, **k):
         r = real(*a, **k)
@@ -153,7 +153,7 @@ def test_what_would_ask_somebody_outside_is_not_run(at, monkeypatch, more):
             r.program.agents = [object()]
         return r
     assert at(at.fix).unsure is None
-    monkeypatch.setattr(chosen, "compile_source", with_outside)
+    monkeypatch.setattr(chosen.several, "compile_source", with_outside)
     monkeypatch.setattr(chosen, "Interp", None)
     x = at(at.fix)
     assert x.kept and "outside" in x.unsure

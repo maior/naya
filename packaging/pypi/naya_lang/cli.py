@@ -41,8 +41,9 @@ it before. Before you write or change any Naya, read the guide: run `naya guide`
 - Below the ok it lists where the program can stop while it runs. Where a request or a file can bring that about, refuse it with a reason first.
 - Is there a `naya.toml`? Then `naya verify` runs the tests of everything it names and `naya build` makes it in `dist/`. A new program
   or library is a new line there. Do not call cargo and do not write another build script.
-- `NAME.fix.naya` holds an answer that a person chose for a stop. Asked to keep it, call the MCP tool `chosen`, write it into `NAME.naya`
-  as a requirement and a test, and call `chosen` again. Do not change or delete the file itself.
+- `NAME.fix.naya`, or the folder `NAME.fix` of a program with several files, holds an answer that a person chose for a stop. Asked to keep it,
+  call the MCP tool `chosen`, write it into `NAME.naya` (and its files) as a requirement and a test, and call `chosen` again. Do not change or
+  delete the repair itself.
 - Do not edit the generated Rust in `out/`; change the Naya and build again. Do not edit `packages/` either: it is the code of others.
   `naya update NAME` shows what a new version changes. Whether it is taken (`--take`), and what `may` allows, the person decides.
 - Which AI the project asks (`naya ai`, `by` in `naya.toml`) the person decides too: the code goes there.

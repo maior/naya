@@ -47,6 +47,7 @@ class Change:
     before: tuple  # (status, body)
     after: tuple   # or None: the server was gone
     line: int | None = None  # of the old program, where it stopped
+    file: str | None = None
 
 
 @dataclass
@@ -211,7 +212,7 @@ def between(base, asked):
 
 # ---------------------------------------------------------------- what is different
 def compare(old, new, src, asked, start=None):
-    """old, new: what compile_source gave for the program and its repair; src: the text of the program; asked: the requests, as (method,
+    """old, new: what compile_source gave for the program and its repair; src: the text of the program, of all its files; asked: the requests, as (method,
     target, body), that make the old one stop after its `// call` comments."""
     base = [tuple(c[:3]) for c in old.program.calls]
     asked = [tuple(q[:3]) for q in asked]
@@ -246,7 +247,7 @@ def _first(was, now, whole, skip):
         if before == after and before != STOPPED:
             continue
         asked = [q for i, q in enumerate(whole[:k + 1]) if i >= (skip if k >= skip else 0) and (i == k or was.answers[i] != STOPPED)]
-        change = Change(tuple(asked), before, after, was.stop.line if before == STOPPED and was.stop else None)
+        change = Change(tuple(asked), before, after, *((was.stop.line, was.stop.file) if before == STOPPED and was.stop else ()))
         if before == STOPPED:
             if after is None or after == before:
                 return "x", change

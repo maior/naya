@@ -7,7 +7,7 @@ import threading
 import time
 from pathlib import Path
 
-from . import chosen, flow, home
+from . import chosen, flow, home, several
 
 DOES = {"ask", "swap", "keep", "back"}
 STAGE, LOOKS = Path(__file__).with_name("stage.js"), Path(__file__).with_name("stage.css")
@@ -22,10 +22,10 @@ def page(file):
 
 
 class Sight:
-    def __init__(self, r, file, text):
-        """r: what the compiler knows of the program, whose text is that of the file as it was started."""
-        self.file, self.text = Path(file), text
-        self.ways = flow.ways(r, self.file, text)
+    def __init__(self, r, file, texts):
+        """r: what the compiler knows of the program, whose texts are those of its files as it was started: {file: text}."""
+        self.file, self.texts = Path(file), texts
+        self.ways = flow.ways(r, self.file, texts[self.file.name])
         self.lock = threading.Lock()
         self.url, self.program, self.got, self.note = None, {}, None, ""
         self.fix = None  # the name of the file with the answer that was chosen last
@@ -120,7 +120,7 @@ class Sight:
             if not can:
                 hint.append(say("To take the repair out, start it again: this computer cannot ask who is there", "고친 것을 빼려면 껐다 켜세요. 이 컴퓨터는 본인인지 물을 수 없습니다"))
         try:
-            same = self.file.read_text(encoding="utf-8") == self.text
+            same = all(self.file.with_name(n).read_text(encoding="utf-8") == t for n, t in self.texts.items())
         except (OSError, UnicodeDecodeError):
             same = False
         if not same and not kept and not s["ended"]:
@@ -135,11 +135,12 @@ class Sight:
     def give(self, korean):
         """The chosen answer on its way into the program itself. That it has arrived is found out here, whatever the coding AI says."""
         fix = self.fix
-        if not fix or Path(fix).name != fix:
+        if not fix or not several.told(fix):
             return None
-        path = self.file.with_name(fix)
+        path = self.file.parent / fix
+        theirs = [path] if path.parent == self.file.parent else sorted(path.parent.glob("*.naya"))
         try:
-            texts = fix, path.read_bytes(), self.file.read_bytes()
+            texts = fix, *(p.read_bytes() for p in theirs), *(_bytes(self.file.with_name(n)) for n in dict.fromkeys([*self.texts, *(self.looked[1].files if self.looked[1] else ())]))
         except OSError:
             texts = fix, None, None
         if self.looked[0] != texts:
@@ -285,10 +286,17 @@ class Sight:
         return say("It tells what stops; a person starts the repair", "멈추면 알립니다. 고치기는 사람이 시작합니다") if mend else say("It tells what stops; repairs are off", "멈추면 알립니다. 고치기는 꺼져 있습니다")
 
 
+def _bytes(path):
+    try:
+        return path.read_bytes()
+    except OSError:
+        return None
+
+
 class Live(Sight):
     def __init__(self, r, file, out, wake, record=None):
         """r: what the compiler knows of the program that was started. wake(): somebody should look again. record: of the one server that is meant."""
-        super().__init__(r, file, Path(file).read_text(encoding="utf-8"))
+        super().__init__(r, file, {n: Path(file).with_name(n).read_text(encoding="utf-8") for n in several.own(r)})
         self.out, self.wake, self.over, self.record, self.gone = Path(out), wake, False, record, False
         self.ear = threading.Thread(target=self.follow, daemon=True)
         self.ear.start()

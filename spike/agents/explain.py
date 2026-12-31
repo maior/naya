@@ -24,7 +24,7 @@ from urllib.parse import quote
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "naya"))
 import differ
-from nayac import ai, compile_source, project, vfs, web
+from nayac import ai, project, several, vfs, web
 from nayac.ai import NoAnswer
 from nayac.errors import NayaError
 from nayac.reqs import TEST
@@ -63,6 +63,8 @@ repairs: 2 or 3 different answers to that question, each complete by itself, the
   would stop, only compares values and calls no function, and holds nothing but a throw or the return of a refusal with a reason. The statement
   itself stays as it is. Besides, only `throws`, `?` and `catch` are added, where the refusal has to pass on its way to the answer.
 """
+ONE = ('"changes": [{"old"', '"old" is text of the program, copied')
+EACH = ('"changes": [{"file": "..", "old"', '"file" names one of the files below, "old" is text of it, copied')  # in their place when there are several
 
 
 class Wrong(Exception):
@@ -74,17 +76,23 @@ class Option:
     title: str
     gets: str
     requirement: str
-    text: str                    # the whole program with it, its requirement and its test
+    texts: dict                  # the whole program with it, its requirement and its test: {file: text}
     status: int                  # of what the last request gets
     body: str
     difference: differ.Difference
-    bare: str = ""               # the whole program with nothing but the changes
+    bare: dict = field(default_factory=dict)  # the whole program with nothing but the changes
     built: bool = False
+
+    @property
+    def text(self):
+        """Of the file that is started."""
+        return next(iter(self.texts.values()))
 
 
 @dataclass
 class Explained:
     line: int | None = None
+    file: str | None = None      # in which that line is
     cause: str | None = None
     question: str | None = None
     asked: list = field(default_factory=list)    # [(method, target, body)]
@@ -101,47 +109,81 @@ class Beside:
     """A program for verified(): only where it lies counts."""
     path: Path
 
+    @property
+    def home(self):
+        return self.path
+
 
 class Program:
     def __init__(self, path, beside=None, swap=False):
         """beside: where the files lie that it starts with, if not beside it. swap: as in seen.Program."""
         self.path = Path(path)
-        self.text = self.path.read_text(encoding="utf-8")
-        self.compiled = compile_source(self.text, str(self.path))
-        self.stops = (compile_source(self.text, str(self.path), fmt=True, swap=True) if swap else self.compiled).lens["stops"]
+        self.home = Path(beside or path).with_name(self.path.name)  # where it is meant to lie
+        self.compiled, self.texts = several.read(self.path, self.home)
+        self.stops = (several.compiled(self.texts, self.home, swap=True) if swap else self.compiled).lens["stops"]
         self.start = vfs.start_files(Path(beside) if beside else self.path)
-        self.alone = len(self.compiled.lens["modules"]) == 1
+        self.packages = {m["file"]: m["package"] for m in self.compiled.lens["modules"] if "package" in m}
 
-    def with_text(self, text):
-        return compile_source(text, str(self.path), fmt=False)
+    @property
+    def src(self):
+        """All that is written in it."""
+        return "\n".join(self.texts.values())
+
+    def with_texts(self, texts):
+        return several.compiled(texts, self.home, fmt=False)
 
     def lines(self, event):
-        """The lines of the program in which this stop can have happened."""
+        """The places of the program, (file, line), in which this stop can have happened."""
         stops = self.stops
         rust = event.get("rust", "")
         at = int(rust.split(":")[1]) if rust.startswith("main.rs:") else None
-        exact = {s["naya_pos"][0] for s in stops if at in s["rust_lines"]}
+        place = lambda s: (s["naya_file"], s["naya_pos"][0])
+        exact = {place(s) for s in stops if at in s["rust_lines"]}
         if exact:
             return exact
         # it stopped in a part that belongs to the language: any stop that this address leads to
-        return {s["naya_pos"][0] for s in stops if any(re.sub(r"\{\w+\}", "{}", a) == event.get("address") for a in s.get("addresses", ()))}
+        return {place(s) for s in stops if any(re.sub(r"\{\w+\}", "{}", a) == event.get("address") for a in s.get("addresses", ()))}
 
 
 # ---------------------------------------------------------------- asking
+def named(texts, file, line):
+    """How a line is called: with its file, when there are several."""
+    return f"line {line}" + (f" of {file}" if len(texts) > 1 else "")
+
+
+def at_line(texts, file, line):
+    return f"{named(texts, file, line)}: {texts[file].split(chr(10))[line - 1].strip()}"
+
+
+def form(text, texts):
+    """The form of the answer, for a program of these files."""
+    if len(texts) > 1:
+        for one, each in zip(ONE, EACH, strict=True):
+            text = text.replace(one, each)
+    return text
+
+
+def code(texts, packages=()):
+    """The program as the model reads it."""
+    if len(texts) == 1:
+        return f"```naya\n{next(iter(texts.values()))}\n```\n"
+    more = f"What it takes from the package{'s' * (len(packages) > 1)} {', '.join(packages)} is not shown here and stays as it is.\n" if packages else ""
+    return f"The program has {len(texts)} files, and {next(iter(texts))} is the one that is started. No other file may be added.\n{more}\n" + "\n".join(f"{n}:\n```naya\n{t}\n```\n" for n, t in texts.items())
+
+
 def question(p, event, lines, language, wrong=None):
-    code = p.text.split("\n")
-    where = "\n".join(f"line {n}: {code[n - 1].strip()}" for n in sorted(lines))
+    where = "\n".join(at_line(p.texts, *at) for at in sorted(lines))
     again = f"\nYour last answer was not used: {wrong}\n" if wrong else ""
     return (f"The program below was running. A request to {event['address']} stopped it, {event.get('count', 1)} time(s), here:\n{where}\n"
-            f"What was in the request was not kept.\n{again}\n{FORM}Write cause, question, title, gets and requirement in {LANGUAGES[language]}.\n\n"
-            f"```naya\n{p.text}\n```\n")
+            f"What was in the request was not kept.\n{again}\n{form(FORM, p.texts)}Write cause, question, title, gets and requirement in {LANGUAGES[language]}.\n\n"
+            f"{code(p.texts, dict.fromkeys(p.packages.values()))}")
 
 
 PLAIN = """Your last answer was used, but not one of its repairs may be put in without a person. It was asked for a plain refusal, and {mine}
 That is not proved to be safe: {why}
 Give only the plain refusal once more, so that it can be proved: the same requests, cause and question, and one repair in "repairs", of the kind
 "refuse". Its `if` stands in the function {fn}, directly in front of this statement, which stays as it is, and not in a function that calls it:
-line {line}: {code}
+{line}
 Its condition is as simple as it can be, such as `n == 0` in front of a division by n. Nothing else is put in: no `let`, no function, no struct.
 """
 
@@ -149,7 +191,7 @@ Its condition is as simple as it can be, such as `n == 0` in front of a division
 def plainly(p, event, lines, language, stop, r, why):
     """The question for the plain refusal alone. r: the repair that was meant to be it, if there was one; why it cannot be proved."""
     mine = f"it gave this:\n{json.dumps(r['changes'], ensure_ascii=False)}" if r else "it gave none."
-    return PLAIN.format(mine=mine, why=why, fn=stop.fn, line=stop.line, code=p.text.split("\n")[stop.line - 1].strip()) + "\n" + question(p, event, lines, language)
+    return PLAIN.format(mine=mine, why=why, fn=stop.fn, line=at_line(p.texts, stop.file, stop.line)) + "\n" + question(p, event, lines, language)
 
 
 def ask(env, text, seconds, spent=None, choice=None):
@@ -192,6 +234,8 @@ def repairs(given):
             raise Wrong('a repair needs a "kind", "answer" or "refuse", and a list of "changes"')
         if not all(isinstance(c, dict) and isinstance(c.get("old"), str) and c["old"].strip() and isinstance(c.get("new"), str) for c in r["changes"]):
             raise Wrong('a change needs "old" and "new", both texts')
+        if not all(isinstance(c.get("file", ""), str) for c in r["changes"]):
+            raise Wrong('the "file" of a change is a name')
         some.append({"kind": r["kind"], "changes": r["changes"], **{k: sentence(r.get(k), k) for k in ("title", "gets", "requirement")}})
     return some
 
@@ -206,56 +250,76 @@ def halts(p, lines, asked):
         raise Wrong(f"the requests did not stop the program: the last one was answered with {told}")
     if got.stop.at != len(base) + len(asked) - 1:
         raise Wrong("the program stopped before the last of the requests")
-    if got.stop.line not in lines:
-        raise Wrong(f"the requests stopped the program in line {got.stop.line} and not in line {', '.join(map(str, sorted(lines)))}")
+    if (got.stop.file, got.stop.line) not in lines:
+        raise Wrong(f"the requests stopped the program in {named(p.texts, got.stop.file, got.stop.line)} and not in {', '.join(named(p.texts, *at) for at in sorted(lines))}")
     return got.stop
 
 
-def changed(text, changes):
-    kept = [ln.strip() for ln in text.split("\n") if KEPT.match(ln)]
-    new = text
+def changed(texts, changes):
+    """{file: text} with these changes in it, or Wrong. In which file a change is has only to be said when its text stands in more than one."""
+    kept = lambda texts: {f: [ln.strip() for ln in t.split("\n") if KEPT.match(ln)] for f, t in texts.items()}
+    new = dict(texts)
     for c in changes:
-        n = new.count(c["old"])
-        if n != 1:
+        file = c.get("file") if len(texts) > 1 else None
+        if file and file not in new:
+            raise Wrong(f"there is no file {file[:80]!r} in the program, only {', '.join(new)}")
+        found = [f for f in ([file] if file else new) for _ in range(new[f].count(c["old"]))]
+        if len(found) != 1:
             short = c["old"].strip().split("\n")[0][:80]
-            raise Wrong(f"the old text {short!r} is not in the program" if not n else f"the old text {short!r} stands there more than once")
-        new = new.replace(c["old"], c["new"])
-    if [ln.strip() for ln in new.split("\n") if KEPT.match(ln)] != kept:
+            raise Wrong(f"the old text {short!r} is not in {file or 'the program'}" if not found else f"the old text {short!r} stands there more than once")
+        new[found[0]] = new[found[0]].replace(c["old"], c["new"])
+    if kept(new) != kept(texts):
         raise Wrong("a line with a requirement, one of the tests or a call was changed")
     return new
 
 
+def same_files(texts, r):
+    """Or Wrong: what another file does, nobody has looked at."""
+    if more := set(several.own(r)) ^ texts.keys():
+        raise Wrong(f"it is to have the same files as before, and not {', '.join(sorted(more))}")
+
+
 def tried(p, stop, asked, r):
     """The Option that a repair is, or Wrong."""
-    text = changed(p.text, r["changes"])
+    texts = changed(p.texts, r["changes"])
     try:
-        new = p.with_text(text)
+        new = p.with_texts(texts)
     except NayaError as e:
         raise Wrong(f"it does not compile: {e}") from None
+    same_files(texts, new)
     base = [tuple(c[:3]) for c in p.compiled.program.calls]
     if differ.run(p.compiled, base, p.start).answers != differ.run(new, base, p.start).answers:
         raise Wrong("an example of the program is answered differently")
-    d = differ.compare(p.compiled, new, p.text, asked, p.start)
+    d = differ.compare(p.compiled, new, p.src, asked, p.start)
     if d.answer in (None, differ.STOPPED):
         raise Wrong("it still stops")
-    if any(c.line == stop.line for c in d.still):
-        c = next(c for c in d.still if c.line == stop.line)
+    if c := next((c for c in d.still if (c.file, c.line) == (stop.file, stop.line)), None):
         raise Wrong(f"it still stops there, for {' '.join(c.asked[-1]).strip()}")
     if (d.answer[0] < 400) != (r["kind"] == "answer"):
         raise Wrong(f"it says {r['kind']}, and the request gets status {d.answer[0]}")
     if d.answer[0] >= 500:
         raise Wrong(f"the request gets an error ({d.answer[0]})")
-    return Option(r["title"], r["gets"], r["requirement"], handed(new, text, base, asked, stop.fn, r["requirement"], p.start), *d.answer, d, text)
+    return Option(r["title"], r["gets"], r["requirement"], handed(new, texts, base, asked, stop, r["requirement"], p.start), *d.answer, d, texts)
 
 
-def handed(new, text, base, asked, fn, requirement, start):
-    """The repaired program with the decision above the function that stopped and the requests as calls. They are tests too, where the
-    tests that are there cover the lines before them: a test counts lines of the output."""
-    lines = text.split("\n")
+def number(texts, kind, letter):
+    """One that no comment of this kind has in any file."""
+    return 1 + max((int(n) for t in texts.values() for ln in t.split("\n") for n in re.findall(rf"//\s*{kind}\s+(?:\w+\s+)?{letter}(\d+)\b", ln)), default=0)
 
-    def number(kind, letter):
-        return 1 + max((int(n) for ln in lines for n in re.findall(rf"//\s*{kind}\s+(?:\w+\s+)?{letter}(\d+)\b", ln)), default=0)
-    req, call, test = number("req", "R"), number("call", "C"), 1 + max((int(n) for ln in lines for n in re.findall(r"//\s*test\s+T(\d+)\b", ln)), default=0)
+
+def required(texts, file, fn, name, requirement):
+    """The texts with the decision above the function in that file."""
+    lines = texts[file].split("\n")
+    above = next(k for k, ln in enumerate(lines) if re.match(rf"\s*fn\s+{re.escape(fn)}\b", ln))
+    return {**texts, file: "\n".join([*lines[:above], f"// req {name}: {requirement}", *lines[above:]])}
+
+
+def handed(new, texts, base, asked, stop, requirement, start):
+    """The repaired program with the decision above the function that stopped and the requests as calls in the file that is started. They are tests too, where
+    the tests that are there cover the lines before them: a test counts lines of the output."""
+    first = next(iter(texts))
+    lines, req, call = texts[first].split("\n"), f"R{number(texts, 'req', 'R')}", number(texts, "call", "C")
+    test = 1 + max((int(n) for t in texts.values() for ln in t.split("\n") for n in re.findall(r"//\s*test\s+T(\d+)\b", ln)), default=0)
     calls = [k for k, ln in enumerate(lines) if web.CALL.match(ln)]
     main = next(k for k, ln in enumerate(lines) if re.match(r"\s*fn\s+main\b", ln))
     answers = differ.run(new, [*base, *asked], start).answers[len(base):]
@@ -265,10 +329,9 @@ def handed(new, text, base, asked, fn, requirement, start):
     more = {(calls[-1] + 1 if calls else main): [f"// call C{call + k}: {' '.join(q).strip()}" for k, q in enumerate(asked)]}
     if covered:
         at = tests[-1] + 1 if tests else max(more)
-        more[at] = more.get(at, []) + [f"// test T{test + k} R{req}: {x}" for k, x in enumerate(expected)]
-    above = next(k for k, ln in enumerate(lines) if re.match(rf"\s*fn\s+{re.escape(fn)}\b", ln))
-    more[above] = more.get(above, []) + [f"// req R{req}: {requirement}"]
-    return "\n".join(x for k, ln in enumerate(lines) for x in [*more.get(k, []), ln])
+        more[at] = more.get(at, []) + [f"// test T{test + k} {req}: {x}" for k, x in enumerate(expected)]
+    out = {**texts, first: "\n".join(x for k, ln in enumerate(lines) for x in [*more.get(k, []), ln])}
+    return required(out, stop.file, stop.fn, req, requirement)
 
 
 def _prints(r):
@@ -276,15 +339,21 @@ def _prints(r):
     return any(isinstance(e, Call) and e.name == "print" for f in r.program.fns for e in walk_exprs(f.body))
 
 
-def verified(p, text, work, name, env):
+def verified(p, texts, work, name, env):
     """Does Rust build it, and do its tests pass? Or Wrong."""
+    first, target = f"{name}.naya", work / "target"
+    if len(texts) > 1:  # they know each other by their names, so each version has a folder; and one for cargo, for all versions are called the same
+        work, first = work / name, p.path.name
+        shutil.rmtree(work, ignore_errors=True)
+        target = work / "target"
     work.mkdir(parents=True, exist_ok=True)
-    (work / f"{name}.naya").write_text(text, encoding="utf-8")
-    for beside in (p.path.with_suffix(".files"), p.path.with_suffix(".web")):
-        if beside.is_dir() and not (work / f"{name}{beside.suffix}").exists():
-            shutil.copytree(beside, work / f"{name}{beside.suffix}")
-    done = subprocess.run([sys.executable, str(NAYA), "verify", f"{name}.naya", "--out", name], cwd=work, capture_output=True, encoding="utf-8", errors="replace",
-                          env={**env, "CARGO_TARGET_DIR": str((work / "target").resolve())}, timeout=300)
+    several.write(texts if len(texts) > 1 else {first: next(iter(texts.values()))}, work)
+    for beside in (p.home.with_suffix(".files"), p.home.with_suffix(".web")):
+        there = (work / first).with_suffix(beside.suffix)
+        if beside.is_dir() and not there.exists():
+            shutil.copytree(beside, there)
+    done = subprocess.run([sys.executable, str(NAYA), "verify", first, "--out", "out" if len(texts) > 1 else name], cwd=work, capture_output=True, encoding="utf-8", errors="replace",
+                          env={**env, "CARGO_TARGET_DIR": str(target.resolve())}, timeout=300)
     if done.returncode:
         raise Wrong(f"it does not pass naya verify: {(done.stdout + done.stderr).strip()[-300:]}")
 
@@ -293,15 +362,18 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
     """Explained. told(step) hears how far it is: "ask", "try", "build". prove(p, option): None when it may be put in without a person, or why not;
     where none may, the plain refusal is asked for once more. choice: the model that a person has chosen (nayac/ai.py)."""
     env, begun = dict(os.environ if env is None else env), time.monotonic()
-    work = Path(work or p.path.parent / "out/repairs")
+    work = Path(work or p.path.parent / "out/repairs") if not p.packages else p.home.parent / "out/repairs"  # there its naya.toml is found
     lines = p.lines(event)
-    out = Explained(min(lines) if len(lines) == 1 else None, program=p)
+    out = Explained(program=p)
+    if len(lines) == 1:
+        [(out.file, out.line)] = lines
     if not lines:
         out.why = "the record does not say where it stopped"
         return out
-    if not p.alone:
-        out.why = "the program has several files, and only one can be repaired so far"
+    if not (mine := {at for at in lines if at[0] in p.texts}):
+        out.why = f"it stopped in the package {p.packages[min(lines)[0]]}, and the code of a package is not repaired here"
         return out
+    lines = mine
     warm = threading.Thread(target=_warm, args=(p, work, env), daemon=True) if build else None
     if warm:  # the first build takes longest, and waits for nobody
         warm.start()
@@ -322,7 +394,7 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
                 break
             continue
         best = said
-        out.line, out.why, out.options, out.dropped = stop.line, None, [], []
+        out.file, out.line, out.why, out.options, out.dropped = stop.file, stop.line, None, [], []
         good = []
         for r in said["repairs"]:
             try:
@@ -365,7 +437,7 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
 def _built(p, o, work, name, env):
     """None, or why it cannot be used."""
     try:
-        verified(p, o.text, work, name, env)
+        verified(p, o.texts, work, name, env)
         o.built = True
     except Wrong as e:
         return f"{o.title}: {e}"
@@ -373,7 +445,7 @@ def _built(p, o, work, name, env):
 
 def _warm(p, work, env):
     try:
-        verified(p, p.text, work, "before", env)
+        verified(p, p.texts, work, "before", env)
     except (Wrong, OSError, subprocess.SubprocessError):
         pass  # then the repairs say what is wrong
 

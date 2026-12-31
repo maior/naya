@@ -392,7 +392,7 @@ An [MCP](https://modelcontextprotocol.io) server over stdio (also installed as `
 | `guide` | The language guide |
 | `compile` | Every error with its line and what to write instead, or the functions and the requirements no test shows |
 | `run` | The program's output and exit code for given arguments and input, and the result of its `// test` comments |
-| `chosen` | The answer that a person chose for a stop (`NAME.fix.naya`), and whether the program itself keeps it by now |
+| `chosen` | The answer that a person chose for a stop (`NAME.fix.naya`, or the folder `NAME.fix`), and whether the program itself keeps it by now |
 | `decisions` | What the compiler decided about a function, why, and the Rust it wrote |
 | `review` | Starts a verification, which opens the tools below |
 

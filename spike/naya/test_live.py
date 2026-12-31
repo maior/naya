@@ -524,6 +524,38 @@ def test_what_was_kept_as_a_file_can_be_given_back_too(said, tmp_path):
     assert said.live.view(False)["ops"]["give"] is None
 
 
+TWO = {"card.naya": "import parts\n\n" + CARD.replace("fn monthly(amount: Int, months: Int) -> Int = amount / months\n", ""), "parts.naya": "fn monthly(amount: Int, months: Int) -> Int = amount / months\n"}
+FIXED_TWO = {"card.naya": TWO["card.naya"] + "\n// call C1: POST /payments 12\n// test T1 R2: 201 4\n",
+             "parts.naya": "// req R2: Nothing is refused.\nfn monthly(amount: Int, months: Int) -> Int {\n    if months == 0 { return amount }\n    return amount / months\n}\n"}
+
+
+def test_a_program_of_several_files_is_followed_in_all_of_them(said, tmp_path):
+    def put(texts, folder=tmp_path):
+        folder.mkdir(exist_ok=True)
+        for n, t in texts.items():
+            (folder / n).write_text(t, encoding="utf-8")
+    put(TWO)
+    put(FIXED_TWO, tmp_path / "card.fix")
+    said.live.close()
+    said.live = live.Live(compiled(TWO["card.naya"], said.live.file), said.live.file, said.live.out, lambda: None)
+    now = {"by": "person", "key": KEY, "option": 0, "title": "t", "gets": "g", "status": 201, "file": "card.fix/card.naya", "at": NOW, "question": "q", "stop": {}, "others": []}
+    said.says(heal={"able": True, "why": None, "step": None, "back": False, "error": None, "now": now})
+    s = said.until(lambda s: s["ops"]["give"])
+    assert (s["ops"]["give"]["state"], s["ops"]["give"]["file"]) == ("open", "card.fix/card.naya") and str(tmp_path / "card.fix/card.naya") in s["ops"]["give"]["request"]
+    assert "has changed since" not in s["hint"]
+    put({"parts.naya": TWO["parts.naya"] + "// mine\n"})
+    assert "has changed since" in said.live.view(False)["hint"]
+    put(FIXED_TWO)
+    s = said.live.view(False)
+    assert s["ops"]["give"]["state"] == "kept" and "next start" in s["hint"] and "has changed since" not in s["hint"]
+    put({"parts.naya": TWO["parts.naya"]})  # and taken out again, only in the other file
+    assert said.live.view(False)["ops"]["give"]["state"] == "open"
+    for name in (f"../{tmp_path.name}/card.fix/card.naya", "../card.fix/card.naya", "card.fix/../card.naya", "card.fix/parts.naya", "/card.fix/card.naya", "other.fix/card.naya", "card.fix\\card.naya", "card.fix"):  # a name, never a way somewhere else
+        said.says(heal={"able": True, "why": None, "step": None, "back": False, "error": None, "now": {**now, "file": name}})
+        said.until(lambda s, name=name: name in s["hint"])
+        assert said.live.view(False)["ops"]["give"] is None, name
+
+
 def test_where_a_person_asks_the_ai_the_way_leads_from_the_question_to_the_choice(said):
     mend = {"left": 3, "jobs": {}}
     said.says(groups=[STOP], mend=mend)
