@@ -88,6 +88,49 @@ def test_what_is_handed_over_holds_the_decision_and_a_test_of_it(why):
     assert all(ln in text for ln in CARD.split("\n") if ln.startswith("// "))
 
 
+COUNTED = ("    }?\n}", "    }?\n    print(\"${book.paid.size} paid\")\n}")
+LAST = "// test T6 R4: 1 paid\n"
+
+
+def counted(*more):
+    src = CARD.replace(*COUNTED).replace("fn main()", LAST + "fn main()")
+    for old, new in more:
+        assert src.count(old) == 1
+        src = src.replace(old, new)
+    return src
+
+
+def test_a_test_of_what_is_printed_after_the_server_still_fits(why):
+    """Tests count the lines of the output: the new answer comes before what main prints at the end, and so does its test."""
+    text = why(with_(repairs=[REFUSE]), src=counted()).options[0].text
+    new = '// test T7 R5: 400 {"error":"months must not be 0"}\n'
+    assert "// call C6: POST /payments" in text and new + LAST in text
+
+
+def test_a_request_that_changes_what_an_old_test_says_is_left_out(why):
+    """It would be paid, and the last test counts what is paid: no test of a person is changed, and none is made to fail."""
+    text = why(with_(repairs=[WHOLE]), src=counted()).options[0].text
+    assert "// call C6" not in text and "// test T7" not in text and LAST in text and "// req R5: Zero months is paid at once." in text
+
+
+def test_what_main_prints_before_the_server_is_counted_too(why):
+    src = counted(("    var book = Book(mapOf(), mapOf())\n", "    var book = Book(mapOf(), mapOf())\n    print(\"open\")\n"), ("// test T1 R2", "// test T0 R4: open\n// test T1 R2"))
+    assert '// test T7 R5: 400 {"error":"months must not be 0"}\n' + LAST in why(with_(repairs=[REFUSE]), src=src, line=21).options[0].text
+
+
+def test_requests_without_tests_get_none(why):
+    """The new answer is line 6, and there is no test of line 5: a test in its place would be compared with another answer."""
+    gone = next(ln + "\n" for ln in CARD.split("\n") if ln.startswith("// test T5"))
+    text = why(with_(repairs=[REFUSE]), src=CARD.replace(gone, "")).options[0].text
+    assert "// call C6: POST /payments" in text and " R5: 400" not in text
+
+
+@quick
+def test_a_repair_beside_a_test_of_the_end_is_built_and_passes(why):
+    x = why(with_(repairs=[WHOLE, REFUSE]), src=counted(), built=True)
+    assert len(x.options) == 2 and all(o.built for o in x.options), x.dropped
+
+
 def test_a_plain_refusal_is_always_asked_for(why):
     """It is the one that the agent may put in by itself (heal.safe)."""
     why(SAID)

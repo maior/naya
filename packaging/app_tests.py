@@ -122,6 +122,10 @@ class App:
         """The naya home of each project that is open."""
         return [pid for pid, c in self.children().items() if " home " in c]
 
+    def stayed(self, had):
+        """What is still there of {process id: command}, in words."""
+        return [had[pid] for pid in self.alive(list(had))]
+
     def gone(self, pids, seconds):
         end = time.monotonic() + seconds
         while (left := self.alive(pids)) and time.monotonic() < end:
@@ -142,7 +146,7 @@ def start(built, tmp_path, request):
         a.p.kill()
         a.p.wait()
         if had and not a.gone(had, 20):
-            stayed = [had[pid] for pid in a.alive(list(had))] if os.name == "nt" else a.alive(list(had))
+            stayed = a.stayed(had)
             for pid in had:
                 try:
                     kill(pid)

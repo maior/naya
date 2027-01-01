@@ -233,6 +233,105 @@ fn main() throws {
     assert run(["POST /three/9", "GET /size"], src) == ([STOP, "200 0"], 0)
 
 
+DRAFT = '''struct Sale(id: Int, amount: Int, fee: Int)
+
+struct State(sales: List<Sale>, left: Int)
+
+fn raise(sales: List<Sale>, by: Int) {
+    for s in sales {
+        s.fee = 60 / (s.id - by)
+    }
+}
+
+fn fees(s: State, by: Int) {
+    raise(s.sales, by)
+}
+
+fn loop(s: State, by: Int) -> Response {
+    var next = s
+    for x in next.sales {
+        x.fee = 60 / (x.id - by)
+    }
+    s.sales = next.sales
+    return Response(200, "${next.left}")
+}
+
+fn inner(s: State, by: Int) -> Response {
+    var next = s
+    next.left = 1
+    fees(next, by)
+    s.left = next.left
+    return Response(200, "ok")
+}
+
+fn commits(s: State, by: Int) -> Response {
+    var next = s
+    for x in next.sales {
+        x.fee = 1
+    }
+    s.sales = next.sales
+    return Response(200, "${60 / (by - 2)}")
+}
+
+fn real(s: State, by: Int) -> Response {
+    var next = s
+    for x in s.sales {
+        x.fee = 60 / (x.id - by)
+    }
+    return Response(200, "${next.left}")
+}
+
+fn part(s: State, by: Int) -> Response {
+    for x in s.sales {
+        var mine = x
+        mine.fee = 1
+        mine.fee = 60 / (x.id - by)
+    }
+    return Response(200, "${s.left}")
+}
+
+fn lower(sales: List<Sale>, by: Int) {
+    for s in sales {
+        s.fee = 60 / (s.id - by)
+    }
+}
+
+fn both(s: State, by: Int) -> Response {
+    var next = s
+    lower(next.sales, 9)
+    lower(s.sales, by)
+    return Response(200, "ok")
+}
+
+fn main() throws {
+    var s = State([Sale(1, 10, 0), Sale(2, 20, 0)], 5)
+    serve(0) {
+        "GET /all" -> Response(200, toJson(s))
+        "POST /loop/{n}" -> loop(s, toInt(n) catch e -> 0)
+        "POST /inner/{n}" -> inner(s, toInt(n) catch e -> 0)
+        "POST /commits/{n}" -> commits(s, toInt(n) catch e -> 0)
+        "POST /real/{n}" -> real(s, toInt(n) catch e -> 0)
+        "POST /part/{n}" -> part(s, toInt(n) catch e -> 0)
+        "POST /both/{n}" -> both(s, toInt(n) catch e -> 0)
+    }?
+}
+'''
+ALL = '200 {"sales":[{"id":1,"amount":10,"fee":0},{"id":2,"amount":20,"fee":0}],"left":5}'
+
+
+@pytest.mark.parametrize("what", ["loop", "inner", "part"])
+def test_a_stop_while_a_draft_is_filled_costs_one_answer(what):
+    """The items of a copy are a copy too, also in a function that is only ever given one. It stops at the second item, when the first was changed."""
+    assert run([f"POST /{what}/2", "GET /all"], DRAFT) == ([STOP, ALL], 0)
+    assert run([f"POST /{what}/7"], DRAFT)[0][0].startswith("200 ")
+
+
+@pytest.mark.parametrize("what", ["commits", "real", "both"])
+def test_a_stop_after_the_ledger_itself_was_changed_still_ends_it(what):
+    """Also when there is a draft beside it, and when the same function is given the draft first."""
+    assert run([f"POST /{what}/2", "GET /all"], DRAFT) == ([STOP], 101)
+
+
 def test_random_servers_never_go_on_with_another_ledger():
     n, faults = fuzz_untouched.batch((range(25), False, None))
     assert faults == [] and n["goes on"] > 20 and n["ends, and something had changed"] > 5
@@ -247,8 +346,9 @@ def test_a_program_without_a_server_is_the_same_as_ever():
 def test_only_what_changes_something_is_marked_and_once_is_enough():
     rust = compile_source(CARD, "card.naya").rust
     body = {m[1]: m[2] for m in re.finditer(r"\nfn (\w+)[^\n]*\{\n(.*?)\n\}", rust, re.DOTALL)}
+    # fill() is only ever given a list of the request itself: nothing to take note of
     marks = {k: v.count("::changed();") for k, v in body.items() if k != "main"}
-    assert {k: n for k, n in marks.items() if n} == {"pay": 1, "late": 1, "fill": 1, "within": 1, "number": 1, "draft": 1, "every": 1, "second": 1, "keep": 1}
+    assert {k: n for k, n in marks.items() if n} == {"pay": 1, "late": 1, "within": 1, "number": 1, "draft": 1, "every": 1, "second": 1, "keep": 1}
     assert body["pay"].index("card.left -=") < body["pay"].index("::changed();") < body["pay"].index("payments.push")
 
 
@@ -266,6 +366,12 @@ def test_rust_and_the_interpreter_agree_on_who_goes_on(tmp_path):
     calls = ["GET /look/0", "GET /left", *(x for w in GOES_ON for x in (f"POST /{w}/0", "GET /left"))]
     lines, code = told(tmp_path, [*calls, " x 6: POST /pay/0", "POST /pay/2", "POST /pay/2", "POST /every/0", "POST /second/1", "GET /left", "POST /second/2", "GET /left"])
     assert code == 101 and lines == [*[STOP, "200 1000 0 0"] * (1 + len(GOES_ON)), "6 x 500", "201 50", "201 50", STOP, STOP, "200 800 2 0", STOP]
+
+
+@native
+def test_rust_and_the_interpreter_agree_on_drafts(tmp_path):
+    lines, code = told(tmp_path, [x for w in ("loop", "inner", "part") for x in (f"POST /{w}/2", "GET /all")] + ["POST /both/2", "GET /all"], DRAFT)
+    assert code == 101 and lines == [STOP, ALL] * 3 + [STOP]
 
 
 @pytest.fixture(scope="module")

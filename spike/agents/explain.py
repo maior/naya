@@ -27,6 +27,7 @@ import differ
 from nayac import ai, project, several, vfs, web
 from nayac.ai import NoAnswer
 from nayac.errors import NayaError
+from nayac.interp import OutOfFuel, run_program
 from nayac.reqs import TEST
 
 GUIDE = Path(__file__).resolve().parent.parent / "agent/guide.md"
@@ -318,7 +319,8 @@ def required(texts, file, fn, name, requirement):
 
 def handed(new, texts, base, asked, stop, requirement, start):
     """The repaired program with the decision above the function that stopped and the requests as calls in the file that is started. They are tests too, where
-    the tests that are there cover the lines before them: a test counts lines of the output."""
+    the tests that are there cover the lines before them: a test counts lines of the output. Where the requests would change what one of these tests says
+    (how much is saved at the end), they are left out: the tests of a person stay as they are, and they pass."""
     first = next(iter(texts))
     lines, req, call = texts[first].split("\n"), f"R{number(texts, 'req', 'R')}", number(texts, "call", "C")
     test = 1 + max((int(n) for t in texts.values() for ln in t.split("\n") for n in re.findall(r"//\s*test\s+T(\d+)\b", ln)), default=0)
@@ -327,18 +329,31 @@ def handed(new, texts, base, asked, stop, requirement, start):
     answers = differ.run(new, [*base, *asked], start).answers[len(base):]
     expected = [web.line(s, b).removesuffix("\n") for s, b in answers]
     tests = [k for k, ln in enumerate(lines) if TEST.match(ln)]
-    covered = len(tests) == len(calls) and not any("\n" in x for x in expected) and not _prints(new)
-    more = {(calls[-1] + 1 if calls else main): [f"// call C{call + k}: {' '.join(q).strip()}" for k, q in enumerate(asked)]}
-    if covered:
-        at = tests[-1] + 1 if tests else max(more)
-        more[at] = more.get(at, []) + [f"// test T{test + k} {req}: {x}" for k, x in enumerate(expected)]
+    at = calls[-1] + 1 if calls else main
+    more = {at: [f"// call C{call + k}: {' '.join(q).strip()}" for k, q in enumerate(asked)]}
+    was = printed(new, start)
+    now = printed(new, start, web.calls("\n".join([*(lines[k] for k in calls), *more[at]]), new.program, first))
+    row = next((k for k in range(len(was), -1, -1) if was[:k] == now[:k] and now[k:k + len(expected)] == expected), None)  # the first line of the new answers
+    counted = sum(t["order"] is not None for t in new.lens["tests"])
+    if row is None or was[row:counted] != now[row + len(expected):counted + len(expected)]:
+        more = {}
+    elif row <= len(tests):
+        to = tests[row] if row < len(tests) else tests[-1] + 1 if tests else at
+        more[to] = more.get(to, []) + [f"// test T{test + k} {req}: {x}" for k, x in enumerate(expected)]
     out = {**texts, first: "\n".join(x for k, ln in enumerate(lines) for x in [*more.get(k, []), ln])}
     return required(out, stop.file, stop.fn, req, requirement)
 
 
-def _prints(r):
-    from nayac.nodes import Call, walk_exprs
-    return any(isinstance(e, Call) and e.name == "print" for f in r.program.fns for e in walk_exprs(f.body))
+def printed(r, start, calls=None):
+    """The lines that a checked run of the program prints: its answers, and what main prints before and after them."""
+    was = r.program.calls
+    try:
+        r.program.calls = was if calls is None else calls
+        return run_program(r.program, start=start, fuel=differ.FUEL).stdout.split("\n")[:-1]
+    except OutOfFuel:
+        raise Wrong("it takes too long to try it with the requests in its tests") from None
+    finally:
+        r.program.calls = was
 
 
 def verified(p, texts, work, name, env):

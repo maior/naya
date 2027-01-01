@@ -5,7 +5,8 @@ A request of an address that may change something takes note of its first change
 
 touch = "after": the statement is one change that is made whole or not at all, whatever stops in it stops before.
 touch = "before": more can happen in the statement, or it is something that stops halfway itself (a file, a library, another server).
-What a request only makes for itself, a list or a struct of its own, is no change. What is printed is none either."""
+What a request only makes for itself, a list or a struct of its own, is no change, nor are the items of it, nor what a function does to it that
+is only ever given such things (`var next = state`, filled, and taken over at the end). What is printed is none either."""
 from __future__ import annotations
 
 from .nodes import *
@@ -29,9 +30,31 @@ def mark(prog):
     for r in routes:
         _block(r.then, set(), changers, False)
     used = reach.reached({e.name for r in routes for e in walk_exprs(r.then) if isinstance(e, Call)})
-    for f in prog.fns:
-        if f.name in used:
-            _block(f.body, EVERYTHING if getattr(f, "made", None) else {id(s.sym) for s in walk_stmts(f.body) if isinstance(s, Let) and s.sym.ref == "owned"}, changers, False)
+    fns = [f for f in prog.fns if f.name in used]
+    own = _owned(fns, routes)
+    for f in fns:
+        _block(f.body, EVERYTHING if getattr(f, "made", None) else own[f.name], changers, False)
+
+
+def _owned(fns, routes):
+    """{function: its variables that end with the request}. A parameter is one of them when every call that a request leads to gives something of its own."""
+    lent = {(f.name, k) for f in fns for k in range(len(f.params))}  # taken to be so until a call says otherwise
+    while True:
+        own = {f.name: _mine(f, lent) for f in fns}
+        calls = [(e, set()) for r in routes for e in walk_exprs(r.then)]
+        calls += [(e, set() if getattr(f, "made", None) else own[f.name]) for f in fns for e in walk_exprs(f.body)]
+        shared = {(e.name, k) for e, mine in calls if isinstance(e, Call) for k, a in enumerate(e.args) if (root := root_var(a)) is None or id(root.sym) not in mine}
+        if not lent & shared:
+            return own
+        lent -= shared
+
+
+def _mine(f, lent):
+    own = {id(p.sym) for k, p in enumerate(f.params) if (f.name, k) in lent}
+    for s in walk_stmts(f.body):  # the outer loop comes before the inner one
+        if isinstance(s, Let) and s.sym.ref == "owned" or isinstance(s, For) and (root := root_var(s.iter)) and id(root.sym) in own:
+            own.add(id(s.sym))
+    return own
 
 
 def _block(body, own, changers, noted):

@@ -81,7 +81,7 @@ class Gen:
     def change(self, v, ind):
         r, a = self.r, self.int(v)
         ways = [f"{x} = {a}" for x in v["Place"]] + [f"{x}.add({a})" for x in v["List"]] + [f"{x}[{self.int(v | {'List': []}, 1)}] = {a}" for x in v["List"]]  # xs[xs.size] = .. is E0502 in Rust: a fault of its own, known
-        ways += [f"{b}.rows.add(Row({self.int(v, 1)}, {a}))" for b in v["Book"]] + [f'{b}.seen.put("k{r.randint(0, 2)}", {a})' for b in v["Book"]]
+        ways += [f"{b}.rows.add(Row({self.int(v, 1)}, {a}))" for b in v["Book"]] + [f"{b}.rows = {c}.rows" for b in v["Book"] for c in v["Book"] if b != c] + [f'{b}.seen.put("k{r.randint(0, 2)}", {a})' for b in v["Book"]]
         ways += [f'writeFile("f{self.k}.txt", "${{{a}}}") catch e -> print(e)'] * (r.random() < .3)
         return [ind + r.choice(ways)] if ways else []
 
@@ -108,6 +108,14 @@ class Gen:
                     v["Row"].append(x)
                     v["Place"].append(f"{x}.n")
                     v["Int"].append(f"{x}.n")
+            elif w < .58 and v["Book"]:
+                x, b = self.name("bookd"), r.choice(v["Book"])  # a draft: it is filled, and may be taken over at the end
+                out.append(f"{ind}var {x} = {b}")
+                out += [f"{ind}{x}.a = {self.int(v, 1)}"]
+                v["Book"].append(x)
+                v["Int"] += [f"{x}.a", f"{x}.b"]
+                v["Place"] += [f"{x}.a", f"{x}.b"]
+                v["List"].append(f"{x}.xs")
             elif w < .62 and v["Book"]:
                 x = self.name("p")  # a copy of what the ledger holds
                 b = r.choice(v["Book"])

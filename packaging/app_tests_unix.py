@@ -24,6 +24,11 @@ class UnixApp(App):
         out = subprocess.run(["ps", "-o", "pid=,stat=", "-p", ",".join(map(str, pids))], capture_output=True, text=True, check=False).stdout
         return [ln for ln in out.splitlines() if "Z" not in ln.split()[1]]
 
+    def stayed(self, had):
+        """With the parent and the age of each: a child of the killed app that is as old as its end was being started when it came."""
+        left = [ln.split()[0] for ln in self.alive(list(had))]
+        return subprocess.run(["ps", "-ww", "-o", "pid=,ppid=,stat=,etime=,command=", "-p", ",".join(left)], capture_output=True, text=True, check=False).stdout.splitlines() if left else []
+
 
 def test_the_settings_of_the_shell_reach_naya(start, shop, tmp_path):
     """An app that the Finder or the desktop starts has none of what a terminal has: Rust would not be found."""
