@@ -860,6 +860,9 @@ mod naya_web {
                 let name = file.rsplit(['/', '\\']).next().unwrap_or("");
                 text.push_str(&format!(",\"rust\":\"{name}:{line}\",\"kind\":\"{kind}\""));
             }
+            if stop && events.size < FULL {
+                tally(Some(events)); // first, for the record is read first: who sees the stop there finds all answers before it here
+            }
             write(events, &text);
         }
         /// Does a request call this server by a name of this computer, or by one that the program lets in? The name of another

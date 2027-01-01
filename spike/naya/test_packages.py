@@ -373,7 +373,8 @@ def test_a_library_for_python_does_not_hand_out_types_of_a_package(tmp_path, mon
 
 # ---------------------------------------------------------------- as before
 def test_a_program_without_packages_is_built_as_before():
-    """The hashes were taken before packages were there. Those of the 26 servers are newer: their record tells the kind of a stop (2026-12-29)."""
+    """The hashes were taken before packages were there. Those of the 26 servers are newer: their record tells the kind of a stop, and the counts are written
+    at every stop (2027-01-01)."""
     here = Path(__file__).parent
     was = json.loads((here / "tests/fixtures/before_packages.json").read_text())
     import hashlib

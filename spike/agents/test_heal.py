@@ -626,6 +626,8 @@ def test_the_agent_of_a_file_that_was_started_by_itself_stops_the_stopping_too(r
         assert time.time() - begun < 90, "".join(r.lines)
         time.sleep(0.3)
     assert got == (400, '{"error":"months must not be 0"}') and r.ask("POST", "/payments", paid) == first  # with its ledger
+    while not r.swaps() and time.time() - begun < 90:  # written down a moment after the new one answers
+        time.sleep(0.05)
     assert [x["by"] for x in r.swaps()] == ["agent"] and (r.folder / "card.fix.naya").exists()
 
 
@@ -729,6 +731,8 @@ def test_what_stops_in_the_other_way_is_held_too(run):
         while (got := r.ask("POST", "/payments", body))[0] == 500:
             assert time.time() - begun < 120, "".join(r.lines)
             time.sleep(0.3)
+        while len(r.swaps()) <= n and time.time() - begun < 120:  # it answers a moment before the agent hears that it does, and writes it down
+            time.sleep(0.05)
         assert got[0] == status and words in got[1] and len(r.swaps()) == n + 1
         assert r.ask("POST", "/payments", paid) == first
     assert r.ask("POST", "/payments", ZERO)[0] == 400  # and the first one is still held

@@ -782,8 +782,8 @@ A message that an AI worked on (`agent fn`) is one line more:
 `[null,"words"]` when nobody could read it. `end` is `answer`, `else` or `stop`. `why` tells what led to `else`: the AI was `gone`, used up its `steps`, or its answer was `checked` and did not hold.
 No name, amount or word of anybody is in it. These lines take up half of the file at most, so that troubles still find a place. The time an AI takes is no slow answer.
 
-Beside it stands `shop.events.counts`: how many good answers, refusals and stops each address had, and how the messages of each `agent fn` ended. It is written anew once a second at most, so it does
-not grow.
+Beside it stands `shop.events.counts`: how many good answers, refusals and stops each address had, and how the messages of each `agent fn` ended. It is written anew once a second at most, and
+at every stop, so it does not grow.
 
 #### The picture of a running server
 

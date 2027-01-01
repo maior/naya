@@ -288,6 +288,19 @@ def test_beside_the_record_stands_how_many_answers_each_address_gave(server, tmp
         assert Path(f"{f}.counts").stat().st_size <= size + 3
 
 
+def test_the_counts_know_of_a_stop_as_soon_as_the_record_does(server, tmp_path):
+    """The keeper reads the record and then the counts: a picture with the stop and without the good answers before it was wrong for a second."""
+    f = tmp_path / "e.jsonl"
+    p = server(f)
+    for k in range(1, 5):  # four within far less than a second: the clock that writes them once a second can hide one miss, not four
+        for _ in range(3):
+            ask(p, "GET", "/left")
+        ask(p, "GET", "/div/0")
+        while len([e for e in events(f) if e["event"] == "stop"]) < k:
+            time.sleep(0.002)
+        assert counts(f) == {"port": p.port, "answered": 4 * k, "counts": {"GET /left": [3 * k, 0, 0], "GET /div/{}": [0, 0, k]}}
+
+
 def test_every_event_tells_the_how_manieth_answer_it_was(server, tmp_path):
     f = tmp_path / "e.jsonl"
     p = server(f)

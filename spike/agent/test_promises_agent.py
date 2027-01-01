@@ -350,7 +350,7 @@ for(const e of document.querySelectorAll("#pic .pane>svg text")){if(!e.textConte
 document.body.append(Object.assign(document.createElement("div"),{id:"under",textContent:"LOOKED "+document.querySelectorAll("#pic .pane>svg text").length+" ["+o.join("; ")+"]"}))},900))</script>"""
 
 
-def drawn(s, jobs, last, *scene, extra="", font=None):
+def drawn(s, jobs, last, *scene, extra="", font=None, first=""):
     """The page of a server that has these jobs, after a request that changed the last one of them."""
     told(s, rules=SAYS)
     s.show()
@@ -366,7 +366,7 @@ def drawn(s, jobs, last, *scene, extra="", font=None):
     broken = next(r for r in P["rules"] if r["status"] == "broken")
     P["rules"] = [{**broken, "way": [0], "due": None}]
     P |= {"requests": {"POST /jobs/{id}": "{id}번을 바꾸기"}, "look": {"scene": list(scene), "asks": {"POST /jobs/{id}": "clock"}}, "names": {"jobs.done": "모두 마친 것"}, "units": {}}
-    f.write_text((page[:old.start(1)] + json.dumps(m, ensure_ascii=False).replace("</", "<\\/") + page[old.end(1):]).replace("</body>", extra + UNDER + "</body>").replace("</head>", f"<style>body{{font-family:{font}!important}}</style></head>" if font else "</head>"), encoding="utf-8")
+    f.write_text((page[:old.start(1)] + json.dumps(m, ensure_ascii=False).replace("</", "<\\/") + page[old.end(1):]).replace("</body>", extra + UNDER + "</body>").replace("</head>", f"<style>body{{font-family:{font}!important}}</style>{first}</head>" if font else f"{first}</head>"), encoding="utf-8")
     dom, _ = shown(f)
     return dom, re.search(r'id="under">LOOKED (\d+) \[(.*?)\]<', dom)
 
@@ -391,6 +391,16 @@ def test_three_times_that_overlap_and_the_two_ways_to_draw_them_stay_readable(le
         return
     assert not got[2], got[2]
     assert dom.split('class="show')[1].split('class="words"')[0].count(">820–880</text>") == 3
+
+
+@needs_chrome
+def test_the_times_are_measured_as_they_are_drawn(lens):
+    """On some Linux computers the canvas measured with other letters than the picture was drawn with, and 540–600 stood out of its box."""
+    short = "<script>CanvasRenderingContext2D.prototype.measureText=()=>({width:0})</script>"
+    jobs = [["A", "Kim", False, 540, 600], ["B", "Lee", False, 600, 660], ["A", "Kim", False, 800, 860], ["B", "Lee", False, 810, 870], ["B", "Kim", False, 1060, 1120]]
+    dom, got = drawn(lens(KOREAN), jobs, ["A", "Kim", False, 820, 880], {**TIMES, "by": "who"}, {**TIMES, "by": "room"}, TIMES, font="Verdana,DejaVu Sans", first=short)
+    assert int(got[1]) > 30 and "spills" not in got[2], got[2]
+    assert dom.count(">540–") >= 2  # the time is there, in one line or in two: nothing stands out because nothing was drawn would be no proof
 
 
 @needs_chrome
