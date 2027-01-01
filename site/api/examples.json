@@ -762,6 +762,23 @@
     "checked_clock": false
    },
    {
+    "key": "json/limits",
+    "title": "Limits of a value",
+    "ko": "값의 범위",
+    "says": "칸에 범위를 적으면 벗어난 값은 계산하기 전에 거절합니다. 0으로 나누는지 따로 볼 필요도 없습니다.",
+    "command": "naya run limits.naya",
+    "output": "30000 a month\ncannot read JSON: months must be from 1 to 36, not 0\ncannot read JSON: amount must be 1 or more, not -5\n",
+    "exit": 0,
+    "why": "",
+    "files": [
+     {
+      "name": "limits.naya",
+      "text": "// Limits of a field: both ends are taken, and no value of the type ever lies outside.\nstruct Loan(amount: Int in 1.., months: Int in 1..36, rate: Decimal in 0.0..0.2 = 0.05)\n\n// No look at 0 is needed: months is never 0.\nfn monthly(l: Loan) -> Int = l.amount / l.months\n\nfn read(text: String) -> String throws {\n    let loan: Loan = fromJson(text)?\n    return \"${monthly(loan)} a month\"\n}\n\nfn main() {\n    for text in [\"{\\\"amount\\\": 90000, \\\"months\\\": 3}\", \"{\\\"amount\\\": 90000, \\\"months\\\": 0}\", \"{\\\"amount\\\": -5, \\\"months\\\": 3}\"] {\n        print(read(text) catch e -> e)\n    }\n}\n"
+     }
+    ],
+    "checked_clock": false
+   },
+   {
     "key": "json/variants",
     "title": "Enums in JSON",
     "ko": "JSON 속의 이넘",

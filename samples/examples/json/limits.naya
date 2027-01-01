@@ -1,0 +1,16 @@
+// Limits of a field: both ends are taken, and no value of the type ever lies outside.
+struct Loan(amount: Int in 1.., months: Int in 1..36, rate: Decimal in 0.0..0.2 = 0.05)
+
+// No look at 0 is needed: months is never 0.
+fn monthly(l: Loan) -> Int = l.amount / l.months
+
+fn read(text: String) -> String throws {
+    let loan: Loan = fromJson(text)?
+    return "${monthly(loan)} a month"
+}
+
+fn main() {
+    for text in ["{\"amount\": 90000, \"months\": 3}", "{\"amount\": 90000, \"months\": 0}", "{\"amount\": -5, \"months\": 3}"] {
+        print(read(text) catch e -> e)
+    }
+}

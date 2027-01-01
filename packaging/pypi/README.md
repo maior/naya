@@ -216,7 +216,7 @@ Integers are 64-bit and overflow stops the program; it never wraps silently.
 
 ## Samples
 
-`naya samples` copies twenty programs to `naya-samples/`, and 70 short examples that show one thing each:
+`naya samples` copies twenty programs to `naya-samples/`, and 71 short examples that show one thing each:
 
 | Folder | Shows |
 |---|---|

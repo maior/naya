@@ -81,6 +81,8 @@ TypeParam = _node("TypeParam", "name: str")  # fn largest<T>(...): Track I5
 FnDecl = _node("FnDecl", "name: str, params: list, ret: str, throws: bool, body: list, end: tuple")
 StructDecl = _node("StructDecl", "name: str, fields: list, end: tuple")  # fields: [(name, type)]
 StructDecl.defaults = {}  # field -> its default value, a fixed one (checker.default)
+StructDecl.ranges = {}  # field -> the Limit that its value keeps to (limits.py)
+Limit = _node("Limit", "low: object, high: object")  # a number each, or None where there is no end
 EnumDecl = _node("EnumDecl", "name: str, variants: list, end: tuple")  # variants: [(name, [(field, type)])]
 EnumDecl.plain = False  # `enum .. plain`: in JSON a value stands without the name of its variant (0.19.0)
 ExternDecl = _node("ExternDecl", "adapter: str, crates: list, fns: list, end: tuple")  # crates: [(name, version, pos, features)] (X1)
@@ -275,9 +277,16 @@ def default_text(e):
     return e.name if isinstance(e, Call) else src_of(e)
 
 
+def limit_text(x):
+    """1..36, 1.. or ..36 as one writes it; also one of its ends."""
+    if not isinstance(x, Limit):
+        return src_of(x)
+    return "..".join("" if e is None else src_of(e) for e in (x.low, x.high))
+
+
 def struct_text(s):
     """The declaration of a struct on one line."""
-    return f"struct {s.name}({', '.join(f'{n}: {t}' + (f' = {default_text(s.defaults[n])}' if n in s.defaults else '') for n, t in s.fields)})"
+    return f"struct {s.name}({', '.join(f'{n}: {t}' + (f' in {limit_text(s.ranges[n])}' if n in s.ranges else '') + (f' = {default_text(s.defaults[n])}' if n in s.defaults else '') for n, t in s.fields)})"
 
 
 def fmt_pos(p):

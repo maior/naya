@@ -28,7 +28,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
-from . import agent, ask, decimals, jsons, together, web
+from . import agent, ask, decimals, jsons, limits, together, web
 from .checker import elem, is_list, is_opt, unopt
 from .clock import LAST, BadTime, Clock
 from .nodes import *
@@ -223,7 +223,7 @@ class Interp:
         self.touched = False  # has the request that is answered now changed something? (touched.py)
         self.externs = {f.name: f for x in prog.externs for f in x.fns}
         self.fns = {f.name: f for f in prog.fns}
-        self.structs = {s.name: s.fields for s in prog.structs}
+        self.structs = {s.name: limits.Fields(s) for s in prog.structs}
         self.defaults = {s.name: s.defaults for s in prog.structs}
         self.variants = {v: (en.name, flds) for en in prog.enums for v, flds in en.variants}
         self.called = {n: own_name(n) for n in [*self.structs, *self.variants]}
@@ -485,10 +485,18 @@ class Interp:
             return
         self.web.reply(asked, st.body[k], *web.settled(r["status"], r["body"]))
 
+    @staticmethod
+    def within(v, struct, field, ranges):
+        if field in ranges and not limits.holds(ranges[field], v):
+            raise Panic(f"{limits.refusal(struct, field, ranges[field])}, not {v}")
+        return v
+
     def assign(self, target, v, frame):
         if isinstance(target, Var):
             frame[target.sym] = v
         elif isinstance(target, FieldGet):
+            if of := self.structs.get(target.obj.ty):
+                self.within(v, target.obj.ty, target.name, of.ranges)
             self.expr(target.obj, frame).fields[target.name] = v
         elif isinstance(target, Index):
             xs, i = self.in_turn(target, [target.index], frame)
@@ -551,6 +559,8 @@ class Interp:
         if isinstance(e, Call):
             if e.name not in self.fns and (e.name in self.structs or e.name in self.variants):
                 # a constructor keeps a copy, made as each argument is evaluated: a later one may change it (J4)
+                if ranges := getattr(self.structs.get(e.name), "ranges", None):
+                    return self.invoke(e, [self.within(copy(self.expr(a, frame)), e.name, n, ranges) for a, (n, _) in zip(e.args, self.structs[e.name])])
                 return self.invoke(e, [copy(self.expr(a, frame)) for a in e.args])
             return self.invoke(e, self.given(e, frame))
         raise TypeError(type(e))

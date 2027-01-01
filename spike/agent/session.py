@@ -62,6 +62,7 @@ class Version:
         self.externs = {s["name"]: s for s in self.lens["symbols"] if s["kind"] == "extern_fn"}
         self.reqs = {q["name"]: q for q in self.lens["requirements"]}
         self.defaults = {f"{s['name']}.{f['name']}": f["default"] for s in self.lens["symbols"] if s["kind"] == "struct" for f in s["fields"] if "default" in f}
+        self.limits = {f"{s['name']}.{f['name']}": f["within"] for s in self.lens["symbols"] if s["kind"] == "struct" for f in s["fields"] if "within" in f}
         self.texts = {name: (self.path.parent / name).read_text(encoding="utf-8").split("\n") for name in self.sha}
 
     def key(self):
@@ -255,7 +256,7 @@ class Session:
             **({"external": [{"name": n, "signature": signature(x), "adapter": x["adapter"], "crates": x["crates"], "checked_by": x["checked_by"], "reads_only": x["reads_only"],
                               "called_by": head.callers(n), "requirements": head.relying(n)} for n, x in head.externs.items()]}
                if head.externs else {}),
-            **({"defaults": head.defaults} if head.defaults else {})}
+            **({"defaults": head.defaults} if head.defaults else {}), **({"limits": head.limits} if head.limits else {})}
 
     def impact(self, fn):
         head, _ = self._versions()
@@ -285,7 +286,8 @@ class Session:
         return {**{k: sorted(f for f, c in change.items() if c == k) for k in ("added", "changed", "removed")},
                 "requirements_added": sorted(head.reqs.keys() - base.reqs.keys()),
                 "requirements_removed": sorted(base.reqs.keys() - head.reqs.keys()),
-                **({"defaults_changed": moved} if (moved := [d["field"] for d in _defaults(head, base) if d["change"]]) else {}), "text": "\n".join(text)}
+                **({"defaults_changed": moved} if (moved := [d["field"] for d in _fixed(head, base, "defaults") if d["change"]]) else {}),
+                **({"limits_changed": moved} if (moved := [d["field"] for d in _fixed(head, base, "limits") if d["change"]]) else {}), "text": "\n".join(text)}
 
     # ------------------------------------------------------------ running
     def check(self):
@@ -494,7 +496,7 @@ class Session:
                              "answers": sorted(_once(answers), key=lambda a: "refused" not in a)[:SHOWN]})
         lang = view.language([self.request, *(r["text"] for r in reqs)], head.text)
         return {"lang": lang, "asked": asked, "program": head.path.name, "request": self.request, "summary": {**count, "questions": len(questions)},
-                "questions": questions, "requirements": reqs, "checks": ev["checks"], "promises": ev["promises"], "external": external, "packages": head.packages(), "defaults": _defaults(head, base), **({"addresses": _addresses(head, base, ev), "overlap": _overlap(head)} if "addresses" in head.lens else {}),
+                "questions": questions, "requirements": reqs, "checks": ev["checks"], "promises": ev["promises"], "external": external, "packages": head.packages(), "defaults": _fixed(head, base, "defaults"), "limits": _fixed(head, base, "limits"), **({"addresses": _addresses(head, base, ev), "overlap": _overlap(head)} if "addresses" in head.lens else {}),
                 **_at_once([ev["checks"] or {}, *(a["now"] for a in ev["attempts"] if "replaced_by" not in a)]), "compared": base is not None,
                 **({"clock": clock.text_of(clock.START)} if uses_time(head.lens) else {}),
                 "flow": {"nodes": [{"name": n, "change": change.get(n), "requirements": head.serves(n), "prints":
@@ -619,11 +621,11 @@ def _adapter_change(name, head, base):
     return "changed" if (was["crates"], was["reads_only"], base.rust.get(was["adapter"])) != (now["crates"], now["reads_only"], head.rust.get(now["adapter"])) else None
 
 
-def _defaults(head, base):
-    """What each field with a default is when it is left out. A changed one changes what the program does and no fn."""
-    was = base.defaults if base else {}
-    return [{"field": f, "value": v, "was": was.get(f), "change": None if not base or was.get(f) == v else "changed" if f in was else "added"} for f, v in head.defaults.items()] \
-        + [{"field": f, "value": None, "was": v, "change": "removed"} for f, v in was.items() if f not in head.defaults]
+def _fixed(head, base, what):
+    """What each field with a default is when it is left out, or what its limits are. A changed one changes what the program does and no fn."""
+    was, now = getattr(base, what) if base else {}, getattr(head, what)
+    return [{"field": f, "value": v, "was": was.get(f), "change": None if not base or was.get(f) == v else "changed" if f in was else "added"} for f, v in now.items()] \
+        + [{"field": f, "value": None, "was": v, "change": "removed"} for f, v in was.items() if f not in now]
 
 
 def _fn_changes(head, base):

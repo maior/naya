@@ -666,6 +666,16 @@ A field that may be left out has a `?` or a default, as in `struct Search(word: 
 1, and `{"word": "pear", "page": null}` is refused. In code, `Search("pear")` is enough. After an agent has verified a program, the result page lists the defaults and marks those
 that differ from the earlier version.
 
+An `Int` or a `Decimal` field can have limits: `struct Loan(amount: Int in 1.., months: Int in 1..36)`. Both ends are taken, and one may be
+left out. They are written once and hold everywhere (`examples/json/limits.naya`):
+
+- `fromJson` refuses a value outside: `cannot read JSON: months must be from 1 to 36, not 0`. A server answers 400 with it before it works
+  anything out. To answer in your own words, leave the limit away and write the condition yourself.
+- A number in the code that lies outside does not compile. A worked-out one stops the program before any value holds it.
+- Naya knows that `loan.months` is never 0: a division by it is no place where the program can stop, and `naya check` does not list it.
+
+The result page draws the limits and marks those that differ from the earlier version.
+
 Money with a rate, an exchange or a fee: `Decimal`. A `Float` is a little off (`0.1 + 0.2` is 0.30000000000000004), and an interest cut to whole
 won is then sometimes 1 too low. A `Decimal` is exact up to 38 digits, and where it is rounded stands in the code: `round`, `roundDown`, `roundEven`,
 `divide(by, places)`. What does not fit stops the program instead of being rounded in silence (`examples/basics/decimals.naya`).
@@ -676,7 +686,7 @@ Numbers with and without a fraction in one place, or texts among them: `enum Val
 A struct that is like another but for a field or two takes the rest over: `Row(..plan, rank: 3)`. What is missing or of another type is an
 error, so nothing is forgotten in silence (`examples/data/takingover.naya`).
 
-`mistakes.naya` is one of 70 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
+`mistakes.naya` is one of 71 in the folder `examples`, 10 to 40 lines each, one thing at a time: [Naya by example](examples.md) shows them all
 with their output.
 
 ### A server

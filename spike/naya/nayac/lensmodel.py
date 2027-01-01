@@ -14,6 +14,7 @@ from .nodes import (
     Var,
     default_text,
     fmt_pos,
+    limit_text,
     own_name,
     src_of,
     told_file,
@@ -91,7 +92,8 @@ def lens_model(prog, checker, own, gen, filename, reqs=([], []), modules=None):
         if getattr(s, "given", False) or getattr(s, "made", None):  # Request and Response (X3): nobody wrote them
             continue
         a, b = gen.spans[s.name]
-        symbols.append({"kind": "struct", "name": s.name, "fields": [{"name": n, "type": t, **({"default": default_text(s.defaults[n])} if n in s.defaults else {})} for n, t in s.fields],
+        symbols.append({"kind": "struct", "name": s.name, "fields": [{"name": n, "type": t, **({"default": default_text(s.defaults[n])} if n in s.defaults else {}),
+                                                                          **({"within": limit_text(s.ranges[n])} if n in s.ranges else {})} for n, t in s.fields],
                         "naya_span": {"start": list(s.pos), "end": list(s.end)},
                         "rust_span": {"start_line": a, "end_line": b}, "derives": ["Debug", "Clone"],
                         "naya_file": getattr(s, "naya_file", Path(filename).name)})

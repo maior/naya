@@ -161,7 +161,7 @@ def dump(x):
     if isinstance(x, dict):
         return {k: dump(v) for k, v in x.items()}
     if isinstance(x, Node):
-        more = {k: dump(v) for k, v in vars(x).items() if k in ("defaults", "plain", "checked_by", "reads_only", "adapter")}
+        more = {k: dump(v) for k, v in vars(x).items() if k in ("defaults", "ranges", "plain", "checked_by", "reads_only", "adapter")}
         return [type(x).__name__, *(dump(getattr(x, f.name)) for f in fields(x) if f.name not in ("pos", "end")), more]
     return x if x is None or isinstance(x, (str, int, float, bool)) else repr(type(x))
 

@@ -46,7 +46,7 @@ figure pre{padding:2px 16px 16px}code{font:inherit}
 </head>
 <body>
 <header><div class="first"><div><h1>예제로 배우는 Naya</h1>
-<p>짧은 프로그램 70개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
+<p>짧은 프로그램 71개입니다. 하나에 한 가지씩, 첫 줄부터 JSON, 서버, Rust 라이브러리까지 차례로 이어집니다.</p>
 <p>출력은 모두 실제로 실행한 결과입니다. 프로그램마다 서로 다른 두 구현으로 돌려 같은지 확인했습니다. naya run은 그 앞에 ok: wrote out/ 줄을 하나 더 찍습니다.</p></div>
 <pre>$ naya samples
 $ cd naya-samples/examples/json
@@ -747,6 +747,24 @@ fn main() {
 pear: page 1, newest first
 cannot read JSON: page must be a whole number, not null
 {&quot;word&quot;:&quot;fig&quot;,&quot;page&quot;:1,&quot;order&quot;:&quot;newest&quot;}</pre></div></div></article>
+<article id="json-limits"><h3>값의 범위</h3><p>칸에 범위를 적으면 벗어난 값은 계산하기 전에 거절합니다. 0으로 나누는지 따로 볼 필요도 없습니다.</p><div class="pair"><div><figure><figcaption>limits.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// Limits of a field: both ends are taken, and no value of the type ever lies outside.
+struct Loan(amount: Int in 1.., months: Int in 1..36, rate: Decimal in 0.0..0.2 = 0.05)
+
+// No look at 0 is needed: months is never 0.
+fn monthly(l: Loan) -&gt; Int = l.amount / l.months
+
+fn read(text: String) -&gt; String throws {
+    let loan: Loan = fromJson(text)?
+    return &quot;${monthly(loan)} a month&quot;
+}
+
+fn main() {
+    for text in [&quot;{\&quot;amount\&quot;: 90000, \&quot;months\&quot;: 3}&quot;, &quot;{\&quot;amount\&quot;: 90000, \&quot;months\&quot;: 0}&quot;, &quot;{\&quot;amount\&quot;: -5, \&quot;months\&quot;: 3}&quot;] {
+        print(read(text) catch e -&gt; e)
+    }
+}</code></pre></figure></div><div class="run"><p class="cmd">$ naya run limits.naya</p><pre>30000 a month
+cannot read JSON: months must be from 1 to 36, not 0
+cannot read JSON: amount must be 1 or more, not -5</pre></div></div></article>
 <article id="json-variants"><h3>JSON 속의 이넘</h3><p>값이 없는 경우는 이름으로, 있는 경우는 객체로 적습니다.</p><div class="pair"><div><figure><figcaption>variants.naya<button type="button">복사</button></figcaption><pre><code data-of="naya">// An enum value is its name; with data it is an object with that one name.
 enum Payment { Cash, Card(number: String, months: Int) }
 

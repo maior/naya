@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-from . import together, web
+from . import decimals, limits, together, web
 from .nodes import *
 from .stdlib import DECIMAL_DIGITS, PLACES
 
@@ -35,7 +35,7 @@ TIMES = {"+": 1, "-": 1, "*": 2, "/": 2, "%": 2}
 
 @dataclass
 class Stop:
-    kind: str       # divide, place, overflow, digits, shift, round, places, take, refused, outside, deep
+    kind: str       # divide, place, overflow, digits, shift, round, places, take, range, refused, outside, deep
     fn: str
     file: str
     pos: tuple
@@ -160,14 +160,15 @@ class Again:
 
 
 class Facts:
-    def __init__(self, most=None, never=(), counters=frozenset()):
+    def __init__(self, most=None, never=(), counters=frozenset(), limits=None):
         self.most = dict(most or {})   # (x, y) -> c: x - y <= c
         self.never = set(never)        # (x, v): x is not v
         self.counters = counters
+        self.limits = {} if limits is None else limits  # name -> (least, most) that its type says; one for all the facts of a function
         self.worked = set()            # the names of Again of which something was said; each of them has had a value
 
     def copy(self):
-        out = Facts(self.most, self.never, self.counters)
+        out = Facts(self.most, self.never, self.counters, self.limits)
         out.worked = set(self.worked)
         return out
 
@@ -205,6 +206,8 @@ class Facts:
         """What is true of a name without any condition."""
         if is_worked(n) and n[1][0] in ("*", "sum"):  # a product or a sum as it would be if an Int had no end
             return -(2 ** (64 * len(n[1]))), 2 ** (64 * len(n[1]))
+        if n in self.limits:
+            return self.limits[n]
         return (0, 0) if n == ZERO else SIZE if is_size(n) else (-FAR, FAR) if n in self.counters else INT
 
     def says(self, x, y, c):
@@ -268,7 +271,7 @@ def either(*ways):
     ways = [w for w in ways if w is not None]
     if len(ways) < 2:
         return ways[0] if ways else None
-    out = Facts(counters=ways[0].counters)
+    out = Facts(counters=ways[0].counters, limits=ways[0].limits)
     for x, y in sorted({k for w in ways for k in w.most}, key=lambda k: ZERO not in k):  # the ends first
         if None not in (cs := [w.upper(x, y) for w in ways]) and out.says(x, y, max(cs)):
             out.most[x, y] = max(cs)
@@ -281,14 +284,14 @@ def either(*ways):
 class Walk:
     def __init__(self, prog, own, f, report, again=None):
         self.again = again or Again(prog, own)
-        self.fns = {g.name: g for g in prog.fns}
+        self.fns, self.structs, self.limits = {g.name: g for g in prog.fns}, {s.name: s for s in prog.structs}, {}
         self.known = self.fns.keys() | {g.name for x in prog.externs for g in x.fns}
         self.own, self.f, self.report = own, f, report
         self.quiet = 0    # inside the rounds that only look for what a loop keeps
         self.changes = 0  # how often something was taken away
         self.loops = []   # (the facts at each break, at each continue)
         self.route = None
-        self.block(f.body, Facts(counters=self.counters()))
+        self.block(f.body, Facts(counters=self.counters(), limits=self.limits))
 
     def counters(self):
         """The variables that only step by a little, from a start that is not far away."""
@@ -332,8 +335,32 @@ class Walk:
             if e.op == "+" and a[0] == ZERO:
                 return b[0], a[1] + b[1]
         if isinstance(e, (Var, FieldGet)) and getattr(e, "ty", None) == "Int" and (p := path(e)):
+            if at := self.limited(e):
+                self.limits[p] = at
             return p, 0
         return None
+
+    def limited(self, e):
+        """(least, most) that the type of the field e says, or None."""
+        at = limits.of_field(e, self.structs)
+        if at is None:
+            return None
+        lo, hi = limits.ends(at[1])
+        return LOW if lo is None else lo, HIGH if hi is None else hi
+
+    def held(self, struct, field, value, node, st):
+        """Can a value lie outside of the limits of the field that it goes to?"""
+        limit = struct and struct.ranges.get(field)
+        if limit is None or st is None or limits.fixed(value) is not None or isinstance(value, NoneLit):
+            return
+        given = limits.of_field(value, self.structs)
+        if given and limits.inside(given[1], limit):
+            return
+        if value.ty == "Int":
+            lo, hi = self.range(value, st)
+            if limits.holds(limit, lo) and limits.holds(limit, hi):
+                return
+        self.tell("range", node, f"{text(value)} is not in {limit_text(limit)}")
 
     def range(self, e, st):
         """(least, most) that e can be, once it has an answer."""
@@ -384,6 +411,8 @@ class Walk:
         if at := self.linear(e):
             lo, hi = st.range(at[0])
             return lo + at[1], hi + at[1]
+        if e.ty == "Int" and (at := self.limited(e)):
+            return at
         if isinstance(e, Unary) and e.op == "-":
             lo, hi = self.range(e.expr, st)
             return -hi, -lo
@@ -649,6 +678,8 @@ class Walk:
             return st
         if isinstance(s, Assign):
             st = self.expr(s.value, st)
+            if isinstance(s.target, FieldGet):
+                self.held(self.structs.get(s.target.obj.ty), s.target.name, s.value, s.target, st)
             st = st and self.expr(s.target.obj if isinstance(s.target, (FieldGet, Index)) else s.target, st)
             if st and isinstance(s.target, Index):
                 st = self.expr(s.target.index, st)
@@ -774,10 +805,13 @@ class Walk:
             return either(None if e.rethrow else st and self.expr(e.body, st.copy()), st) if not e.rethrow else self.rethrown(e, st)
         if isinstance(e, LambdaCall):
             return self.lambda_call(e, st)
-        for x in self.parts(e):
+        made = self.structs.get(e.name) if isinstance(e, Call) else None
+        for k, x in enumerate(self.parts(e)):
             st = self.expr(x, st)
             if st is None:
                 return None
+            if made:
+                self.held(made, made.fields[k][0], x, e, st)
         self.look(e, st)
         return self.after(e, st)
 
@@ -854,12 +888,17 @@ class Walk:
         if e.name.startswith("divide"):
             by = e.args[0]
             by = by.expr if isinstance(by, Unary) else by
-            if not (isinstance(by, FloatLit) and by.decimal[0] or (p := path(by)) is not None and st.differs(zero_name(p), 0)):
+            if not (isinstance(by, FloatLit) and by.decimal[0] or (p := path(by)) is not None and st.differs(zero_name(p), 0) or self.never_0(by)):
                 self.tell("divide", e, f"{text(e.args[0])} is 0")
             self.tell("digits", e, "the result has too many digits")
         elif e.name != "text" and self.range(e.args[-1], st)[0] < 0:
             self.tell("digits", e, "the result has too many digits")
         self.within(e, st, "places", -DECIMAL_DIGITS if e.name.startswith("round") else 0, DECIMAL_DIGITS)
+
+    def never_0(self, e):
+        """Is e a field of Decimals with limits that 0 does not lie in?"""
+        at = limits.of_field(e, self.structs)
+        return at is not None and not limits.holds(at[1], decimals.Dec(0))
 
     def within(self, e, st, kind, least, most):
         lo, hi = self.range(e.args[-1], st)

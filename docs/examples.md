@@ -1,7 +1,7 @@
 # Naya by example
 
 <!-- made by packaging/examples.py: do not edit -->
-70 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
+71 short programs, from the first line to JSON and Rust libraries. Each shows one thing. Read them in order, or
 look for what you need. The files are in [`samples/examples`](../samples/examples); `naya samples` copies them to your computer.
 
 Every output here comes from running the program twice, once as Rust and once in a second implementation that shares no code with
@@ -12,7 +12,7 @@ the first. A test runs them again and compares. `naya run` prints one more line 
 - **Errors**: [Throwing and catching](#throwing-and-catching), [Passing an error on](#passing-an-error-on), [Kinds of errors](#kinds-of-errors), [Translating errors](#translating-errors), [When main fails](#when-main-fails)
 - **Programs**: [Arguments](#arguments), [Reading input](#reading-input), [Several files](#several-files), [Recursion](#recursion)
 - **Files and time**: [Writing and reading](#writing-and-reading), [A missing file](#a-missing-file), [A table in a file](#a-table-in-a-file), [Folders](#folders), [Dates and times](#dates-and-times), [Waiting and measuring](#waiting-and-measuring)
-- **JSON**: [Writing JSON](#writing-json), [Reading JSON](#reading-json), [Wrong JSON](#wrong-json), [Optional fields](#optional-fields), [Default values](#default-values), [Enums in JSON](#enums-in-json), [Mixed values](#mixed-values), [A settings file](#a-settings-file)
+- **JSON**: [Writing JSON](#writing-json), [Reading JSON](#reading-json), [Wrong JSON](#wrong-json), [Optional fields](#optional-fields), [Default values](#default-values), [Limits of a value](#limits-of-a-value), [Enums in JSON](#enums-in-json), [Mixed values](#mixed-values), [A settings file](#a-settings-file)
 - **Servers**: [A first server](#a-first-server), [Parts of an address](#parts-of-an-address), [Taking JSON](#taking-json), [Remembering](#remembering), [Many at once](#many-at-once), [Which pages may ask](#which-pages-may-ask), [Refusing](#refusing), [Keeping it in a file](#keeping-it-in-a-file), [When an answer breaks off](#when-an-answer-breaks-off)
 - **Asking other servers**: [Asking for data](#asking-for-data), [Sending something](#sending-something), [When no answer comes](#when-no-answer-comes), [Asking again](#asking-again), [Asking many at once](#asking-many-at-once), [Calling an MCP server](#calling-an-mcp-server), [Being an MCP server](#being-an-mcp-server)
 - **Rust libraries**: [Calling Rust](#calling-rust), [Checking its answers](#checking-its-answers), [Only reading](#only-reading)
@@ -1188,6 +1188,35 @@ pear: page 3, newest first
 pear: page 1, newest first
 cannot read JSON: page must be a whole number, not null
 {"word":"fig","page":1,"order":"newest"}
+```
+
+### Limits of a value
+
+<!-- example: json/limits -->
+```naya
+// Limits of a field: both ends are taken, and no value of the type ever lies outside.
+struct Loan(amount: Int in 1.., months: Int in 1..36, rate: Decimal in 0.0..0.2 = 0.05)
+
+// No look at 0 is needed: months is never 0.
+fn monthly(l: Loan) -> Int = l.amount / l.months
+
+fn read(text: String) -> String throws {
+    let loan: Loan = fromJson(text)?
+    return "${monthly(loan)} a month"
+}
+
+fn main() {
+    for text in ["{\"amount\": 90000, \"months\": 3}", "{\"amount\": 90000, \"months\": 0}", "{\"amount\": -5, \"months\": 3}"] {
+        print(read(text) catch e -> e)
+    }
+}
+```
+
+```console
+$ naya run limits.naya
+30000 a month
+cannot read JSON: months must be from 1 to 36, not 0
+cannot read JSON: amount must be 1 or more, not -5
 ```
 
 ### Enums in JSON

@@ -664,6 +664,16 @@ cannot read JSON: this is not JSON (or it is nested more than 128 deep)
 읽고, `{"word": "pear", "page": null}`은 거절합니다. 코드에서는 `Search("pear")`라고만 써도 됩니다. 에이전트가 검증한 결과 화면은
 기본값을 모아 보여 주고, 이전 버전과 다른 것을 표시합니다.
 
+`Int`나 `Decimal` 칸에는 범위를 적을 수 있습니다: `struct Loan(amount: Int in 1.., months: Int in 1..36)`. 양 끝의 값도 받고, 한쪽은 비워
+둘 수 있습니다. 한 번 적으면 어디서나 지켜집니다(`examples/json/limits.naya`).
+
+- `fromJson`이 벗어난 값을 거절합니다: `cannot read JSON: months must be from 1 to 36, not 0`. 서버는 아무것도 계산하기 전에 이 글과 함께
+  400으로 답합니다. 직접 쓴 문장으로 답하려면 범위를 적지 말고 조건을 코드에 쓰세요.
+- 코드에 적은 수가 범위를 벗어나면 컴파일되지 않습니다. 계산한 값이 벗어나면 그 값이 담기기 전에 프로그램이 멈춥니다.
+- `loan.months`가 0이 아니라는 것을 Naya가 압니다. 그래서 그것으로 나누는 곳은 멈출 수 있는 곳이 아니고, `naya check`에도 나오지 않습니다.
+
+결과 화면은 범위를 그림으로 보여 주고, 이전 버전과 다른 것을 표시합니다.
+
 이율, 환율, 수수료가 붙는 돈 계산에는 `Decimal`을 씁니다. `Float`는 조금씩 어긋나서(`0.1 + 0.2`가 0.30000000000000004) 원 단위로 버린 이자가 가끔 1원
 적게 나옵니다. `Decimal`은 38자리까지 정확하고, 어디서 반올림하는지 코드에 적습니다: `round`, `roundDown`, `roundEven`, `divide(나눌 수, 자릿수)`.
 담을 수 없으면 조용히 반올림하지 않고 프로그램이 멈춥니다(`examples/basics/decimals.naya`).
@@ -674,7 +684,7 @@ cannot read JSON: this is not JSON (or it is nested more than 128 deep)
 칸 한두 개만 다른 구조체는 나머지 칸을 이어받습니다: `Row(..plan, rank: 3)`. 빠진 칸이나 타입이 다른 칸은 오류라서 조용히 빠지는 것이
 없습니다(`examples/data/takingover.naya`).
 
-`mistakes.naya`는 `examples` 폴더에 있는 70개 중 하나입니다. 10~40줄짜리로 한 번에 한 가지씩 다룹니다. 출력까지 모두 보려면
+`mistakes.naya`는 `examples` 폴더에 있는 71개 중 하나입니다. 10~40줄짜리로 한 번에 한 가지씩 다룹니다. 출력까지 모두 보려면
 [예제로 배우는 Naya(영어)](examples.md)를 여세요.
 
 ### 서버

@@ -20,6 +20,7 @@ from pathlib import Path
 from . import reaching
 from .errors import NayaError, meant
 from .lexer import tokenize
+from .limits import schema as schema_of_limit
 from .nodes import *
 from .nodes import _node
 
@@ -277,7 +278,12 @@ def schema(t, structs, enums, way=()):
         return {}
     way = (*way, t)
     if t in structs:
-        return members(structs[t].fields, structs, enums, way)
+        out = members(structs[t].fields, structs, enums, way)
+        for n, ft in structs[t].fields:
+            if n in structs[t].ranges:
+                at = out["properties"][n]
+                (at["anyOf"][0] if ft.endswith("?") else at).update(schema_of_limit(structs[t].ranges[n], ft.removesuffix("?")))
+        return out
     if t in enums:
         bare, full = [own_name(v) for v, fs in enums[t].variants if not fs], [(own_name(v), fs) for v, fs in enums[t].variants if fs]
         ways = [{"type": "string", "enum": bare}] * bool(bare) + [{"type": "object", "properties": {v: members(fs, structs, enums, way)}, "required": [v], "additionalProperties": False} for v, fs in full]

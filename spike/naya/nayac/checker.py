@@ -9,7 +9,7 @@ import re
 from copy import deepcopy
 from dataclasses import dataclass, field
 
-from . import decimals
+from . import decimals, limits
 from .errors import Known, NayaError, meant, raise_all
 from .nodes import *
 from .stdlib import AGENT, FILES, FUNCTIONS, JSON, MAP_KEYS, TIME, WEB, is_map, map_kv, method
@@ -150,8 +150,10 @@ class Checker:
             self.where = getattr(s, "file", None)
             if self.attempt(lambda s=s: [self.check_type(t, s.pos) for _, t in s.fields]):
                 for n, t in s.fields:
+                    if n in s.ranges and not self.attempt(lambda s=s, n=n, t=t: self.limit(n, t, s.ranges[n])):
+                        continue
                     if n in s.defaults:
-                        self.attempt(lambda s=s, n=n, t=t: self.default(n, t, s.defaults[n]))
+                        self.attempt(lambda s=s, n=n, t=t: self.default(s, n, t, s.defaults[n]))
             self.types_log.append(struct_text(s))
         if not self.errors:
             self.endless()
@@ -168,7 +170,8 @@ class Checker:
         self.tvars = ()
         for f in self.externs:
             self.where, f.err = f.file, None
-            self.attempt(lambda f=f: self.signature(f))
+            if self.attempt(lambda f=f: self.signature(f)):
+                self.attempt(lambda f=f: self.unseen(f))
             if f.err_name and f.err_name[0] != "String":
                 self.attempt(lambda f=f: self.err(f"external function '{f.name}' throws a String: write 'throws' alone", f.err_name[1]))
             self.types_log.append(f"extern fn {f.name} from {told_file(f.extern)}" + (f" checked by {f.checked_by[0]}" if f.checked_by else ""))
@@ -200,7 +203,38 @@ class Checker:
         self.check_generic_calls()
         return self
 
-    def default(self, name, t, e):
+    def limit(self, name, t, limit):
+        """months: Int in 1..36."""
+        t = unopt(t)
+        if t not in ("Int", "Decimal"):
+            self.err(f"only an Int or a Decimal can have limits, and '{name}' is {t}", limit.pos)
+        for e in (limit.low, limit.high):
+            if e is not None:
+                self.accept(e, t, [{}], f"a limit of '{name}' must be {{want}}, found {{got}}")
+        lo, hi = limits.ends(limit)
+        if lo is not None and hi is not None and hi < lo:
+            self.err(f"nothing lies in {limit_text(limit)}", limit.pos)
+
+    def within(self, e, limit, what):
+        """A number that stands in the program is judged here, any other one when it is there."""
+        if limit is not None and not limits.holds(limit, n := limits.fixed(e)):
+            self.err(f"{what} {limits.rule(limit)}, not {n}", e.pos)
+
+    def unseen(self, f):
+        """A value of a type with limits that Rust from outside makes: nobody would hold it to them."""
+        todo, seen = [f.ret], set()
+        for t in todo:
+            t = unopt(t)
+            if is_list(t) or is_map(t):
+                todo.append(elem(t) if is_list(t) else map_kv(t)[1])
+            elif (t in self.structs or t in self.enums) and t not in seen:
+                seen.add(t)
+                if t in self.structs and (limited := next(iter(self.structs[t].ranges), None)):
+                    self.err(f"external function '{f.name}' answers a {t}, and its field '{limited}' has limits, which Naya cannot hold Rust to. "
+                             "Let it answer a type without limits, and make this one of it", f.pos)
+                todo += [x for _, x in self.structs[t].fields] if t in self.structs else [x for _, fs in self.enums[t].variants for _, x in fs]
+
+    def default(self, s, name, t, e):
         """years: Int = 20. A fixed value, so that a reader of the type knows it."""
         fixed = isinstance(e, (IntLit, FloatLit, BoolLit, NoneLit)) \
             or isinstance(e, Unary) and e.op == "-" and isinstance(e.expr, (IntLit, FloatLit)) \
@@ -210,6 +244,7 @@ class Checker:
         if not fixed:
             self.err("a default is a fixed value: a number, true or false, a text without ${..}, none, [] or an enum value without data", e.pos)
         self.accept(e, t, [{}], f"the default of '{name}' must be {{want}}, found {{got}}")
+        self.within(e, s.ranges.get(name), f"the default of '{name}'")
 
     def fill(self, e, s):
         """The arguments that P(1) leaves out are the defaults of the last fields. From here on they are as good as written."""
@@ -587,6 +622,8 @@ class Checker:
                 self.err(f"cannot mutate {what} of 'let' binding '{root.name}' (declare it with 'var')",
                          st.target.pos)
             self.accept(st.value, tt, scopes, "type mismatch in assignment: expected {want}, found {got}")
+            if at := limits.of_field(st.target, self.structs):
+                self.within(st.value, at[1], f"{own_name(at[0])}.{st.target.name}")
         elif isinstance(st, If):
             if self.expr(st.cond, scopes) != "Bool":
                 self.err("if condition must be Bool", st.cond.pos)
@@ -921,6 +958,10 @@ class Checker:
             for a, want, got in zip(e.args, expected, getattr(e, "argtys", [None] * len(e.args))):
                 self.accept(a, want, scopes, f"type mismatch in argument to '{e.name}': expected {{want}}, found {{got}}",
                             got)
+            if e.name in self.structs:
+                s = self.structs[e.name]
+                for a, (n, _) in zip(e.args, s.fields):
+                    self.within(a, s.ranges.get(n), f"{own_name(s.name)}.{n}")
             if self.throws(e.name) and not getattr(e, "tried", False):
                 self.err(f"call to throwing function '{e.name}' must be handled with '?' or 'catch': {e.name}(...)?", e.pos)
             return result

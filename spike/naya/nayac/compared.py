@@ -19,11 +19,11 @@ from collections import Counter
 from dataclasses import dataclass, field
 from itertools import islice
 
-from . import ask, decimals, jsons, vfs, web
+from . import ask, decimals, jsons, limits, vfs, web
 from .checker import elem, is_list, is_opt, unopt
 from .clock import Clock
 from .interp import DIVERGED, TIMEOUT, Interp, OutOfFuel, Panic, Rec, Thrown, copy, float_text
-from .nodes import Call, IntLit, StrLit, own_name, walk_exprs
+from .nodes import Call, IntLit, StrLit, limit_text, own_name, walk_exprs
 from .stdlib import is_map, map_kv
 
 FUEL = 2_000_000  # steps for a whole program: the same one gives the same result on every computer
@@ -194,7 +194,7 @@ class Side:
         self.it = Interp(self.prog)
         self.fns = {self.names.told(f.name): f for f in self.prog.fns}
         self.real = {self.names.told(n): n for n in [*self.it.structs, *self.it.variants, *self.it.enums]}
-        self.shape = {**{self.names.told(n): [(f, self.names.told(t)) for f, t in fs] for n, fs in self.it.structs.items()},
+        self.shape = {**{self.names.told(n): [(f, limit_text(fs.ranges[f]) if f in fs.ranges else "", self.names.told(t)) for f, t in fs] for n, fs in self.it.structs.items()},
                       **{self.names.told(en.name): [(own_name(v), f, self.names.told(t)) for v, fs in en.variants for f, t in [*fs, ("", "")]] for en in self.prog.enums}}
 
     def answer(self, name, argv, turn=0, replies=(), start=None):
@@ -320,8 +320,17 @@ class _Values:
             return [x for v, fs in en.variants for x in self._made(fs, lambda fields, v=v: Rec(t, v, fields), deep)[:2]]
         return {"Int": self.ints, "String": self.texts, "Bool": [False, True], "Float": [1.0, 0.0, -1.5, 0.1, 1e9], "Decimal": self.parts}.get(t, [])
 
+    @staticmethod
+    def within(fields, n, values):
+        """Those that the field may hold; its limits come first, a rule about them begins or ends there."""
+        limit = getattr(fields, "ranges", {}).get(n)
+        if limit is None:
+            return values
+        ends = [x for x in limits.ends(limit) if x is not None]
+        return [*ends, *(x for x in values if limits.holds(limit, x) and x not in ends)]
+
     def _made(self, fields, make, deep):
-        ways = [self.few(ft, deep + 1) for _, ft in fields]
+        ways = [self.within(fields, n, self.few(ft, deep + 1)) for n, ft in fields]
         if not all(ways):
             return []
         return [make({n: copy(w[(k + j) % len(w)]) for j, ((n, _), w) in enumerate(zip(fields, ways))}) for k in range(max([min(len(w), 6) for w in ways], default=1))]
@@ -348,8 +357,9 @@ class _Values:
                 for y in self.near(v[k], map_kv(t)[1]):
                     yield {**copy(v), k: y}
         elif isinstance(v, Rec):
-            for n, ft in it.structs[v.type] if v.variant is None else it.variants[v.variant][1]:
-                for y in self.near(v.fields[n], ft):
+            fields = it.structs[v.type] if v.variant is None else it.variants[v.variant][1]
+            for n, ft in fields:
+                for y in self.within(fields, n, self.near(v.fields[n], ft)):
                     yield Rec(v.type, v.variant, {**copy(v).fields, n: y})
             yield from (x for x in self.few(t) if v.variant and x.variant != v.variant)
         elif t == "Int":

@@ -53,6 +53,7 @@ RULES = {
     "literal.decimal": "0.035 where a Decimal belongs -> Decimal::of(35, 3), its digits and its places",
     "helper.decimal": "Decimal -> a module of exact numbers of up to 38 digits (nayac/decimals.py)",
     "helper.to_int": "the to_int helper behind toInt(s)",
+    "limit.within": "S(x) and s.f = x for a field with limits (f: Int in 1..36) -> within(x, 1..=36, ..), which stops when x lies outside; also these helpers",
     "helper.numbers": "the helpers behind x.round(), x.roundTo(n), x.pow(y), n.shl(k), n.shr(k) and xs.take(n)",
     "helper.sorted_by_float": "the sorted_by_float helper behind sortedBy with a Float key",
     "helper.files": "readFile, writeFile and the other file functions -> helpers over std::fs that word their own errors",

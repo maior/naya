@@ -68,6 +68,7 @@ INDEX = [
         ("mistakes", "Wrong JSON", "잘못된 JSON", "맞지 않으면 어느 칸이 왜 틀렸는지 알려 줍니다. 짐작해서 넘어가지 않습니다."),
         ("optional", "Optional fields", "빠져도 되는 칸", "?가 붙은 칸은 빠지면 none이 됩니다."),
         ("defaults", "Default values", "기본값", "기본값을 적은 칸은 빠지면 그 값이 됩니다. null은 빠진 것이 아니라서 거절합니다."),
+        ("limits", "Limits of a value", "값의 범위", "칸에 범위를 적으면 벗어난 값은 계산하기 전에 거절합니다. 0으로 나누는지 따로 볼 필요도 없습니다."),
         ("variants", "Enums in JSON", "JSON 속의 이넘", "값이 없는 경우는 이름으로, 있는 경우는 객체로 적습니다."),
         ("mixed", "Mixed values", "섞인 값", "plain을 붙인 이넘은 값만 나갑니다. 정수는 3으로, 소수는 2.5로 나가고 그대로 읽힙니다."),
         ("settings", "A settings file", "설정 파일", "설정을 읽고, 없으면 기본값으로 만들어 둡니다.")]),

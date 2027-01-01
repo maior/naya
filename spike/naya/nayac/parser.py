@@ -254,15 +254,36 @@ class Parser:
             name += "?"
         return name
 
+    def limit(self):
+        """1..36, 1.. or ..36: fixed numbers, both of them still within."""
+        kw = self.eat("KW", "in")
+
+        def number():
+            tok = self.peek()
+            if self.at("MINUS"):
+                self.i += 1
+                return Unary("-", number(), pos=(tok.line, tok.col))
+            if tok.kind not in ("INT", "FLOAT"):
+                self.err(f"expected a number as the limit of a field, as in 1..36, found {tok.value or tok.kind!r}")
+            return self.primary()
+        low = None if self.at("DOTDOT") else number()
+        if not self.at("DOTDOT"):
+            self.err(f"expected '..' between the limits of a field, as in 1..36 or 1.., found {self.peek().value or self.peek().kind!r}")
+        self.eat("DOTDOT")
+        ended = low is not None and (self.at("COMMA") or self.at("RPAREN") or self.at("ASSIGN"))
+        return Limit(low, None if ended else number(), pos=(kw.line, kw.col))
+
     def struct(self):
         kw = self.eat("KW", "struct")
         name = self.eat("IDENT").value
         self.eat("LPAREN")
-        flds, defaults = [], {}
+        flds, defaults, ranges = [], {}, {}
         while not self.at("RPAREN"):
             fname = self.eat("IDENT").value
             self.eat("COLON")
             flds.append((fname, self.type_ref()))
+            if self.at("KW", "in"):  # months: Int in 1..36
+                ranges[fname] = self.limit()
             if self.at("ASSIGN"):  # years: Int = 20
                 self.eat("ASSIGN")
                 defaults[fname] = self.expr()
@@ -270,7 +291,7 @@ class Parser:
                 self.eat("COMMA")
         end = self.eat("RPAREN")
         s = StructDecl(name, flds, end=(end.line, end.col), pos=(kw.line, kw.col))
-        s.defaults = defaults
+        s.defaults, s.ranges = defaults, ranges
         return s
 
     def signature(self, kw):

@@ -459,6 +459,12 @@ should be read this way, not taken apart with `split`.
 default is a fixed value: a number, `true` or `false`, a text without `${..}`, `none`, `[]` or an enum value without data. `toJson` writes
 every field, defaults too.
 
+**A field can have limits**: `months: Int in 1..36`, `amount: Int in 1..`, `rate: Decimal in 0.0001..1.0 = 0.05`. For `Int` and `Decimal` (also
+with `?`) in a struct, never for a parameter or an enum case. Both ends are taken. Write them wherever a requirement names the smallest or the
+largest value, above all for a number that is divided by: `fromJson` then refuses what lies outside (`months must be from 1 to 36, not 0`)
+and the division cannot stop. A number in the code that lies outside does not compile; a worked-out one (`Loan(x)`, `loan.months = x`) stops the
+program, so look at it before. The refusal is Naya's English text: where the requirement asks for other words, write an `if` instead.
+
 ```naya
 struct Ask(income: Int, years: Int = 20, note: String? = none)
 

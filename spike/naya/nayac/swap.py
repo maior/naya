@@ -21,7 +21,7 @@ import threading
 import time
 
 from . import jsons, web
-from .nodes import Call, For, Given, Serve, Var, While, walk_exprs, walk_stmts
+from .nodes import Call, For, Given, Serve, Var, While, limit_text, walk_exprs, walk_stmts
 
 SOCKETS, TAKE = "NAYA_SWAP", "NAYA_TAKE"
 START, GIVE, READ, LEAVE = 20, 30, 20, 1  # seconds: for the new one to start, for the old one to finish what it has begun, for the new one to read the ledger, for the old one to leave
@@ -84,7 +84,7 @@ def kind(held, structs, enums):
     """What the ledger is made of, in words: only a server with the very same words can take it."""
     types = [str(sym.ty) for sym in held.values()]
     inner = jsons.reached(types, structs, enums)
-    made = [f"{n}({', '.join(f'{a}: {t}' for a, t in structs[n].fields)})" if n in structs else
+    made = [f"{n}({', '.join(f'{a}: {t}' + (f' in {limit_text(structs[n].ranges[a])}' if a in structs[n].ranges else '') for a, t in structs[n].fields)})" if n in structs else
             f"{n}{{{', '.join(v + str([f'{a}: {t}' for a, t in fs]) for v, fs in enums[n].variants)}}}" for n in inner]
     return "; ".join([*(f"{name}: {t}" for name, t in zip(held, types)), *sorted(made)])
 

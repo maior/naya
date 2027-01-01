@@ -266,11 +266,11 @@ naya new    shop           # 프로젝트 시작: naya.toml에 적은 것을 nay
 naya lsp                   # 편집기용 언어 서버 (VS Code 확장이 씀)
 naya ai                    # 고칠 방법을 찾을 AI 고르기: 이 컴퓨터의 ollama, 또는 다른 것
 naya why    settle         # 멈춘 프로그램을 어떻게 고칠 수 있는지
-naya samples               # 샘플 프로그램 20개와 짧은 예제 70개를 naya-samples/ 에 복사
+naya samples               # 샘플 프로그램 20개와 짧은 예제 71개를 naya-samples/ 에 복사
 ```
 
 **설치하지 않고 브라우저에서.** 이 저장소를 받아 `site/run.sh`를 켜면(Python과 Node.js가 있어야 합니다) 내 컴퓨터에서만 열리는 사이트가 뜹니다. `http://localhost:9038/try`에서는
-카드 결제 서버가 브라우저 안에서 돕니다. 단추로 요청을 보내면 무엇이 통과하고 무엇이 거절되는지 그림으로 보입니다. 코드를 고치거나 예제 70개를 골라 볼 수도 있습니다.
+카드 결제 서버가 브라우저 안에서 돕니다. 단추로 요청을 보내면 무엇이 통과하고 무엇이 거절되는지 그림으로 보입니다. 코드를 고치거나 예제 71개를 골라 볼 수도 있습니다.
 이 화면은 다른 주소로 연결할 수 없어서 코드가 내 컴퓨터 밖으로 나가지 않습니다. [자세히](site/README.md)
 
 샘플을 하나씩 따라 하는 [사용 설명서](docs/usage.ko.md)([영어](docs/usage.md))부터 보면 됩니다.
@@ -287,7 +287,7 @@ naya samples               # 샘플 프로그램 20개와 짧은 예제 70개를
 | `spike/review_m1/` | 검증 측정에 쓰는 변경 8개. 정답이 들어 있으니 검증하는 쪽에 보여 주지 않습니다 |
 | `spike/agents/` | Naya Agents: 운영 중 기록을 묶어 보여 주는 도구와 비교 시험 ([README](spike/agents/README.md)) |
 | `spike/race/` | 한꺼번에 몰리는 이체 경주와 AI가 쓴 서버 30개 ([README](spike/race/README.md)) |
-| `samples/` | 샘플 프로그램 20개와 짧은 예제 70개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
+| `samples/` | 샘플 프로그램 20개와 짧은 예제 71개(`examples/`, [모아 보기](docs/examples.md)). 패키지에도 들어갑니다 |
 | `site/` | 예제를 고치고 실행해 보는 사이트: Next.js(9038)와 FastAPI(9037). `site/try`는 브라우저 안에서 Naya를 돌리는 화면 ([README](site/README.md)) |
 | `packaging/` | PyPI 패키지와 VS Code 확장 |
 | `docs/` | 사용 설명서, 작업 기록([tracks.md](docs/tracks.md)), MVP와 로드맵 화면 |

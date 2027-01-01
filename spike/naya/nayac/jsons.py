@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import math
 
-from . import decimals
+from . import decimals, limits
 from .checker import elem, is_list, is_opt, kind_of, unopt
 from .codegen_types import rust_str, snake
 from .nodes import Call, ListLit, NoneLit, StrLit, own_name, src_of
@@ -593,17 +593,21 @@ def _default(e, t, enums):
     return "Vec::new()" if isinstance(e, ListLit) else f"crate::{t}::{own_name(e.name)}" if isinstance(e, Call) else src_of(e)
 
 
-def _made(path, fs, at, defaults, enums):
+def _made(path, fs, at, defaults, enums, ranges=()):
     """The value path { .. } from the fields of the JSON object `at`."""
+    def held(n, t, read):
+        if n not in ranges:
+            return read
+        return f"within{'_or_none' * is_opt(t)}({read}, {json.dumps(n)}, {limits.rust_range(ranges[n])}, {json.dumps(limits.rule(ranges[n]))})?"
     known = ", ".join(json.dumps(n) for n, _ in fs)
-    inits = ", ".join(f"{snake(n)}: fields.get_or({json.dumps(n)}, {_default(defaults[n], t, enums)})?" if n in defaults
-                      else f"{snake(n)}: fields.get({json.dumps(n)})?" for n, t in fs)
+    inits = ", ".join(f"{snake(n)}: " + held(n, t, f"fields.get_or({json.dumps(n)}, {_default(defaults[n], t, enums)})?" if n in defaults
+                                                 else f"fields.get({json.dumps(n)})?") for n, t in fs)
     return [f"let {'fields' if fs else '_'} = Fields::of({at}, &[{known}])?;", f"Ok({path} {{ {inits} }})"]
 
 
 def _reads(name, structs, enums):
     if name in structs:
-        body = _made(f"crate::{name}", structs[name].fields, "value", structs[name].defaults, enums)
+        body = _made(f"crate::{name}", structs[name].fields, "value", structs[name].defaults, enums, structs[name].ranges)
     elif enums[name].plain:
         body = ["match value {"]
         both = _both_numbers(enums[name].variants)
@@ -688,6 +692,8 @@ def rust(name, written, read, structs, enums, picked=(), exact=False, boxed=()):
             add(READ_MAP)
         if any(n in structs and structs[n].defaults for n in types):
             add(READ_DEFAULT)
+        if limited := {is_opt(t) for n in types if n in structs for f, t in structs[n].fields if f in structs[n].ranges}:
+            add(limits.READ + (limits.READ_OR_NONE if True in limited else ""))
         if any(owner in types for owner, _, _ in boxed):
             add(READ_BOX)
         for n in types:
@@ -825,7 +831,7 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
         return dict(j)
 
     def fields(j, fs, of=None):
-        got, known = once(j), dict(fs)
+        got, known, ranges = once(j), dict(fs), getattr(fs, "ranges", {})
         for n in got:
             if n not in known and not pick:
                 raise Bad(f"has an unknown field {str_debug(n)}")
@@ -838,7 +844,13 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
             if is_opt(ft):
                 return None
             raise Bad("is missing")
-        return {n: under("." + n, lambda n=n, ft=ft: one(n, ft)) for n, ft in fs}
+
+        def held(n, ft):
+            v = one(n, ft)
+            if n in ranges and not limits.holds(ranges[n], v):
+                raise Bad(f"{limits.rule(ranges[n])}, not {v}")
+            return v
+        return {n: under("." + n, lambda n=n, ft=ft: held(n, ft)) for n, ft in fs}
 
     def key(n, kt):
         if kt == "Bool" and n in ("true", "false"):

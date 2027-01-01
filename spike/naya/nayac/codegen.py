@@ -5,7 +5,7 @@ import json
 import re
 from typing import ClassVar
 
-from . import agent, ask, clock, crates, decimals, files, jsons, prec, refusing, swap, together, web
+from . import agent, ask, clock, crates, decimals, files, jsons, limits, prec, refusing, swap, together, web
 from .checker import elem, is_copy, is_list, is_opt, unopt
 from .codegen_types import rust_str, rust_type, snake
 from .forms import Forms, depth_of, derefs_of, form_of
@@ -29,6 +29,7 @@ class Codegen:
         self.strict = False  # for a library: see STRICT
         self.p, self.c, self.o, self.names = prog, checker, own, names
         self.lines: list[str] = []
+        self.uses_limits: set = set()  # which of limits.RUST
         self.uses_numbers: set = set()  # which of stdlib.HELPERS the program calls
         self.spans: dict = {}
         self.stopping: set = set()  # the ids of the nodes that can stop the program (stops.py)
@@ -260,6 +261,8 @@ class Codegen:
             self.lines += helper("helper.parallel_map", [*helper_lines(together.RUST, "parallel_map", self.names), ""])
         for name in sorted(self.uses_numbers):
             self.lines += helper("helper.numbers", helper_lines(HELPERS[name][1], HELPERS[name][0], self.names))
+        for name in sorted(self.uses_limits):
+            self.lines += helper("limit.within", helper_lines(limits.RUST[name], name, self.names))
         called = {c["callee"] for c in self.o.calls} - set(self.c.fns)
         for name in files.needed(called):
             self.lines += helper("helper.files", [re.sub(r"\bfile_error\b", self.names.fresh("file_error"), ln) for ln in helper_lines(files.RUST[name], name, self.names)])
@@ -406,7 +409,10 @@ class Codegen:
                 if isinstance(st.target, Var) and st.target.sym.ref == "mutref":
                     t = self.rule("deref.mutref", "*") + t
                 v = st.value
-                if self.places.compound(self.cur_fn.name, st) and not (self.strict and v.ty == "Int" and v.op in STRICT):
+                at = limits.of_field(st.target, self.c.structs)
+                if at:
+                    self.emit(f"{t} = {self.kept_within(at[0], st.target.name, dict(self.c.structs[at[0]].fields)[st.target.name], v, self.expr(v))};", ind)
+                elif self.places.compound(self.cur_fn.name, st) and not (self.strict and v.ty == "Int" and v.op in STRICT):
                     self.emit(f"{t} {v.op}= {self.expr(v.right)};", ind)
                 else:
                     self.emit(f"{t} = {self.expr(v)};", ind)
@@ -675,10 +681,22 @@ class Codegen:
     def is_boxed(self, e):
         return isinstance(e, FieldGet) and (e.obj.ty, None, e.name) in self.c.boxed
 
+    def kept_within(self, struct, field, ty, a, v):
+        """The Rust v of the value a on its way into a field: held to the limits of the field, if it has any and a is not fixed."""
+        limit = self.c.structs[struct].ranges.get(field) if struct in self.c.structs else None
+        if limit is None or limits.fixed(a) is not None or isinstance(a, NoneLit):
+            return v
+        name = "within" + "_or_none" * is_opt(ty)
+        self.uses_limits.add(name)
+        return self.glue("limit.within", f"{self.names.fresh(name)}(§, {limits.rust_range(limit)}, {rust_str(limits.refusal(struct, field, limit))})", v)
+
     def field_init(self, fname, a, at):
         if at in self.c.boxed:
             return f"{snake(fname)}: " + self.glue("type.box", "Box::new(§)", self.expr(a))
-        v = self.expr(a)  # the field shorthand `P { name }`: a bare variable of the field's name
+        v = self.expr(a)
+        if at[1] is None and (h := self.kept_within(at[0], fname, dict(self.c.structs[at[0]].fields)[fname], a, v)) != v:
+            return f"{snake(fname)}: {h}"
+        # the field shorthand `P { name }`: a bare variable of the field's name
         bare = isinstance(a, Var) and a.name == fname and not a.sym.deref and not getattr(a, "some", False) \
             and getattr(a, "coerce", None) is None and not self.behind(a)
         return v if bare else f"{snake(fname)}: {v}"

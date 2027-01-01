@@ -42,6 +42,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .track{height:14px;position:relative}
 .track i{position:absolute;top:0;bottom:0;border-radius:2px;min-width:2px}
 .track u{position:absolute;top:-2px;bottom:-2px;width:1px;background:var(--mute)}
+.limits{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:12px}
+.limits li{background:var(--soft);border-radius:8px;padding:12px 16px 16px}.limits .name{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
+.line{height:16px;margin:12px 0 0;position:relative;border-radius:3px;background:repeating-linear-gradient(135deg,var(--line) 0 2px,transparent 2px 7px)}
+.line i{position:absolute;top:0;bottom:0}.line i.n{background:var(--ok)}.line i.o{top:-7px;bottom:auto;height:4px;border-radius:2px}
+.line i.on{mask-image:linear-gradient(90deg,#000 55%,transparent)}.line i.from{mask-image:linear-gradient(270deg,#000 55%,transparent)}
+.line u{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:var(--ink)}
+.line span{position:absolute;top:-3px;font:600 14px/22px ui-monospace,Menlo,Consolas,monospace;background:var(--soft);padding:0 6px;margin:0 5px;border-radius:3px}
 .s{background:var(--start)}.n{background:var(--now)}.o{background:var(--old)}.d{border:2px dashed var(--bad)}
 table{border-collapse:collapse;width:100%;font-size:15px}
 td,th{text-align:left;vertical-align:top;padding:3px 10px 3px 0;font-weight:400}th{color:var(--mute);white-space:nowrap;width:1%}
@@ -180,6 +187,7 @@ ko:{locale:"ko-KR",word:{met:"지켜짐",broken:"어긋남",unsure:"판단 못 �
  one:"한 번에 하나씩",both:"함께 처리",twice:a=>`${a} 요청이 둘 왔을 때`,pair:(a,b)=>`${a}, ${b}`,readsIt:a=>`${a}: 바로 그것을 읽습니다`,waitsWhy:"먼저 온 요청이 끝날 때까지 다른 요청이 기다립니다.",bothWhy:"한쪽이 바꾸는 것을 다른 쪽이 쓰지 않아 기다릴 까닭이 없습니다.",
  changesThing:(a,b)=>b.library?`${a}: 라이브러리 함수 ${b.by}가 무엇을 바꾸는지 Naya가 알 수 없어, 바꾼다고 봅니다`:({variable:`${a}: ${b.thing}의 값을 바꿉니다`,files:`${a}: 파일을 바꿉니다`,outside:`${a}: 다른 서버에 보냅니다`,terminal:`${a}: 화면에 씁니다`})[b.kind],
  place:(f,l)=>`${f} 함수, ${l}째 줄`,reallyTried:"실제로 한꺼번에 넣어 본 결과",neverTried:"한꺼번에 넣어 보지는 않았습니다.",slowNote:"이 일을 하는 동안 다른 요청이 기다립니다",slowOne:(a,w)=>`${a} 때문에 기다릴 수 있는 요청: ${w}`,
+ limits:"이 범위의 값만 받습니다",limitsNote:"범위를 벗어난 값은 계산하기 전에 거절합니다.",limitOf:(f,w)=>`${f}: ${w}`,wasLimit:v=>`전에는 ${v}`,
  defaults:"적지 않으면 쓰는 값",defaultsNote:"요청이나 코드에서 이 칸을 빠뜨리면 여기 적힌 값이 됩니다.",wasDefault:v=>`전에는 ${v}`,
  addresses:"서버가 답하는 주소",setsNothing:"바꾸는 것 없음",reads:s=>`${s}를 읽음`,promised:s=>`읽기만 한다고 약속함: ${s}`,brokePromise:(n,f)=>`${n}은(는) 읽기만 한다고 적혀 있는데 ${f} 파일을 바꿨습니다. 프로그램은 거기서 멈췄습니다.`,keptPromise:s=>`읽기만 한다고 적은 함수를 부를 때마다 앞뒤로 파일을 비교했고, 바뀐 것이 없었습니다: ${s}`,byLibrary:s=>`라이브러리에 맡김: ${s}`,libraryNote:" 라이브러리에 맡긴 일은 무엇을 바꾸는지 Naya가 알 수 없습니다.",notTried:"보내 보지 않음",moreAsked:n=>`${n}건 더 보기`,gone:"없어짐",others:"그 밖의 주소",othersWhy:"프로그램에 없는 주소와 방법, 그리고 들이지 않은 사이트의 웹페이지는 Naya가 거절합니다",pagesAre:{none:()=>"다른 사이트의 웹페이지가 보낸 요청은 거절합니다.",list:s=>`다른 사이트의 웹페이지는 ${s}에서만 요청할 수 있습니다.`,later:s=>`요청할 수 있는 다른 사이트는 실행할 때 ${s}(으)로 정해집니다.`,any:()=>"모든 사이트의 웹페이지가 요청하고 답을 읽을 수 있습니다."},pagesWere:s=>`이전: ${s==="[]"?"없음":s}`,tableNote:"확인하면서 실제로 보낸 요청과 돌아온 답입니다. 포트를 열지 않고 프로그램에 바로 넣었습니다.",
  pic:{head:q=>`깨진 약속: “${q}”`,kept:"해 본 순서에서는 약속이 모두 지켜졌습니다",some:(n,k)=>`약속 ${n}개 가운데 ${k}개는 해 본 순서에서 지켜졌고, ${n-k}개는 확인하지 못했습니다`,
@@ -220,6 +228,7 @@ en:{locale:"en-US",word:{met:"Met",broken:"Not met",unsure:"Undecided",unchecked
  one:"One at a time",both:"Together",twice:a=>`Two requests to ${a}`,pair:(a,b)=>`${a} and ${b}`,readsIt:a=>`${a} reads just that`,waitsWhy:"The other request waits until the first one is answered.",bothWhy:"Neither uses what the other one changes, so there is no reason to wait.",
  changesThing:(a,b)=>b.library?`${a}: Naya cannot tell what the library function ${b.by} changes, so it counts as a change`:({variable:`${a} changes ${b.thing}`,files:`${a} changes files`,outside:`${a} sends to another server`,terminal:`${a} prints`})[b.kind],
  place:(f,l)=>`function ${f}, line ${l}`,reallyTried:"What came of really putting them in at once",neverTried:"They were not put in at once.",slowNote:"Other requests wait while this is done",slowOne:(a,w)=>`Requests that may wait because of ${a}: ${w}`,
+ limits:"Only values within these limits are taken",limitsNote:"Any other value is refused before anything is worked out with it.",limitOf:(f,w)=>`${f}: ${w}`,wasLimit:v=>`it was ${v}`,
  defaults:"Used when a field is left out",defaultsNote:"A request or a line of code that leaves out one of these fields gets the value written here.",wasDefault:v=>`it was ${v}`,
  addresses:"Addresses the server answers",setsNothing:"changes nothing",reads:s=>`reads ${s}`,promised:s=>`promised to read only: ${s}`,brokePromise:(n,f)=>`${n} is declared to read only, and it changed the file ${f}. The program stopped there.`,keptPromise:s=>`The files were compared before and after every call of the functions declared to read only, and nothing had changed: ${s}`,byLibrary:s=>`leaves it to a library: ${s}`,libraryNote:" What a library changes, Naya cannot tell.",notTried:"not tried",moreAsked:n=>`${n} more`,gone:"Removed",others:"Any other address",othersWhy:"Naya refuses addresses and methods that are not in the program, and web pages of sites that are not let in",pagesAre:{none:()=>"Requests from web pages of other sites are refused.",list:s=>`Of other sites, only web pages of ${s} may ask.`,later:s=>`Which other sites may ask is decided when it runs, by ${s}.`,any:()=>"Web pages of every site may ask and read the answers."},pagesWere:s=>`Before: ${s==="[]"?"none":s}`,tableNote:"The requests that were made while checking, and the answers. They were given to the program directly, without opening a port.",
  pic:{head:q=>`Broken promise: “${q}”`,kept:"Every promise was kept in the orders that were tried",some:(n,k)=>`${k} of ${n} promises were kept in the orders that were tried, ${n-k} could not be checked`,
@@ -360,6 +369,18 @@ function meet(){
   O.slow.length?el("div",{className:"slow"},el("h3",{},T.slowNote),el("ul",{className:"small"},O.slow.map(s=>el("li",{},T.slowOne(s.address,s.waiting.join(", "))," ",el("span",{className:"mute"},"("+T.place(s.fn,s.line)+")"),el("div",{style:"font-family:ui-monospace,Menlo,Consolas,monospace"},s.code))))):null].filter(Boolean);
 }
 const relied=id=>R.external.filter(x=>x.calls&&!x.checked_by&&x.requirements.includes(id)).map(x=>x.name);
+/* each field with limits as a line: what is taken lies between the two gates, what is refused outside of them */
+function limits(){
+ if(!R.limits.length)return [];
+ const word={added:T.added,changed:T.changed,removed:T.gone},ends=w=>w===null?null:w.split("..").map(x=>x===""?null:x);
+ const row=d=>{const now=ends(d.value),was=d.change&&d.was!==null?ends(d.was):null,all=[now,was].filter(Boolean).flatMap(([a,b])=>[a,b]).filter(x=>x!==null).map(Number);
+  const lo=Math.min(...all),hi=Math.max(...all),one=(now||was)[0]===null?76:24,at=x=>lo===hi?one:24+52*(Number(x)-lo)/(hi-lo);
+  const bar=([a,b],cls)=>{const l=a===null?0:at(a),r=b===null?100:at(b);return [el("i",{className:cls+(a===null?" from":"")+(b===null?" on":""),style:`left:${l}%;width:${r-l}%`}),...[a,b].map((x,k)=>x===null?null:el("u",{style:`left:${k?r:l}%`}))]};
+  const label=([a,b])=>[a,b].map((x,k)=>x===null?null:el("span",{className:k?"most":"least",style:k?`left:${at(x)}%`:`right:${100-at(x)}%`},x));
+  return el("li",{},el("div",{className:"name"},el("code",{},d.field),d.change?el("span",{className:"tag",style:"color:var(--now)"},word[d.change]):null,d.change&&d.was!==null?el("span",{className:"small mute"},T.wasLimit(d.was)):null),
+   el("div",{className:"line",role:"img","aria-label":T.limitOf(d.field,d.value===null?word.removed:d.value)},now?bar(now,"n"):null,was?bar(was,"o"):null,label(now||was)))};
+ return [el("h2",{},T.limits),el("p",{className:"small mute"},T.limitsNote),el("ul",{className:"limits"},R.limits.map(row))];
+}
 function defaults(){
  if(!R.defaults.length)return [];
  const word={added:T.added,changed:T.changed,removed:T.gone};
@@ -693,7 +714,7 @@ const legend=all.some(a=>a.picture)?el("p",{className:"small mute"},T.real):null
 const pic=R.promises&&R.promises.picture&&picture(R.promises);if(pic)main.before(pic);
 main.append(pic?el("header",{},el("h2",{style:"margin-top:0"},T.pic.rest),el("p",{},headline()),legend):el("header",{},R.request?el("p",{className:"mute"},T.request+R.request):null,el("h1",{},headline()),legend),...requested(),...(pic?[]:questions()),
  el("h2",{},T.perRequirement),...[...R.requirements].sort((a,b)=>["broken","unsure","unchecked","met"].indexOf(a.status)-["broken","unsure","unchecked","met"].indexOf(b.status)||b.new-a.new).map(requirement),
- ...addresses(),...meet(),...defaults(),...fenced(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
+ ...addresses(),...meet(),...limits(),...defaults(),...fenced(),...trust(),el("h2",{},R.compared?T.whatChanged:T.structure),flow(),el("h2",{},T.how),checks(),...(R.clock?[el("p",{className:"small",style:"margin-top:12px"},T.clock(R.clock))]:[]),
  el("p",{className:"small mute",style:"margin-top:16px"},T.details[0],el("a",{href:"details.html"},T.details[1]),T.details[2]));
 document.title=T.title(R.program);
 }

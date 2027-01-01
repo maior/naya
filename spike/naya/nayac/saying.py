@@ -30,6 +30,7 @@ WORDS = {
     "shift": ("It can only shift by 0 to 63 places: {0}", "0에서 63자리까지만 옮길 수 있습니다: {0}"),
     "places": ("It cannot round to so many places: {0}", "그 자리까지는 반올림할 수 없습니다: {0}"),
     "take": ("It cannot take fewer than 0: {0}", "0개보다 적게 꺼낼 수 없습니다: {0}"),
+    "range": ("The value is outside of {1}: {0}", "정한 범위({1})를 벗어난 값입니다: {0}"),
     "refused": ("The check refused the answer of {0}", "검사가 {0}의 답을 받아들이지 않았습니다"),
     "deep": ("It called itself too many times", "자기 자신을 너무 많이 불렀습니다"),
 }
@@ -96,6 +97,9 @@ def words(s):
         what = s.when.removesuffix(" is 0")
     elif kind == "place" and s.when.endswith(" is empty"):
         kind, what = "empty", s.when.removesuffix(" is empty")
+    elif kind == "range":
+        what, _, limit = s.when.rpartition(" is not in ")
+        return tuple(w.format(what, limit) for w in WORDS[kind])
     return tuple(w.format(what) for w in WORDS[kind])
 
 
