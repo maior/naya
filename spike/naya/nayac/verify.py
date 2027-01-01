@@ -22,7 +22,7 @@ import subprocess
 from dataclasses import asdict
 from pathlib import Path
 
-from . import agent, cage, crates, trial, vfs
+from . import agent, cage, crates, faults, trial, vfs
 from .driver import build, speak
 from .lensmodel import uses_files
 
@@ -252,5 +252,8 @@ def verify(path, out, ran=None):
             got = agent.play(r, exe, min(200, 10 * 100 // got.jobs + 1), start)
         check["agents"] = {"told": got.told(), **asdict(got)}
         check["ok"] = not got.breaches and not got.differences
+        (outdir / "rustc_check.json").write_text(json.dumps(check, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if check["ok"] and (got := faults.tried(r.program, start)):
+        check |= {"faults": got, "ok": not got["wrong"]}
         (outdir / "rustc_check.json").write_text(json.dumps(check, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return check, outdir

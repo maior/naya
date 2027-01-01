@@ -38,6 +38,7 @@ SHELVES = [
         ("build", "docs/build-design.md", "실행 파일과 라이브러리", "naya.toml로 한 번에 빌드하기. Cargo와 비교"),
         ("picture", "docs/picture-design.md", "프로그램이 하는 일을 그림으로", "서버의 모든 순서를 해 보고 그리는 방법. 2단계까지 구현"),
         ("saved", "docs/saved-design.md", "저장한 것은 남는다", "승인한 것이 정전에도 남고, 손님이 많아도 느려지지 않는 저장 방법과 잰 값"),
+        ("faults", "docs/faults-design.md", "일부러 내는 고장", "naya verify가 저장의 모든 순간을 고장 내 보는 방법과 잰 값"),
         ("by-key", "docs/by-key-design.md", "같은 열쇠만 기다리게 하기", "요청이 밖의 답을 기다리는 동안 다른 계좌는 가게 하는 방법. 구현 전"),
         ("enterprise", "docs/enterprise-samples-design.md", "기업용 비교 샘플", "기업이 Rust에서 막히는 곳과 Naya, 직접 잰 결과"),
         ("compiler-design", "docs/naya-design.html", "컴파일러 설계", "소스가 Rust가 되기까지의 단계"),

@@ -164,6 +164,15 @@ def test_the_rust_beside_a_program_belongs_to_what_was_checked(shop):
     assert part("stand")["state"] == "changed"
 
 
+def test_a_check_that_failed_though_every_test_passed_does_not_blame_the_tests(shop):
+    note = shop / "out/stand" / home.CHECKED
+    note.parent.mkdir(parents=True)
+    note.write_text(json.dumps({"ok": False, "passed": 3, "tests": 3, "files": {}}))
+    assert "its tests pass, but the check found something wrong" in shown() and "tests 3 of 3" not in shown()
+    note.write_text(json.dumps({"ok": False, "passed": 2, "tests": 3, "files": {}}))
+    assert "2" in shown() and "but the check found" not in shown()
+
+
 def test_a_check_that_was_broken_off_leaves_nothing_behind(shop, monkeypatch):
     note = shop / "out/stand" / home.CHECKED
     note.parent.mkdir(parents=True)

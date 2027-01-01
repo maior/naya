@@ -195,7 +195,15 @@ def test_the_program_sees_what_it_wrote_at_once(run, tmp_path):
 def test_the_files_follow_and_the_journal_is_emptied(run, tmp_path):
     s = run(tmp_path / "d")
     assert s("POST /add/a", "one\n")[0] == s("POST /put/b", "two")[0] == 200
-    assert soon(lambda: (s.folder / "b").exists() and (s.folder / "b").read_text() == "two" and (s.folder / "a").read_text() == "one\n", 2)
+    def text(name):
+        try:
+            return (s.folder / name).read_text()
+        except (FileNotFoundError, PermissionError):  # Windows refuses for the moment in which a file is replaced
+            return None
+    assert soon(lambda: text("b") == "two" and text("a") == "one\n", 2)
+    if os.name == "nt":  # nobody else can read a journal there while its server holds it
+        time.sleep(2)
+        s.kill()
     assert soon(lambda: not any(records((s.folder / n).read_bytes()) for n in hidden(s.folder))), "the journals still hold what the files have"
 
 

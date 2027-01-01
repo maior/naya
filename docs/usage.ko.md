@@ -657,6 +657,21 @@ apple,5
 - 서버가 도는 동안 파일 옆에 숨은 파일 `.naya-saved-*`가 있습니다. 지우지 마세요. 갑자기 끝났을 때 아직 파일에 옮기지 못한 것이 들어 있고, 다음에 실행하면 옮겨집니다. 정상으로 끝나면 없어집니다.
 - 디스크가 받았는지 알 수 없으면 서버는 `stopped: cannot tell whether everything was saved`라고 말하고 끝납니다. 그때는 된다는 말도 안 된다는 말도 사실이 아닐 수 있습니다.
 
+`naya verify`는 이런 서버를 일부러 고장 내 보기도 합니다. `// call` 요청이 파일을 만지는 모든 순간마다, 그 직전과 직후에 서버를 끝내 보고 디스크가 가득 찬 것처럼도 해 봅니다.
+그다음 서버에 다시 묻습니다. 무엇이 맞는지는 적지 않아도 됩니다. 요청은 있거나 없거나 둘 중 하나이고, 거절한 요청은 아무것도 바꾸지 않아야 합니다. 어긋나면 확인이 실패합니다.
+
+```text
+a save goes wrong: 0 error(s), 0 attributed to decisions, tests 4/4 passed, faults 8 tried, 2 wrong -> out/rustc_check.json
+shop.naya:12: the disk is full: the request is refused, but the server goes on as if it were done
+  POST /sales {"id": "a", "amount": 3}
+  then GET /sales: 200 [{"id":"a","amount":3}]
+  should be 200 []
+  Save first, then change what the server remembers.
+```
+
+메모리에만 있는 것은 `note`로 알리기만 합니다. 로그인처럼 서버와 함께 끝나도 되는 것이 있기 때문입니다. 다른 서버나 AI에 묻는 프로그램과 Rust 코드를 부르는 프로그램은 시험하지 않고,
+그렇다고 말합니다. 한 요청이 파일 둘에 나누어 쓰면 언제나 여기에 걸립니다. 함께 있어야 하는 것은 한 파일에 적으세요.
+
 ### JSON, 그리고 짧은 예제 모음
 
 `toJson`은 어떤 값이든 JSON으로 바꾸고, `fromJson`은 받는 자리에 적힌 타입으로 읽습니다. 맞지 않으면 어느 칸이 왜 틀렸는지 말하고 거절합니다.

@@ -161,6 +161,9 @@ fn failed(f: Facts, p: Part) -> String {
     if p.tests == 0 {
         return say(f, "확인을 끝까지 하지 못했습니다", "could not be checked to the end")
     }
+    if p.passed == p.tests {
+        return say(f, "시험은 맞지만 확인에서 틀린 곳이 나왔습니다", "its tests pass, but the check found something wrong")
+    }
     return say(f, "시험 ${p.tests}개 가운데 ${p.passed}개만 맞습니다", "tests ${p.passed} of ${p.tests} pass")
 }
 

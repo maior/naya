@@ -11,6 +11,7 @@ import sys
 import time
 from pathlib import Path
 
+from . import faults
 from .errors import NayaError
 
 KEPT, LONG = 50, 300
@@ -86,7 +87,7 @@ class Try:
     def checked(self, check):
         """What verify.verify gives."""
         errors = check.get("errors") or []
-        self.tested((check.get("run") or {}).get("tests", []) if not errors else [], check["ok"], str(errors[0].get("message", "")) if errors else check["agents"]["told"] if "agents" in check and not check["ok"] else "")
+        self.tested((check.get("run") or {}).get("tests", []) if not errors else [], check["ok"], str(errors[0].get("message", "")) if errors else faults.told(check["faults"])[0] if (check.get("faults") or {}).get("wrong") else check["agents"]["told"] if "agents" in check and not check["ok"] else "")
 
     def code(self, code):
         self.end |= {"ok": code == 0, "code": code}

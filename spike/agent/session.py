@@ -318,7 +318,7 @@ class Session:
                       for t in (res.get("run") or {}).get("tests", [])],
             "implementations": {"runs": len(runs), "differ": [r["diff"] for r in runs if r["diff"]]},
             **({"external": _answers([t for r in runs for t in r.get("external", [])]), "isolated": bool(runs) and all(r["isolated"] for r in runs)} if head.externs else {}),
-            "lint": [f"{f['node']}: {f['detail']}" for f in onto_schema.lint(db, "now")]} | _at_once(runs)
+            "lint": [f"{f['node']}: {f['detail']}" for f in onto_schema.lint(db, "now")]} | _at_once(runs) | ({"faults": {k: v for k, v in res["faults"].items() if k != "cells"}} if "faults" in res else {})
         if "addresses" in head.lens:
             ev["checks"]["served"] = _short([x for r in runs for x in r.get("served", [])])
         self._save(ev, head, base)

@@ -162,3 +162,31 @@ def test_a_page_about_a_program_without_files_and_time_says_nothing_of_them(tmp_
     s.show()
     text = shown(tmp_path / "o/result.html")[1]
     assert "One" in text and "clock" not in text and "files" not in text.replace("other files on this computer", "") and "After the run" not in text
+
+
+def test_an_agent_is_told_of_a_save_that_goes_wrong(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    lines = ["    names.add(name)", '    appendFile("names", "${name}\\n")?']
+    for name, body in (("first", lines), ("right", lines[::-1])):
+        (tmp_path / f"{name}.naya").write_text(f'''// req R1: a name that is taken is kept
+fn take(names: List<String>, name: String) -> Response throws {{
+{chr(10).join(body)}
+    return Response(201, "${{names.size}}")
+}}
+
+// call C1: POST /names/kim
+// test T1 R1: 201 1
+fn main() throws {{
+    var names: List<String> = []
+    if fileExists("names") {{
+        names = readFile("names")?.split("\\n").filter {{ !it.isEmpty() }}
+    }}
+    serve(8152) {{
+        "POST /names/{{name}}" -> take(names, name) catch e -> Response(500, e)
+        "GET /names" -> Response(200, toJson(names))
+    }}?
+}}
+''')
+        got = session.Session(tmp_path / f"{name}.naya", out=name).check()
+        assert all(t["pass"] for t in got["tests"]) and got["faults"]["tried"] == 4 and "cells" not in got["faults"]
+        assert [(f["kind"], f["asked"], f["got"], f["should"]) for f in got["faults"]["wrong"]] == ([("remembered", "GET /names", '200 ["kim"]', "200 []")] if name == "first" else [])

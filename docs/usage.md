@@ -660,6 +660,22 @@ are faster than one after the other. A full disk refuses the request, and the se
 - While the server runs there are hidden files `.naya-saved-*` next to its files. Do not delete them: after a sudden end they hold what is not in the files yet, and the next start puts it there. After an orderly end they are gone.
 - When the disk cannot tell whether it has something, the server ends with `stopped: cannot tell whether everything was saved`. Neither yes nor no would be true then.
 
+`naya verify` also breaks such a server on purpose, at every moment at which one of the `// call` requests touches a file: the server ends just before it
+and just after it, and the disk is full. Then it asks the server again. Nobody writes down what would be right: a request is there or it is not, and
+one that was refused has changed nothing. What breaks that fails the check:
+
+```text
+a save goes wrong: 0 error(s), 0 attributed to decisions, tests 4/4 passed, faults 8 tried, 2 wrong -> out/rustc_check.json
+shop.naya:12: the disk is full: the request is refused, but the server goes on as if it were done
+  POST /sales {"id": "a", "amount": 3}
+  then GET /sales: 200 [{"id":"a","amount":3}]
+  should be 200 []
+  Save first, then change what the server remembers.
+```
+
+What is only in memory is told as a `note` and fails nothing, since a login may be meant to end with the server. A program that asks other servers or an
+AI, or that calls Rust code, is not tried, and the line says so. One request that writes two files always fails here: put what belongs together into one file.
+
 ### JSON and many short examples
 
 `toJson` writes any value, `fromJson` reads the type that the place asks for. What does not fit is refused, with the field and the reason:

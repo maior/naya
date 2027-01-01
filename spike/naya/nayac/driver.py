@@ -12,7 +12,22 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import agent, ask, crates, making, maps, messages, packages, refusing, saying, stops, together, touched, web
+from . import (
+    agent,
+    ask,
+    crates,
+    faults,
+    making,
+    maps,
+    messages,
+    packages,
+    refusing,
+    saying,
+    stops,
+    together,
+    touched,
+    web,
+)
 from . import swap as handing
 from .checker import Checker
 from .codegen import Codegen
@@ -352,6 +367,8 @@ def on_file(argv, out, prog_args, alone, put_in, told):
         print(f"{summary(check)} -> {outdir}/rustc_check.json")
         if not check["ok"] and (why := (check.get("run") or {}).get("said")):
             print(why)
+        for x in faults.told(check.get("faults")):
+            print(x)
         for e in check["errors"]:
             if e["match"] == "extern":
                 print(f"  {e['where']}: {e['message']}")
@@ -423,9 +440,10 @@ def summary(check):
     n = len(check["errors"])
     linked = sum(1 for e in check["errors"] if e["decisions"])
     tests = (check.get("run") or {}).get("tests", [])
-    status = "ok" if check["ok"] else "rustc errors" if n else "a limit was broken" if "agents" in check else "tests failed" if tests else "cargo failed"
+    status = "ok" if check["ok"] else "rustc errors" if n else "a save goes wrong" if (check.get("faults") or {}).get("wrong") else "a limit was broken" if "agents" in check else "tests failed" if tests else "cargo failed"
     tail = f", tests {sum(1 for t in tests if t['pass'])}/{len(tests)} passed" if tests else ""
     tail += f", {check['agents']['told']}" if "agents" in check else ""
+    tail += f", {faults.short(check['faults'])}" if "faults" in check else ""
     return f"{status}: {n} {'rustc error(s)' if tests else 'error(s)'}, {linked} attributed to decisions{tail}"
 
 

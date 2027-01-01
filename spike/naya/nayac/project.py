@@ -244,6 +244,7 @@ def verify(part, version):
 
 def _verified(part, version, out, said, told):
     """(the exit code, the tests that ran); said: what is to be told when all is well."""
+    from . import faults
     from .driver import summary
     from .verify import verify as tried
     messages.ready(part.file)
@@ -259,8 +260,12 @@ def _verified(part, version, out, said, told):
                 for t in tests:
                     if not t["pass"]:
                         print(f"  {t['id'].removeprefix('test:')}: expected {t['expect']!r}, got {t['actual']!r}")
+                for x in faults.told(done.get("faults")):
+                    print(f"  {x}")
                 return 2, tests
             said.append(f"tests {len(tests)}/{len(tests)} passed" if tests else "it has no test")
+            if "faults" in done:
+                said.append(faults.short(done["faults"]))
         else:
             said.append("it has no test: write a main that calls its functions, with // test comments")
         if lib:
