@@ -200,7 +200,8 @@ def test_what_came_is_what_the_picture_says(kept):
     s = k.until(lambda s: s["ops"]["addresses"][0]["outs"])
     (out,) = s["ops"]["addresses"][0]["outs"]
     assert (out["fn"], out["kind"], out["count"], out["why"]) == ("within", "held", 2, "over the limit")
-    assert [n["value"] for n in s["ops"]["numbers"]] == [11, 18, 0, 0] and len(pay["bars"]) == 60 and s["ops"]["addresses"][0]["bars"][-1][:3] != [0, 0, 0]
+    assert [n["value"] for n in s["ops"]["numbers"]] == [11, 18, 0, 0] and len(pay["bars"]) == 60
+    assert any(any(b[:3]) for b in s["ops"]["addresses"][0]["bars"][-2:])  # just now: a new step of 5 s may have begun since
     assert [[sum(b[n] for b in x["bars"]) for n in (0, 1)] for x in s["ops"]["addresses"]] == [[7, 2], [2, 0]]  # of each address its own
     assert abs(time.time() * 1000 - s["ops"]["at"]) < 11000
     assert s["ops"]["alerts"] == ["command"]

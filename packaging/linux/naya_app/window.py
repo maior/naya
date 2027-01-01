@@ -10,7 +10,7 @@ from gi.repository import Gdk, Gio, GLib, Gtk, Pango, WebKit
 
 from . import look
 from .core import HOME, Settings, find, locked, say, shell_settings
-from .runner import Project, soon
+from .runner import Project, no_dumps, soon
 
 ID = "io.github.maior.naya"
 NOTICES = ("org.freedesktop.Notifications", "/org/freedesktop/Notifications", "org.freedesktop.Notifications")
@@ -37,6 +37,7 @@ class App(Gtk.Application):
 
     # it begins
     def do_startup(self):
+        no_dumps()
         Gtk.Application.do_startup(self)
         for name, key, what in (("open", "<Control>o", self.choose), ("close", "<Control>w", lambda: self.window.close()), ("quit", "<Control>q", self.leave)):
             a = Gio.SimpleAction.new(name, None)

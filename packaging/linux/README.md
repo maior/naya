@@ -11,6 +11,7 @@ python -m pytest packaging/linux                                # starts it and 
 - Nothing is built: it is Python for the GTK 4 and the WebKitGTK 6 of the system, and it runs with the Python of the system. Without `--menu` nothing is written outside `DIR/Naya`.
 - It uses the Naya and the Rust of this computer, as a terminal finds them. `~/.config/naya-app/settings.json` can name others: `naya` is the path of the command, `env` goes before what the shell sets.
 - What the app starts ends with the app, also when it is killed. When it is quit, the servers first give the answers that they are making. A server that a terminal started is shown and left alone.
+- When a page of the window breaks, it is loaded again, and what was on it is not written to the disk. For Naya and your servers the setting of the computer stays.
 - Closing the window hides it, and the watching goes on. There is no sign beside the clock, for GNOME has no place for one: the desktop shows a notice when something needs you, and a press on it brings the window back. So does starting Naya once more. Quit is in the menu of the window.
 - Only the buttons of the app start and end a server. The pages in the window get nothing from the app and reach no other computer, whatever is on them.
 - `naya_app/driver.py` is only in the app of the tests (`--test`).

@@ -2,6 +2,7 @@
 import http.client
 import json
 import re
+import resource
 import subprocess
 import sys
 import threading
@@ -11,6 +12,15 @@ from urllib.parse import urlsplit
 from gi.repository import GLib
 
 from .core import news, say
+
+CORE = resource.getrlimit(resource.RLIMIT_CORE)
+
+
+def no_dumps():
+    """A page that breaks goes at once. WebKit may break while it ends (WebKit bug 303336), and its memory, written out by the system, took over 20 s and would hold what was on the page.
+    1, not 0: where a program takes the dumps, as on Ubuntu, 0 leaves it to that program, and with 1 Linux does not even start it."""
+    if CORE[1] != 0:
+        resource.setrlimit(resource.RLIMIT_CORE, (1, CORE[1]))
 
 
 def later(ms, what):
@@ -34,6 +44,10 @@ class Held:
     def __init__(self, naya, args, folder, env, heard, ended):  # OSError when it cannot be started. heard and ended come on the thread of the window
         self.said, self.over, self._heard, self._ended = [], False, heard, ended
         self.p = subprocess.Popen([naya, *args], cwd=folder, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        try:
+            resource.prlimit(self.p.pid, resource.RLIMIT_CORE, CORE)  # no_dumps() is for the pages, not for the servers
+        except ProcessLookupError:  # it has ended already
+            pass
         threading.Thread(target=self._read, daemon=True).start()
 
     def _read(self):

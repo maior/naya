@@ -4,6 +4,7 @@ It has a screen of its own (Xvfb) and a D-Bus of its own, on which the tests pla
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import threading
@@ -249,6 +250,32 @@ def test_the_end_of_the_session_ends_all(start, shop):
     had = list(a.children())
     a.p.terminate()
     assert a.p.wait(10) == 0 and a.gone(had, 3)
+
+
+def pages(a):
+    return [pid for pid, c in a.children().items() if c.startswith("/usr/lib") and "/WebKitWebProcess " in c]
+
+
+def test_a_page_that_breaks_goes_at_once_and_comes_back(start, shop):
+    """It may also break while the app ends, and then it stayed until all of its memory was written out: over 20 s."""
+    a = start(shop)
+    a.until(shown)
+    had = pages(a)
+    assert had
+    for pid in had:
+        os.kill(pid, signal.SIGABRT)
+    assert a.gone(had, 3), a.stayed(dict.fromkeys(had))
+    a.until(lambda s: shown(s) and pages(a), 10)
+
+
+def test_a_server_may_still_write_its_memory_out_as_the_computer_says(start, shop):
+    import resource  # there is none on Windows, where this file is read too
+    a = start(shop)
+    a.until(shown)
+    own = resource.getrlimit(resource.RLIMIT_CORE)
+    assert resource.prlimit(a.p.pid, resource.RLIMIT_CORE) == (1, own[1]) != own
+    (home,) = a.homes()
+    assert resource.prlimit(home, resource.RLIMIT_CORE) == own
 
 
 def test_the_app_that_people_get_cannot_be_driven(built, tmp_path):
