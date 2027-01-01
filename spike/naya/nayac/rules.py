@@ -75,6 +75,7 @@ RULES = {
     "serve.lock": "what some address changes is behind a lock: whoever changes it has it alone, those who only read it share it (X4)",
     "helper.ask": "httpGet, httpSend -> a module over ureq that checks a request, sends it and words its own errors (nayac/ask.py); urlPart -> a helper",
     "helper.web": "serve -> a module over axum that accepts connections, reads requests and chooses the address (nayac/web.py)",
+    "helper.saved": "a server that writes files -> a module that writes down what is saved and asks the disk once for all who wait (nayac/saved.py)",
     "helper.agent": "agent fn -> a module that asks the AI which NAYA_AI or NAYA_AI_URL names, with a limit of time and of jobs at once (nayac/agent.py)",
     "agent.gate": "the gate of an agent fn is ordinary functions; they take all that the agent fn is given, needed or not",
     "agent.address": "an address that calls an agent fn holds nothing while the AI thinks: it takes what it needs for each step (A10)",

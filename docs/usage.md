@@ -650,6 +650,16 @@ apple,5
 `naya run` is the real thing: the real clock, and `orders.csv` in the folder where you gave the command.
 Times are Ints in milliseconds. `timeText` and `parseTime` turn them into text and back, always in UTC.
 
+### Files that a server writes
+
+A program that serves and writes files needs nothing special to keep them safe. An answer goes out only when everything that the request
+wrote is on the disk, also if the power fails right after it. Customers who ask at the same time wait for the disk together, so many of them
+are faster than one after the other. A full disk refuses the request, and the server goes on.
+
+- When the customer has the answer, the file has the change, for every program that reads it. Only when a file cannot be written at that moment does it follow a little later; the server itself always reads what it wrote.
+- While the server runs there are hidden files `.naya-saved-*` next to its files. Do not delete them: after a sudden end they hold what is not in the files yet, and the next start puts it there. After an orderly end they are gone.
+- When the disk cannot tell whether it has something, the server ends with `stopped: cannot tell whether everything was saved`. Neither yes nor no would be true then.
+
 ### JSON and many short examples
 
 `toJson` writes any value, `fromJson` reads the type that the place asks for. What does not fit is refused, with the field and the reason:

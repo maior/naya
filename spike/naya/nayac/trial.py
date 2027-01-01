@@ -7,16 +7,17 @@ import subprocess
 from dataclasses import replace
 from pathlib import Path
 
-from . import agent, ask, clock, files, together, web
+from . import agent, ask, clock, files, saved, together, web
 from .codegen import rust_str
 from .nodes import called as calls
 from .stdlib import FILES, TIME
 
 
-def _first(rust, helper, name, does):
-    """The generated Rust with this at the start of a helper, on the line of its head."""
-    first, second = helper[:2]
-    head = re.escape(first).replace(name, name + "_*", 1) + r"\n" + re.escape(second) + r"\n"  # Names.fresh may add underscores
+def _first(rust, helper, name, does, other=None):
+    """The generated Rust with this at the start of a helper, on the line of its head. other: another form of it, which it may have."""
+    first = helper[0]
+    second = "(?:" + "|".join(re.escape(h[1]) for h in (helper, other) if h) + ")"
+    head = re.escape(first).replace(name, name + "_*", 1) + r"\n" + second + r"\n"  # Names.fresh may add underscores
     rust, k = re.subn(head, lambda m: m[0].replace("{\n", f"{{ {does}\n", 1), rust)
     assert k == 1, (name, k)
     return rust
@@ -28,7 +29,7 @@ def confined(rust, called, pause=""):
     for n in helpers:
         doing = "write" if n == "append_file" else n.split("_")[0]
         no = "false" if n == "file_exists" else f'Err(format!("cannot {doing} {{path}}: not allowed"))'
-        rust = _first(rust, files.RUST[n], n, f"{pause}if !crate::naya_inside::holds(path) {{ return {no}; }}")
+        rust = _first(rust, files.RUST[n], n, f"{pause}if !crate::naya_inside::holds(path) {{ return {no}; }}", saved.helper(n, files.RUST[n], saved.MODULE))
     return rust + files.INSIDE if helpers else rust
 
 

@@ -490,7 +490,9 @@ cannot read JSON: years must be a whole number, not null
 ```
 
 A path is looked for in the folder where the program is started. `writeFile` replaces the whole file at once: if it is stopped halfway, the
-old text is still there. An error reads like `cannot read orders.csv: not found`. `run` really reads and writes. `check` and
+old text is still there. In a program that serves, an answer goes out only when everything that its request wrote is on the disk, and
+customers wait for the disk together: write in the request, before the answer, and change what the server remembers only after the write has
+worked. Such a server keeps hidden files `.naya-saved-*` next to its files while it runs; `listFiles` does not show them. An error reads like `cannot read orders.csv: not found`. `run` really reads and writes. `check` and
 `try` work in a new folder each time and never touch the person's files: put the files that a run should start with in `NAME.files/` next to
 `NAME.naya` (`shop.files/orders.csv` for `shop.naya`). Both implementations work out the files on their own, and what is left at the end is
 compared too. There a path outside the folder (`/etc/hosts`, `../x`) is refused with `not allowed`.

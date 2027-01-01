@@ -5,7 +5,7 @@ import json
 import re
 from typing import ClassVar
 
-from . import agent, ask, clock, crates, decimals, files, jsons, limits, prec, refusing, swap, together, web
+from . import agent, ask, clock, crates, decimals, files, jsons, limits, prec, refusing, saved, swap, together, web
 from .checker import elem, is_copy, is_list, is_opt, unopt
 from .codegen_types import rust_str, rust_type, snake
 from .forms import Forms, depth_of, derefs_of, form_of
@@ -166,13 +166,15 @@ class Codegen:
 
     def run(self):
         # read here, not in __init__: a mutant may change the ownership state after construction
-        self.json_mod, self.web_mod = "naya_json", "naya_web"
+        self.json_mod, self.web_mod, self.saved_mod = "naya_json", "naya_web", saved.MODULE
         self.refusing = refusing.sites(self.p, self.c)
         self.held = {}  # id(sym) of the variables that the address being written holds -> "ref" or "mutref"
         while self.json_mod in self.c.structs or self.json_mod in self.c.enums:
             self.json_mod += "_"
         while self.web_mod in self.c.structs or self.web_mod in self.c.enums:
             self.web_mod += "_"
+        while self.saved_mod in self.c.structs or self.saved_mod in self.c.enums:
+            self.saved_mod += "_"
         self.ask_mod, self.decimal_mod, self.agent_mod = "naya_ask", "naya_decimal", "naya_agent"
         while self.agent_mod in self.c.structs or self.agent_mod in self.c.enums:
             self.agent_mod += "_"
@@ -264,8 +266,10 @@ class Codegen:
         for name in sorted(self.uses_limits):
             self.lines += helper("limit.within", helper_lines(limits.RUST[name], name, self.names))
         called = {c["callee"] for c in self.o.calls} - set(self.c.fns)
+        keeps = saved.used(self.p)
         for name in files.needed(called):
-            self.lines += helper("helper.files", [re.sub(r"\bfile_error\b", self.names.fresh("file_error"), ln) for ln in helper_lines(files.RUST[name], name, self.names)])
+            lines = saved.helper(name, files.RUST[name], self.saved_mod) if keeps else files.RUST[name]
+            self.lines += helper("helper.files", [re.sub(r"\bfile_error\b", self.names.fresh("file_error"), ln) for ln in helper_lines(lines, name, self.names)])
         if "readLine" in called:
             self.lines += helper("helper.read_line", helper_lines(READ_LINE, "read_line", self.names))
         if getattr(self, "uses_exit_code", False):
@@ -283,7 +287,10 @@ class Codegen:
         asked = any(getattr(r, "agent", None) for f in self.p.fns for st in walk_stmts(f.body) if isinstance(st, Serve) for r in st.body)
         if web.serves(self.p):
             lines = web.rust(self.web_mod, rust_str(self.started()), swap.rust if getattr(self, "swap", False) else None, say)
+            lines = saved.in_server(lines, self.saved_mod) if keeps else lines
             self.lines += helper("helper.web", ["", *(agent.in_server(lines, asked) if self.p.agents else lines)])
+        if keeps:
+            self.lines += helper("helper.saved", ["", *saved.rust(self.saved_mod)])
         if self.p.agents:
             self.lines += helper("helper.agent", ["", *agent.rust(self.agent_mod, self.web_mod if web.serves(self.p) else None, agent.told_ai(self.p), rust_str, asked)])
         if any(c["callee"] == "toInt" for c in self.o.calls):

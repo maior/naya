@@ -7,6 +7,8 @@ from __future__ import annotations
 from .codegen_types import snake
 from .stdlib import FILES
 
+FILES_CHANGED = {"writeFile", "appendFile", "removeFile"}
+
 
 def needed(called):
     """The helpers for these Naya functions, in a fixed order; those that can fail share file_error."""
