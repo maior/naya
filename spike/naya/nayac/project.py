@@ -27,6 +27,10 @@
     info = []
     language = "ko"
 
+    [messages]           # what Naya itself says to the customer of a program (messages.py)
+    language = "ko"
+    also = ["en"]        # what a request may ask for
+
 Without a file, `naya build` makes all of it in dist/, `naya verify` runs the tests of all, `naya check` looks for errors in all;
 with a name they do so for one of them, and `naya run NAME` runs a program. What naya.toml does not know is an error: a word that
 is passed over looks as if it worked.
@@ -39,7 +43,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import library, making
+from . import library, making, messages
 from .errors import NayaError, meant, shown
 from .modules import on_disk
 from .packages import MAY, REMOTE, Shelf, ShelfError, bad_address
@@ -151,13 +155,17 @@ def read(path=FILE, there=True):
         table = tomllib.loads(path.read_text(encoding="utf-8"))
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
         raise ProjectError(f"cannot be read: {e}") from None
-    known(table, ("name", "version", "programs", "libraries", "packages", "agents"), "the project")
+    known(table, ("name", "version", "programs", "libraries", "packages", "agents", "messages"), "the project")
     name, version, root = text(table, "name", ""), text(table, "version", ""), path.parent
     if not VERSION.fullmatch(version):
         raise ProjectError(f'version has three numbers, as in "0.1.0", not "{version}"')
-    for part in ("programs", "libraries", "packages", "agents"):
+    for part in ("programs", "libraries", "packages", "agents", "messages"):
         if not isinstance(table.get(part, {}), dict):
             raise ProjectError(f"{part} is a table: write [{part}] and the names below it")
+    try:
+        messages.setting(table["messages"]) if "messages" in table else None
+    except messages.Wrong as e:
+        raise ProjectError(str(e)) from None
     agents = table.get("agents", {})
     for k, instead in {"key": "ANTHROPIC_API_KEY or NAYA_AI_KEY", "url": "NAYA_AI_URL"}.items():
         if k in agents:
@@ -238,6 +246,7 @@ def _verified(part, version, out, said, told):
     """(the exit code, the tests that ran); said: what is to be told when all is well."""
     from .driver import summary
     from .verify import verify as tried
+    messages.ready(part.file)
     tests = []
     lib = isinstance(part, Library)
     try:

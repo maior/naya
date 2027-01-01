@@ -180,7 +180,7 @@ def _begun(prog, args, start):
 def _requests(calls, st):
     """The examples that may change something, then the same with other numbers and with blanks, then with the names of other addresses."""
     routes, out = [(r.method, r.steps) for r in st.body], {}
-    for method, target, body, _, site in calls:
+    for method, target, body, _, site, _ in calls:
         got = web.found(routes, method, target)
         if not site and len(got) == 3 and st.body[got[0]].changes:
             out[method, target, body] = routes[got[0]][1]

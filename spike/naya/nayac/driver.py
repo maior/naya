@@ -12,7 +12,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import agent, ask, crates, making, maps, packages, refusing, saying, stops, together, touched, web
+from . import agent, ask, crates, making, maps, messages, packages, refusing, saying, stops, together, touched, web
 from . import swap as handing
 from .checker import Checker
 from .codegen import Codegen
@@ -111,6 +111,10 @@ def _compiled(prog, toks, files, modules, src: str, filename="<src>", mutate=Non
     for q in [*reqs[0], *reqs[1]]:
         q["naya_file"] = named[q.pop("file")]
     prog.calls = web.calls(src, prog, filename)
+    try:
+        prog.messages = None if library else messages.of(packages.toml_of(filename))
+    except messages.Wrong as e:
+        raise NayaError(f"naya.toml: {e}", 1, 1, filename) from None
     prog.web = ask.prepared(filename) if ask.asks(prog) else None
     if library and prog.agents:
         a = prog.agents[0]
@@ -325,6 +329,8 @@ def main(argv=None):
 
 def on_file(argv, out, prog_args, alone, put_in, told):
     """A command that names a file. told: how it goes (making.py)."""
+    if argv[0] != "check":  # which is for editors, and costs nothing
+        messages.ready(argv[1])
     if argv[0] == "check":  # for editors: every compiler step, no files but the line of making.py, and a library file needs no main
         try:
             r = compile_source(Path(argv[1]).read_text(encoding="utf-8"), argv[1], need_main=False, fmt=False)
@@ -332,7 +338,7 @@ def on_file(argv, out, prog_args, alone, put_in, told):
             told.failed(e)
             print(shown(e, on_disk), file=sys.stderr)
             return 1
-        print("\n".join(["ok", *stops.told(r.stops), *agent.notices(r.program)]))
+        print("\n".join(["ok", *stops.told(r.stops), *agent.notices(r.program), *(r.program.messages.notes if r.program.messages else ())]))
         return 0
     if argv[0] == "verify":
         from .verify import verify
@@ -358,6 +364,8 @@ def on_file(argv, out, prog_args, alone, put_in, told):
         told.failed(e)
         print(shown(e, on_disk), file=sys.stderr)
         return 1
+    for note in r.program.messages.notes if r.program.messages else ():
+        print(note, file=sys.stderr)
     # flushed: the program's own output must come after this line even when stdout is a pipe
     print(f"ok: wrote {outdir}/ (tokens, ast, types, ownership, lens.json, build/)", flush=True)
     if argv[0] in ("run", "exe") and shutil.which("cargo") is None:

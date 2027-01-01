@@ -6,7 +6,7 @@ The checked build has its own way through the items (TRIED): each starts at the 
 asked of a library or a server can be put in the order of the list (web.in_turn). With web.ORDER it takes them one at a time."""
 from __future__ import annotations
 
-from . import web
+from . import messages, web
 from .errors import NayaError
 from .nodes import Call, LambdaCall, walk_exprs
 
@@ -87,6 +87,15 @@ mod naya_together {
     }
 }
 """.replace("ORDERS", web.ORDER)
+
+
+def spoken(text, say):
+    """RUST or TRIED, where the threads answer in the language of the request that they work for."""
+    if not (say and say.many):
+        return text
+    at = next(ln for ln in text.split("\n") if ln.strip().startswith(("let next = AtomicUsize::new(0);", "let (clock, at, section) =")))
+    pad = at[:len(at) - len(at.lstrip())]
+    return text.replace(at, f"{pad}let language = crate::{messages.MODULE}::now();\n{at}", 1).replace("BUSY.set(true);", f"BUSY.set(true);\n{pad}    crate::{messages.MODULE}::speak(language);", 1)
 
 
 def blocks(body):

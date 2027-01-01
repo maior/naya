@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import math
 
-from . import decimals, limits
+from . import decimals, limits, messages
 from .checker import elem, is_list, is_opt, kind_of, unopt
 from .codegen_types import rust_str, snake
 from .nodes import Call, ListLit, NoneLit, StrLit, own_name, src_of
@@ -593,21 +593,28 @@ def _default(e, t, enums):
     return "Vec::new()" if isinstance(e, ListLit) else f"crate::{t}::{own_name(e.name)}" if isinstance(e, Call) else src_of(e)
 
 
-def _made(path, fs, at, defaults, enums, ranges=()):
+def _made(path, fs, at, defaults, enums, ranges=(), say=None):
     """The value path { .. } from the fields of the JSON object `at`."""
+    of = json.dumps(path.rpartition("::")[2])
+
     def held(n, t, read):
         if n not in ranges:
             return read
+        if say:
+            return f"within{'_or_none' * is_opt(t)}({read}, label({of}, {json.dumps(n)}), {limits.rust_range(ranges[n])}, |n| {limits.said(say, ranges[n])})?"
         return f"within{'_or_none' * is_opt(t)}({read}, {json.dumps(n)}, {limits.rust_range(ranges[n])}, {json.dumps(limits.rule(ranges[n]))})?"
     known = ", ".join(json.dumps(n) for n, _ in fs)
     inits = ", ".join(f"{snake(n)}: " + held(n, t, f"fields.get_or({json.dumps(n)}, {_default(defaults[n], t, enums)})?" if n in defaults
                                                  else f"fields.get({json.dumps(n)})?") for n, t in fs)
-    return [f"let {'fields' if fs else '_'} = Fields::of({at}, &[{known}])?;", f"Ok({path} {{ {inits} }})"]
+    return [f"let {'fields' if fs else '_'} = Fields::of({at}, &[{known}]{f', {of}' if say else ''})?;", f"Ok({path} {{ {inits} }})"]
 
 
-def _reads(name, structs, enums):
+def _reads(name, structs, enums, say=None):
+    def no(key, **known):
+        """The sentence of a language, or the English one as it is written here."""
+        return say.rust(key, known=known)
     if name in structs:
-        body = _made(f"crate::{name}", structs[name].fields, "value", structs[name].defaults, enums, structs[name].ranges)
+        body = _made(f"crate::{name}", structs[name].fields, "value", structs[name].defaults, enums, structs[name].ranges, say)
     elif enums[name].plain:
         body = ["match value {"]
         both = _both_numbers(enums[name].variants)
@@ -615,24 +622,56 @@ def _reads(name, structs, enums):
             when = " if !n.contains(['.', 'e', 'E'])" if both and t == "Int" else ""
             kind = RUST_KIND[kind_of(t)]
             body.append(f"    Json::{kind}({'n' if when else '_'}){when} => Ok(crate::{name}::{own_name(v)} {{ {snake(n)}: Read::read(value)? }}),")
-        body += [f"    other => not({json.dumps(_kinds(enums[name].variants))}, other),", "}"]
+        body += [f"    other => not({say.rust_kinds(_names(enums[name].variants)) if say else json.dumps(_kinds(enums[name].variants))}, other),", "}"]
     else:
-        wrong = _one_of(enums[name].variants)
+        names, wrong = _all(enums[name].variants), _one_of(enums[name].variants)
+        plainly = no("choice", names=names) if say else f"{json.dumps(wrong)}.to_string()"
         body = ["match value {"]
         plain = [own_name(v) for v, fs in enums[name].variants if not fs]
         full = [(own_name(v), fs) for v, fs in enums[name].variants if fs]
         body += ["    Json::Text(name) => match name.as_str() {", *(f"        {json.dumps(v)} => Ok(crate::{name}::{v})," for v in plain),
-                 *(f"        {json.dumps(v)} => bad({json.dumps(wrong + _as_object(v, fs))}.to_string())," for v, fs in full),
-                 f"        _ => bad({json.dumps(wrong)}.to_string()),", "    },"]
+                 *(f"        {json.dumps(v)} => bad({no('choice_object', names=names, name=v, fields=_listed(fs)) if say else json.dumps(wrong + _as_object(v, fs)) + '.to_string()'})," for v, fs in full),
+                 f"        _ => bad({plainly}),", "    },"]
         body += ["    Json::Object(only) if only.len() == 1 => match only[0].0.as_str() {"]
         for v, fs in full:
-            body += [f"        {json.dumps(v)} => {{", "            let read = |inner| {", *("                " + b for b in _made(f"crate::{name}::{v}", fs, "inner", {}, enums)), "            };",
+            body += [f"        {json.dumps(v)} => {{", "            let read = |inner| {", *("                " + b for b in _made(f"crate::{name}::{v}", fs, "inner", {}, enums, say=say)), "            };",
                      f"            read(&only[0].1).map_err(|b: Bad| b.within({json.dumps('.' + v)}.to_string()))", "        }"]
-        body += [*(f"        {json.dumps(v)} => bad({json.dumps(wrong + _as_text(v))}.to_string())," for v in plain), f"        _ => bad({json.dumps(wrong)}.to_string()),", "    },",
-                 f"    _ => bad({json.dumps(wrong)}.to_string()),", "}"]
+        body += [*(f"        {json.dumps(v)} => bad({no('choice_text', names=names, name=v) if say else json.dumps(wrong + _as_text(v)) + '.to_string()'})," for v in plain), f"        _ => bad({plainly}),", "    },",
+                 f"    _ => bad({plainly}),", "}"]
     return ["", f"    impl Read for crate::{name} {{", "        fn read(value: &Json) -> Result<Self, Bad> {", *("            " + b for b in body), "        }", "    }"]
 
 
+def _spoken(text, say):
+    """The Rust above with the sentences of messages.py in place of the English ones."""
+    text = limits.spoken(text)
+    word = lambda en: say.rust_word(messages.KINDS[en])
+    for a, b in (
+        ('whole.ok_or("cannot read JSON: @NOT@")?', f"whole.ok_or_else(|| {say.rust('not_json', known={'deep': DEEPEST})})?"),
+        ('{ "the value" }', f"{{ {say.rust_word('the_value')} }}"),
+        ('format!("cannot read JSON: {place} {}", bad.what)', "bad.what.replace('\\0', place)"),
+        ('Json::Bool(_) => "true or false"', f"Json::Bool(_) => {word('true or false')}"), ('Json::Number(_) => "a number"', f"Json::Number(_) => {word('a number')}"),
+        ('Json::Text(_) => "a text"', f"Json::Text(_) => {word('a text')}"), ('Json::List(_) => "a list"', f"Json::List(_) => {word('a list')}"),
+        ('Json::Object(_) => "an object"', f"Json::Object(_) => {word('an object')}"),
+        ('format!("must be {wanted}, not {found}")', say.rust("kind", wanted="wanted", found="found")),
+        ('"must be @WHOLE@, not @FRACTION@".to_string()', say.rust("fraction")), ('"is a number that does not fit an Int".to_string()', say.rust("no_int")),
+        ('"is a number that does not fit a Float".to_string()', say.rust("no_float")), (f'"is a number that does not fit a Decimal: {decimals.UNREAD}".to_string()', say.rust("no_decimal", known={"digits": decimals.DIGITS})),
+        ('not("@WHOLE@"', f"not({word(WHOLE)}"), ('not("a number"', f"not({word('a number')}"), ('not("true or false"', f"not({word('true or false')}"), ('not("a text"', f"not({word('a text')}"),
+        ('not("a list"', f"not({word('a list')}"), ('not("an object"', f"not({word('an object')}"),
+        ('format!("has the field {name:?} twice")', say.rust("twice", name=NAMED)), ('format!("has an unknown field {name:?}")', say.rust("unknown", name=NAMED)),
+        ('"is missing".to_string()', say.rust("missing")), ('format!("has the key {name:?}, which is not {}", K::WHAT)', "K::no(name)"),
+        ("struct Fields<'a, 'b>(&'b [(String, Json<'a>)]);", "struct Fields<'a, 'b>(&'b [(String, Json<'a>)], &'static str); // and the type"),
+        ("known: &[&str]) -> Result<Self, Bad>", "known: &[&str], of: &'static str) -> Result<Self, Bad>"), ("None => Ok(Fields(fields))", "None => Ok(Fields(fields, of))"),
+        ('b.within(format!(".{name}"))', 'b.within(format!(".{}", label(self.1, name)))'),
+        ("        const WHAT: &'static str;\n", "        fn no(name: &str) -> String;\n"),
+        ("        const WHAT: &'static str = \"a String\";\n", "        fn no(_: &str) -> String {\n            String::new() // every text is one\n        }\n"),
+        ("        const WHAT: &'static str = \"an Int\";\n", f"        fn no(name: &str) -> String {{\n            {say.rust('key_int', name=NAMED)}\n        }}\n"),
+        ("        const WHAT: &'static str = \"a Bool\";\n", f"        fn no(name: &str) -> String {{\n            {say.rust('key_bool', name=NAMED)}\n        }}\n"),
+    ):
+        text = text.replace(a, b)
+    return text
+
+
+NAMED = 'format!("{name:?}")'
 RUST_KIND = {"a number": "Number", "a text": "Text", "true or false": "Bool", "a list": "List", "an object": "Object"}
 
 
@@ -645,30 +684,44 @@ def _both_numbers(variants):
     return {"Int", "Float"} <= {fs[0][1] for _, fs in variants}
 
 
+def _names(variants):
+    return list(dict.fromkeys(WHOLE if fs[0][1] == "Int" and not _both_numbers(variants) else kind_of(fs[0][1]) for _, fs in variants))
+
+
 def _kinds(variants):
     """What a plain enum takes: "a number or a text". An Int alone is a whole number."""
-    names = [WHOLE if fs[0][1] == "Int" and not _both_numbers(variants) else kind_of(fs[0][1]) for _, fs in variants]
-    *some, last = dict.fromkeys(names)
+    *some, last = _names(variants)
     return f"{', '.join(some)} or {last}" if some else last
 
 
 def _one_of(variants):
-    return "must name one of " + ", ".join(own_name(v) for v, _ in variants)
+    return "must name one of " + _all(variants)
+
+
+def _all(variants):
+    return ", ".join(own_name(v) for v, _ in variants)
+
+
+def _listed(fs):
+    return ", ".join(n for n, _ in fs)
 
 
 def _as_object(v, fs):
-    return f", and {v} as an object with {', '.join(n for n, _ in fs)}"
+    return f", and {v} as an object with {_listed(fs)}"
 
 
 def _as_text(v):
     return f", and {v} as a text"
 
 
-def rust(name, written, read, structs, enums, picked=(), exact=False, boxed=()):
-    """The lines of the module for the types that a program writes and reads. exact: also with every Float as it was (swap.py)."""
+def rust(name, written, read, structs, enums, picked=(), exact=False, boxed=(), say=None):
+    """The lines of the module for the types that a program writes and reads. exact: also with every Float as it was (swap.py).
+    say: the sentences of other languages (messages.py)."""
     out = [f"mod {name} {{"]
 
     def add(text):
+        if say:
+            text = _spoken(text, say)
         for a, b in (("@NOT@", NOT), ("@DEEPEST@", str(DEEPEST)), ("@WHOLE@", WHOLE), ("@FRACTION@", FRACTION)):
             text = text.replace(a, b)
         out.extend([*([""] if len(out) > 1 else []), *text.strip("\n").split("\n")])
@@ -694,10 +747,12 @@ def rust(name, written, read, structs, enums, picked=(), exact=False, boxed=()):
             add(READ_DEFAULT)
         if limited := {is_opt(t) for n in types if n in structs for f, t in structs[n].fields if f in structs[n].ranges}:
             add(limits.READ + (limits.READ_OR_NONE if True in limited else ""))
+        if say and types:
+            out.extend(["", *say.labels({n: [f for f, _ in fs] for t in types for n, fs in ([(t, structs[t].fields)] if t in structs else enums[t].variants)})])
         if any(owner in types for owner, _, _ in boxed):
             add(READ_BOX)
         for n in types:
-            out.extend(_reads(n, structs, enums))
+            out.extend(_reads(n, structs, enums, say))
     if exact:
         from . import swap
         out = swap.exact("\n".join(out)).split("\n")
@@ -710,17 +765,14 @@ def _held(name, structs, enums):
 
 # ---------------------------------------------------------------- the interpreter
 class Bad(Exception):
+    """what: a sentence of messages.py, with a place for the field."""
     def __init__(self, what, place=""):
         super().__init__(what)
         self.what, self.place = what, place
 
-    def __str__(self):
-        return f"cannot read JSON: {self.place.removeprefix('.') or 'the value'} {self.what}"
 
-
-class NotJson(Bad):
-    def __str__(self):
-        return f"cannot read JSON: {NOT}"
+class NotJson(Exception):
+    pass
 
 
 NO_DEFAULT = object()
@@ -793,13 +845,13 @@ def _parsed(text):
     def constant(_):
         raise ValueError("NaN and Infinity are Python's own")
     if _deepest(text) > DEEPEST:
-        raise NotJson("")
+        raise NotJson
     try:
         j = json.loads(text, parse_int=_Number, parse_float=_Number, parse_constant=constant, object_pairs_hook=_Object)
     except ValueError:
-        raise NotJson("") from None
+        raise NotJson from None
     if not _whole_characters(j):
-        raise NotJson("")
+        raise NotJson
     return j
 
 
@@ -808,12 +860,16 @@ def _kind(j):
         else "an object" if isinstance(j, _Object) else "a list"
 
 
-def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t, n: NO_DEFAULT):
+def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t, n: NO_DEFAULT, say=messages.PLAIN):
     """make(type, variant, fields) builds a struct or an enum value; str_debug: a text as Naya prints it inside a value.
-    default(struct, field): the value for a missing field."""
+    default(struct, field): the value for a missing field. What cannot be read is a ValueError with the sentence of say."""
+    def no(key, **given):
+        return Bad(say.say(key, **given))
+
     def need(ok, wanted, j):
+        """wanted: the names of kinds, as the checker has them."""
         if not ok:
-            raise Bad(f"must be {wanted}, not {_kind(j)}")
+            raise no("kind", wanted=say.kinds(wanted if isinstance(wanted, list) else [wanted]), found=say.kind(_kind(j)))
 
     def under(place, step):
         try:
@@ -826,31 +882,32 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
         seen = set()
         for n, _ in j:
             if n in seen:
-                raise Bad(f"has the field {str_debug(n)} twice")
+                raise no("twice", name=str_debug(n))
             seen.add(n)
         return dict(j)
 
-    def fields(j, fs, of=None):
+    def fields(j, fs, of, own=False):
+        """of: the type, or the variant of an enum. own: the type may have defaults."""
         got, known, ranges = once(j), dict(fs), getattr(fs, "ranges", {})
         for n in got:
             if n not in known and not pick:
-                raise Bad(f"has an unknown field {str_debug(n)}")
+                raise no("unknown", name=str_debug(n))
 
         def one(n, ft):
             if n in got:
                 return r(got[n], ft)
-            if of is not None and (v := default(of, n)) is not NO_DEFAULT:
+            if own and (v := default(of, n)) is not NO_DEFAULT:
                 return v
             if is_opt(ft):
                 return None
-            raise Bad("is missing")
+            raise no("missing")
 
         def held(n, ft):
             v = one(n, ft)
             if n in ranges and not limits.holds(ranges[n], v):
-                raise Bad(f"{limits.rule(ranges[n])}, not {v}")
+                raise Bad(limits.told(say, ranges[n], v))
             return v
-        return {n: under("." + n, lambda n=n, ft=ft: held(n, ft)) for n, ft in fs}
+        return {n: under("." + say.name(of, n), lambda n=n, ft=ft: held(n, ft)) for n, ft in fs}
 
     def key(n, kt):
         if kt == "Bool" and n in ("true", "false"):
@@ -861,7 +918,7 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
                 return int(n)
         if kt == "String":
             return n
-        raise Bad(f"has the key {str_debug(n)}, which is not {'an Int' if kt == 'Int' else 'a Bool'}")
+        raise no("key_int" if kt == "Int" else "key_bool", name=str_debug(n))
 
     def variant(j, t):
         fs = enums[t]
@@ -870,18 +927,18 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
             for v, ((n, ft),) in fs.items():
                 if _kind(j) == kind_of(ft) and not (both and ft in ("Int", "Float") and (ft == "Float") != bool(set(j) & set(".eE"))):
                     return make(t, v, {n: r(j, ft)})
-            need(False, _kinds(list(fs.items())), j)
-        wrong, called = _one_of(list(fs.items())), {own_name(v): v for v in fs}
+            need(False, _names(list(fs.items())), j)
+        names, called = _all(list(fs.items())), {own_name(v): v for v in fs}
         if isinstance(j, str) and not isinstance(j, _Number) and j in called:
             if fs[called[j]]:
-                raise Bad(wrong + _as_object(j, fs[called[j]]))
+                raise no("choice_object", names=names, name=j, fields=_listed(fs[called[j]]))
             return make(t, called[j], {})
         if isinstance(j, _Object) and len(j) == 1 and j[0][0] in called:
             v, inner = j[0]
             if not (its := fs[called[v]]):
-                raise Bad(wrong + _as_text(v))
-            return make(t, called[v], under("." + v, lambda: fields(inner, its)))
-        raise Bad(wrong)
+                raise no("choice_text", names=names, name=v)
+            return make(t, called[v], under("." + v, lambda: fields(inner, its, called[v])))
+        raise no("choice", names=names)
 
     def r(j, t):
         if is_opt(t):
@@ -897,7 +954,7 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
                 out[k] = under(f"[{str_debug(n)}]", lambda x=x: r(x, vt))
             return out
         if t in structs:
-            return make(t, None, fields(j, structs[t], t))
+            return make(t, None, fields(j, structs[t], t, True))
         if t in enums:
             return variant(j, t)
         if t == "Bool":
@@ -911,16 +968,21 @@ def read(text, t, enums, structs, make, str_debug, pick=False, default=lambda t,
             d = decimals.read(j, isinstance(j, _Number))
             need(d is not False, "a number", j)
             if d is True:
-                raise Bad(f"is a number that does not fit a Decimal: {decimals.UNREAD}")
+                raise no("no_decimal", digits=decimals.DIGITS)
             return d
         need(isinstance(j, _Number), WHOLE if t == "Int" else "a number", j)
         if t == "Float":
             if math.isinf(x := float(j)):
-                raise Bad("is a number that does not fit a Float")
+                raise no("no_float")
             return x
         if set(j) & set(".eE"):
-            raise Bad(f"must be {WHOLE}, not {FRACTION}")
+            raise no("fraction")
         if len(j) > 20 or not -(2 ** 63) <= int(j) < 2 ** 63:
-            raise Bad("is a number that does not fit an Int")
+            raise no("no_int")
         return int(j)
-    return r(_parsed(text), t)
+    try:
+        return r(_parsed(text), t)
+    except NotJson:
+        raise ValueError(say.say("not_json", deep=DEEPEST)) from None
+    except Bad as b:
+        raise ValueError(b.what.replace(messages.FIELD, b.place.removeprefix(".") or say.text("the_value"))) from None

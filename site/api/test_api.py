@@ -165,3 +165,9 @@ def test_what_is_asked_of_other_servers_is_answered_by_the_prepared_files_only(s
 @pytest.mark.parametrize("name", ["main.web/../a.http", "main.web/a/b.http", "main.web/a.txt", "main.web/.http", "main.web/"])
 def test_a_prepared_answer_has_a_plain_name(site, name):
     assert site.post("/api/run", json={"files": [{"name": "main.naya", "text": ASKS}, {"name": name, "text": ""}]}).status_code == 422
+
+
+def test_the_language_of_a_request_is_shown(site):
+    code = 'struct Ask(n: Int in 1..3)\n\n// call C1 in ko: POST /n {"n": 1}\n// call C2: POST /n {"n": 2}\nfn main() throws {\n    serve(8080) {\n        "POST /n" -> n(request.body) catch e -> Response(400, e)\n    }?\n}\n\n' \
+           'fn n(body: String) -> Response throws {\n    let a: Ask = fromJson(body)?\n    return Response(200, "${a.n}")\n}\n'
+    assert [(q.get("in"), q["status"], q["answer"]) for q in run(site, code)["requests"]] == [("ko", 200, "1"), (None, 200, "2")]

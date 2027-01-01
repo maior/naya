@@ -668,7 +668,7 @@ cannot read JSON: this is not JSON (or it is nested more than 128 deep)
 둘 수 있습니다. 한 번 적으면 어디서나 지켜집니다(`examples/json/limits.naya`).
 
 - `fromJson`이 벗어난 값을 거절합니다: `cannot read JSON: months must be from 1 to 36, not 0`. 서버는 아무것도 계산하기 전에 이 글과 함께
-  400으로 답합니다. 직접 쓴 문장으로 답하려면 범위를 적지 말고 조건을 코드에 쓰세요.
+  400으로 답합니다. 이 글은 [손님의 언어로](#손님의-언어로-답하기) 바꿀 수 있습니다.
 - 코드에 적은 수가 범위를 벗어나면 컴파일되지 않습니다. 계산한 값이 벗어나면 그 값이 담기기 전에 프로그램이 멈춥니다.
 - `loan.months`가 0이 아니라는 것을 Naya가 압니다. 그래서 그것으로 나누는 곳은 멈출 수 있는 곳이 아니고, `naya check`에도 나오지 않습니다.
 
@@ -845,6 +845,57 @@ picture    http://127.0.0.1:8081
   서버 파일에는 그것을 찾는 번호만 들어 있습니다. 이 폴더는 언제 지워도 되고, `NAYA_HOME`으로 다른 곳을 정할 수 있습니다.
 - 다른 버전의 Naya가 만든 파일이면 "make it again"이라고 하고 그림을 내지 않습니다. 줄이 틀릴 수 있기 때문입니다.
 - 틀린 답을 잘된 답으로 준 일은 여기서 보이지 않습니다. 켜기 전에 시험과 Naya Lens로 찾습니다.
+
+### 손님의 언어로 답하기
+
+읽을 수 없는 요청, 범위를 벗어난 값, 없는 주소에는 프로그램 대신 Naya가 답합니다. 그 문장의 언어를 `naya.toml`에 정합니다.
+
+```toml
+[messages]
+language = "ko"
+also = ["en", "ja"]
+```
+
+- `language`는 보통 쓰는 언어이고, `also`는 손님이 고를 수 있는 언어입니다. 브라우저나 앱이 보낸 `Accept-Language`에 맞춰 답합니다.
+- 한국어와 영어는 Naya에 들어 있습니다. 적지 않으면 전처럼 영어입니다.
+
+다른 언어는 [고른 AI](#ai-고르기)가 프로그램을 만들 때 한 번 번역해 `messages/ja.toml` 같은 파일에 적어 둡니다. 서버가 도는 동안에는 AI를 부르지 않습니다.
+AI에게 가는 것은 Naya의 영어 문장뿐이고, 내 코드는 가지 않습니다.
+
+- `{field}`나 `{high}` 같은 자리가 빠지거나 숫자가 달라진 번역은 받지 않습니다. 한 번 더 부탁하고, 그래도 틀리면 그 문장만 영어로 나갑니다.
+- 뜻이 맞는지는 Naya가 확인하지 못합니다. 그 언어를 아는 사람이 파일을 한 번 읽어 주세요.
+- AI를 고르지 않았거나 답이 없으면 영어로 나가고, 만들 때 그렇다고 말합니다. 그래도 프로그램은 만들어집니다.
+
+문장과 칸의 이름은 `messages/en.toml`, `messages/ko.toml` 같은 파일에 직접 적을 수 있습니다. 적은 것은 AI가 덮어쓰지 않습니다.
+
+```toml
+[names]
+months = "Number of payments"
+"Loan.amount" = "Amount of the loan"
+
+[sentences]
+between = "{field}: please choose from {low} to {high}. You sent {value}"
+```
+
+첫 줄은 Naya의 문장이고, 둘째 줄은 이 파일이 있을 때의 문장입니다.
+
+```
+cannot read JSON: months must be from 1 to 36, not 0
+Number of payments: please choose from 1 to 36. You sent 0
+```
+
+한국어로는 `months: 1 이상 36 이하여야 합니다 (받은 값: 0)`처럼 나갑니다. `months = "할부 개월 수"`라고 적어 두면 `months` 자리에 그 이름이 나갑니다.
+
+- 이름은 모든 타입에 쓰이고, `"Loan.amount"`처럼 적으면 그 타입에만 쓰입니다.
+- 이름을 적은 칸이 정말 있는지는 확인하지 않습니다.
+- 프로그램이 직접 쓴 글은 번역하지 않습니다.
+
+시험할 때는 요청 앞에 언어를 적습니다.
+
+```naya
+// call C1 in ko: POST /loans {"months": 0}
+// call C2 in en-US,en;q=0.9: POST /loans {"months": 0}
+```
 
 ### 멈춘 자리와 까닭은 프로그램이 스스로 말합니다
 

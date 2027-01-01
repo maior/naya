@@ -463,7 +463,11 @@ every field, defaults too.
 with `?`) in a struct, never for a parameter or an enum case. Both ends are taken. Write them wherever a requirement names the smallest or the
 largest value, above all for a number that is divided by: `fromJson` then refuses what lies outside (`months must be from 1 to 36, not 0`)
 and the division cannot stop. A number in the code that lies outside does not compile; a worked-out one (`Loan(x)`, `loan.months = x`) stops the
-program, so look at it before. The refusal is Naya's English text: where the requirement asks for other words, write an `if` instead.
+program, so look at it before. The refusal is Naya's own sentence, in
+the language that `naya.toml` names: `[messages]`, `language = "ko"`, `also = ["en"]` for what a request may ask for (`Accept-Language`). Korean and
+English are there. Customers should read names, not identifiers: write them into `messages/LANGUAGE.toml` beside it, `[names]`, `months = "Number of payments"`, in the
+words of that language.
+Try a language with `// call C1 in en: POST /..`. Write an `if` instead only where the requirement asks for other words.
 
 ```naya
 struct Ask(income: Int, years: Int = 20, note: String? = none)

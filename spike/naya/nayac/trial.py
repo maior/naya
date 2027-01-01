@@ -40,9 +40,9 @@ def clocked(rust, called, served=False):
     return rust + clock.KNOWN if helpers or served else rust
 
 
-def in_order(rust, once):
+def in_order(rust, once, say=None):
     """parallelMap in the checked build: see together.py."""
-    return _first(rust, together.RUST, "parallel_map", "if crate::naya_together::TRIED { return crate::naya_together::map(xs, work); }") + together.TRIED.replace("ONCE", str(once).lower())
+    return _first(rust, together.RUST, "parallel_map", "if crate::naya_together::TRIED { return crate::naya_together::map(xs, work); }") + together.spoken(together.TRIED, say).replace("ONCE", str(once).lower())
 
 
 def special(prog):
@@ -75,7 +75,7 @@ def native(r, path, workdir, target=None, real=False):
     once = any(once for _, _, once, _ in r.program.web.answers) if ask.asks(r.program) else False
     r = r if real else replace(r, rust=clocked(confined(r.rust, calls(r.program, FILES), "crate::naya_at::pause(); " if served or at_once else ""), calls(r.program, TIME), served or at_once))
     if at_once and not real:
-        r = replace(r, rust=in_order(r.rust, once) + ("" if served else web.AT))
+        r = replace(r, rust=in_order(r.rust, once, r.program.messages) + ("" if served else web.AT))
     if served and not real:
         r = replace(r, rust=web.tried(r.rust, r.program.calls, rust_str, once))
     if ask.asks(r.program) and not real:

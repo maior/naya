@@ -250,7 +250,7 @@ class Codegen:
             self.emit("}")
             self.spans[f.name] = (start, len(self.lines))
             self.emit("")
-        helper = (lambda rid, lines: [self.rule(rid, ln) for ln in lines])
+        helper, say = (lambda rid, lines: [self.rule(rid, ln) for ln in lines]), self.p.messages
         if getattr(self, "uses_ix", False):
             self.lines += helper("helper.ix", helper_lines(IX, "ix", self.names))
         if getattr(self, "uses_sorted_by", False):
@@ -258,7 +258,7 @@ class Codegen:
         if getattr(self, "uses_sorted_by_float", False):
             self.lines += helper("helper.sorted_by_float", helper_lines(SORTED_BY_FLOAT, "sorted_by_float", self.names))
         if getattr(self, "uses_parallel", False):
-            self.lines += helper("helper.parallel_map", [*helper_lines(together.RUST, "parallel_map", self.names), ""])
+            self.lines += helper("helper.parallel_map", [*helper_lines(together.spoken("\n".join(together.RUST), say).split("\n"), "parallel_map", self.names), ""])
         for name in sorted(self.uses_numbers):
             self.lines += helper("helper.numbers", helper_lines(HELPERS[name][1], HELPERS[name][0], self.names))
         for name in sorted(self.uses_limits):
@@ -271,23 +271,25 @@ class Codegen:
         if getattr(self, "uses_exit_code", False):
             self.lines += helper("main.code", helper_lines(EXIT_CODE, "exit_code", self.names))
         for name in clock.needed(called):
-            self.lines += helper("helper.time", helper_lines(clock.RUST[name], name, self.names))
+            self.lines += helper("helper.time", helper_lines(clock.parse_time(say) if say and name == "parse_time" else clock.RUST[name], name, self.names))
         if self.uses_decimal():
-            self.lines += helper("helper.decimal", decimals.rust(self.decimal_mod))
+            self.lines += helper("helper.decimal", decimals.rust(self.decimal_mod, say))
         if any(self.json_types.values()):
-            self.lines += helper("helper.json", jsons.rust(self.json_mod, self.json_types["toJson"], self.json_types["fromJson"], self.c.structs, self.c.enums, self.json_types["pickJson"], exact=self.exact_json, boxed=self.c.boxed))
+            self.lines += helper("helper.json", jsons.rust(self.json_mod, self.json_types["toJson"], self.json_types["fromJson"], self.c.structs, self.c.enums, self.json_types["pickJson"], exact=self.exact_json, boxed=self.c.boxed, say=say))
         if "urlPart" in called:
             self.lines += helper("helper.ask", helper_lines(ask.URL_PART, "url_part", self.names))
         if ask.asks(self.p):
             self.lines += helper("helper.ask", ask.rust(self.ask_mod))
         asked = any(getattr(r, "agent", None) for f in self.p.fns for st in walk_stmts(f.body) if isinstance(st, Serve) for r in st.body)
         if web.serves(self.p):
-            lines = web.rust(self.web_mod, rust_str(self.started()), swap.rust if getattr(self, "swap", False) else None)
+            lines = web.rust(self.web_mod, rust_str(self.started()), swap.rust if getattr(self, "swap", False) else None, say)
             self.lines += helper("helper.web", ["", *(agent.in_server(lines, asked) if self.p.agents else lines)])
         if self.p.agents:
             self.lines += helper("helper.agent", ["", *agent.rust(self.agent_mod, self.web_mod if web.serves(self.p) else None, agent.told_ai(self.p), rust_str, asked)])
         if any(c["callee"] == "toInt" for c in self.o.calls):
-            self.lines += helper("helper.to_int", helper_lines(TO_INT, "to_int", self.names))
+            self.lines += helper("helper.to_int", helper_lines(to_int(say) if say else TO_INT, "to_int", self.names))
+        if say and say.many:
+            self.lines += helper("helper.language", ["", *say.module()])
         while self.lines and self.lines[-1] == "":
             self.lines.pop()
         maps = sorted({"HashMap" if t in self.o.hashed else "BTreeMap" for t in self.map_types()})
@@ -1198,6 +1200,14 @@ def refusal(f):
 def helper_lines(lines, name, names):
     """A helper's Rust under a name the program does not use."""
     return [lines[0].replace(f"fn {name}", f"fn {names.fresh(name)}", 1), *lines[1:]]
+
+
+def to_int(say):
+    """TO_INT with the sentences of messages.py."""
+    text = 'format!("{s:?}")'
+    return ["fn to_int(s: &str) -> Result<i64, String> {", "    use std::num::IntErrorKind;", "    s.trim().parse::<i64>().map_err(|e| match e.kind() {",
+            *(f"        {kind} => {say.rust(key, text=text)}," for kind, key in (("IntErrorKind::Empty", "int_empty"), ("IntErrorKind::PosOverflow", "int_large"), ("IntErrorKind::NegOverflow", "int_small"), ("_", "int_like"))),
+            "    })", "}", ""]
 
 
 def literal_only(e):

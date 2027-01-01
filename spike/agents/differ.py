@@ -18,7 +18,7 @@ from nayac.interp import Interp, OutOfFuel, Panic
 
 FUEL = 2_000_000  # steps for one run: the same program gives the same result on every computer
 MOST = 600  # so many variations at most
-STOPPED = (500, web.error(web.UNFINISHED))
+STOPPED = (500, web.error(web.UNFINISHED))  # in whatever language the server says it
 
 
 class Cannot(Exception):
@@ -94,7 +94,7 @@ def run(r, asked, start=None):
         raise Cannot("it calls Rust from outside, and what that answers is not known without running it")
     limit, was = sys.getrecursionlimit(), r.program.calls
     sys.setrecursionlimit(max(limit, 30_000))
-    r.program.calls = [(*q[:3], 0, "") for q in asked]
+    r.program.calls = [(*q[:3], 0, "", "") for q in asked]
     try:
         it = _Located(r.program, fuel=FUEL, start=start)
         end = it.run()
@@ -105,7 +105,8 @@ def run(r, asked, start=None):
         r.program.calls = was
     if not it.web.answers and asked and it.first is None and end.code > 0:
         raise Cannot(f"it did not start: {end.detail}")
-    answers = [tuple(a[3:5]) for a in it.web.answers]
+    lost = (500, web.error(it.say.text("lost")))
+    answers = [STOPPED if a[3:5] == [*lost] else tuple(a[3:5]) for a in it.web.answers]
     stop = None
     if it.first:
         node, why, at = it.first

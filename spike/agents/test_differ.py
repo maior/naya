@@ -239,3 +239,13 @@ def test_a_stop_is_in_the_function_that_holds_it_also_when_main_is_written_first
     r = compile_source(main + '\nfn share(n: Int) -> String = "${6 / n}"\n\nfn own() -> Int = 0\n', "s.naya")
     assert differ.run(r, [["GET", "/share", ""]]).stop.fn == "share"
     assert differ.run(r, [["GET", "/own", ""]]).stop.fn == "main"  # what stands in main itself is of main
+
+
+def test_a_stop_is_a_stop_in_every_language(tmp_path):
+    """naya.toml has the server say it in Korean: the repair is still seen as one that puts a stop right."""
+    (tmp_path / "naya.toml").write_text('[messages]\nlanguage = "ko"\nalso = ["en"]\n', encoding="utf-8")
+    of = lambda text: compile_source(text, str(tmp_path / "t.naya"), fmt=False)
+    assert "서버가 이 요청을 끝내지 못했습니다" in of(CARD).rust
+    assert differ.run(of(CARD), ZERO).answers == [(500, '{"error":"the server could not finish this"}')]
+    d = differ.compare(of(CARD), of(put(CARD, WHOLE)), CARD, ZERO)
+    assert d.changed == [] and d.other_words == [] and d.still == [] and len(d.fixed) > 10

@@ -670,7 +670,7 @@ An `Int` or a `Decimal` field can have limits: `struct Loan(amount: Int in 1.., 
 left out. They are written once and hold everywhere (`examples/json/limits.naya`):
 
 - `fromJson` refuses a value outside: `cannot read JSON: months must be from 1 to 36, not 0`. A server answers 400 with it before it works
-  anything out. To answer in your own words, leave the limit away and write the condition yourself.
+  anything out. It can be said [in the language of the customer](#answer-in-the-language-of-the-customer).
 - A number in the code that lies outside does not compile. A worked-out one stops the program before any value holds it.
 - Naya knows that `loan.months` is never 0: a division by it is no place where the program can stop, and `naya check` does not list it.
 
@@ -856,6 +856,56 @@ picture    http://127.0.0.1:8081
   it later. The server itself holds only a number that points there. You can delete the folder at any time, and choose another one with `NAYA_HOME`.
 - When a file was made by another version of Naya, it says "make it again" and shows no picture, because the lines could be wrong.
 - A wrong answer that was given as a good one is not seen here. That is for the tests and Naya Lens, before it runs.
+
+### Answer in the language of the customer
+
+A request that cannot be read, a value outside its limits, an address that is not there: Naya answers these, not your program. `naya.toml` says in
+which language.
+
+```toml
+[messages]
+language = "ko"
+also = ["en", "ja"]
+```
+
+- `language` is what is said as a rule, `also` what a customer may ask for. The answer follows the `Accept-Language` that the browser or the app sends.
+- Korean and English come with Naya. Without the setting it is English, as before.
+
+Another language is translated once by [the AI that you chose](#choose-the-ai), when the program is built, and kept in a file such as `messages/ja.toml`. No AI
+is called while the server runs. Only the English sentences of Naya go to the AI, nothing of your code.
+
+- A translation that lost a place, such as `{field}` or `{high}`, or changed a number is not taken. It is asked for once more; then that sentence stays English.
+- Naya cannot check the meaning. Have somebody who knows the language read the file once.
+- Without an AI, or without an answer, English is said, and the build tells you so. The program is built all the same.
+
+You can write the sentences and the names of fields yourself, in `messages/en.toml`, `messages/ko.toml` and so on. The AI never overwrites what stands there.
+
+```toml
+[names]
+months = "Number of payments"
+"Loan.amount" = "Amount of the loan"
+
+[sentences]
+between = "{field}: please choose from {low} to {high}. You sent {value}"
+```
+
+The first line is what Naya says, the second what it says with this file:
+
+```
+cannot read JSON: months must be from 1 to 36, not 0
+Number of payments: please choose from 1 to 36. You sent 0
+```
+
+- A name is for every type; `"Loan.amount"` is only for that one.
+- Whether there is such a field is not checked.
+- What your program says itself is not translated.
+
+To try it, write the language before the request.
+
+```naya
+// call C1 in ko: POST /loans {"months": 0}
+// call C2 in en-US,en;q=0.9: POST /loans {"months": 0}
+```
 
 ### A program says by itself where and why it stopped
 

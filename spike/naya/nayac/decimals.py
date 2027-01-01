@@ -349,8 +349,12 @@ use @MOD@::Decimal;
 '''
 
 
-def rust(mod):
+def rust(mod, say=None):
     s = RUST
+    if say:
+        english = s[s.index('            let why = if wide { "@UNREAD@"'):s.index('        })\n    }\n\n    fn add(')]
+        one, other = (say.rust(k, known={"digits": DIGITS}, text='format!("{text:?}")') for k in ("decimal_wide", "decimal_like"))
+        s = s.replace(english, f"            if wide {{ {one} }} else {{ {other} }}\n")
     for k, v in {"MOD": mod, "DIGITS": DIGITS, "WIDE": WIDE, "AROUND": PLACES.format(-DIGITS), "AFTER": PLACES.format(0), "ZERO": ZERO, "NO_INT": NO_INT,
                  "UNREAD": UNREAD, "LIKE": LIKE}.items():
         s = s.replace(f"@{k}@", str(v))

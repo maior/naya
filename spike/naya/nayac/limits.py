@@ -65,6 +65,28 @@ def rule(limit):
     return "must be " + (f"{hi} or less" if lo is None else f"{lo} or more" if hi is None else f"from {lo} to {hi}")
 
 
+def _sentence(limit):
+    """(which sentence of messages.py, the ends that it tells)"""
+    ends_ = {k: limit_text(e) for k, e in (("low", limit.low), ("high", limit.high)) if e is not None}
+    return "between" if len(ends_) == 2 else "least" if "low" in ends_ else "most", ends_
+
+
+def told(say, limit, value):
+    key, ends_ = _sentence(limit)
+    return say.say(key, **ends_, value=value)
+
+
+def said(say, limit):
+    """The same in Rust, of the value n."""
+    key, ends_ = _sentence(limit)
+    return say.rust(key, known=ends_, value="n")
+
+
+def spoken(text):
+    """READ and READ_OR_NONE where the sentence comes with the field."""
+    return text.replace('|b: Bad| b.within(format!(".{name}"))', '|b: Bad| b.within(format!(".{}", name))').replace("rule: &str", "no: impl Fn(&T) -> String").replace('bad(format!("{rule}, not {n}"))', "bad(no(&n))").replace("within(n, name, limits, rule)", "within(n, name, limits, no)")
+
+
 def refusal(struct, field, limit):
     """What a run says when it stops here, without the value."""
     return f"{own_name(struct)}.{field} {rule(limit)}"

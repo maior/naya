@@ -287,7 +287,7 @@ def _told(o, s):
 def _answers(src, filename, requests, workdir, args):
     """What the built program answers to these requests, as lines; none when it and the interpreter do not do the same."""
     r, start = compile_source(src, filename), vfs.start_files(filename)
-    r.program.calls = [(*q, 0, "") for q in requests]
+    r.program.calls = [(*q, 0, "", "") for q in requests]
     exe = trial.native(r, filename, workdir).resolve()
     with cage.Run(start=start) as run:
         try:

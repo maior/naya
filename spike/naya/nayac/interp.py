@@ -28,7 +28,7 @@ import unicodedata
 from dataclasses import dataclass, field, replace
 from decimal import Decimal
 
-from . import agent, ask, decimals, jsons, limits, together, web
+from . import agent, ask, decimals, jsons, limits, messages, together, web
 from .checker import elem, is_list, is_opt, unopt
 from .clock import LAST, BadTime, Clock
 from .nodes import *
@@ -204,15 +204,15 @@ def parse_int(s):
     """Rust's str::parse::<i64> on s.trim(): optional sign, ASCII digits, nothing else."""
     t = s.strip(WHITE)
     if t == "":
-        return None, "cannot parse integer from empty string"
+        return None, "int_empty"
     digits = t[1:] if t[0] in "+-" else t
     if not digits or any(c not in "0123456789" for c in digits):
-        return None, "invalid digit found in string"
+        return None, "int_like"
     v = int(t)
     if v > I64_MAX:
-        return None, "number too large to fit in target type"
+        return None, "int_large"
     if v < I64_MIN:
-        return None, "number too small to fit in target type"
+        return None, "int_small"
     return v, None
 
 
@@ -220,6 +220,7 @@ class Interp:
     def __init__(self, prog, args=(), stdin="", fuel=10_000_000, calls=None, ended=None, start=None, clock=None, order=None):
         """start: the files it begins with. order: the turns of requests that were in at once (web.turns). calls, ended: the external calls recorded in a native run and its Outcome (difftest.run_recorded)."""
         self.calls, self.ended, self.asked = calls, ended, 0
+        self.say = replace(prog.messages) if getattr(prog, "messages", None) else messages.PLAIN  # one of its own: it knows which language is asked for now
         self.touched = False  # has the request that is answered now changed something? (touched.py)
         self.externs = {f.name: f for x in prog.externs for f in x.fns}
         self.fns = {f.name: f for f in prog.fns}
@@ -464,22 +465,23 @@ class Interp:
 
     def answer(self, st, frame, routes, asked):
         self.tick()
-        method, target, body, *_, origin = asked
+        method, target, body, *_, origin, language = asked
+        self.say.now = self.say.asked(language)
         who = web.asker(origin, self.web.pages)
-        got = web.refused_page(who, method) or web.found(routes, method, target)
+        got = web.refused_page(who, method) or web.found(routes, method, target, self.say)
         if len(got) == 2:
             self.web.reply(asked, None, got[0], got[1] and web.error(got[1]))
             return
         k, query, parts = got
         *binds, answer = st.body[k].then
-        request = Rec("Request", None, {"method": method, "path": target.partition("?")[0], "query": query, "headers": {"origin": origin} if origin else {}, "body": body})
+        request = Rec("Request", None, {"method": method, "path": target.partition("?")[0], "query": query, "headers": {n: v for n, v in (("accept-language", language), ("origin", origin)) if v}, "body": body})
         for b, v in zip(binds, [request, *parts]):
             frame[b.sym] = v
         self.touched = answer.touch is not None
         try:
             r = self.expr(answer.value, frame).fields
         except Panic:
-            self.web.reply(asked, st.body[k], 500, web.error(web.UNFINISHED))
+            self.web.reply(asked, st.body[k], 500, web.error(self.say.say("lost")))
             if st.body[k].changes and self.touched:  # something may be half done
                 raise
             return
@@ -668,7 +670,7 @@ class Interp:
             except Refused as no:
                 raise Thrown(str(no)) from None
             except BadTime as no:
-                raise Thrown(f"cannot read {str_debug(argv[0])} as a time: {no}") from None
+                raise Thrown(self.say.say(no.key, text=str_debug(argv[0]))) from None
         if name == "urlPart":
             return ask.url_part(argv[0])
         if name == agent.ASK:
@@ -690,8 +692,8 @@ class Interp:
         if name in ("fromJson", "pickJson"):
             try:
                 return jsons.read(argv[0], e.json, self.enums, self.structs, Rec, str_debug, name == "pickJson",
-                                  lambda t, n: self.expr(self.defaults[t][n], {}) if n in self.defaults[t] else jsons.NO_DEFAULT)
-            except jsons.Bad as no:
+                                  lambda t, n: self.expr(self.defaults[t][n], {}) if n in self.defaults[t] else jsons.NO_DEFAULT, self.say)
+            except ValueError as no:
                 raise Thrown(str(no)) from None
         if name == "mapOf":
             return {}
@@ -711,12 +713,12 @@ class Interp:
         if name == "toInt":
             v, why = parse_int(argv[0])
             if why:
-                raise Thrown(f"cannot convert {str_debug(argv[0])} to Int: {why}")
+                raise Thrown(self.say.say(why, text=str_debug(argv[0])))
             return v
         if name == "toDecimal":
             d = decimals.read(argv[0])
             if isinstance(d, bool):
-                raise Thrown(f"cannot convert {str_debug(argv[0])} to Decimal: {decimals.UNREAD if d else decimals.LIKE}")
+                raise Thrown(self.say.say("decimal_wide" if d else "decimal_like", text=str_debug(argv[0]), digits=decimals.DIGITS))
             return d
         raise AssertionError(f"unknown function {name}")
 

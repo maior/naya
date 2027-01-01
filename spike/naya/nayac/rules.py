@@ -78,6 +78,7 @@ RULES = {
     "helper.agent": "agent fn -> a module that asks the AI which NAYA_AI or NAYA_AI_URL names, with a limit of time and of jobs at once (nayac/agent.py)",
     "agent.gate": "the gate of an agent fn is ordinary functions; they take all that the agent fn is given, needed or not",
     "agent.address": "an address that calls an agent fn holds nothing while the AI thinks: it takes what it needs for each step (A10)",
+    "helper.language": "a module that knows which language of naya.toml a request is answered in (nayac/messages.py)",
     "helper.json": "toJson / fromJson -> a module that writes and reads the types the program uses (nayac/jsons.py)",
     "fn.builtin": "args() / readLines() -> std::env::args / std::io::stdin lines",
     "safe_nav": "a?.b -> .as_ref().map(|v| ..)",

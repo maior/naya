@@ -87,6 +87,17 @@ fn parse_time(text: &str) -> Result<i64, String> {
 }""",
 }.items()}
 
+def parse_time(say):
+    """RUST["parse_time"] with the sentences of messages.py."""
+    text = "\n".join(RUST["parse_time"]).replace("""    let no = |why: &str| Err(format!("cannot read {text:?} as a time: {why}"));\n""", "")
+    quoted = 'format!("{text:?}")'
+    for key, why in TIMES.items():
+        assert text.count(f'no("{why}")') == 1
+        text = text.replace(f'no("{why}")', f"Err({say.rust(key, text=quoted)})")
+    return text.split("\n")
+
+
+TIMES = {"time_like": "write it like 2026-01-01T00:00:00Z", "time_day": "there is no such day", "time_hour": "there is no such time of day"}  # of messages.py
 KNOWN = """
 #[allow(dead_code)]
 mod naya_clock {
@@ -152,7 +163,10 @@ mod naya_clock {
 
 
 class BadTime(ValueError):
-    """parseTime refuses the text; the message is the program's error without the text itself."""
+    """Why a text is no time. key: its sentence in messages.py."""
+    def __init__(self, key):
+        super().__init__(TIMES[key])
+        self.key = key
 
 
 def text_of(ms):
@@ -187,14 +201,14 @@ class Clock:
     def parse_time(self, text):
         m = re.fullmatch(r"([0-9]{4})-([0-9]{2})-([0-9]{2})T([0-9]{2}):([0-9]{2}):([0-9]{2})Z", text)
         if not m:
-            raise BadTime("write it like 2026-01-01T00:00:00Z")
+            raise BadTime("time_like")
         y, *rest = map(int, m.groups())
         try:
             datetime.date(y % 400 + 2000, *rest[:2])
         except ValueError:
-            raise BadTime("there is no such day") from None
+            raise BadTime("time_day") from None
         try:
             datetime.time(*rest[2:])
         except ValueError:
-            raise BadTime("there is no such time of day") from None
+            raise BadTime("time_hour") from None
         return (calendar.timegm((y % 400 + 2000, *rest)) + (y // 400 - 5) * AGE) * 1000

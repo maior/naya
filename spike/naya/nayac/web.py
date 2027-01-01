@@ -18,6 +18,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import messages
 from .ask import asks
 from .errors import NayaError
 from .nodes import Call, For, ListLit, Serve, StrLit, StructDecl, Var, root_var, walk_exprs, walk_stmts
@@ -91,17 +92,17 @@ def given_types(prog, words):
     return [StructDecl(n, list(fs), (1, 1), pos=(1, 1)) for n, fs in TYPES.items() if n in by or n in words and n not in own and n not in others]
 
 
-CALL = re.compile(r"^\s*//\s*call\s+(\w+)(?:\s+x\s*(\d+))?(?:\s+from\s+(\S*?)(?=\s*:(?:\s|$)))?\s*:\s?(.*?)\s*$")
+CALL = re.compile(r"^\s*//\s*call\s+(\w+)(?:\s+x\s*(\d+))?(?:\s+from\s+(\S*?)(?=(?:\s+in\s+\S+?)?\s*:(?:\s|$)))?(?:\s+in\s+(\S+?)(?=\s*:(?:\s|$)))?\s*:\s?(.*?)\s*$")
 ASKED = re.compile(r"([A-Z]+) (/[!-\"$-~]*)(?: (.*))?")
 
 
 def calls(src, prog, filename):
-    """[(method, target, body, times, site)] of the `// call C1: POST /orders {..}` comments, in their order; times: 60 for `// call C1 x 60:`, else 0;
-    site: whose web page asks, for `// call C1 from https://shop.example:`, else ""."""
+    """[(method, target, body, times, site, language)] of the `// call C1: POST /orders {..}` comments, in their order; times: 60 for `// call C1 x 60:`, else 0;
+    site: whose web page asks, for `// call C1 from https://shop.example:`, else ""; language: what it asks for (Accept-Language), for `// call C1 in ko:`, else ""."""
     out, serving = [], serves(prog)
     for k, text in enumerate(src.split("\n"), 1):
         if m := CALL.match(text):
-            asked, times = ASKED.fullmatch(m[4]), int(m[2] or 0)
+            asked, times = ASKED.fullmatch(m[5]), int(m[2] or 0)
             if serving and not asked:
                 raise NayaError("a call is written like '// call C1: POST /orders {\"item\": \"fig\"}'", k, 1, filename)
             if asked and not serving:
@@ -111,7 +112,7 @@ def calls(src, prog, filename):
             if asked and m[2] and not 2 <= times <= MOST:
                 raise NayaError(f"a call is put in 2 to {MOST} times at once: // call {m[1]} x 60: ...", k, 1, filename)
             if asked:
-                out.append((asked[1], asked[2], asked[3] or "", times, m[3] or ""))
+                out.append((asked[1], asked[2], asked[3] or "", times, m[3] or "", m[4] or ""))
                 if sum(c[3] for c in together(out)[-1]) > MOST:
                     raise NayaError(f"calls with x that follow each other are put in together, and there are at most {MOST} requests at once", k, 1, filename)
     return out
@@ -292,18 +293,18 @@ def query_of(text):
     return out
 
 
-def found(routes, method, target):
+def found(routes, method, target, say=messages.PLAIN):
     """(route, query, parts), or (status, what is said)."""
     path, _, query = target.partition("?")
     try:
         steps, asked = [decoded(s) for s in path[1:].split("/")], query_of(query)
     except Unreadable:
-        return 400, "the address cannot be read"
+        return 400, say.say("address")
     if got := pick(routes, method, steps):
         return got[0], asked, got[1]
     if any(pick([r], r[0], steps) for r in routes):
-        return 405, f"this address does not take {method}"
-    return 404, "there is no such address"
+        return 405, say.say("method", method=method)
+    return 404, say.say("nowhere")
 
 
 def asker(origin, pages):
@@ -335,9 +336,10 @@ def error(says):
     return json.dumps({"error": says}, ensure_ascii=False, separators=(",", ":"))
 
 
-def wording(method, target, body, site):
+def wording(method, target, body, site, language=""):
     """A request in one line, for people."""
-    return (f"from {site}: " if site else "") + f"{method} {target} {body}".rstrip()
+    how = " ".join([f"from {site}"] * bool(site) + [f"in {language}"] * bool(language))
+    return (f"{how}: " if how else "") + f"{method} {target} {body}".rstrip()
 
 
 def counted(statuses):
@@ -365,7 +367,7 @@ class Given:
     order: dict | None = None  # number of the group: the requests in it by their numbers, in the order in which the native program gave them their turn
     active: bool = field(default=False)
     pages: list = field(default_factory=list)  # the sites whose web pages may ask
-    answers: list = field(default_factory=list)  # [method, target, body, status, answer, the Route that took it, call, the number in its group or None, the site of the page that asked or ""] of each request
+    answers: list = field(default_factory=list)  # [method, target, body, status, answer, the Route that took it, call, the number in its group or None, the site of the page that asked or "", the language or ""] of each request
     took: list = field(default_factory=list)  # (group, number, status, answer) of the requests that were in at once, as `noted` reads them
 
     def __post_init__(self):
@@ -379,17 +381,17 @@ class Given:
         return why
 
     def take(self):
-        """The next requests, as [(method, target, body, call, number, site)] in their order: one, or many that are in at once. None: there are no more."""
+        """The next requests, as [(method, target, body, call, number, site, language)] in their order: one, or many that are in at once. None: there are no more."""
         if not self.left:
             self.active = False
             return None
         now, first = self.left.pop(0), self.asked
         self.asked += len(now)
         if not now[0][3]:
-            return [(*now[0][:3], first, None, now[0][4])]
+            return [(*now[0][:3], first, None, *now[0][4:6])]
         self.groups += 1
-        every = [(*c[:3], first + k, c[4]) for k, c in enumerate(now) for _ in range(c[3])]
-        return [(*every[n][:4], n, every[n][4]) for n in (self.order or {}).get(self.groups, range(len(every))) if n < len(every)]
+        every = [(*c[:3], first + k, *c[4:6]) for k, c in enumerate(now) for _ in range(c[3])]
+        return [(*every[n][:4], n, *every[n][4:]) for n in (self.order or {}).get(self.groups, range(len(every))) if n < len(every)]
 
     def reply(self, asked, route, status, body):
         self.answers.append([*asked[:3], status, body, route, *asked[3:]])
@@ -408,11 +410,11 @@ class Given:
     def served(self):
         """The requests and answers of the run, each with the address that it came to; the same one at once is told once."""
         out, told = [], set()
-        for m, t, b, s, a, r, call, n, site in sorted(self.answers, key=lambda a: a[6]):
+        for m, t, b, s, a, r, call, n, site, language in sorted(self.answers, key=lambda a: a[6]):
             if n is None or call not in told:
                 told.add(call)
                 same = [x[3] for x in self.answers if x[6] == call]
-                out.append({"request": ("" if n is None else f"{len(same)} x ") + wording(m, t, b, site), "address": r and r.address, "fn": r and r.fn,
+                out.append({"request": ("" if n is None else f"{len(same)} x ") + wording(m, t, b, site, language), "address": r and r.address, "fn": r and r.fn,
                             "answer": (line(s, a) if n is None else counted(same)).removesuffix("\n")})
         return out
 
@@ -452,7 +454,7 @@ def unlike(a, b, given):
     groups = [[c for c in g for _ in range(c[3])] for g in together(given) if g[0][3]]
     for (g, n, *one), (_, _, *other) in zip(a, b):
         if one != other:
-            return wording(*groups[g][n][:3], groups[g][n][4]), *(line(*x).removesuffix("\n") for x in (one, other))
+            return wording(*groups[g][n][:3], *groups[g][n][4:6]), *(line(*x).removesuffix("\n") for x in (one, other))
     return None
 
 
@@ -1082,7 +1084,7 @@ TRIED = r'''mod line {
         use std::sync::atomic::{AtomicUsize, Ordering};
         use std::sync::{Barrier, Mutex};
 
-        type Call = (&'static str, &'static str, &'static str, usize, &'static str);
+        type Call = (&'static str, &'static str, &'static str, usize, &'static str, &'static str);
         const CALLS: &[&[Call]] = &[GIVEN]; // a plain one is there 0 times
         const ALONE: bool = ONCE; // an answer that is given once goes to whoever comes first: there nothing overlaps
         static NEXT: AtomicUsize = AtomicUsize::new(0);
@@ -1095,8 +1097,8 @@ TRIED = r'''mod line {
             Ok(Line { pages: pages.to_vec() })
         }
         pub fn note(_: Option<&Route>, _: &str, _: u16, _: std::time::Instant, _: Option<&str>, _: bool) {}
-        fn asked((method, target, body, _, site): Call, pages: &[String]) -> Asked {
-            let headers: BTreeMap<String, String> = Some(site).filter(|s| !s.is_empty()).map(|s| ("origin".to_string(), s.to_string())).into_iter().collect();
+        fn asked((method, target, body, _, site, language): Call, pages: &[String]) -> Asked {
+            let headers: BTreeMap<String, String> = [("origin", site), ("accept-language", language)].into_iter().filter(|h| !h.1.is_empty()).map(|(n, v)| (n.to_string(), v.to_string())).collect();
             let by = asker(&headers, pages);
             Asked { method: method.to_string(), target: target.to_string(), headers, body: body.to_string(), by, since: std::time::Instant::now() }
         }
@@ -1239,14 +1241,40 @@ mod naya_at {
 WAY_IN = re.compile(r"(// the way in: connections\n\s*)mod line \{.*?\n(    // the end of the way in\n)", re.DOTALL)
 
 
-def rust(module, start, more=None):
+def _spoken(text, say):
+    """RUST with the sentences of messages.py. A request that came is answered in the thread that `each` gives it, one that did not come whole before that."""
+    def put(old, new):
+        nonlocal text
+        assert text.count(old) == 1, (text.count(old), old)
+        text = text.replace(old, new)
+
+    def no(key):
+        return f"error({say.rust_word(key, quoted=True)})"
+    early = "tongue" if say.many else None
+    put('error("the address cannot be read")', no("address"))
+    put('error("there is no such address")', no("nowhere"))
+    put('error(&format!("this address does not take {method}"))', f"error(&{say.rust('method', quoted=True, method='method')})")
+    put('(Some((500, error("the server could not finish this"), Vec::new())), ends)', f"(Some((500, {no('lost')}, Vec::new())), ends)")
+    put('let lost = |_| (500, error("the server could not finish this"), Vec::new());', f"let lost = |_| (500, error({say.rust_word('lost', early, True)}), Vec::new());")
+    for key, old in (("late", "the body took too long to arrive"), ("halfway", "the body did not arrive whole"), ("not_text", "the body is not UTF-8 text")):
+        put(f'"{old}"', say.rust_word(key, early, True))
+    put('&format!("the body is longer than {LONGEST} bytes")', f"&{say.rust('long', early, True, bytes='LONGEST')}")
+    if say.many:
+        put("self.line.each(&|asked, turn| {\n", f"self.line.each(&|asked, turn| {{\n                crate::{messages.MODULE}::speak(crate::{messages.MODULE}::of(asked.headers.get(\"accept-language\")));\n")
+        for before in ('let origin = headers.get("origin").cloned();', "let no = |status: u16, says: &str| Err((status, error(says), Vec::new()));"):
+            put(before, f"{before}\n            let tongue = crate::{messages.MODULE}::of(headers.get(\"accept-language\"));")
+    return text
+
+
+def rust(module, start, more=None, say=None):
     """start: a Rust string, the first line that a running server writes down: which program it is (NAYA_EVENTS). more: what makes it able to do more (swap.py)."""
-    return (more(RUST) if more else RUST).strip("\n").replace("KIND", KIND.replace("\n", "\n        ")).replace("METHODS", ", ".join(METHODS)).replace("PROGRAM", start).replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
+    text = _spoken(RUST, say) if say else RUST
+    return (more(text) if more else text).strip("\n").replace("KIND", KIND.replace("\n", "\n        ")).replace("METHODS", ", ".join(METHODS)).replace("PROGRAM", start).replace("mod naya_web {", f"mod {module} {{", 1).split("\n")
 
 
 def tried(text, given, rust_str, once=False):
     """The generated Rust with the requests of the comments in place of connections. once: some prepared answer (ask.py) is given only once."""
-    told = ", ".join("&[" + ", ".join("(" + ", ".join(rust_str(x) for x in c[:3]) + f", {c[3]}, {rust_str(c[4])})" for c in g) + "]" for g in together(given))
+    told = ", ".join("&[" + ", ".join("(" + ", ".join(rust_str(x) for x in c[:3]) + f", {c[3]}, {rust_str(c[4])}, {rust_str(c[5])})" for c in g) + "]" for g in together(given))
     text, k = WAY_IN.subn(lambda m: m[1] + TRIED.replace("ONCE", str(once).lower()).replace("GIVEN", told) + m[2], text)
     assert k == 1
     return text + AT
