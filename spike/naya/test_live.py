@@ -575,7 +575,7 @@ def test_the_chosen_answer_can_be_given_back_and_only_naya_says_that_it_is_kept(
     s = said.until(lambda s: s["ops"]["give"]["state"] == "kept")
     assert s["title"] == "Held" and s["ops"]["give"]["name"] == "R2" and s["ops"]["choice"]  # it can still be chosen otherwise
     assert "is as it was" not in s["hint"] and "has changed since" not in s["hint"] and "next start" in s["hint"]
-    assert "card.naya" in said.live.view(True)["hint"] and "다시 켜도" in said.live.view(True)["hint"]
+    assert "card.naya" in said.live.view(True)["hint"] and "다시 실행해도" in said.live.view(True)["hint"]
     (tmp_path / "card.fix2.naya").write_text(FIXED.replace("Nothing is refused.", "The whole is paid."), encoding="utf-8")
     said.says(heal={**heal, "now": {**now, "by": "person", "file": "card.fix2.naya"}}, groups=[], walk=IDLE)
     assert said.until(lambda s: s["ops"]["give"] and s["ops"]["give"]["file"] == "card.fix2.naya")["ops"]["give"]["state"] == "open"  # another answer, not given yet

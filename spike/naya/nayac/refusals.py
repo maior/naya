@@ -423,18 +423,60 @@ def exact(new, guards, again):
     return guards
 
 
+class Unsure(Exception):
+    pass
+
+
 class Exact(stops.Walk):
-    """Is what a guard refuses certain to stop in the statement after it?"""
+    """Is what a guard refuses certain to stop in the statements after it, before anything is answered or changed?"""
 
     def __init__(self, prog, own, f, guards, again):
         self.at, self.reach = {id(g.node): g for g in guards}, web.Reach(prog)
+        self.rest = {}  # id(guard) -> the statements behind it in its block that were there before
         super().__init__(prog, own, f, lambda *_: None, again)
+
+    def block(self, body, st):
+        for i, s in enumerate(body):
+            if id(s) in self.at:
+                self.rest[id(s)] = [x for x in body[i + 1:] if id(x) not in self.at]
+        return super().block(body, st)
 
     def stmt(self, s, st):
         if (g := self.at.get(id(s))) and not self.quiet:
             ways = [w for w in self.ways(s.cond, True, st.copy()) if w is not None]
-            g.exact = g.after is not None and bool(ways) and all(self.ends_here(stops.first(g.after), w) for w in ways)
+            self.quiet += 1
+            g.exact = bool(ways) and all(self.all_stop(self.rest[id(s)], w) for w in ways)
+            self.quiet -= 1
         return super().stmt(s, st)
+
+    def all_stop(self, body, st):
+        try:
+            return self.goes(body, st) is None
+        except Unsure:
+            return False
+
+    def goes(self, body, st):
+        """What is known when body is done, or None when it is certain to stop in it. Unsure: it may end in another way, or change what others see."""
+        for s in body:
+            if st is None:
+                return None
+            if (here := self.ends_here(stops.first(s), st)) is not False:
+                if here:
+                    return None
+                raise Unsure
+            if isinstance(s, If) and self.looks_only(s.cond):
+                yes, no = self.decide(s.cond, st)
+                st = stops.either(self.goes(s.then, yes), self.goes(s.else_, no))
+            elif (isinstance(s, Let) or isinstance(s, Assign) and isinstance(s.target, Var)) and self.looks_only(s):  # a variable of this call: a parameter cannot be given another value
+                if (st := super().stmt(s, st)) is not None:
+                    st.end_worked()
+            else:
+                raise Unsure
+        return st
+
+    def looks_only(self, n):
+        return not any(isinstance(x, (Try, Catch, Match, LambdaCall)) or isinstance(x, Call) and (x.name in self.known or self.reach.change(x.name))
+                       or isinstance(x, MethodCall) and x.method.effect == "mut" for x in walk_exprs(n))
 
     def ways(self, e, truth, st):
         """Every way in which a condition can come out so, each with what is then known."""

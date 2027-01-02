@@ -551,3 +551,53 @@ def test_the_variables_of_the_server_are_no_copies_where_an_address_changes_them
     src, text = (x.replace("pay(book, toInt(amount) catch e -> 0,", f"pay(book, {given},").replace("fn main()", both) for x in guarded("next.count = 5"))
     v = judge(compile_source(src), compile_source(text), src, text)
     assert v.no is None if kept else "already changed" in v.no
+
+
+# ---------------------------------------------------------------- the stop comes some statements after the guard
+SPLIT = """struct Pay(amount: Int, months: Int)
+
+fn split(amount: Int, months: Int, seen: List<Int>) -> Response {
+    var total = amount
+BETWEEN
+    let each = total / months
+    return Response(200, "${each}")
+}
+
+fn main() throws {
+    var seen = [1]
+    serve(0) {
+        "GET /{a}/{m}" -> split(toInt(a) catch e -> 0, toInt(m) catch e -> 1, seen)
+    }?
+}
+"""
+SURCHARGE = "    if months >= 6 {\n        total = amount + amount * 2 / 100\n    }"
+
+
+def split(between, cond="months == 0"):
+    return judged(SPLIT.replace("BETWEEN", between), before("    var total = amount", cond, 'return Response(400, "no months")'), stopped="total / months")
+
+
+@pytest.mark.parametrize("between", [SURCHARGE, "    let most = amount + 1", "    if amount > 5 {\n        total = 7 / months\n    } else {\n        total = 1\n    }"])
+def test_a_stop_that_is_certain_some_statements_later_is_exact(between):
+    v = split(between)
+    assert v.no is None and [g.exact for g in v.guards] == [True], v
+
+
+@pytest.mark.parametrize("between, cond", [
+    (SURCHARGE, "months < 1"),                                                 # below 0 it was answered
+    (SURCHARGE, "months == 0 || amount == 0"),
+    ("    if amount == 3 {\n        return Response(200, \"three\")\n    }", "months == 0"),  # it was answered before it could stop
+    ("    for x in seen {\n        if x == amount {\n            return Response(200, \"seen\")\n        }\n    }", "months == 0"),
+    ("    seen.add(amount)", "months == 0"),                                    # what was kept before the stop would be missing
+    ("    print(\"asked\")", "months == 0"),
+])
+def test_what_comes_between_can_make_it_uncertain(between, cond):
+    v = split(between, cond)
+    assert v.no is None and [g.exact for g in v.guards] == [False], v
+
+
+def test_a_variable_that_is_another_one_by_then_is_not_what_the_guard_saw():
+    src = SPLIT.replace("BETWEEN", "    var by = months\n    if amount > 5 {\n        by = 1\n    }").replace("total / months", "total / by")
+    guard = before("    var total = amount", "months == 0", 'return Response(400, "no months")')
+    assert not judged(src, guard).guards[0].exact
+    assert judged(src.replace("by = 1", "total = 1"), guard).guards[0].exact  # the control

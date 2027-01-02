@@ -140,7 +140,7 @@ class Sight:
         choice, ask, hint = self.choice(s, mend, heal, now if held and not stops else None, first, working, say)
         kept = give and give["state"] == "kept"
         if kept:
-            hint.append(say(f"The chosen answer is in {self.file.name} now: the next start answers like this too", f"고른 답이 {self.file.name}에 남았습니다. 다시 켜도 이렇게 답합니다") if give["sure"] else
+            hint.append(say(f"The chosen answer is in {self.file.name} now: the next start answers like this too", f"고른 답이 {self.file.name}에 남았습니다. 다시 실행해도 이렇게 답합니다") if give["sure"] else
                         say(f"The requirement is in {self.file.name} now. The answers were not compared", f"요구사항이 {self.file.name}에 남았습니다. 답은 비교하지 못했습니다"))
         if held and now.get("still"):
             hint.append(say("It can still stop in the same line in another way: when it does, the agent looks again", "같은 줄에서 다른 까닭으로는 아직 멈출 수 있습니다. 그때 에이전트가 다시 봅니다"))
@@ -156,13 +156,13 @@ class Sight:
         if now and not working and not kept:
             hint.append(say(f"The file of the program is as it was; the repair is in {now['file']}", f"원래 파일은 그대로입니다. 고친 것은 {now['file']}에 있습니다"))
             if not can:
-                hint.append(say("To take the repair out, start it again: this computer cannot ask who is there", "고친 것을 빼려면 껐다 켜세요. 이 컴퓨터는 본인인지 물을 수 없습니다"))
+                hint.append(say("To take the repair out, start it again: this computer cannot ask who is there", "고친 것을 빼려면 끝냈다가 다시 실행하세요. 이 컴퓨터는 본인인지 물을 수 없습니다"))
         try:
             same = all(self.file.with_name(n).read_text(encoding="utf-8") == t for n, t in self.texts.items())
         except (OSError, UnicodeDecodeError):
             same = False
         if not same and not kept and not s["ended"]:
-            hint.append(say("The file has changed since. To run what stands there now, start it again", "켠 뒤에 파일이 바뀌었습니다. 지금 것을 돌리려면 다시 켜세요"))
+            hint.append(say("The file has changed since. To run what stands there now, start it again", "실행한 뒤에 파일이 바뀌었습니다. 지금 것을 돌리려면 다시 실행하세요"))
         bars, at = self.bars(s)
         trace = self.trace(s, walk, words, steps, saw, stops, held, step)
         out |= {"hint": "\n".join(hint), "ops": {"live": not s["ended"], "url": url, "port": s["port"], "numbers": self.numbers(s, bars, say), "bars": bars, "at": at,
@@ -331,7 +331,7 @@ class Sight:
         if state in ("watch", "work"):
             return say("It holds what stops by itself", "멈추는 요청을 스스로 막습니다")
         if state == "rests":
-            return say("You took back what it did: it holds nothing by itself until the next start", "되돌리신 뒤로는 스스로 막지 않습니다. 다시 켜면 막습니다")
+            return say("You took back what it did: it holds nothing by itself until the next start", "되돌리신 뒤로는 스스로 막지 않습니다. 다시 실행하면 막습니다")
         if state == "cannot":
             return say("It cannot replace this server while it runs", "이 서버는 도는 동안 바꿔 끼울 수 없습니다")
         return say("It tells what stops; a person starts the repair", "멈추면 알립니다. 고치기는 사람이 시작합니다") if mend else say("It tells what stops; repairs are off", "멈추면 알립니다. 고치기는 꺼져 있습니다")
@@ -409,10 +409,10 @@ class Live(Sight):
         self.wake()
 
 
-def still(r, file, text):
-    """The ways of a server that does not run."""
+def still(r, file, text, hot=()):
+    """The ways of a server that does not run. hot: functions that are drawn wherever they stand."""
     at = []
     for x in flow.ways(r, Path(file), text):
-        boxes, more = flow.shown(x, set())
+        boxes, more = flow.shown(x, {f for f in hot if f in {b["fn"] for b in [*x["way"], *x["rest"]]}})
         at.append({"id": x["id"], "address": x["address"], "name": x["name"], "tone": "", "counts": [0, 0, 0], "boxes": [{**b, "tone": ""} for b in boxes], "more": more, "outs": [], "bars": [], "box": None})
     return {"live": False, "url": None, "port": None, "numbers": [], "at": 0, "addresses": at, "trace": [], "now": None, "agent": "", "alerts": [], "choice": None, "ask": None, "back": None, "give": None}

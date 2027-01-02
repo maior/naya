@@ -39,7 +39,7 @@ def view(record, korean):
     r = known(file, text, now)
     serves = r is not None and web.serves(r.program) and not panel.library(file)
     if serves:
-        s |= {"kind": "server", "ops": live.still(r, file, text), "foot": say("Agent: starts when it runs", "에이전트: 켜지면 시작합니다")}
+        s |= {"kind": "server", "ops": live.still(r, file, text), "foot": say("Agent: starts when it runs", "에이전트: 실행하면 시작합니다")}
         making_["agent"] = True
     here = [a for a in all_ if a["files"] == now and a["ok"] is not None]
     tested = next((a for a in reversed(here) if a["what"] == "test" and not a.get("cut")), None) if r else None
@@ -54,7 +54,7 @@ def view(record, korean):
         s["making"] = making_
     if last["ok"] is None:
         s |= {"tone": "work", "say": say("What comes out of it is shown here", "나오는 대로 여기에 보입니다"),
-              "title": {"build": say("Building it", "짓고 있습니다"), "test": say("Testing it", "시험하고 있습니다"), "run": say("Starting it", "켜고 있습니다") if serves else say("Running it", "돌리고 있습니다")}[last["what"]]}
+              "title": {"build": say("Building it", "짓고 있습니다"), "test": say("Testing it", "시험하고 있습니다"), "run": say("Starting it", "시작하고 있습니다") if serves else say("Running it", "돌리고 있습니다")}[last["what"]]}
     elif last["files"] != now:
         s |= {"title": say("The code has changed", "코드가 바뀌었습니다"), "say": say("It was not built since", "그 뒤로 아직 짓지 않았습니다")}
     elif last.get("cut"):
@@ -62,7 +62,7 @@ def view(record, korean):
     elif last["ok"] is False and last["what"] != "run" or "error" in last:
         s["tone"] = "bad"
         s["title"], box, stop = wrong(last, r, file, text, say)
-        making_["box"] = named(box, s["ops"])
+        making_["box"] = placed(s, box, r, file, text)
         s["say"] = say("Whoever writes the code repairs it", "코드를 짜는 쪽에서 고칠 일입니다")
     elif last["what"] == "run":
         s |= ran(s, last, record, file, korean, say)
@@ -126,7 +126,7 @@ def view_wrong(s, tested, r, file, text, say):
     """It was built once more, and is still the code whose test failed."""
     s["tone"] = "bad"
     s["title"], box, stop = wrong(tested, r, file, text, say)
-    s["making"]["box"] = named(box, s["ops"])
+    s["making"]["box"] = placed(s, box, r, file, text)
     s["say"] = say("Whoever writes the code repairs it", "코드를 짜는 쪽에서 고칠 일입니다")
     return drawn(s, r, text, stop)
 
@@ -177,6 +177,14 @@ def apart(a, b, most=60):
     return tuple("".join(x[k:k + 1]).strip()[:60] or x[-1][:60] for x in (p, q))
 
 
+def placed(s, box, r, file, text):
+    """The box, and a picture in which the function that it names is there: a long way has no room for all of them. Named as the picture names it."""
+    fns = box["fns"][:1]
+    if s["ops"] and fns:
+        s["ops"] = live.still(r, file, text, fns)
+    return named(box, s["ops"])
+
+
 def named(box, ops):
     """With the name that the picture has for the function."""
     said = {b["fn"]: b["name"] for a in (ops or {"addresses": []})["addresses"] for b in a["boxes"]}
@@ -206,7 +214,7 @@ def wrong(a, r, file, text, say):
 def ran(s, last, record, file, korean, say):
     """How a run went that has ended."""
     if s["kind"] == "server":
-        return {"title": say("The server is off", "서버가 꺼졌습니다"), "say": say("It was started outside this window", "이 창 밖에서 켠 서버입니다")}
+        return {"title": say("The server is off", "서버가 꺼졌습니다"), "say": say("It was started outside this window", "이 창 밖에서 실행한 서버입니다")}
     if last["out"]:
         out = Path(record).parent / last["out"]
         t = panel.state(file, out, last.get("code", 0), korean)

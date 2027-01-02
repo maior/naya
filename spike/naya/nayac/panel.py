@@ -134,7 +134,7 @@ def state(file, out, code, korean):
     if s["kind"] == "server":
         s["ops"] = live.still(r, file, src)
         if code == "began":
-            return s | {"title": say("Building the server with Rust", "Rust로 서버를 짓고 있습니다"), "say": say("Its agent starts together with it", "켜지면 에이전트도 함께 켜집니다"), "foot": say("Agent: starting", "에이전트: 켜지는 중")}
+            return s | {"title": say("Building the server with Rust", "Rust로 서버를 짓고 있습니다"), "say": say("Its agent starts together with it", "서버와 함께 에이전트도 시작합니다"), "foot": say("Agent: starting", "에이전트: 켜지는 중")}
     else:
         s["map"] = drawn(r)
     if code == "began":
@@ -288,7 +288,7 @@ class Panel:
             return self.busy(s)
         s = state(self.file, self.out, self.code, self.korean)
         if self.outside and s["kind"] == "server":  # nothing of it is in the terminal of the editor
-            s["say"] = "이 창 밖에서 켠 서버입니다" if self.korean else "It was started outside this window"
+            s["say"] = "이 창 밖에서 실행한 서버입니다" if self.korean else "It was started outside this window"
             if self.code == "began":
                 s["title"] = "서버가 돌고 있습니다" if self.korean else "The server runs"
         if self.live and (seen := self.live.view(self.korean)):

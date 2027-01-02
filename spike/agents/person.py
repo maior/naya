@@ -37,9 +37,9 @@ def reason(words, korean):
         return text if len(text) <= most else text[:most - 1] + "…"
     program = plain(words["program"], 60)
     if words["do"] == "back":
-        return f"{program}: 켜져 있는 서버를 고치기 전으로 되돌리기" if korean else f"put the running server {program} back to what it was before the repair"
+        return f"{program}: 돌고 있는 서버를 고치기 전으로 되돌리기" if korean else f"put the running server {program} back to what it was before the repair"
     title = plain(words["title"], 90)
-    return f"{program}: 켜져 있는 서버의 답을 “{title}”(으)로 바꾸기 (응답 {words['status']})" if korean else f"change the running server {program}, which will then answer “{title}” (status {words['status']})"
+    return f"{program}: 돌고 있는 서버의 답을 “{title}”(으)로 바꾸기 (응답 {words['status']})" if korean else f"change the running server {program}, which will then answer “{title}” (status {words['status']})"
 
 
 class Here:

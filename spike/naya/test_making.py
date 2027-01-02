@@ -237,7 +237,7 @@ def test_a_server_shows_its_ways_and_the_box_at_a_function_of_them(at):
     assert s["making"]["box"]["fns"] == ["limit"] and s["ops"] is None and s["title"] == "지을 수 없습니다"
     assert at(CARD, "check", name="card.naya") == 0
     s = seen("card.naya", korean=True)
-    assert s["map"] is None and s["ops"]["addresses"] and s["making"]["agent"] and s["foot"] == "에이전트: 켜지면 시작합니다"
+    assert s["map"] is None and s["ops"]["addresses"] and s["making"]["agent"] and s["foot"] == "에이전트: 실행하면 시작합니다"
     old = '"monthly":33333'
     assert old in CARD
     assert at(CARD.replace(old, '"monthly":33334', 1), "verify", name="card.naya") == 2
@@ -332,6 +332,43 @@ def test_each_try_goes_through_the_gates_and_stops_at_the_one_that_it_fails(at):
     assert j["gates"] == ["Build", "Tests", "Disk faults"] and gates(s) == [["no", "", "", "out"], ["ok", "no", "", "out"], ["ok", "ok", "ok", "in"]]
     assert j["rows"][2]["at"][1]["say"] == "2 of 2 right" and (j["rows"][2]["at"][2]["dots"], j["rows"][2]["at"][2]["say"]) == ("sssst", "5 faults, none wrong")
     assert seen(korean=True)["making"]["judge"]["gates"] == ["짓기", "시험", "디스크 고장"]
+
+
+LONG = """fn a(n: Int) -> Int = n + 1
+
+fn b(n: Int) -> Int = n + 2
+
+fn c(n: Int) -> Int = n + 3
+
+fn d(n: Int) -> Int = n + 4
+
+fn e(n: Int) -> Int = n + 5
+
+// req R1: Six is added.
+fn last(n: Int) -> Int = n + 7
+
+fn pay(n: Int) -> Int = a(b(c(d(e(last(n))))))
+
+// test T1 R1: last(1) == 7
+fn main() throws {
+    serve(8123) {
+        // Ask
+        "GET /" -> Response(200, "hello")
+        // Pay
+        "POST /pay" -> Response(200, "${pay(1)}")
+    }?
+}
+"""
+
+
+def test_the_function_of_a_failed_test_is_drawn_however_long_its_way_is(at):
+    """Else its box hangs beside a way to which it does not belong: seen with a server that a real AI wrote."""
+    drawn = lambda s: {a["name"]: ([b["fn"] for b in a["boxes"]], a["tone"]) for a in s["ops"]["addresses"]}
+    before = drawn(told("build", LONG, ok=True))
+    assert "last" not in before["Pay"][0] and before["Pay"][1] == ""  # there is no room for it while nothing is wrong
+    for s in (told("test", LONG, ok=False, tests=T[:1]), told("build", LONG, ok=True)):  # and built once more it is still wrong
+        assert s["making"]["box"]["fns"] == ["last"] and "last" in drawn(s)["Pay"][0] and drawn(s)["Pay"][1] == "bad"
+        assert len(drawn(s)["Pay"][0]) == len(before["Pay"][0]) and drawn(s)["Ask"] == before["Ask"]
 
 
 def test_of_a_long_answer_only_what_differs_stands_at_the_gate(at):
