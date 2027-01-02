@@ -6,9 +6,29 @@
 
 [English](README.md) | 한국어
 
-Naya는 Kotlin처럼 쓰고 Rust로 번역되는 작은 언어입니다. 서버를 켜면 무슨 일을 하는지 보여 주는 그림이 함께 켜집니다.
+Naya는 Kotlin처럼 쓰고 Rust로 번역되는 작은 언어입니다. 서버를 실행하면 무슨 일을 하는지 보여 주는 그림이 함께 나옵니다.
 
 > **지금은 프리알파입니다.** 연구 중인 프로젝트이고 언어가 아직 바뀝니다. 어디에 써 볼 만하고 어디에 쓰면 안 되는지는 [도입 안내](docs/adoption.md)에 적었습니다.
+
+## 여기서 시작하세요
+
+한 줄이 Rust까지 모두 설치합니다.
+
+**macOS, Linux** (터미널)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
+```
+
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
+```
+
+그다음은 **[10분 시작하기](docs/start.ko.md)**를 따라 하세요. 결제 서버를 실행하고, 브라우저에서 지켜보고, 일부러 멈추게 했다가 고쳐 봅니다. Rust를 몰라도 됩니다.
+
+![결제 서버의 그림. 요청이 점이 되어 함수에서 함수로 지나가고, 0으로 나눌 수 없어 멈춘 함수 하나가 빨갛습니다.](docs/images/start-stop.ko.png)
 
 ## 간단하게 코딩하고
 
@@ -59,7 +79,7 @@ Naya는 이 세 줄을 Rust 프로그램으로 바꾸면서 안 쓴 것을 채�
 
 ## 눈으로 봅니다
 
-터미널에서 `naya run`으로 서버를 켜면 이 화면도 함께 켜지고, 터미널에 주소가 나옵니다. 위의 서버를 실제로 켜서 녹화한 것입니다.
+터미널에서 `naya run`으로 서버를 실행하면 이 화면도 함께 열리고, 터미널에 주소가 나옵니다. 위의 서버를 실제로 실행해서 녹화한 것입니다.
 
 ![움직이는 화면. 점 하나가 서버로 가는 요청 하나입니다. 처음에는 모두 정상입니다. 그러다 이체가 모두 거절되자 화면이 빨갛게 바뀌고 이유와 프로그램의 줄을 보여 줍니다.](docs/images/live.ko.gif)
 
@@ -169,7 +189,7 @@ Apple 칩 Mac 한 대에서 연결 8개로 쟀고, 보내는 쪽도 같은 컴�
 ## 무엇이 더 있나
 
 - **시각화**: 부탁한 것이 됐는지(사람과 물건이 요청마다 움직입니다), 함수가 서로 어떻게 부르는지, 겹쳐서 온 요청 중 무엇이 왜 기다리는지 그림과 표로 보여 줍니다. 터미널에서
-  `naya run`으로 서버를 켜면 지금 괜찮은지, 어떤 요청이 왜 거절되는지 보여 주는 그림이 함께 켜집니다.
+  `naya run`으로 서버를 실행하면 지금 괜찮은지, 어떤 요청이 왜 거절되는지 보여 주는 그림이 함께 나옵니다.
 - **멈출 수 있는 곳**: `naya check`가 프로그램을 돌리기 전에 멈출 수 있는 곳을 모두 알려 줍니다. AI를 쓰지 않습니다.
 - **끝자리까지 맞는 돈 계산**: `Decimal`은 0.1 + 0.2를 0.3으로 세고, 어떻게 반올림할지는 직접 정합니다.
 - **울타리 안의 남의 코드**: `import money.interest`라고 적으면 패키지에서 그 이름만 들어옵니다. 그 패키지가 파일, 네트워크, 시각에 손대도 되는지는 쓰는 쪽이 적습니다.
@@ -214,21 +234,9 @@ flowchart LR
 
 ## 설치
 
-Naya는 프로그램을 Rust로 바꿔 빌드합니다. 그래서 Rust가 먼저 있어야 합니다. 아래 한 줄이 Rust부터 Naya까지 설치합니다.
+Naya는 프로그램을 Rust로 바꿔 빌드합니다. 그래서 Rust가 먼저 있어야 합니다. [맨 위의 한 줄](#여기서-시작하세요)이 Rust부터 Naya까지 설치합니다.
 
 회사에서 쓸지 정하는 중이라면 [쓸 곳과 쓰지 말 곳, 바꾸는 순서, 그만두는 방법](docs/adoption.md)을 먼저 읽어 보세요.
-
-**macOS, Linux** (터미널)
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
-```
-
-**Windows** (PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
-```
 
 이 한 줄이 차례대로 합니다. 중간에 묻지 않고, 무엇을 할지 먼저 보여 줍니다.
 
@@ -237,7 +245,7 @@ irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
 3. **Naya**: 사용자 폴더의 `.naya`에 설치하고, `naya` 명령을 `PATH`에 넣습니다.
 4. 작은 프로그램을 실제로 빌드해 봅니다. 여기까지 되면 `Naya is ready`가 나옵니다.
 
-링크를 해 주는 도구(macOS는 Xcode 명령줄 도구, Linux는 `build-essential` 같은 것, Windows는 C++ 빌드 도구)가 없으면 아무것도 설치하지 않고 설치 방법을 알려 줍니다. 다시 실행하면 새 버전이 됩니다. 지우려면 `.naya` 폴더를 지웁니다. 받은 것을 먼저 읽어 보려면 [install.sh](install.sh)나 [install.ps1](install.ps1)을 여세요.
+링크를 해 주는 도구(macOS는 Xcode 명령줄 도구, Linux는 `build-essential` 같은 것, Windows는 C++ 빌드 도구)가 없으면 아무것도 설치하지 않고 설치 방법을 알려 줍니다. 다시 실행하면 새 버전이 됩니다. [잘 안 될 때](docs/start.ko.md#잘-안-될-때)와 [새 버전으로 바꾸기와 지우기](docs/start.ko.md#새-버전으로-바꾸기와-지우기)는 따로 적었습니다. 받은 것을 먼저 읽어 보려면 [install.sh](install.sh)나 [install.ps1](install.ps1)을 여세요.
 
 **이미 Python 환경에서 쓰고 있다면** Rust를 먼저 갖추고 `pip`로 설치해도 됩니다. `pip`는 Rust를 설치하지 못하므로, 그다음에 `naya setup`을 실행하세요. Rust가 없으면 물어본 뒤 설치하고, 빌드가 되는지 확인합니다.
 
@@ -269,11 +277,11 @@ naya why    settle         # 멈춘 프로그램을 어떻게 고칠 수 있는�
 naya samples               # 샘플 프로그램 20개와 짧은 예제 71개를 naya-samples/ 에 복사
 ```
 
-**설치하지 않고 브라우저에서.** 이 저장소를 받아 `site/run.sh`를 켜면(Python과 Node.js가 있어야 합니다) 내 컴퓨터에서만 열리는 사이트가 뜹니다. `http://localhost:9038/try`에서는
+**설치하지 않고 브라우저에서.** 이 저장소를 받아 `site/run.sh`를 실행하면(Python과 Node.js가 있어야 합니다) 내 컴퓨터에서만 열리는 사이트가 뜹니다. `http://localhost:9038/try`에서는
 카드 결제 서버가 브라우저 안에서 돕니다. 단추로 요청을 보내면 무엇이 통과하고 무엇이 거절되는지 그림으로 보입니다. 코드를 고치거나 예제 71개를 골라 볼 수도 있습니다.
 이 화면은 다른 주소로 연결할 수 없어서 코드가 내 컴퓨터 밖으로 나가지 않습니다. [자세히](site/README.md)
 
-샘플을 하나씩 따라 하는 [사용 설명서](docs/usage.ko.md)([영어](docs/usage.md))부터 보면 됩니다.
+[10분 시작하기](docs/start.ko.md) 다음에는 샘플을 하나씩 따라 하는 [사용 설명서](docs/usage.ko.md)([영어](docs/usage.md))를 보면 됩니다.
 언어 소개, 전체 명령, MCP 설정은 [PyPI 설명서(영어)](packaging/pypi/README.md)에,
 편집기 사용법은 [VS Code 설명서(영어)](packaging/vscode/ext/README.md)에 있습니다.
 

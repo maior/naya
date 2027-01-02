@@ -11,6 +11,26 @@ Naya is a small language that reads like Kotlin and is translated to Rust. When 
 
 > **Status: pre-alpha.** This is a research project and the language still changes. [Before using Naya in a company](docs/adoption.md) (Korean) says where to try it and where not to.
 
+## Start here
+
+One line installs everything, Rust included.
+
+**macOS, Linux** (a terminal)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
+```
+
+**Windows** (PowerShell)
+
+```powershell
+irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
+```
+
+Then follow **[Start in ten minutes](docs/start.md)**: run a payment server, watch it in the browser, break it, and mend it. You need not know Rust.
+
+![The picture of a payment server: requests run as dots from function to function, and one function is red because it cannot divide by 0.](docs/images/start-stop.png)
+
 ## Simple to write
 
 A server takes in a request to send money. In Rust, that part looks like this:
@@ -208,19 +228,7 @@ flowchart LR
 
 ## Installation
 
-Naya builds programs by way of Rust, so Rust comes first. One line installs everything, from Rust to Naya.
-
-**macOS, Linux** (a terminal)
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
-```
-
-**Windows** (PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
-```
+Naya builds programs by way of Rust, so Rust comes first. The [line at the top](#start-here) installs everything, from Rust to Naya.
 
 It asks nothing, and says first what it will do.
 
@@ -229,7 +237,7 @@ It asks nothing, and says first what it will do.
 3. **Naya**: goes to `.naya` in your user folder, and the command `naya` is put on your `PATH`.
 4. A small program is built to see that all of it works. Then you read `Naya is ready`.
 
-Without a tool that links programs (Xcode's command line tools on macOS, `build-essential` or the like on Linux, the C++ build tools on Windows) nothing is installed, and you are told how to get it. Run the line again to update. To remove Naya, delete the folder `.naya`. To read before you run: [install.sh](install.sh), [install.ps1](install.ps1).
+Without a tool that links programs (Xcode's command line tools on macOS, `build-essential` or the like on Linux, the C++ build tools on Windows) nothing is installed, and you are told how to get it. Run the line again to update. The guide says [what to do when something does not work](docs/start.md#when-something-does-not-work) and [how to remove Naya](docs/start.md#update-and-remove). To read before you run: [install.sh](install.sh), [install.ps1](install.ps1).
 
 **In a Python environment of your own**, get Rust first and then use `pip`. `pip` cannot install Rust, so run `naya setup` after it: it asks before it installs a Rust that is missing, and tries whether programs can be built.
 
@@ -261,9 +269,9 @@ naya why    settle         # what may be done about a program that has stopped
 naya samples               # copy the samples to naya-samples/
 ```
 
-**In the browser, without installing Naya.** `site/run.sh` in a copy of this repository starts a site on your own computer (Python and Node.js are needed). At `http://localhost:9038/try/index.html` a card payment server runs inside the browser itself. Buttons send requests to it, and you see which pass and which are refused. You can change its code, or pick one of the 70 examples. The page can connect to no other address, so your code stays on your computer. The page is there in English and Korean. [More](site/README.md) (Korean).
+**In the browser, without installing Naya.** `site/run.sh` in a copy of this repository starts a site on your own computer (Python and Node.js are needed). At `http://localhost:9038/try/index.html` a card payment server runs inside the browser itself. Buttons send requests to it, and you see which pass and which are refused. You can change its code, or pick one of the 71 examples. The page can connect to no other address, so your code stays on your computer. The page is there in English and Korean. [More](site/README.md) (Korean).
 
-Start with the [user guide](docs/usage.md), which goes through the samples one by one. The package has 20 sample programs and 71 short examples. The [PyPI page](packaging/pypi/README.md) has the language, all commands and the MCP settings, and the [VS Code page](packaging/vscode/ext/README.md) the editor.
+After the [first ten minutes](docs/start.md), the [user guide](docs/usage.md) goes through the samples one by one. The package has 20 sample programs and 71 short examples. The [PyPI page](packaging/pypi/README.md) has the language, all commands and the MCP settings, and the [VS Code page](packaging/vscode/ext/README.md) the editor.
 
 ## Folders
 

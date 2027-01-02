@@ -4,7 +4,7 @@
 #
 # It asks nothing: it says what it will do and does it. Rust comes from https://rustup.rs and is left alone when it is
 # there. Naya goes to .naya in your user folder (NAYA_HOME names another place). Run it again to update. To remove Naya,
-# delete that folder.
+# delete that folder and its entry in the Path of your user.
 & {
     $ErrorActionPreference = 'Stop'
     $ProgressPreference = 'SilentlyContinue'  # the bar makes downloads many times slower in Windows PowerShell
@@ -117,4 +117,6 @@
     }
     if ($other -and $other.Source -ne "$place\bin\naya.exe") { Write-Host "There is another naya, $($other.Source). 'where naya' shows which one a new terminal takes." }
     Write-Host 'Open a new terminal, then:  naya new hello'
+    Write-Host 'The first ten minutes:    https://github.com/maior/naya/blob/main/docs/start.md'
+    Write-Host 'The same in Korean:       https://github.com/maior/naya/blob/main/docs/start.ko.md'
 }

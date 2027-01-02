@@ -38,6 +38,8 @@ like a precompiler, as Pro*C does for SQL in C: you and the AI work on a program
 
 ## Getting started
 
+New to Naya? [Start in ten minutes](https://github.com/maior/naya/blob/main/docs/start.md) goes from the install line to a server that you watch and mend.
+
 **1. Install Rust and the compiler.** One line does both, in this order, and leaves a Rust alone that is there already.
 
 macOS and Linux:

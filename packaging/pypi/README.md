@@ -60,7 +60,9 @@ This one line does everything in order. It asks nothing, and says first what it 
 3. **Naya**: goes to `.naya` in your user folder, and the command `naya` is put on your `PATH`.
 4. A small program is built to see that all of it works. Then you read `Naya is ready`.
 
-Without a tool that links programs (Xcode's command line tools on macOS, `build-essential` or the like on Linux, the C++ build tools on Windows) nothing is installed, and you are told how to get it. Run the line again to update. To remove Naya, delete the folder `.naya`. To read before you run: [install.sh](https://github.com/maior/naya/blob/main/install.sh), [install.ps1](https://github.com/maior/naya/blob/main/install.ps1).
+Without a tool that links programs (Xcode's command line tools on macOS, `build-essential` or the like on Linux, the C++ build tools on Windows) nothing is installed, and you are told how to get it. Run the line again to update. The guide says [how to remove it](https://github.com/maior/naya/blob/main/docs/start.md#update-and-remove). To read before you run: [install.sh](https://github.com/maior/naya/blob/main/install.sh), [install.ps1](https://github.com/maior/naya/blob/main/install.ps1).
+
+Then follow **[Start in ten minutes](https://github.com/maior/naya/blob/main/docs/start.md)**: run a payment server, watch it in the browser, break it, and mend it.
 
 **In a Python environment of your own**, get Rust first and then use `pip`. `pip` cannot install Rust, so run `naya setup` after it: it asks before it installs a Rust that is missing, and tries whether programs can be built.
 

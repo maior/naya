@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # (name, file, title, what it is); .html files are whole pages with drawings
 SHELVES = [
     ("쓰기", [
+        ("start", "docs/start.ko.md", "10분 시작하기", "설치, 결제 서버 실행, 그림으로 보기, 멈춘 곳 고치기"),
         ("architecture", "docs/architecture.html", "Naya 한눈에", "세 제품의 구조 그림, 문서와 샘플 목록, 빌드"),
         ("samples", "samples/README.md", "샘플 고르기", "제품마다 볼 샘플과 실행하는 명령"),
         ("usage", "docs/usage.ko.md", "사용법", "설치부터 샘플, 시험, AI와 함께 쓰는 방법까지"),
@@ -20,6 +21,7 @@ SHELVES = [
         ("limit", "samples/limit/README.md", "비교 3: 한도 확인 서버", "Python, 직접 쓴 Rust, Naya. 동시에 온 요청과 잠금, 잘못 쓰면 생기는 일"),
         ("build-scripts", "docs/build-scripts.md", "한 번에 빌드하기", "naya.toml로 실행 파일과 라이브러리를, GitHub에서, AI와 함께"),
         ("language", "spike/agent/guide.md", "언어 설명서 (영어)", "문법과 라이브러리 전부. Naya를 짜는 AI도 이 글을 읽습니다"),
+        ("start-en", "docs/start.md", "10분 시작하기 (영어)", "Install, run a payment server, watch it, mend it"),
         ("usage-en", "docs/usage.md", "사용법 (영어)", "How to use Naya and Naya Lens"),
     ]),
     ("지금과 앞으로", [

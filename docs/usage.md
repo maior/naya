@@ -3,6 +3,8 @@
 Every program here is in [`samples/`](../samples), and every command and output on this page is run by a test.
 한국어: [usage.ko.md](usage.ko.md)
 
+New here? [Start in ten minutes](start.md) takes you from the install line to a server that you watch and mend.
+
 1. [Install](#1-install)
 2. [Run your first program](#2-run-your-first-program)
 3. [Samples](#3-samples)
@@ -35,7 +37,7 @@ This one line does everything in order. It asks nothing, and says first what it 
 3. **Naya**: goes to `.naya` in your user folder, and the command `naya` is put on your `PATH`.
 4. A small program is built to see that all of it works. Then you read `Naya is ready`.
 
-Without a tool that links programs (Xcode's command line tools on macOS, `build-essential` or the like on Linux, the C++ build tools on Windows) nothing is installed, and you are told how to get it. Run the line again to update. To remove Naya, delete the folder `.naya`. To read before you run: [install.sh](https://github.com/maior/naya/blob/main/install.sh), [install.ps1](https://github.com/maior/naya/blob/main/install.ps1).
+Without a tool that links programs (Xcode's command line tools on macOS, `build-essential` or the like on Linux, the C++ build tools on Windows) nothing is installed, and you are told how to get it. Run the line again to update. The first guide says [how to remove it](start.md#update-and-remove). To read before you run: [install.sh](https://github.com/maior/naya/blob/main/install.sh), [install.ps1](https://github.com/maior/naya/blob/main/install.ps1).
 
 **In a Python environment of your own**, get Rust first and then use `pip`. `pip` cannot install Rust, so run `naya setup` after it: it asks before it installs a Rust that is missing, and tries whether programs can be built.
 
@@ -1911,6 +1913,16 @@ wrong.naya:3:8: error: unexpected token '='
     = help: write it out: `a = a + 2`
 ```
 
+| Message | What to do |
+|---|---|
+| `cannot run: Rust is not installed` | Run `naya setup`: it asks, and installs Rust. |
+| `there is a rustup, but no Rust toolchain` | The command `cargo` is there and Rust itself is not. `naya setup` gets it. |
+| `Naya needs 1.91 or newer` | Run `rustup update`. |
+| `linker` or `link.exe` is not found | What links programs is missing. `naya setup` tells how to get it. |
+| `naya: command not found` | Open a new terminal: the one in which you installed Naya does not know it yet. With `pip`, the virtual environment is not active, or its `bin` folder is not on `PATH`. |
+| `cannot serve on port 8080` | Another program has that port, often a server in another terminal. End it with Ctrl+C, or take another number. |
+| An agent does not see the tools | In `.mcp.json`, give the full path of `naya` as the command. |
+
 ### Where a program can stop, before it runs
 
 `naya check` also tells every place where a program without errors can stop while it runs. It uses no AI.
@@ -1930,14 +1942,5 @@ Write a refusal before it, such as `if size < 1 { throw "a box holds at least 1"
 - Left out: only what cannot stop because of what is written before it. So the list can name a place that never stops. It is a list to look at, not an error, and the exit code is 0.
 - Not told: a program that never ends, or that runs out of memory.
 - The same list is `stops` in `lens.json`.
-
-| Message | What to do |
-|---|---|
-| `cannot run: Rust is not installed` | Run `naya setup`: it asks, and installs Rust. |
-| `there is a rustup, but no Rust toolchain` | The command `cargo` is there and Rust itself is not. `naya setup` gets it. |
-| `Naya needs 1.91 or newer` | Run `rustup update`. |
-| `linker` or `link.exe` is not found | What links programs is missing. `naya setup` tells how to get it. |
-| `naya: command not found` | The virtual environment is not active, or its `bin` folder is not on `PATH`. |
-| An agent does not see the tools | In `.mcp.json`, give the full path of `naya` as the command. |
 
 The whole language is in the guide written for agents, which reads just as well for people: `naya guide`.

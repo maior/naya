@@ -4,7 +4,8 @@
 #     curl -fsSL https://raw.githubusercontent.com/maior/naya/main/install.sh | sh
 #
 # It asks nothing: it says what it will do and does it. Rust comes from https://rustup.rs and is left alone when it is
-# there. Naya goes to ~/.naya (NAYA_HOME names another place). Run it again to update. To remove Naya, delete that folder.
+# there. Naya goes to ~/.naya (NAYA_HOME names another place). Run it again to update. To remove Naya, delete that folder
+# and the line with .naya/bin in the file of your shell, such as ~/.zshrc.
 set -eu
 
 say() { printf '%s\n' "$*"; }
@@ -133,6 +134,8 @@ main() {
     set_path
     case "$other" in '' | "$home/bin/naya") ;; *) say "There is another naya, $other. A new terminal takes the one in $home/bin." ;; esac
     say "Open a new terminal, then:  naya new hello"
+    say "The first ten minutes:    https://github.com/maior/naya/blob/main/docs/start.md"
+    say "The same in Korean:       https://github.com/maior/naya/blob/main/docs/start.ko.md"
 }
 
 main "$@"

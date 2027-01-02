@@ -99,4 +99,4 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - run: pipx run ruff==0.17.8 check .github spike/naya spike/lens spike/agent spike/agents packaging/test_shop.py packaging/examples.py packaging/test_examples.py packaging/mac packaging/windows packaging/linux packaging/app_tests.py packaging/app_tests_unix.py site/api site/try
+      - run: pipx run ruff==0.17.8 check .github spike/naya spike/lens spike/agent spike/agents packaging/test_shop.py packaging/test_start.py packaging/examples.py packaging/test_examples.py packaging/mac packaging/windows packaging/linux packaging/app_tests.py packaging/app_tests_unix.py site/api site/try

@@ -3,6 +3,8 @@
 여기 나오는 프로그램은 모두 [`samples/`](../samples)에 있고, 이 문서의 명령과 출력은 전부 시험에서 실제로 실행합니다.
 English: [usage.md](usage.md)
 
+처음이라면 [10분 시작하기](start.ko.md)부터 보세요. 설치부터 서버를 지켜보고 고치는 데까지 갑니다.
+
 1. [설치](#1-설치)
 2. [첫 프로그램 실행](#2-첫-프로그램-실행)
 3. [샘플](#3-샘플)
@@ -35,7 +37,7 @@ irm https://raw.githubusercontent.com/maior/naya/main/install.ps1 | iex
 3. **Naya**: 사용자 폴더의 `.naya`에 설치하고, `naya` 명령을 `PATH`에 넣습니다.
 4. 작은 프로그램을 실제로 빌드해 봅니다. 여기까지 되면 `Naya is ready`가 나옵니다.
 
-링크를 해 주는 도구(macOS는 Xcode 명령줄 도구, Linux는 `build-essential` 같은 것, Windows는 C++ 빌드 도구)가 없으면 아무것도 설치하지 않고 설치 방법을 알려 줍니다. 다시 실행하면 새 버전이 됩니다. 지우려면 `.naya` 폴더를 지웁니다. 받은 것을 먼저 읽어 보려면 [install.sh](https://github.com/maior/naya/blob/main/install.sh)나 [install.ps1](https://github.com/maior/naya/blob/main/install.ps1)을 여세요.
+링크를 해 주는 도구(macOS는 Xcode 명령줄 도구, Linux는 `build-essential` 같은 것, Windows는 C++ 빌드 도구)가 없으면 아무것도 설치하지 않고 설치 방법을 알려 줍니다. 다시 실행하면 새 버전이 됩니다. [지우는 방법](start.ko.md#새-버전으로-바꾸기와-지우기)은 따로 있습니다. 받은 것을 먼저 읽어 보려면 [install.sh](https://github.com/maior/naya/blob/main/install.sh)나 [install.ps1](https://github.com/maior/naya/blob/main/install.ps1)을 여세요.
 
 **이미 Python 환경에서 쓰고 있다면** Rust를 먼저 갖추고 `pip`로 설치해도 됩니다. `pip`는 Rust를 설치하지 못하므로, 그다음에 `naya setup`을 실행하세요. Rust가 없으면 물어본 뒤 설치하고, 빌드가 되는지 확인합니다.
 
@@ -1896,7 +1898,17 @@ wrong.naya:3:8: error: unexpected token '='
     = help: write it out: `a = a + 2`
 ```
 
-### 켜기 전에 멈출 수 있는 곳 보기
+| 메시지 | 할 일 |
+|---|---|
+| `cannot run: Rust is not installed` | `naya setup`을 실행합니다. 물어본 뒤 Rust를 설치합니다. |
+| `there is a rustup, but no Rust toolchain` | `cargo` 명령만 있고 Rust 본체가 없습니다. 역시 `naya setup`이면 됩니다. |
+| `Naya needs 1.91 or newer` | `rustup update`를 실행합니다. |
+| `linker` 또는 `link.exe`를 찾을 수 없음 | 링크해 주는 도구가 없습니다. `naya setup`이 설치 방법을 알려 줍니다. |
+| `naya: command not found` | 터미널을 새로 엽니다. 설치할 때 쓴 터미널은 아직 이 명령을 모릅니다. `pip`로 설치했다면 가상 환경이 활성화되지 않았거나, 그 안의 `bin` 폴더가 `PATH`에 없습니다. |
+| `cannot serve on port 8080` | 다른 프로그램이 그 포트를 쓰고 있습니다. 다른 터미널에서 실행한 서버일 때가 많습니다. Ctrl+C로 끝내거나 숫자를 바꿉니다. |
+| 에이전트에 도구가 보이지 않음 | `.mcp.json`의 command에 `naya`의 전체 경로를 적습니다. |
+
+### 실행하기 전에 멈출 수 있는 곳 보기
 
 `naya check`는 오류가 없어도, 도는 동안 멈출 수 있는 곳을 모두 알려 줍니다. AI는 쓰지 않습니다.
 
@@ -1914,14 +1926,5 @@ while it runs it can stop at 1 place:
 - 빼는 것: 앞에 적힌 검사 때문에 멈출 수 없는 곳뿐입니다. 그래서 실제로는 멈추지 않는 곳도 나올 수 있습니다. 고치라는 오류가 아니라 살펴볼 목록이고, 종료 코드는 0입니다.
 - 알리지 않는 것: 끝나지 않는 프로그램과 메모리가 모자라는 일.
 - 같은 목록이 `lens.json`의 `stops`에 있습니다.
-
-| 메시지 | 할 일 |
-|---|---|
-| `cannot run: Rust is not installed` | `naya setup`을 실행합니다. 물어본 뒤 Rust를 설치합니다. |
-| `there is a rustup, but no Rust toolchain` | `cargo` 명령만 있고 Rust 본체가 없습니다. 역시 `naya setup`이면 됩니다. |
-| `Naya needs 1.91 or newer` | `rustup update`를 실행합니다. |
-| `linker` 또는 `link.exe`를 찾을 수 없음 | 링크해 주는 도구가 없습니다. `naya setup`이 설치 방법을 알려 줍니다. |
-| `naya: command not found` | 가상 환경이 켜져 있지 않거나, 그 안의 `bin` 폴더가 `PATH`에 없습니다. |
-| 에이전트에 도구가 보이지 않음 | `.mcp.json`의 command에 `naya`의 전체 경로를 적습니다. |
 
 언어 전체는 에이전트용 설명서에 있고, 사람이 읽기에도 좋습니다. `naya guide`를 실행하세요.
