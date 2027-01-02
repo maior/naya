@@ -152,13 +152,13 @@ def _asked(prog, tries):
     for k, order in enumerate(tries, 1):
         if len(order) > LONG:
             no.append(f"order {k}: at most {LONG} requests")
-        asked = [web.ASKED.fullmatch(q) for q in order]
+        asked = [web.request(q) for q in order]
         for q, m in zip(order, asked):
             if not m:
                 no.append(f"order {k}: {q!r}: a request is written like 'POST /orders {{\"item\": \"fig\"}}'")
-            elif len(got := web.found(routes, m[1], m[2])) == 2:
+            elif len(got := web.found(routes, *m[:2])) == 2:
                 no.append(f"order {k}: {q}: {got[1]}")
-        out.append([(m[1], m[2], m[3] or "") for m in asked if m])
+        out.append([m for m in asked if m])
     if no:
         raise Wrong("\n".join(no))
     return out
@@ -169,7 +169,7 @@ def _steps(o, given):
     values = [Rec(given.values, None, dict(zip(o.names, v))) for v in o.values]
     out = {}
     for s in o.steps:
-        method, target, body = o.requests[s.way[-1]]
+        method, target, body, *_ = o.requests[s.way[-1]]
         out[s.way] = Rec(given.step, None, {"method": method, "path": target.partition("?")[0][1:].split("/"), "body": body, "status": s.status or 0,
                                             "answer": s.answer or "", "before": values[s.before], "after": values[s.after]})
     return out, values[0]
@@ -241,7 +241,7 @@ def _picture(server, args, start, o, held):
     each rule becomes the numbers of the requests in it. None if a single state is too much to draw."""
     prog, routes = server.program, _routes(server.program)
     at = lambda q: got[0] if len(got := web.found([(r.method, r.steps) for r in routes], *q[:2])) == 3 else None
-    asks = [q for q in dict.fromkeys(tuple(c[:3]) for c in prog.calls if not c[4]) if (k := at(q)) is not None and routes[k].changes][:EXAMPLES]
+    asks = [q for q in dict.fromkeys(web.plain(c) for c in prog.calls if not c[4]) if (k := at(q)) is not None and routes[k].changes][:EXAMPLES]
     examples = len(asks)
     asks = list(dict.fromkeys([*asks, *(o.requests[s.way[-1]] for r in held for s in r["way"])]))
     for r in held:
@@ -258,7 +258,7 @@ def _picture(server, args, start, o, held):
     addresses = [a["address"] for a in server.lens["addresses"]]
     for depth in (3, 2, 1, 0):
         states, steps = orders.graph(prog, asks, [r["way"] for r in held], args, start, depth)
-        out = {"asks": [[*q, addresses[at(q)]] for q in asks], "examples": examples, "vars": [[n, str(t)] for n, t in variables],
+        out = {"asks": [[*q[:3], addresses[at(q)]] for q in asks], "examples": examples, "vars": [[n, str(t)] for n, t in variables],
                "types": {n: [[f, str(t)] for f, t in fields] for n, fields in structs.items() if n in used},
                "enums": {n: {v: [[f, str(t)] for f, t in fields] for v, fields in vs} for n, vs in enums.items() if n in used},
                "states": states, "steps": {f"{n}.{k}": [s.after, s.status, _refusal(s), *([s.ends] if s.ends else [])] for (n, k), s in steps.items()}}
@@ -280,14 +280,14 @@ def _refusal(s):
 
 
 def _told(o, s):
-    return {"request": web.wording(*o.requests[s.way[-1]], ""), "status": s.status, "answer": s.answer, "before": o.states[s.before], "after": o.states[s.after], "ends": s.ends}
+    return {"request": web.written(o.requests[s.way[-1]]), "status": s.status, "answer": s.answer, "before": o.states[s.before], "after": o.states[s.after], "ends": s.ends}
 
 
 # ---------------------------------------------------------------- the program that is really built
 def _answers(src, filename, requests, workdir, args):
     """What the built program answers to these requests, as lines; none when it and the interpreter do not do the same."""
     r, start = compile_source(src, filename), vfs.start_files(filename)
-    r.program.calls = [(*q, 0, "", "") for q in requests]
+    r.program.calls = [web.again(q) for q in requests]
     exe = trial.native(r, filename, workdir).resolve()
     with cage.Run(start=start) as run:
         try:

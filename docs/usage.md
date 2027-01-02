@@ -805,6 +805,18 @@ a square to see the line that causes it and what came of really putting such req
 
 `// call C2 from https://other.example: POST /orders fig` asks as a web page of that site does. The result page tells which sites may ask.
 
+A request behind a login carries its header. Write one that may, one without the header and one of somebody else:
+
+```naya
+// call C1 with authorization "Bearer kim": GET /accounts/kim
+// call C2: GET /accounts/kim
+// call C3 with authorization "Bearer lee": GET /accounts/kim
+```
+
+`with NAME "VALUE"` may stand there several times, after `x 60` and `from`, and before `in ko`. Write no real key there: the comment is part of the program.
+Naya puts in more than you wrote. Where it tries orders of requests, or compares a repair of the agent with the old program, each such request is also asked without its
+header and with that of somebody else, so a repair that forgets the login is found. A line such as `// call C1 GET /accounts`, with the `:` missing, is an error.
+
 #### Writing down what happens while it runs
 
 Start the server with a file name in the environment variable `NAYA_EVENTS`. It then writes a line for every refused or failed answer, every stop and

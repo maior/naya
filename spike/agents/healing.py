@@ -15,14 +15,15 @@ from pathlib import Path
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "naya"), str(Path(__file__).resolve().parent)]
 import seen
+from nayac import web
 from nayac.bench import Bench
 from nayac.driver import compile_source, write
 
 
-def ask(port, method, target, body):
+def ask(port, method, target, body, sent=()):
     c = http.client.HTTPConnection("127.0.0.1", port, timeout=30)
     try:
-        c.request(method, target, body.encode() if body else None)
+        c.request(method, target, body.encode() if body else None, dict(sent))
         r = c.getresponse()
         return r.status, r.read().decode()
     finally:
@@ -49,9 +50,9 @@ def one(folder, src, asked, option, target):
     try:
         port, words = b.server.port(), []
         for c in r.program.calls:
-            ask(port, *c[:3])
+            ask(port, *web.plain(c))
         before = [ask(port, *a)[0] for a in asked][-1]
-        reads = [c[:3] for c in r.program.calls if c[0] == "GET"]
+        reads = [web.plain(c) for c in r.program.calls if c[0] == "GET"]
         was = [ask(port, *c) for c in reads]
         start = time.monotonic()
         new = b.folder / "new/server.naya"

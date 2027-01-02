@@ -24,8 +24,8 @@ LONGEST_OUTPUT = 100_000
 def requests(answers):
     """What the server was asked and answered. Requests that were put in at once (`x 60`) are one entry, with their answers counted."""
     out, at_once = [], {}
-    for method, target, body, status, answer, _, call, number, site, language in answers:
-        by = {k: v for k, v in (("from", site), ("in", language)) if v}
+    for method, target, body, status, answer, _, call, number, site, language, sent in answers:
+        by = {k: v for k, v in (("from", site), ("in", language), ("with", dict(sent))) if v}
         if number is None:
             out.append({"method": method, "target": target, "body": body, "status": status, "answer": answer, **by})
         elif call in at_once:

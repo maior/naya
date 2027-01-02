@@ -94,7 +94,7 @@ def run(r, asked, start=None):
         raise Cannot("it calls Rust from outside, and what that answers is not known without running it")
     limit, was = sys.getrecursionlimit(), r.program.calls
     sys.setrecursionlimit(max(limit, 30_000))
-    r.program.calls = [(*q[:3], 0, "", "") for q in asked]
+    r.program.calls = [web.again(q) for q in asked]
     try:
         it = _Located(r.program, fuel=FUEL, start=start)
         end = it.run()
@@ -191,18 +191,22 @@ def variations(src, base, asked):
     """The requests that made it stop, with one of them changed; and each example of the program changed, in their place."""
     ns, names = numbers(src), _names([*asked, *base])
     ways = {}
+
+    def varied(q):
+        yield from web.others(q, [*asked, *base])
+        yield from ((*v, *q[3:]) for v in _varied(q, ns, names))
     for k, q in enumerate(asked):
-        for v in _varied(q, ns, names):
+        for v in varied(q):
             ways[(*asked[:k], v, *asked[k + 1:])] = None
     room = MOST - min(len(ways), MOST // 2)
-    more = [[(v,) for v in _varied(q, ns, names)] for q in dict.fromkeys(tuple(c[:3]) for c in base)]
+    more = [[(v,) for v in varied(q)] for q in dict.fromkeys(base)]
     each = [w for k in range(max(map(len, more), default=0)) for ws in more for w in ws[k:k + 1]]  # something of every example
     return [tuple(asked), *list(ways)[:MOST // 2], *dict.fromkeys(w for w in each[:room] if w not in ways)]
 
 
 def between(base, asked):
     """The last request, and every look at something, after each part of the examples: when one has joined, and not only when all have."""
-    looks = [v for q in dict.fromkeys([asked[-1], *base]) if q[0] == "GET" for v in [q, *_varied(q, [1, 2, 3], _names([*asked, *base]))]]
+    looks = [v for q in dict.fromkeys([asked[-1], *base]) if q[0] == "GET" for v in [q, *web.others(q, [*asked, *base]), *((*v, *q[3:]) for v in _varied(q, [1, 2, 3], _names([*asked, *base])))]]
     looks = list(dict.fromkeys(looks))[:NUMBERS]
     for k in range(len(base)):
         if looks:
@@ -213,11 +217,10 @@ def between(base, asked):
 
 # ---------------------------------------------------------------- what is different
 def compare(old, new, src, asked, start=None, told=lambda marks, of: None):
-    """old, new: what compile_source gave for the program and its repair; src: the text of the program, of all its files; asked: the requests, as (method,
-    target, body), that make the old one stop after its `// call` comments. told(marks, of)
+    """old, new: what compile_source gave for the program and its repair; src: the text of the program, of all its files; asked: the requests, as web.request gives them, that make the old one stop after its `// call` comments. told(marks, of)
     hears after each what came out so far, and how many it will be."""
-    base = [tuple(c[:3]) for c in old.program.calls]
-    asked = [tuple(q[:3]) for q in asked]
+    base = [web.plain(c) for c in old.program.calls]
+    asked = [tuple(q) for q in asked]
     d = Difference(None)
     ways = [([*base, *way, way[-1], *base], len(base)) for way in variations(src, base, asked)]
     ways += between(base, asked)

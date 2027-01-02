@@ -465,7 +465,7 @@ class Interp:
 
     def answer(self, st, frame, routes, asked):
         self.tick()
-        method, target, body, *_, origin, language = asked
+        method, target, body, *_, origin, language, sent = asked
         self.say.now = self.say.asked(language)
         who = web.asker(origin, self.web.pages)
         got = web.refused_page(who, method) or web.found(routes, method, target, self.say)
@@ -474,7 +474,7 @@ class Interp:
             return
         k, query, parts = got
         *binds, answer = st.body[k].then
-        request = Rec("Request", None, {"method": method, "path": target.partition("?")[0], "query": query, "headers": {n: v for n, v in (("accept-language", language), ("origin", origin)) if v}, "body": body})
+        request = Rec("Request", None, {"method": method, "path": target.partition("?")[0], "query": query, "headers": dict(sorted([*((n, v) for n, v in (("accept-language", language), ("origin", origin)) if v), *sent])), "body": body})
         for b, v in zip(binds, [request, *parts]):
             frame[b.sym] = v
         self.touched = answer.touch is not None

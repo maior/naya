@@ -166,13 +166,13 @@ def _cannot(prog):
 
 def _looks(prog, asks):
     """The questions after which one knows what a server knows: those of the tests, and the addresses that need nothing."""
-    out = {c[:3]: c for c, _ in asks if c[0] == "GET"}
+    out = {web.plain(c): c for c, _ in asks if c[0] == "GET"}
     for f in prog.fns:
         for st in walk_stmts(f.body):
             for r in st.body if type(st).__name__ == "Serve" else ():
                 if r.method == "GET" and not any(s.startswith("{") for s in r.steps):
                     target = "/" + "/".join(quote(s) for s in r.steps)
-                    out.setdefault(("GET", target, ""), ("GET", target, "", 0, "", ""))
+                    out.setdefault(("GET", target, ""), ("GET", target, "", 0, "", "", ()))
     return [(c, len(asks) + k) for k, c in enumerate(list(out.values())[:LOOKS])]
 
 

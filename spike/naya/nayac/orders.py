@@ -180,23 +180,26 @@ def _begun(prog, args, start):
 def _requests(calls, st):
     """The examples that may change something, then the same with other numbers and with blanks, then with the names of other addresses."""
     routes, out = [(r.method, r.steps) for r in st.body], {}
-    for method, target, body, _, site, _ in calls:
-        got = web.found(routes, method, target)
-        if not site and len(got) == 3 and st.body[got[0]].changes:
-            out[method, target, body] = routes[got[0]][1]
-    for (method, target, body), steps in list(out.items()):
+    for c in calls:
+        got = web.found(routes, *c[:2])
+        if not c[4] and len(got) == 3 and st.body[got[0]].changes:
+            out[web.plain(c)] = routes[got[0]][1]
+    for q, steps in list(out.items()):
+        for other in web.others(q, map(web.plain, calls)):
+            out.setdefault(other, steps)
+    for (method, target, body, *sent), steps in list(out.items()):
         for other in _varied(body):
-            out.setdefault((method, target, other), steps)
+            out.setdefault((method, target, other, *sent), steps)
     names = {}  # what stands at the {name} after the same written steps: /payments/2/cancel -> /payments/1/cancel
-    for (_, target, _), steps in out.items():
+    for (_, target, *_), steps in out.items():
         for k, name in _named(target, steps):
             names.setdefault(tuple(steps[:k]), {})[name] = None
-    for (method, target, body), steps in list(out.items()):
+    for (method, target, body, *sent), steps in list(out.items()):
         for k, _ in _named(target, steps):
             path, *query = target.split("?", 1)
             parts = path[1:].split("/")
             for name in names[tuple(steps[:k])]:
-                out.setdefault((method, "?".join(["/" + "/".join([*parts[:k], name, *parts[k + 1:]]), *query]), body), steps)
+                out.setdefault((method, "?".join(["/" + "/".join([*parts[:k], name, *parts[k + 1:]]), *query]), body, *sent), steps)
     return list(out)
 
 
@@ -261,7 +264,7 @@ class _Hold:
         """(status, answer, why the server is gone after it or None, steps of the interpreter that it took)"""
         self.it.fuel, ends = fuel, None
         try:
-            self.it.answer(self.st, self.frame, self.routes, (*request, 0, None, ""))
+            self.it.answer(self.st, self.frame, self.routes, (*request[:3], 0, None, "", "", request[3] if len(request) > 3 else ()))
         except Panic as p:
             ends = str(p)
         except OutOfFuel:
@@ -288,7 +291,7 @@ def _orders(hold, requests, depth, most, tries):
 
 def _tried(hold, begin, out, numbers, depth, most):
     seen, front, left = {(0, frozenset(), False)}, [((), begin, 0, frozenset(), False)], IN_ALL
-    odd = [_has_blanks(body) for *_, body in out.requests]
+    odd = [_has_blanks(q[2]) for q in out.requests]
     for length in range(1, depth + 1):
         after = []
         for way, state, before, refused, blanks in front:
@@ -349,11 +352,11 @@ def _proposed(hold, begin, out, numbers, tries):
 
 
 def _near(asked):
-    for k, (method, target, body) in enumerate(asked):
+    for k, (method, target, body, *sent) in enumerate(asked):
         yield (*asked[:k], *asked[k + 1:])
         yield (*asked[:k + 1], *asked[k:])
         for other in _varied(body):
-            yield (*asked[:k], (method, target, other), *asked[k + 1:])
+            yield (*asked[:k], (method, target, other, *sent), *asked[k + 1:])
 
 
 def _plain(v):

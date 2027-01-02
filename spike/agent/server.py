@@ -102,7 +102,7 @@ TOOLS = {
             "numbers: give the 1-based output line of each number (print it alone on a line). "
             "A program with files starts with those of NAME.files/ and the files it changed come back; one with time starts at 2026-01-01T00:00:00Z or at `starts_at`, "
             "each look at the clock takes 1 ms and sleep does not wait. A program that serves gets the requests of its `// call C1: POST /orders {..}` "
-            "comments and prints each answer as a line, `201 {..}`; `// call C1 from https://a.example: GET /x` asks as a web page of that site; `// call` comments inside your `main` replace them. "
+            "comments and prints each answer as a line, `201 {..}`; `// call C1 from https://a.example: GET /x` asks as a web page of that site, `// call C1 with authorization \"Bearer k\": GET /x` with that header; `// call` comments inside your `main` replace them. "
             "A program that asks other servers gets the prepared answers of NAME.web/, after those you give in `answers`; what it sent comes back in `sent`."),
             schema(["requirement", "title", "why"], requirement=TEXT,
                    title={**TEXT, "description": "the situation, in plain words, for the person"}, main=TEXT, expect=WORDS,

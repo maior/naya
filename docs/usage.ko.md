@@ -800,6 +800,18 @@ $ naya run --calls examples/server/remembering.naya | tail -n 6
 
 `// call C2 from https://other.example: POST /orders fig`는 그 사이트의 웹페이지처럼 요청합니다. 어느 사이트가 요청할 수 있는지는 결과 화면에도 나옵니다.
 
+로그인해야 쓸 수 있는 주소에는 머리글(header)을 함께 보냅니다. 맞는 머리글, 머리글이 없는 요청, 다른 사람의 머리글을 하나씩 적으세요.
+
+```naya
+// call C1 with authorization "Bearer kim": GET /accounts/kim
+// call C2: GET /accounts/kim
+// call C3 with authorization "Bearer lee": GET /accounts/kim
+```
+
+`with 이름 "값"`은 여러 번 쓸 수 있고, `x 60`과 `from` 뒤, `in ko` 앞에 적습니다. 진짜 키는 적지 마세요. 이 줄은 프로그램에 그대로 남습니다.
+Naya는 적은 것보다 더 넣어 봅니다. 요청의 순서를 바꿔 볼 때와 에이전트의 고침을 원래 프로그램과 견줄 때, 같은 요청을 머리글 없이도 넣고 다른 사람의 머리글로도 넣습니다. 그래서 로그인 확인을 빠뜨린 고침을 찾습니다.
+`:`을 빠뜨린 `// call C1 GET /accounts` 같은 줄은 오류입니다.
+
 #### 도는 동안 일어난 일 남기기
 
 환경 변수 `NAYA_EVENTS`에 파일 이름을 주고 서버를 켜면, 거절하거나 실패한 답, 멈춤, 1초 이상 걸린 답을 한 줄씩 적습니다.

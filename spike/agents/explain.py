@@ -50,6 +50,7 @@ FORM = """Answer with one JSON object in a ```json block and nothing else:
 }
 requests: 1 to 5 requests, one after the other, of which the last one stops the program in that line. They come after those of its
   "// call" comments, so use new ids and names where a used one would be refused or answered before that line. They are tried.
+  Where the program looks at a header, a request has it in front, as its "// call" comments have: with authorization "Bearer k": POST /orders {..}
 cause: what was asked for and why the program could not do it, in one or two short sentences.
 question: what the business has to decide, as one question.
 repairs: 2 or 3 different answers to that question, each complete by itself, the smallest change that does it.
@@ -224,12 +225,14 @@ def read(said):
         raise Wrong('it needs "requests" and "repairs", both lists')
     asked = []
     for q in got["requests"]:
-        method, _, rest = " ".join(q.split("\n")).strip().partition(" ") if isinstance(q, str) else ("", "", "")
+        q = " ".join(q.split("\n")).strip() if isinstance(q, str) else ""
+        before = m[0] if (m := re.match(web.WITH + r"\s*:\s*", q)) else ""
+        method, _, rest = q[len(before):].partition(" ")
         target, gap, body = rest.partition(" ")
-        m = web.ASKED.fullmatch(f"{method} {quote(target, safe=string.punctuation)}{gap}{body}")  # a name in Korean in an address, as a browser sends it
-        if not m:
-            raise Wrong('a request is a text like "POST /orders {..}"')
-        asked.append((m[1], m[2], m[3] or ""))
+        one = web.request(f"{before}{method} {quote(target, safe=string.punctuation)}{gap}{body}")  # a name in Korean in an address, as a browser sends it
+        if not one:
+            raise Wrong('a request is a text like "POST /orders {..}", or "with authorization \\"Bearer k\\": POST /orders {..}" where the program looks at a header')
+        asked.append(one)
     if not 1 <= len(asked) <= REQUESTS:
         raise Wrong(f"there must be 1 to {REQUESTS} requests")
     return {"asked": asked, "cause": sentence(got.get("cause"), "cause"), "question": sentence(got.get("question"), "question"), "repairs": repairs(got["repairs"])}
@@ -251,7 +254,7 @@ def repairs(given):
 # ---------------------------------------------------------------- trying
 def halts(p, lines, asked):
     """The stop that these requests bring about, in one of the lines, or Wrong."""
-    base = [tuple(c[:3]) for c in p.compiled.program.calls]
+    base = [web.plain(c) for c in p.compiled.program.calls]
     got = differ.run(p.compiled, [*base, *asked], p.start)
     if got.stop is None:
         told = got.answers[-1] if len(got.answers) == len(base) + len(asked) else "nothing"
@@ -295,14 +298,14 @@ def tried(p, stop, asked, r, told=lambda marks, of: None):
     except NayaError as e:
         raise Wrong(f"it does not compile: {e}", "compile") from None
     same_files(texts, new)
-    base = [tuple(c[:3]) for c in p.compiled.program.calls]
+    base = [web.plain(c) for c in p.compiled.program.calls]
     if differ.run(p.compiled, base, p.start).answers != differ.run(new, base, p.start).answers:
         raise Wrong("an example of the program is answered differently", "example")
     d = differ.compare(p.compiled, new, p.src, asked, p.start, told)
     if d.answer in (None, differ.STOPPED):
         raise Wrong("it still stops", "stops")
     if c := next((c for c in d.still if (c.file, c.line) == (stop.file, stop.line)), None):
-        raise Wrong(f"it still stops there, for {' '.join(c.asked[-1]).strip()}", "stops")
+        raise Wrong(f"it still stops there, for {web.written(c.asked[-1])}", "stops")
     if (d.answer[0] < 400) != (r["kind"] == "answer"):
         raise Wrong(f"it says {r['kind']}, and the request gets status {d.answer[0]}")
     if d.answer[0] >= 500:
@@ -335,7 +338,7 @@ def handed(new, texts, base, asked, stop, requirement, start):
     expected = [web.line(s, b).removesuffix("\n") for s, b in answers]
     tests = [k for k, ln in enumerate(lines) if TEST.match(ln)]
     at = calls[-1] + 1 if calls else main
-    more = {at: [f"// call C{call + k}: {' '.join(q).strip()}" for k, q in enumerate(asked)]}
+    more = {at: [f"// call C{call + k}{' ' if len(q) > 3 else ': '}{web.written(q)}" for k, q in enumerate(asked)]}
     was = printed(new, start)
     now = printed(new, start, web.calls("\n".join([*(lines[k] for k in calls), *more[at]]), new.program, first))
     row = next((k for k in range(len(was), -1, -1) if was[:k] == now[:k] and now[k:k + len(expected)] == expected), None)  # the first line of the new answers

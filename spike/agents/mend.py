@@ -15,7 +15,7 @@ from pathlib import Path
 
 import differ
 import explain
-from nayac import several
+from nayac import several, web
 
 OFTEN = 0.25  # seconds between two looks at how the trials go
 
@@ -103,7 +103,7 @@ class Mend:
             with self.lock:
                 self.found[on, key] = x
             self.step(on, key, {"step": "done", "file": x.file or self.path.name, "line": x.line, "cause": x.cause, "question": x.question, "why": x.why,
-                            "asked": [" ".join(q).strip() for q in x.asked], "dropped": len(x.dropped), "options": [shown(p, o) for o in x.options], "ways": x.ways})
+                            "asked": [web.written(q) for q in x.asked], "dropped": len(x.dropped), "options": [shown(p, o) for o in x.options], "ways": x.ways})
         except Exception as e:  # noqa: BLE001 - whatever it is, the picture goes on
             self.step(on, key, {"step": "done", "why": f"{type(e).__name__}: {e}"[:300], "cause": None, "options": []})
 
@@ -129,7 +129,7 @@ def shown(p, o):
     first = (d.changed or d.other_words or [None])[0]
     return {"title": o.title, "gets": o.gets, "requirement": o.requirement, "status": o.status, "body": o.body[:2000], "tried": d.tried, "marks": d.marks,
             "fixed": len(d.fixed), "changed": len(d.changed), "words": len(d.other_words),
-            "example": first and {"asked": " ".join(first.asked[-1]).strip()[:400], "before": first.before, "after": first.after or differ.STOPPED},
+            "example": first and {"asked": web.written(first.asked[-1])[:400], "before": first.before, "after": first.after or differ.STOPPED},
             "diff": "\n".join(ln for f in p.texts if p.texts[f] != o.texts[f] for ln in [*([f] if len(p.texts) > 1 else []), *_diff(p.texts[f], o.texts[f])])}
 
 

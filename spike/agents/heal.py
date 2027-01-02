@@ -19,7 +19,7 @@ from pathlib import Path
 import person as people
 import seen
 from mend import No
-from nayac import several
+from nayac import several, web
 from nayac.errors import NayaError
 from nayac.refusals import judge
 
@@ -44,7 +44,7 @@ def unsafe(p, o):
     if not 400 <= o.status < 500:
         return Unsafe("answer", f"the request that stopped gets an answer with the status {o.status}, which is no refusal")
     if other := o.difference.changed or o.difference.other_words:
-        return Unsafe("changes", f"another request is answered differently than before: {' '.join(other[0].asked[-1]).strip()}")
+        return Unsafe("changes", f"another request is answered differently than before: {web.written(other[0].asked[-1])}")
     try:
         v = proved(p, o)
     except NayaError as e:
