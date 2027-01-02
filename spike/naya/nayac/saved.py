@@ -88,6 +88,7 @@ mod naya_saved {
     use std::fs::{File, OpenOptions};
     use std::io::{Error, ErrorKind, Read, Result, Write};
     use std::path::{Path, PathBuf};
+    use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
     use std::sync::{Arc, Condvar, Mutex, MutexGuard, Once};
     use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -130,17 +131,24 @@ mod naya_saved {
         from: Vec<(PathBuf, u64, u64, usize)>,   // the folders, and how their journals were before it: `len`, `last`, how many `touched`
         files: Vec<PathBuf>,
     }
+    /// The file that a name of the program means, and how long it is without what is kept for it.
+    #[derive(Clone)]
+    struct Look {
+        at: PathBuf,
+        name: String,
+        size: u64,
+    }
     struct State {
         pairs: BTreeMap<PathBuf, Pair>,
         alone: Vec<PathBuf>,                       // folders in which no journal can stand
         seen: Vec<PathBuf>,                        // folders in which nothing is left from before
         others: Vec<PathBuf>,                      // journals there that another server has
         kept: BTreeMap<PathBuf, Vec<(u64, Kept)>>, // with the turn in which the disk is asked for it
+        looks: BTreeMap<String, Look>,             // what was looked up since the files were written, for who writes there next
         request: Option<Request>,
         asks: Vec<Arc<File>>,                      // journals with something that the disk has not confirmed
         turn: u64,
         sure: u64, // the disk has everything of this turn and before
-        asking: bool,
         serving: bool,
     }
     static STATE: Mutex<State> = Mutex::new(State {
@@ -149,16 +157,17 @@ mod naya_saved {
         seen: Vec::new(),
         others: Vec::new(),
         kept: BTreeMap::new(),
+        looks: BTreeMap::new(),
         request: None,
         asks: Vec::new(),
         turn: 1,
         sure: 0,
-        asking: false,
         serving: false,
     });
     type Answer = Box<dyn FnOnce() + Send>;
     static WAITING: Mutex<Vec<Answer>> = Mutex::new(Vec::new());
     static CALL: Condvar = Condvar::new();
+    static UNSURE: AtomicBool = AtomicBool::new(false); // something was written down that the disk may not have yet. Changes only with STATE
     static WORK: Condvar = Condvar::new(); // goes with STATE: there is something for the files
 
     thread_local! {
@@ -204,14 +213,19 @@ mod naya_saved {
     }
     /// The file that a path means: one name for each. A link is the file to which it points.
     fn target(s: &State, path: &str) -> PathBuf {
-        let given = Path::new(path);
-        if let Ok(whole) = std::fs::canonicalize(given) {
-            return whole;
+        let mut at = PathBuf::from(path);
+        for _ in 0..40 {
+            if let Ok(whole) = std::fs::canonicalize(&at) {
+                return whole;
+            }
+            if let (Ok(folder), Some(name)) = (std::fs::canonicalize(folder(&at)), at.file_name()) {
+                at = folder.join(name);
+            }
+            match std::fs::read_link(&at) {
+                Ok(to) => at = folder(&at).join(to), // it points to a file that is not there yet
+                Err(_) => break,
+            }
         }
-        let at = match (std::fs::canonicalize(folder(given)), given.file_name()) {
-            (Ok(folder), Some(name)) => folder.join(name),
-            _ => given.to_path_buf(),
-        };
         if s.pairs.get(&folder(&at)).is_some_and(|p| p.folds) && !s.kept.contains_key(&at) {
             let small = |p: &Path| p.to_string_lossy().to_lowercase();
             if let Some(same) = s.kept.keys().find(|k| small(k) == small(&at)) {
@@ -491,6 +505,7 @@ mod naya_saved {
         Ok(())
     }
     fn ask(asks: &mut Vec<Arc<File>>, file: &Arc<File>) {
+        UNSURE.store(true, SeqCst);
         if !asks.iter().any(|f| Arc::ptr_eq(f, file)) {
             asks.push(file.clone());
         }
@@ -602,10 +617,9 @@ mod naya_saved {
     pub fn append(path: &str, text: &str) -> Option<Result<()>> {
         let s = &mut state();
         let mut go = || -> Result<Option<()>> {
-            let Some((at, name)) = meant(s, path)? else {
+            let Some(Look { at, name, size: there }) = look(s, path)? else {
                 return Ok(None);
             };
-            let there = size_of(&at, OpenOptions::new().append(true))?;
             if !open(s, &folder(&at))? {
                 return add(&at, text.as_bytes()).and_then(|()| file_sure(&at)).map(Some);
             }
@@ -624,20 +638,33 @@ mod naya_saved {
         heard(s, &done);
         done.transpose()
     }
+    /// The file that is to be written. Everybody waits while it is looked up, so that is done once for all who write between two waits for the
+    /// disk: as long as something is kept for the file. After that it may be another one, or may not be written any more.
+    fn look(s: &mut State, path: &str) -> Result<Option<Look>> {
+        if let Some(known) = s.looks.get(path).filter(|l| s.kept.contains_key(&l.at)) {
+            return Ok(Some(known.clone()));
+        }
+        let Some((at, name)) = meant(s, path)? else {
+            return Ok(None);
+        };
+        let size = size_of(&at)?;
+        let new = Look { at, name, size };
+        s.looks.insert(path.to_string(), new.clone());
+        Ok(Some(new))
+    }
     /// How long a file is that may be written. One that is not there is not made here, but there can be one with this name.
-    fn size_of(at: &Path, way: &OpenOptions) -> Result<u64> {
+    fn size_of(at: &Path) -> Result<u64> {
         match std::fs::symlink_metadata(at) {
             Err(e) if e.kind() == ErrorKind::NotFound => Ok(0),
-            there => way.open(at).and(there).map(|m| m.len()),
+            there => OpenOptions::new().append(true).open(at).and(there).map(|m| m.len()),
         }
     }
     pub fn whole(path: &str, text: &str) -> Option<Result<()>> {
         let s = &mut state();
         let mut go = || -> Result<Option<()>> {
-            let Some((at, name)) = meant(s, path)? else {
+            let Some(Look { at, name, .. }) = look(s, path)? else {
                 return Ok(None);
             };
-            size_of(&at, OpenOptions::new().write(true))?;
             if !open(s, &folder(&at))? {
                 return Ok(None);
             }
@@ -736,6 +763,7 @@ mod naya_saved {
     // ---- the files follow
     /// Everything that the disk has for certain goes into the files themselves. What does not work now, as on a full disk, is tried again.
     fn fill(s: &mut State) {
+        s.looks.clear();
         let sure = s.sure;
         s.kept.retain(|at, kept| {
             let n = kept.iter().take_while(|(n, _)| *n <= sure).count();
@@ -859,12 +887,9 @@ mod naya_saved {
     // ---- the answers
     /// The answer goes out when everything that is written down now is on the disk.
     pub fn then(answer: impl FnOnce() + Send + 'static) {
-        let s = state();
-        if s.asks.is_empty() && !s.asking {
-            drop(s);
+        if !UNSURE.load(SeqCst) {
             return answer();
         }
-        drop(s);
         WAITING.lock().unwrap().push(Box::new(answer));
         CALL.notify_one();
     }
@@ -878,7 +903,6 @@ mod naya_saved {
             drop(waiting);
             let mut s = state();
             let (files, turn) = (std::mem::take(&mut s.asks), s.turn);
-            s.asking = true;
             s.turn += 1;
             drop(s);
             for file in files {
@@ -886,7 +910,9 @@ mod naya_saved {
             }
             let mut s = state();
             s.sure = s.sure.max(turn);
-            s.asking = false;
+            if s.asks.is_empty() {
+                UNSURE.store(false, SeqCst); // nobody has written anything down since
+            }
             fill(&mut s); // whoever is told yes finds it in the file, with any program
             drop(s);
             for answer in all {

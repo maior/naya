@@ -1,5 +1,6 @@
 """What a server saves (docs/saved-design.md): nobody is told yes before the disk has it, one wait for the disk is enough for all who wait
 then, and a server that ended in the middle finds everything again when it is run the next time."""
+import http.client
 import json
 import os
 import re
@@ -499,6 +500,13 @@ fn late(body: String) -> Response throws {
     return Response(200, "")
 }
 
+fn twice(body: String) -> Response throws {
+    appendFile("a", body)?
+    sleep(200)
+    appendFile("a", body)?
+    return Response(200, "")
+}
+
 fn refuse(body: String) -> Response throws {
     appendFile("a", body)?
     return Response(409, "over the limit")
@@ -529,6 +537,7 @@ fn main() throws {
         "POST /pair/{x}/{y}" -> pair(box, x, y, request.body) catch e -> Response(507, e)
         "POST /slow" -> slow(request.body) catch e -> Response(507, e)
         "POST /late" -> late(request.body) catch e -> Response(507, e)
+        "POST /twice" -> twice(request.body) catch e -> Response(507, e)
         "POST /stop" -> stop(request.body) catch e -> Response(507, e)
         "POST /refuse" -> refuse(request.body) catch e -> Response(507, e)
         "POST /anyway/{x}" -> anyway(x, request.body) catch e -> Response(507, e)
@@ -702,3 +711,130 @@ def test_a_file_in_no_folder_is_a_refusal_as_any_other(both, tmp_path):
     s = both(tmp_path / "d")
     assert s("POST /pair/a/no%2Fb", "one\n") == (507, "cannot write no/b: no such folder") and seen(s.folder) == {"a": "one\n"}
     assert s("POST /slow", "two\n") == (507, "cannot remove gone: not found") and seen(s.folder) == {"a": "one\ntwo\n", "new": "two\n"}
+
+
+# ---------------------------------------------------------------- a name is looked up once for all who wait together, and never longer
+def aim(link, name):
+    """The link means another file from now on, all at once."""
+    new = link.with_name("aimed")
+    new.symlink_to(name)
+    new.replace(link)
+
+
+@native
+@unix
+def test_a_link_that_means_another_file_now_is_followed_at_once(run, tmp_path):
+    """So are logs taken away from a server that runs."""
+    s = run(tmp_path / "d")
+    for k in range(40):
+        aim(s.folder / "now", f"f{k}")
+        assert s("POST /add/now", "a")[0] == s("POST /put/now" if k % 3 == 0 else "POST /add/now", "b")[0] == 200
+        assert (s.folder / f"f{k}").read_text() == ("b" if k % 3 == 0 else "ab"), k
+    s.end()
+    assert not hidden(s.folder) and len(list(s.folder.iterdir())) == 41
+
+
+@native
+@unix
+def test_among_many_nobody_is_told_before_it_is_in_the_file(run, tmp_path):
+    """A payment that was written down while the disk was asked for the ones before it waits for the next answer of the disk."""
+    s = run(tmp_path / "d")
+
+    def customer(k):
+        line, early = http.client.HTTPConnection("127.0.0.1", s.port, timeout=20), 0
+        for i in range(80):
+            line.request("POST", f"/put/f{k}", f"{k}-{i}")
+            r = line.getresponse()
+            assert (r.status, r.read()) == (200, b"")
+            file = s.folder / f"f{k}"
+            early += not file.exists() or file.read_text() != f"{k}-{i}"
+        line.close()
+        return early
+    with ThreadPoolExecutor(24) as ex:
+        assert sum(ex.map(customer, range(24))) == 0
+
+
+@native
+def test_the_journal_says_where_each_text_goes(both, tmp_path):
+    """Also of a request during which the texts of others came into the file: the next start goes by it."""
+    s = both(tmp_path / "d")
+    with ThreadPoolExecutor(9) as ex:
+        for _ in range(3):
+            got = [ex.submit(s, "POST /twice" if k == 4 else "POST /pair/a/b", f"{k}" * (k + 1)) for k in range(9)]
+            assert [g.result()[0] for g in got] == [200] * 9
+    s.kill()
+    steps = 0
+    for name in hidden(s.folder):
+        data, end, first = (s.folder / name).read_bytes(), None, None
+        while m := re.match(rb"([AaENWwRr]) (\d+) (\d+) (\d+) (\d+) [0-9a-f]{16}\n", data):
+            first = first or m[2]
+            if m[2] != first:
+                break
+            size, text = int(m[4]), int(m[5])
+            if m[1] in b"Aa" and data[m.end():m.end() + size] == b"a":
+                assert end in (None, int(m[3])), (name, steps)
+                end, steps = int(m[3]) + text, steps + 1
+            data = data[m.end() + size + text:]
+    assert steps > 1  # what came before the last second may be gone
+
+
+@native
+@unix
+def test_what_was_taken_back_says_nothing_about_the_next_request(both, tmp_path):
+    import resource
+
+    def small():
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (200_000, 200_000))
+    s = both(tmp_path / "d", preexec_fn=small)
+    for k in range(5):
+        aim(s.folder / "now", f"old{k}")
+        assert s("POST /big/now", "x" * 20_000)[0] == 507
+        aim(s.folder / "now", f"new{k}")
+        assert s("POST /pair/now/b", "y") == (200, "y"), k
+    assert seen(s.folder) == {**{f"new{k}": "y" for k in range(5)}, "now": "y", "b": "yyyyy"}
+
+
+@native
+@unix
+def test_what_the_disk_did_not_take_says_nothing_about_the_next_request(run, tmp_path):
+    import resource
+
+    def small():
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (200_000, 200_000))
+    s = run(tmp_path / "d", preexec_fn=small)
+    aim(s.folder / "now", "old")
+    got = [s("POST /add/now", "x" * 50_000)[0] for _ in range(6)]
+    assert got[0] == 200 and got[-1] == 507
+    aim(s.folder / "now", "new")
+    assert s("POST /add/now", "y")[0] == 200 and (s.folder / "new").read_text() == "y"
+    assert (s.folder / "old").stat().st_size == 50_000 * got.count(200)
+
+
+@native
+@unix
+@pytest.mark.skipif(getattr(os, "geteuid", int)() == 0 and os.name != "nt", reason="root may do everything")
+def test_a_file_that_is_shut_while_the_server_runs_is_refused_at_once(run, tmp_path):
+    s = run(tmp_path / "d")
+    for _ in range(10):
+        assert s("POST /add/a", "x")[0] == 200
+        (s.folder / "a").chmod(0o444)
+        assert s("POST /add/a", "no") == s("POST /put/a", "no") == (507, "cannot write a: not allowed")
+        (s.folder / "a").chmod(0o644)
+    assert s("GET /text/a") == (200, "x" * 10)
+
+
+@native
+@unix
+def test_one_file_under_two_names_in_one_request(both, tmp_path):
+    (tmp_path / "d").mkdir()
+    (tmp_path / "d" / "link").symlink_to("real")
+    s = both(tmp_path / "d")
+    with ThreadPoolExecutor(8) as ex:
+        got = list(ex.map(lambda k: s("POST /pair/link/real" if k % 2 else "POST /pair/real/link", f"{k}\n")[0], range(80)))
+    assert got == [200] * 80
+    s.kill()
+    s = both(s.folder)
+    lines = s("GET /text/real")[1].split()
+    assert lines[::2] == lines[1::2] and sorted(map(int, lines[::2])) == list(range(80))
