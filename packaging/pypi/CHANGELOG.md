@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.32.0
+
+- Changed: **what a server answered is on the disk**. A server that writes files answers only when the disk has everything that the request wrote, also if the
+  power fails right after it. What one request writes in one folder is kept whole or not at all. Before, 84 of 358 faults made on purpose left something wrong;
+  now 0 of 2,903 did. Your program stays as it is.
+- **This takes time when customers come one by one**: measured on a Mac, such an answer takes about 6 ms instead of 0.6. When many come at once it is faster, since they
+  wait for the disk together: with 256 customers half of them had their answer within 19 ms instead of 134. Programs that write no files are as fast as before.
+- New: **`naya verify` breaks what a server saves, on purpose**. The disk is full at every moment at which a request touches a file, and the server ends after the
+  answer. What is lost or only half done fails the check, with the line and how to mend it. So a server that passed with 0.31.0 can fail now.
+- New: **a field can say its limits**: `struct Loan(amount: Int in 1.., months: Int in 1..36)`. A request outside them is answered with 400, a number in the
+  code outside them does not compile, and a division by such a field is known to be safe when 0 is left out.
+- New: **Naya's refusals in the language of the customer**. `[messages]` in `naya.toml` names it. English and Korean come with Naya; another language is
+  translated once by the AI that you chose, when the program is built. Without the setting nothing changes.
+- New picture: **how the agent judged**. Each repair goes through Compare, Proof and Build, and the end of its row says what became of it. While a program is
+  made, each try goes through Build, Tests and Disk faults.
+- A stop of a running server is told with its very line, in the picture and in the alerts.
+- With `heal = "refuse"` the agent can hold servers that change a copy, save it and only then take it over, as servers written by an AI often do. The proof also
+  reads the statements behind the new check.
+- Fixed: a right repair was thrown away when a test also looks at what the server prints at its end, and a server was ended although only a copy was half filled.
+- Fixed: a write to a name that no file can have, such as one of more than 300 letters, was answered with yes. It is refused at once.
+- Fixed: the counts in the picture could lag behind a stop, and the function of a failed test could be missing.
+
 ## 0.31.0
 
 - New: **the agent repairs programs of several files**, for a running server and with `naya why`. All your own files are read, tried and replaced together. A repair of

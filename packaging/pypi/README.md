@@ -20,10 +20,12 @@ It is meant for companies that need the speed and safety of Rust and have few pe
 a person to say. [Rattle](https://github.com/anthropics/rattle) has another aim: it proves that code is correct, which is stronger than any test. Naya does not prove. It
 makes the program short enough to read, shows what it does when it runs, and leaves ordinary Rust behind if you stop using it.
 
-Three things are built on top of that:
+Four things are built on top of that:
 
 - **Pictures.** A result page shows whether you got what you asked for, how the functions call each other, and which requests of a server
   wait for each other and why. In a terminal `naya run` of a server also opens a live picture: whether all is well, and what is refused and why.
+- **What was answered is saved.** A server that writes files answers only when the disk has it, and keeps what one request writes in one folder whole
+  or not at all. `naya verify` tries it with faults made on purpose.
 - **MCP.** An agent gets tools to write, run and verify Naya programs. A Naya program can also be an MCP server or call the tools of one.
 - **An ontology.** The compiler's decisions, their reasons and the facts behind them form a graph that you can follow. The sample `shop`
   answers from knowledge kept in an ontology, and names the source of every fact.
@@ -351,7 +353,7 @@ If `naya` lives in a virtual environment, give its full path as the command. In 
 | `naya build FILE.naya [--out DIR]` | Writes the Rust project, the decisions (`lens.json`) and a dump of each compiler stage. The default folder is `out`. |
 | `naya run FILE.naya [--out DIR] [-- ARGS]` | Builds and runs. Words after `--` go to your program. |
 | `naya run --calls FILE.naya` | Runs a program with `serve` on the requests of its `// call` comments, and one that asks other servers on the answers in `FILE.web/`. Opens no connection. |
-| `naya verify FILE.naya [--out DIR]` | Builds, runs the `// test` comments (files: on a copy of `FILE.files/`; time: with a clock that starts at 2026-01-01T00:00:00Z), and links any rustc error to the decision behind it. |
+| `naya verify FILE.naya [--out DIR]` | Builds, runs the `// test` comments (files: on a copy of `FILE.files/`; time: with a clock that starts at 2026-01-01T00:00:00Z), fills the disk and ends the server on purpose where it saves something, and links any rustc error to the decision behind it. |
 | `naya exe FILE.naya [-o PATH]` | Makes an optimised native executable. |
 | `naya lib FILE.naya [--for rust,python] [-o DIR]` | Makes a library: a crate in `DIR/rust` and a Python module in `DIR/python` (`dist`). |
 | `naya setup [--yes]` | Sees whether Rust is there and can build programs. When it is missing it asks, and installs it; `--yes` does not ask. |
@@ -431,7 +433,8 @@ type and shows, when you hover over a name, its type and what the compiler decid
 ## Limitations
 
 - The language is small: no interfaces or generic structs, and only a small built-in library. Files are read and written whole and as UTF-8 text, times are UTC. A server (`serve`) works on at most 64 requests at once, those that change the same thing one after the other; it always answers with JSON and has no HTTPS of its own. Asking other servers (`httpGet`, `httpSend`) works over HTTPS, waits at most 10 seconds and reads texts up to 10 MB, not the headers of the answer.
-- A stop inside a program (an index out of range, a division by zero) is told with a line of the generated Rust, not of the Naya file.
+- A stop inside a program (an index out of range, a division by zero) is told with its line in the Naya file. Where one line of the generated Rust can come from several, only the function is named.
+- A server that writes files takes about 6 ms for such an answer when customers come one by one (measured on a Mac), since it waits for the disk.
 - Runs that verify a program with external functions are isolated on macOS only. A program without them is kept inside its folder on every system. On Windows a file that someone has open is not replaced: `writeFile` gives an error.
 - Where the compiler cannot show that a reference is safe, it copies the value and records why. Correct, but not
   always the fastest Rust.

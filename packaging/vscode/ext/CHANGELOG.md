@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.32.0
+
+- New: **how each try was judged**. While a program is made, every try goes through Build, Tests and Disk faults and stops at the gate that it fails. While a
+  server runs, every repair goes through Compare, Proof and Build.
+- The box with the reason of a stop is a button that opens the very line, not only the function.
+- Fixed: a file opened without a folder was shown as ended while its server ran.
+- Fixed: the box of a failed test hung at no function when that function was left out of the picture.
+- All of this needs `naya-lang` 0.32.0.
+
 ## 0.31.0
 
 - With `naya-lang` 0.31.0 the picture beside the code also offers repairs for programs of several files, and the agent changes all of them together.
