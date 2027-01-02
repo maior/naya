@@ -563,7 +563,10 @@ class Codegen:
                     self.emit(rule(f"let {snake(b.name)} = std::mem::take(&mut {steps}[{i}]);"), inner + 2)
             if r.then[-1].touch:
                 self.emit(self.changed(), inner + 2)
-            self.emit(rule("Some(") + self.expr(r.then[-1].value) + rule(")"), inner + 2)
+            answer = self.expr(r.then[-1].value)
+            if getattr(r, "files", None) == "changes" and saved.used(self.p):
+                answer = self.rule("serve.saved", f"crate::{self.saved_mod}::answered(") + answer + self.rule("serve.saved", ")")
+            self.emit(rule("Some(") + answer + rule(")"), inner + 2)
             self.held.clear()
             if many:
                 self.emit(rule("}"), inner + 1)

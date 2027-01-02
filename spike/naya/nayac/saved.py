@@ -6,8 +6,14 @@ themselves up to date, and then lets the answers out. Another thread sees to wha
 journals: about once a second the other one is taken, and the first is emptied when its files are on the disk. What a server that ended
 suddenly had written down, the next one does.
 
+All that one request writes is kept, or nothing of it. Its records are in small letters until it has ended, and none of them goes into a file before. Then one
+more record says so (E). What has no such end is forgotten: the request stopped, the disk did not take a part of it and it was refused, or the server ended in the
+middle. An ordinary refusal keeps what it wrote, as a list of the refused does. Only one request at a time changes files (serve.lock in codegen.py), so there is
+one that is open, or none. Each folder has its own journal and its own E: of files in two folders, a sudden end just between the two leaves one.
+
 A record: KIND ROUND PLACE SIZE-OF-NAME SIZE-OF-TEXT SUM, a new line, the name, the text.
-A: the text is added at that place. W: it is the whole file. R: the file is removed. N: the round before (its number is the text) was that long."""
+A: the text is added at that place. W: it is the whole file. R: the file is removed. a, w, r: the same, by a request that has not ended. E: it has ended.
+N: the round before (its number is the text) was that long."""
 from __future__ import annotations
 
 from .files import FILES_CHANGED
@@ -62,7 +68,9 @@ def in_server(lines, module):
             ("                let jobs = Mutex::new(Some(self.jobs));\n", f"                crate::{module}::begin();\n                let jobs = Mutex::new(Some(self.jobs));\n"),
             ("                            let _ = reply.send(answer); // whoever asked may be gone\n",
              f"                            crate::{module}::then(move || {{\n                                let _ = reply.send(answer); // whoever asked may be gone\n                            }});\n"),
-            ('.expect("no threads for a server");\n                    }\n                });\n', f'.expect("no threads for a server");\n                    }}\n                }});\n                crate::{module}::end();\n')):
+            ('.expect("no threads for a server");\n                    }\n                });\n', f'.expect("no threads for a server");\n                    }}\n                }});\n                crate::{module}::end();\n'),
+            ("                    Some(Turn { halfway", f"                    crate::{module}::opened();\n                    Some(Turn {{ halfway"),
+            ("    impl Drop for Turn<'_> {\n        fn drop(&mut self) {\n", f"    impl Drop for Turn<'_> {{\n        fn drop(&mut self) {{\n            crate::{module}::closed(!std::thread::panicking());\n")):
         assert text.count(old) == 1, old
         text = text.replace(old, new)
     return text.split("\n")
@@ -75,6 +83,7 @@ def rust(module):
 RUST = r'''
 #[allow(dead_code)]
 mod naya_saved {
+    use std::cell::Cell;
     use std::collections::BTreeMap;
     use std::fs::{File, OpenOptions};
     use std::io::{Error, ErrorKind, Read, Result, Write};
@@ -86,6 +95,8 @@ mod naya_saved {
     const TURN: Duration = Duration::from_secs(1); // then the other journal is taken
     const LONG: u64 = 8 << 20; // or when it is so long
     const ROOM: u64 = 1 << 20; // it grows by so much at once: a wait for the disk is shorter when a file keeps its size
+    const TAIL: u64 = 64; // behind a record it is empty, and there is room for the end of a request
+    const OPEN: u64 = u64::MAX; // the turn of what a request wrote that has not ended
     const BRIEF: Duration = Duration::from_millis(200); // another server may be finishing what an ended one left
     const MARK: &str = ".naya-saved-";
 
@@ -112,12 +123,20 @@ mod naya_saved {
         since: Instant,
         folds: bool, // A.txt is a.txt here
     }
+    /// What the request wrote that is worked out now.
+    #[derive(Default)]
+    struct Request {
+        failed: bool,                            // the disk did not take something of it
+        from: Vec<(PathBuf, u64, u64, usize)>,   // the folders, and how their journals were before it: `len`, `last`, how many `touched`
+        files: Vec<PathBuf>,
+    }
     struct State {
         pairs: BTreeMap<PathBuf, Pair>,
         alone: Vec<PathBuf>,                       // folders in which no journal can stand
         seen: Vec<PathBuf>,                        // folders in which nothing is left from before
         others: Vec<PathBuf>,                      // journals there that another server has
         kept: BTreeMap<PathBuf, Vec<(u64, Kept)>>, // with the turn in which the disk is asked for it
+        request: Option<Request>,
         asks: Vec<Arc<File>>,                      // journals with something that the disk has not confirmed
         turn: u64,
         sure: u64, // the disk has everything of this turn and before
@@ -130,6 +149,7 @@ mod naya_saved {
         seen: Vec::new(),
         others: Vec::new(),
         kept: BTreeMap::new(),
+        request: None,
         asks: Vec::new(),
         turn: 1,
         sure: 0,
@@ -140,6 +160,11 @@ mod naya_saved {
     static WAITING: Mutex<Vec<Answer>> = Mutex::new(Vec::new());
     static CALL: Condvar = Condvar::new();
     static WORK: Condvar = Condvar::new(); // goes with STATE: there is something for the files
+
+    thread_local! {
+        static INSIDE: Cell<bool> = const { Cell::new(false) }; // this thread works out a request
+        static WROTE: Cell<bool> = const { Cell::new(false) }; // which wrote something, or tried to
+    }
 
     fn state() -> MutexGuard<'static, State> {
         STATE.lock().unwrap_or_else(|e| e.into_inner())
@@ -247,14 +272,21 @@ mod naya_saved {
     }
     /// The records of a journal, as far as they are whole: (round, records, how long they are).
     fn records(all: &[u8]) -> (u64, Vec<Record>, usize) {
-        let (mut round, mut out, mut at) = (0, Vec::new(), 0);
-        while let Some((r, record, next)) = one(all, at) {
-            if !out.is_empty() && r != round {
+        let (mut round, mut out, mut open, mut at) = (0, Vec::new(), Vec::new(), 0);
+        while let Some((r, mut record, next)) = one(all, at) {
+            if at > 0 && r != round {
                 break; // an older round, not written over
             }
             round = r;
-            out.push(record);
             at = next;
+            if record.kind == "E" {
+                out.append(&mut open);
+            } else if record.kind.starts_with(|c: char| c.is_ascii_lowercase()) {
+                record.kind.make_ascii_uppercase();
+                open.push(record);
+            } else {
+                out.push(record);
+            }
         }
         (round, out, at)
     }
@@ -416,23 +448,37 @@ mod naya_saved {
         Ok(true)
     }
     fn write(j: &mut Journal, kind: &str, place: u64, name: &str, text: &str) -> Result<()> {
+        let tail = if kind == "E" { 0 } else { TAIL }; // its room is there already
         let check = sum(j.round, &[kind.as_bytes(), &place.to_le_bytes(), name.as_bytes(), text.as_bytes()]);
-        let line = format!("{kind} {} {place} {} {} {check:016x}\n{name}{text}", j.round, name.len(), text.len());
+        let mut line = format!("{kind} {} {place} {} {} {check:016x}\n{name}{text}", j.round, name.len(), text.len()).into_bytes();
         let end = j.len + line.len() as u64;
-        if end > j.room {
+        line.resize(line.len() + tail as usize, 0);
+        if end + tail > j.room {
             let (from, more) = (j.room.max(j.len), vec![0; (ROOM as usize).max(line.len())]);
             if at(&j.file, &more, from).is_ok() {
                 j.room = from + more.len() as u64; // otherwise there is less than that, and this one may still fit
             }
         }
-        at(&j.file, line.as_bytes(), j.len)?; // one that is not whole does not count, and the next is written over it
+        at(&j.file, &line, j.len)?; // one that is not whole does not count, and the next is written over it
         j.len = end;
         Ok(())
     }
     fn note(s: &mut State, kind: &str, at: &Path, name: &str, place: u64, text: &str) -> Result<()> {
-        let turn = s.turn;
-        let pair = s.pairs.get_mut(&folder(at)).ok_or(ErrorKind::NotFound)?;
-        write(&mut pair.now, kind, place, name, text)?;
+        let (turn, dir) = (s.turn, folder(at));
+        let pair = s.pairs.get_mut(&dir).ok_or(ErrorKind::NotFound)?;
+        if INSIDE.get() {
+            let was = (dir, pair.now.len, pair.now.last, pair.now.touched.len());
+            write(&mut pair.now, &kind.to_lowercase(), place, name, text)?;
+            let request = s.request.get_or_insert_default();
+            if !request.from.iter().any(|f| f.0 == was.0) {
+                request.from.push(was);
+            }
+            if !request.files.iter().any(|f| f == at) {
+                request.files.push(at.to_path_buf());
+            }
+        } else {
+            write(&mut pair.now, kind, place, name, text)?;
+        }
         if pair.now.touched.is_empty() {
             pair.now.first = turn;
         }
@@ -440,11 +486,95 @@ mod naya_saved {
         if !pair.now.touched.iter().any(|t| t == at) {
             pair.now.touched.push(at.to_path_buf());
         }
-        if !s.asks.iter().any(|f| Arc::ptr_eq(f, &pair.now.file)) {
-            s.asks.push(pair.now.file.clone());
-        }
+        ask(&mut s.asks, &pair.now.file);
         WORK.notify_one();
         Ok(())
+    }
+    fn ask(asks: &mut Vec<Arc<File>>, file: &Arc<File>) {
+        if !asks.iter().any(|f| Arc::ptr_eq(f, file)) {
+            asks.push(file.clone());
+        }
+    }
+    /// The turn of what is written now.
+    fn now(s: &State) -> u64 {
+        if s.request.is_some() { OPEN } else { s.turn }
+    }
+    /// What this request wrote is kept, all of it, or is as if it had never been written.
+    fn close(s: &mut State, keep: bool) {
+        let Some(request) = s.request.take() else {
+            return;
+        };
+        let turn = s.turn;
+        for (dir, len, last, touched) in request.from {
+            let Some(pair) = s.pairs.get_mut(&dir) else {
+                continue;
+            };
+            if keep {
+                certain(write(&mut pair.now, "E", 0, "", ""));
+                pair.now.last = turn;
+                ask(&mut s.asks, &pair.now.file);
+            } else {
+                (pair.now.len, pair.now.last) = (len, last); // the next record is written over it
+                pair.now.touched.truncate(touched);
+            }
+        }
+        for at in request.files {
+            let Some(mut kept) = s.kept.remove(&at) else {
+                continue;
+            };
+            let from = kept.iter().position(|(n, _)| *n == OPEN).unwrap_or(kept.len());
+            let new = kept.split_off(from);
+            for (_, by) in new.into_iter().filter(|_| keep) {
+                keep_it(&mut kept, turn, by);
+            }
+            if !kept.is_empty() {
+                s.kept.insert(at, kept);
+            }
+        }
+    }
+    /// What was kept in this turn is not needed any more once the file is another one; what was kept before it may be all that the disk has.
+    fn keep_it(kept: &mut Vec<(u64, Kept)>, turn: u64, by: Kept) {
+        match (kept.last_mut(), by) {
+            (Some((n, Kept::More(t) | Kept::Whole(t))), Kept::More(more)) if *n == turn => t.push_str(&more),
+            (_, Kept::More(more)) => kept.push((turn, Kept::More(more))),
+            (_, by) => {
+                kept.retain(|(n, _)| *n < turn);
+                kept.push((turn, by));
+            }
+        }
+    }
+    /// Did the disk fail, or was it only asked for something that cannot be, as a file in no folder? `naya check` finds that too, and it is a refusal like any other.
+    fn heard<T>(s: &mut State, done: &Result<T>) {
+        use ErrorKind::{InvalidFilename, InvalidInput, IsADirectory, NotADirectory, NotFound};
+        let asked = |e: &Error| matches!(e.kind(), InvalidFilename | InvalidInput | IsADirectory | NotADirectory | NotFound);
+        if INSIDE.get() && s.serving {
+            WROTE.set(true);
+            if done.as_ref().is_err_and(|e| !asked(e)) {
+                s.request.get_or_insert_default().failed = true;
+            }
+        }
+    }
+    /// A request has its turn.
+    pub fn opened() {
+        INSIDE.set(true);
+        WROTE.set(false);
+    }
+    /// It is over, and still holds what it changes. false: it stopped.
+    pub fn closed(keep: bool) {
+        INSIDE.set(false);
+        if WROTE.replace(false) {
+            close(&mut state(), keep);
+        }
+    }
+    /// What it answers. One that is refused because the disk failed leaves nothing.
+    pub fn answered(answer: crate::Response) -> crate::Response {
+        if WROTE.get() && answer.status >= 400 {
+            let s = &mut state();
+            if s.request.as_ref().is_some_and(|r| r.failed) {
+                close(s, false);
+            }
+        }
+        answer
     }
     fn certain(done: Result<()>) {
         if let Err(e) = done {
@@ -475,27 +605,31 @@ mod naya_saved {
             let Some((at, name)) = meant(s, path)? else {
                 return Ok(None);
             };
-            let file = OpenOptions::new().append(true).create(true).open(&at)?;
+            let there = size_of(&at, OpenOptions::new().append(true))?;
             if !open(s, &folder(&at))? {
-                return add(&at, text.as_bytes()).and_then(|()| file.sync_all()).map(Some);
+                return add(&at, text.as_bytes()).and_then(|()| file_sure(&at)).map(Some);
             }
             let size = |n: u64, k: &(u64, Kept)| match &k.1 {
                 Kept::More(t) => n + t.len() as u64,
                 Kept::Whole(t) => t.len() as u64,
                 Kept::Gone => 0,
             };
-            let there = file.metadata()?.len();
             let place = s.kept.get(&at).map_or(there, |k| k.iter().fold(there, size));
             note(s, "A", &at, &name, place, text)?;
-            let turn = s.turn;
-            let kept = s.kept.entry(at).or_default();
-            match kept.last_mut() {
-                Some((n, Kept::More(t) | Kept::Whole(t))) if *n == turn => t.push_str(text),
-                _ => kept.push((turn, Kept::More(text.to_string()))),
-            }
+            let turn = now(s);
+            keep_it(s.kept.entry(at).or_default(), turn, Kept::More(text.to_string()));
             Ok(Some(()))
         };
-        go().transpose()
+        let done = go();
+        heard(s, &done);
+        done.transpose()
+    }
+    /// How long a file is that may be written. One that is not there is not made here, but there can be one with this name.
+    fn size_of(at: &Path, way: &OpenOptions) -> Result<u64> {
+        match std::fs::symlink_metadata(at) {
+            Err(e) if e.kind() == ErrorKind::NotFound => Ok(0),
+            there => way.open(at).and(there).map(|m| m.len()),
+        }
     }
     pub fn whole(path: &str, text: &str) -> Option<Result<()>> {
         let s = &mut state();
@@ -503,27 +637,26 @@ mod naya_saved {
             let Some((at, name)) = meant(s, path)? else {
                 return Ok(None);
             };
-            if at.exists() {
-                OpenOptions::new().write(true).open(&at)?;
-            }
+            size_of(&at, OpenOptions::new().write(true))?;
             if !open(s, &folder(&at))? {
                 return Ok(None);
             }
             note(s, "W", &at, &name, 0, text)?;
-            replace(s, at, Kept::Whole(text.to_string()));
+            let turn = now(s);
+            keep_it(s.kept.entry(at).or_default(), turn, Kept::Whole(text.to_string()));
             Ok(Some(()))
         };
-        go().transpose()
-    }
-    /// What was kept in this turn is not needed any more; what was kept before it may be all that the disk has.
-    fn replace(s: &mut State, at: PathBuf, by: Kept) {
-        let turn = s.turn;
-        let kept = s.kept.entry(at).or_default();
-        kept.retain(|(n, _)| *n < turn);
-        kept.push((turn, by));
+        let done = go();
+        heard(s, &done);
+        done.transpose()
     }
     pub fn remove(path: &str) -> Result<()> {
         let s = &mut state();
+        let done = removed(s, path);
+        heard(s, &done);
+        done
+    }
+    fn removed(s: &mut State, path: &str) -> Result<()> {
         let given = Path::new(path);
         let link = std::fs::symlink_metadata(given).is_ok_and(|m| m.is_symlink());
         let Some((at, name)) = meant(s, path)?.filter(|_| !link) else {
@@ -538,7 +671,8 @@ mod naya_saved {
             return std::fs::remove_file(&at).and_then(|()| names_sure(&folder(&at)));
         }
         note(s, "R", &at, &name, 0, "")?;
-        replace(s, at, Kept::Gone);
+        let turn = now(s);
+        keep_it(s.kept.entry(at).or_default(), turn, Kept::Gone);
         Ok(())
     }
     pub fn read(path: &str) -> Result<String> {
@@ -630,7 +764,8 @@ mod naya_saved {
     /// The other journal is taken when it is empty and this one has been used for a while.
     fn turn(s: &mut State) {
         let sure = s.sure;
-        for pair in s.pairs.values_mut() {
+        let open = |dir: &PathBuf| s.request.as_ref().is_some_and(|r| r.from.iter().any(|f| f.0 == *dir));
+        for (_, pair) in s.pairs.iter_mut().filter(|(dir, _)| !open(dir)) {
             let begun = !pair.now.touched.is_empty() && pair.now.first <= sure; // the disk knows that this round is there
             if !begun || pair.other.len > 0 || pair.since.elapsed() < TURN && pair.now.len < LONG {
                 continue;
@@ -668,6 +803,7 @@ mod naya_saved {
     }
     /// Everything into the files, now, and the journals are empty.
     fn settle(s: &mut State) -> Result<()> {
+        close(s, true); // a request that removes a link: what it wrote before that is kept in any case
         s.asks.clear();
         for j in s.pairs.values().flat_map(|p| [&p.other, &p.now]).filter(|j| j.len > 0) {
             certain(j.file.sync_data()); // all of them: the other thread may be asking for one right now, and it is not known yet how that ends

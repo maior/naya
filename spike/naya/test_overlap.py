@@ -2,6 +2,7 @@
 the real server is tried with real connections, and a checked run puts `// call C1 x 60:` in at once and works the same
 requests out again in the order in which they had their turn."""
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -254,7 +255,8 @@ def test_a_lock_that_is_too_narrow_is_found(tmp_path, monkeypatch, how):
                 r.files = "reads"
         monkeypatch.setattr(driver.web, "changing", wrong)
     d = record(tmp_path, [" x 40: POST /count", "GET /count"], COUNTING)["diff"]
-    assert d["kind"] == "overlap" and d["request"] == "POST /count" and d["rust"].startswith("200 ") and d["interp"].startswith("200 ") and d["rust"] != d["interp"]
+    assert d["kind"] == "overlap" and d["request"] == "POST /count" and d["interp"].startswith("200 ") and d["rust"] != d["interp"]
+    assert d["rust"].startswith(("200 ", "500 cannot write n.txt") if os.name == "nt" else "200 ")  # Windows refuses one of two that write at the same moment
 
 
 KEEPER = '''extern "keep.rs" {

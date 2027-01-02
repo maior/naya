@@ -4,6 +4,7 @@ import http.client
 import json
 import random
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -591,6 +592,20 @@ def test_both_languages_of_the_page_have_the_same_words():
     assert len(by) == 2 and by[0] == by[1] >= {"fromJson", "toInt"}
     used = set(re.findall(r"\bT\.(\w+)", text))
     assert used and used <= ko, used - ko
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="needs Node.js")
+def test_the_page_says_that_the_ai_answered_only_when_it_did():
+    """Without a key nobody was asked: the page tells why, and nothing about an answer."""
+    text = (HERE / "live.html").read_text(encoding="utf-8")
+    mending = text[text.index("function mending(g)"):]
+    words = "{none:'NONE',noask:'NOASK',unsure:'ANSWERED',ask:'',again:'',left:()=>''}"
+    script = f"""const el=(t,c,x)=>({{all:[x],append(...n){{for(const m of n)this.all.push(...(m.all||[m]))}}}}),press=()=>el(),T={{mend:{words}}},errs={{}};let sure=null,S;
+{mending[:mending.index(chr(10) + "function ")]}
+for(const cause of [null,'it divides']){{S={{mend:{{left:3,jobs:{{k:{{step:'done',options:[],cause,why:'no key here'}}}}}}}};console.log(JSON.stringify(mending({{key:'k'}}).all.filter(x=>x)))}}"""
+    p = subprocess.run(["node", "-e", script], capture_output=True, text=True, encoding="utf-8")
+    assert p.returncode == 0, p.stderr
+    assert [json.loads(ln) for ln in p.stdout.splitlines()] == [["NOASK", "no key here"], ["NONE", "it divides", "ANSWERED (no key here)"]]
 
 
 def test_every_function_of_the_language_that_can_refuse_has_words():

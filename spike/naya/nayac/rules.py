@@ -73,6 +73,7 @@ RULES = {
     "serve.changed": "a request notes its first change: one that stops before it costs one answer, one that stops after it ends the server (A9)",
     "serve.hand": "naya run can replace this server by a repaired one, which goes on with what it remembers (A9)",
     "serve.lock": "what some address changes is behind a lock: whoever changes it has it alone, those who only read it share it (X4)",
+    "serve.saved": "what a request writes is kept together: refused because the disk failed, it leaves nothing (nayac/saved.py)",
     "helper.ask": "httpGet, httpSend -> a module over ureq that checks a request, sends it and words its own errors (nayac/ask.py); urlPart -> a helper",
     "helper.web": "serve -> a module over axum that accepts connections, reads requests and chooses the address (nayac/web.py)",
     "helper.saved": "a server that writes files -> a module that writes down what is saved and asks the disk once for all who wait (nayac/saved.py)",

@@ -15,7 +15,7 @@ from __future__ import annotations
 from collections import Counter
 from dataclasses import dataclass, field, fields
 
-from . import stops, web
+from . import stops, touched, web
 from .nodes import *
 
 ANSWER = "the answer"  # what a function lets out when it returns the refusal, beside the variants of its error (None: a text)
@@ -311,7 +311,7 @@ class Order:
     def __init__(self, f, new):
         self.modes, self.reach = new.ownership.modes, web.Reach(new.program)
         self.params = {g.name: [p.name for p in g.params] for g in new.program.fns}
-        self.fresh = {id(s.sym) for s in walk_stmts(f.body) if isinstance(s, Let) and isinstance(s.init, ListLit)}
+        self.mine = touched.mine(f)
         self.before, self.loops = {}, []  # loops: what was changed when a turn was cut short
         self.block(f.body, False)
 
@@ -327,8 +327,10 @@ class Order:
         self.before[id(s)] = self.before.get(id(s), False) or d
         if isinstance(s, Serve):
             d = self.expr(s.start, d)
+            was, self.mine = self.mine, set()  # the variables around the server outlive every request
             for r in s.body:
                 self.block(r.then, False)  # every request begins anew
+            self.mine = was
             return d
         if isinstance(s, (For, While)):
             d = self.expr(s.iter if isinstance(s, For) else s.cond, d)
@@ -376,11 +378,13 @@ class Order:
             return n.method.effect == "mut" and not self.own(n.obj)
         if isinstance(n, Call):
             by = self.reach.change(n.name)
-            return by not in (None, "print") or any(self.modes[(n.name, p)] in ("mut_borrow", "move") for p in self.params.get(n.name, ()))
+            return by not in (None, "print") or any(self.modes[(n.name, p)] in ("mut_borrow", "move") and not self.own(a) for p, a in zip(self.params.get(n.name, ()), n.args, strict=False))
         return False
 
     def own(self, e):
-        return isinstance(e, Var) and id(e.sym) in self.fresh
+        """Is it a value of this call, or a part of one? `var next = state` is a copy, and goes with the call."""
+        root = root_var(e)
+        return root is not None and id(root.sym) in self.mine
 
 
 # ---------------------------------------------------------------- what no longer stops, and what else is refused

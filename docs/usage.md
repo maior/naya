@@ -656,16 +656,27 @@ A program that serves and writes files needs nothing special to keep them safe. 
 wrote is on the disk, also if the power fails right after it. Customers who ask at the same time wait for the disk together, so many of them
 are faster than one after the other. A full disk refuses the request, and the server goes on.
 
+One request may write, add to and remove several files. In one folder all of that is kept together, or nothing of it:
+
+| What happens | What the files have |
+|---|---|
+| The server or the power ends in the middle of a request | nothing of that request |
+| The request stops, as by a division by zero | nothing of that request |
+| The disk does not take one of the writes, and the request is refused (400 and above) | nothing of that request |
+| The request is refused for a reason of your program | what it wrote before that, as a list of the refused |
+
+So keep files that belong together in one folder. Between two folders a sudden end can leave one without the other. In a folder where the server may write into the files but not make new ones, it writes them one by one.
+
 - When the customer has the answer, the file has the change, for every program that reads it. Only when a file cannot be written at that moment does it follow a little later; the server itself always reads what it wrote.
 - While the server runs there are hidden files `.naya-saved-*` next to its files. Do not delete them: after a sudden end they hold what is not in the files yet, and the next start puts it there. After an orderly end they are gone.
 - When the disk cannot tell whether it has something, the server ends with `stopped: cannot tell whether everything was saved`. Neither yes nor no would be true then.
 
-`naya verify` also breaks such a server on purpose, at every moment at which one of the `// call` requests touches a file: the server ends just before it
-and just after it, and the disk is full. Then it asks the server again. Nobody writes down what would be right: a request is there or it is not, and
+`naya verify` also breaks such a server on purpose. The disk is full at every moment at which one of the `// call` requests touches a file, the server ends
+after the answer, and it ends between two folders that one request writes to. Then it asks the server again. Nobody writes down what would be right: a request is there or it is not, and
 one that was refused has changed nothing. What breaks that fails the check:
 
 ```text
-a save goes wrong: 0 error(s), 0 attributed to decisions, tests 4/4 passed, faults 8 tried, 2 wrong -> out/rustc_check.json
+a save goes wrong: 0 error(s), 0 attributed to decisions, tests 4/4 passed, faults 4 tried, 2 wrong -> out/rustc_check.json
 shop.naya:12: the disk is full: the request is refused, but the server goes on as if it were done
   POST /sales {"id": "a", "amount": 3}
   then GET /sales: 200 [{"id":"a","amount":3}]
@@ -674,7 +685,7 @@ shop.naya:12: the disk is full: the request is refused, but the server goes on a
 ```
 
 What is only in memory is told as a `note` and fails nothing, since a login may be meant to end with the server. A program that asks other servers or an
-AI, or that calls Rust code, is not tried, and the line says so. One request that writes two files always fails here: put what belongs together into one file.
+AI, or that calls Rust code, is not tried, and the line says so. One request that writes to two folders fails here when an answer shows the half of it.
 
 ### JSON and many short examples
 

@@ -12,6 +12,7 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 
 import pytest
 from nayac.driver import build, compile_source
@@ -85,15 +86,19 @@ def test_what_is_generated_gives_clippy_nothing_to_say(tmp_path):
 
 
 # ---------------------------------------------------------------- the real server
-@pytest.fixture(scope="module")
-def exe(tmp_path_factory):
-    d = tmp_path_factory.mktemp("real")
+def made(d, src):
     f = d / "s.naya"
-    f.write_text(SRC, encoding="utf-8")
+    f.write_text(src, encoding="utf-8")
     build(f, d / "out")
     p = subprocess.run(["cargo", "build", "--quiet", "--message-format=json"], cwd=d / "out/build", capture_output=True, text=True)
     assert p.returncode == 0 and "warning" not in p.stderr, p.stderr
-    return next(m["executable"] for ln in reversed(p.stdout.splitlines()) if (m := json.loads(ln)).get("executable"))
+    built = next(m["executable"] for ln in reversed(p.stdout.splitlines()) if (m := json.loads(ln)).get("executable"))
+    return shutil.copy(built, d / ("server" + Path(built).suffix))  # the next program is built in the same place
+
+
+@pytest.fixture(scope="module")
+def exe(tmp_path_factory):
+    return made(tmp_path_factory.mktemp("real"), SRC)
 
 
 class Server:
@@ -139,7 +144,7 @@ class Server:
 def run(exe):
     all_ = []
 
-    def start(folder, **more):
+    def start(folder, exe=exe, **more):
         all_.append(Server(exe, folder, **more))
         return all_[-1]
     yield start
@@ -336,6 +341,7 @@ def journal(round_, *records):
     return b"".join(rec(k, round_, *r) for k, *r in records)
 
 
+END = ("E", 0, "", "")  # a request has ended: what it wrote, in small letters, counts
 ONE, TWO = journal(7, ("A", 0, "ledger", "one\n")), journal(7, ("A", 4, "ledger", "two\n"))
 LATE = lambda text: journal(8, ("N", len(ONE + TWO), "", "7"), ("A", 8, "ledger", text))
 LEFT = {
@@ -356,6 +362,11 @@ LEFT = {
     "two rounds, the newer file first": ({"5-1": ONE + TWO, "5-0": LATE("x\n")}, {}, {"ledger": "one\ntwo\nx\n"}),
     "the end of the older round is lost": ({"5-0": ONE + TWO[:-1], "5-1": LATE("x\n")}, {}, {"ledger": "one\n"}),  # never say that the later one is there without the one before
     "the older round was done and emptied": ({"5-0": b"\0" * 64 + (ONE + TWO)[64:], "5-1": LATE("x\n")}, {"ledger": "one\ntwo\n"}, {"ledger": "one\ntwo\nx\n"}),
+    "a request that had not ended": ({"5-0": ONE + journal(7, ("a", 4, "ledger", "two\n"), ("w", 0, "total", "2"))}, {"total": "1"}, {"ledger": "one\n", "total": "1"}),
+    "a request that had ended": ({"5-0": ONE + journal(7, ("a", 4, "ledger", "two\n"), ("w", 0, "total", "2"), END)}, {"total": "1"}, {"ledger": "one\ntwo\n", "total": "2"}),
+    "the end of a request is torn": ({"5-0": ONE + journal(7, ("a", 4, "ledger", "two\n"), END)[:-3]}, {}, {"ledger": "one\n"}),
+    "one that had ended and one that had not": ({"5-0": journal(7, ("a", 0, "ledger", "one\n"), END, ("a", 4, "ledger", "two\n"))}, {}, {"ledger": "one\n"}),
+    "the first of a journal had not ended": ({"5-0": journal(7, ("r", 0, "b", ""), ("w", 0, "c", "x"))}, {"b": "1"}, {"b": "1"}),
     "nothing in it": ({"5-0": b"", "5-1": b"\0" * 9}, {"ledger": "one\n"}, {"ledger": "one\n"}),
     "no journal at all": ({"5-0": "배\n".encode() * 9}, {}, {}),
     "a name of another alphabet": ({"5-0": journal(7, ("W", 0, "배.txt", "fig\n"))}, {}, {"배.txt": "fig\n"}),
@@ -455,3 +466,239 @@ def test_a_server_that_takes_over_goes_on_in_the_same_files(tmp_path):
     with_journals = Server(exes[0], folder)  # what the last one had not put into the files when it was ended
     with_journals.end()
     assert (folder / "sold.txt").read_text().split() == told and (folder / "last.txt").read_text() == told[-1]
+
+
+# ---------------------------------------------------------------- all that a request saves, or nothing of it
+PAIR = '''struct Box(n: Int)
+
+fn pair(box: Box, first: String, second: String, body: String) -> Response throws {
+    appendFile(first, body)?
+    appendFile(second, body)?
+    box.n = box.n + 1
+    return Response(200, readFile(first)?)
+}
+
+fn slow(body: String) -> Response throws {
+    appendFile("a", body)?
+    writeFile("new", body)?
+    removeFile("gone")?
+    sleep(1500)
+    appendFile("b", body)?
+    return Response(200, "")
+}
+
+fn stop(body: String) -> Response throws {
+    appendFile("a", body)?
+    writeFile("new", body)?
+    return Response(200, "${1 / (body.length - 1)}")
+}
+
+fn late(body: String) -> Response throws {
+    appendFile("a", body)?
+    sleep(300)
+    return Response(200, "")
+}
+
+fn refuse(body: String) -> Response throws {
+    appendFile("a", body)?
+    return Response(409, "over the limit")
+}
+
+fn much(body: String) -> String {
+    let four = "${body}${body}${body}${body}"
+    return "${four}${four}${four}${four}"
+}
+
+fn anyway(first: String, body: String) -> Response throws {
+    appendFile(first, "x\\n")?
+    appendFile("big", much(body)) catch e -> print("no room")
+    return Response(200, "")
+}
+
+fn big(first: String, body: String) -> Response throws {
+    appendFile(first, "x\\n")?
+    appendFile("big", much(body))?
+    return Response(200, "")
+}
+
+fn text(name: String) -> Response throws = Response(200, readFile(name)?)
+
+fn main() throws {
+    var box = Box(0)
+    serve(0) {
+        "POST /pair/{x}/{y}" -> pair(box, x, y, request.body) catch e -> Response(507, e)
+        "POST /slow" -> slow(request.body) catch e -> Response(507, e)
+        "POST /late" -> late(request.body) catch e -> Response(507, e)
+        "POST /stop" -> stop(request.body) catch e -> Response(507, e)
+        "POST /refuse" -> refuse(request.body) catch e -> Response(507, e)
+        "POST /anyway/{x}" -> anyway(x, request.body) catch e -> Response(507, e)
+        "POST /big/{x}" -> big(x, request.body) catch e -> Response(507, e)
+        "GET /text/{n}" -> text(n) catch e -> Response(404, e)
+        "GET /names" -> Response(200, toJson(listFiles(".") catch e -> []))
+    }?
+}
+'''
+
+
+@pytest.fixture(scope="module")
+def pairs(tmp_path_factory):
+    return made(tmp_path_factory.mktemp("pairs"), PAIR)
+
+
+@pytest.fixture
+def both(pairs, run):
+    return lambda folder, **more: run(folder, exe=pairs, **more)
+
+
+def seen(folder):
+    return {p.name: p.read_text() for p in folder.iterdir() if p.name[0] != "."}
+
+
+@native
+@pytest.mark.parametrize("wait", [0.05, 0.4, 1.2])
+def test_a_request_that_is_cut_off_leaves_nothing(wait, both, tmp_path):
+    folder = tmp_path / "d"
+    s = both(folder)
+    assert s("POST /pair/a/b", "one\n") == (200, "one\n") and s("POST /pair/gone/b", "two\n")[0] == 200
+    before = {"a": "one\n", "b": "one\ntwo\n", "gone": "two\n"}
+    with ThreadPoolExecutor(1) as ex:
+        asked = ex.submit(s, "POST /slow", "three\n")
+        time.sleep(wait)
+        assert seen(folder) == before  # nobody sees a half
+        s.kill()
+        assert asked.exception()
+    s = both(folder)
+    assert json.loads(s("GET /names")[1]) == sorted(before) and seen(folder) == before
+    assert s("POST /slow", "three\n")[0] == 200 and seen(folder) == {"a": "one\nthree\n", "b": "one\ntwo\nthree\n", "new": "three\n"}
+
+
+@native
+def test_what_many_pay_at_once_is_in_both_files_or_in_none(both, tmp_path):
+    folder, told = tmp_path / "d", []
+    for k in range(6):
+        s = both(folder)
+        with ThreadPoolExecutor(12) as ex:
+            work = {n: ex.submit(s, "POST /pair/a/b", f"{n}\n") for n in (f"P{k}-{i}" for i in range(80))}
+            soon(lambda w=work, most=5 + 9 * k: sum(x.done() for x in w.values()) > most)
+            s.kill()
+        told += [n for n, w in work.items() if not w.exception() and w.result()[0] == 200]
+    s = both(folder)
+    a, b = (s(f"GET /text/{n}")[1].split() for n in "ab")
+    assert a == b and len(told) > 60 and set(told) <= set(a) and len(a) == len(set(a))
+
+
+@native
+def test_a_stop_takes_back_what_the_request_wrote(both, tmp_path):
+    s = both(tmp_path / "d")
+    assert s("POST /pair/a/b", "one\n")[0] == 200
+    assert s("POST /stop", "x")[0] == 500
+    s.over()  # a change stopped halfway: it ends, and the next one begins anew
+    assert seen(s.folder) == {"a": "one\n", "b": "one\n"}
+    s = both(s.folder)
+    assert s("GET /text/new")[0] == 404 and s("POST /pair/a/b", "two\n") == (200, "one\ntwo\n")
+
+
+@native
+def test_an_ordinary_refusal_keeps_what_it_wrote(both, tmp_path):
+    s = both(tmp_path / "d")
+    assert s("POST /refuse", "too much\n") == (409, "over the limit") and seen(s.folder) == {"a": "too much\n"}
+    s.kill()
+    assert both(s.folder)("GET /text/a") == (200, "too much\n")
+
+
+@native
+@unix
+def test_a_disk_that_gets_full_in_the_middle_leaves_nothing_of_a_refused_request(both, tmp_path):
+    import resource
+
+    def small():
+        signal.signal(signal.SIGXFSZ, signal.SIG_IGN)
+        resource.setrlimit(resource.RLIMIT_FSIZE, (200_000, 200_000))
+    s = both(tmp_path / "d", preexec_fn=small)
+    assert s("POST /pair/a/b", "one\n")[0] == 200
+    for _ in range(3):
+        assert s("POST /big/a", "y" * 20_000)[0] == s("POST /big/c", "y" * 20_000)[0] == 507
+    assert s("GET /text/a") == (200, "one\n") and s("GET /text/c")[0] == 404  # the running server has taken it back too
+    assert s("POST /anyway/a", "y" * 20_000)[0] == 200  # it says yes: what it could write is kept
+    assert s("POST /pair/a/b", "two\n") == (200, "one\nx\ntwo\n")
+    s.kill()
+    s = both(s.folder)
+    assert seen(s.folder) | {"a": s("GET /text/a")[1]} == {"a": "one\nx\ntwo\n", "b": "one\ntwo\n"}
+
+
+@native
+def test_a_name_that_no_file_can_have_is_refused_at_once(both, run, tmp_path):
+    s = both(tmp_path / "d")
+    assert s(f"POST /pair/a/{'n' * 300}", "x")[0] == 507
+    t = run(tmp_path / "e")
+    assert t(f"POST /put/{'n' * 300}", "x")[0] == t(f"POST /add/{'n' * 300}", "x")[0] == 507 and not seen(t.folder)
+    assert t("POST /put/b", "y")[0] == 200 and seen(t.folder) == {"b": "y"}
+
+
+@native
+def test_two_servers_write_pairs_and_one_is_killed(both, tmp_path):
+    """Two programs on the same files: what one of them had not ended is not put there by the other."""
+    s, t = both(tmp_path / "d"), both(tmp_path / "d")
+    assert s("POST /pair/gone/b", "two\n")[0] == 200
+    with ThreadPoolExecutor(1) as ex:
+        asked = ex.submit(s, "POST /slow", "never\n")
+        time.sleep(0.3)
+        s.kill()
+        assert asked.exception()
+    assert t("POST /pair/a/b", "one\n")[0] == 200 and seen(t.folder) == {"a": "one\n", "b": "two\none\n", "gone": "two\n"}
+
+
+def dark(s):
+    """The power fails: of the files nothing has reached the disk, only the journals, for which the server waited."""
+    s.kill()
+    for name in seen(s.folder):
+        (s.folder / name).unlink()
+
+
+@native
+def test_after_a_loss_of_power_the_journal_has_both_files(both, tmp_path):
+    s = both(tmp_path / "d")
+    for n in ("one\n", "two\n"):
+        assert s("POST /pair/a/b", n)[0] == 200
+    dark(s)
+    assert both(s.folder)("GET /names")[0] == 200  # the first who looks into the folder
+    assert seen(s.folder) == {"a": "one\ntwo\n", "b": "one\ntwo\n"}
+
+
+@native
+def test_after_a_loss_of_power_a_long_request_is_whole(both, tmp_path):
+    """The journals take turns about once a second, but not in the middle of a request."""
+    s = both(tmp_path / "d")
+    assert s("POST /pair/gone/b", "one\n")[0] == s("POST /slow", "two\n")[0] == 200
+    dark(s)
+    assert both(s.folder)("GET /names")[0] == 200  # the first who looks into the folder
+    assert seen(s.folder) == {"a": "two\n", "b": "one\ntwo\n", "new": "two\n"}
+
+
+@native
+@unix
+def test_after_a_loss_of_power_what_was_taken_back_is_not_there(both, tmp_path):
+    s = both(tmp_path / "d")
+    assert s("POST /pair/a/locked", "one\n")[0] == 200
+    (s.folder / "locked").chmod(0o400)
+    assert s("POST /pair/a/locked", "never\n") == (507, "cannot write locked: not allowed")  # it was written to a before
+    (s.folder / "locked").chmod(0o600)
+    assert s("POST /pair/a/locked", "2\n") == (200, "one\n2\n")
+    dark(s)
+    assert both(s.folder)("GET /names")[0] == 200  # the first who looks into the folder
+    assert seen(s.folder) == {"a": "one\n2\n", "locked": "one\n2\n"}
+
+
+@native
+def test_whoever_is_told_finds_it_though_the_disk_was_asked_in_the_middle(both, tmp_path):
+    s = both(tmp_path / "d")
+    for n in range(1, 4):
+        assert s("POST /late", "x")[0] == 200 and (s.folder / "a").read_text() == "x" * n
+
+
+@native
+def test_a_file_in_no_folder_is_a_refusal_as_any_other(both, tmp_path):
+    """naya check says the same: there nothing is taken back either."""
+    s = both(tmp_path / "d")
+    assert s("POST /pair/a/no%2Fb", "one\n") == (507, "cannot write no/b: no such folder") and seen(s.folder) == {"a": "one\n"}
+    assert s("POST /slow", "two\n") == (507, "cannot remove gone: not found") and seen(s.folder) == {"a": "one\ntwo\n", "new": "two\n"}

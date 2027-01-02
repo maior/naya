@@ -40,7 +40,7 @@ def _owned(fns, routes):
     """{function: its variables that end with the request}. A parameter is one of them when every call that a request leads to gives something of its own."""
     lent = {(f.name, k) for f in fns for k in range(len(f.params))}  # taken to be so until a call says otherwise
     while True:
-        own = {f.name: _mine(f, lent) for f in fns}
+        own = {f.name: mine(f, lent) for f in fns}
         calls = [(e, set()) for r in routes for e in walk_exprs(r.then)]
         calls += [(e, set() if getattr(f, "made", None) else own[f.name]) for f in fns for e in walk_exprs(f.body)]
         shared = {(e.name, k) for e, mine in calls if isinstance(e, Call) for k, a in enumerate(e.args) if (root := root_var(a)) is None or id(root.sym) not in mine}
@@ -49,7 +49,8 @@ def _owned(fns, routes):
         lent -= shared
 
 
-def _mine(f, lent):
+def mine(f, lent=()):
+    """The variables of f that are gone when it ends; of its parameters those in lent, which are (function, place)."""
     own = {id(p.sym) for k, p in enumerate(f.params) if (f.name, k) in lent}
     for s in walk_stmts(f.body):  # the outer loop comes before the inner one
         if isinstance(s, Let) and s.sym.ref == "owned" or isinstance(s, For) and (root := root_var(s.iter)) and id(root.sym) in own:

@@ -103,16 +103,19 @@ def test_without_the_words_a_library_is_taken_to_change_everything(tmp_path):
     assert (a["files"], a["outside"], a["promised"]) == ("changes", "changes", [])
 
 
-def test_the_words_change_only_the_locks_and_what_a_stop_ends(tmp_path):
+def test_the_words_change_only_the_locks_what_is_kept_together_and_what_a_stop_ends(tmp_path):
     addresses(tmp_path)
     f = str(tmp_path / "p.naya")
-    with_, without = (compile_source(src, f).rust.split("\n") for src in (SERVER, SERVER.replace(" reads only", "")))
+    with_, without = (compile_source(src, f, fmt=False).rust.split("\n") for src in (SERVER, SERVER.replace(" reads only", "")))
     assert with_ != without  # X4-2: a request that only reads shares its locks
     locks = re.compile(r"let _\w+ = \w+\.(read|write)\(\)|let \w+ = std::sync::RwLock::new|::changed\(\);|&\[\"look\"\], (true|false)\)")
     assert '("GET", &["look"], false),' in "\n".join(with_) and '("GET", &["look"], true),' in "\n".join(without)  # M2: whether a stop there ends the server
     count = lambda x: sum("::changed();" in ln for ln in x)
     assert count(without) > count(with_)  # it notes a change before it calls the library
-    with_, without = ([ln for ln in x if not locks.search(ln)] for x in (with_, without))
+    kept = re.compile(r"crate::naya_saved::answered\((.*)\)\)$")  # what may change files is kept together, or not at all (saved.py)
+    look = [next(ln for ln in x if "via_fn(1)" in ln) for x in (with_, without)]
+    assert [bool(kept.search(ln)) for ln in look] == [False, True]
+    with_, without = ([kept.sub(r"\1)", ln) for ln in x if not locks.search(ln)] for x in (with_, without))
     (told, a, b), = [(k, a, b) for k, (a, b) in enumerate(zip(with_, without, strict=True)) if a != b]
     assert '\\"source\\":' in a and '\\"source\\":' in b, told  # another text is another program
     look, put = (s for s in compile_source(SERVER, f).lens["symbols"] if s["kind"] == "extern_fn")

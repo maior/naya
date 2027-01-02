@@ -461,3 +461,93 @@ fn main() throws {
     text = src.replace("-> Int = 100 / till.sums[at]", '-> Int throws {\n    if at >= 0 && at < till.sums.size && till.sums[at] == 0 {\n        throw "nothing there"\n    }\n    return 100 / till.sums[at]\n}') \
         .replace("while part(till, i) > 1", "while part(till, i)? > 1")
     assert "already changed" in judge(compile_source(src), compile_source(text), src, text).no
+
+
+# ---------------------------------------------------------------- a copy that is filled and taken over at the end
+COPY = """struct Card(name: String, used: Int)
+struct Book(cards: List<Card>, count: Int)
+
+fn told(why: String) -> Response = Response(400, why)
+
+fn part(amount: Int, months: Int) -> Int = amount / months
+
+fn spend(book: Book, amount: Int) {
+    book.cards[0].used = book.cards[0].used + amount
+}
+
+fn save(book: Book) throws {
+    writeFile("book.json", toJson(book))?
+}
+
+fn pay(book: Book, amount: Int, months: Int) -> Response throws {
+    var next = book
+BEFORE
+    let each = part(amount, months)
+    save(next)?
+    book.cards = next.cards
+    book.count = next.count
+    return Response(200, "${each}")
+}
+
+fn main() throws {
+    var book = Book([Card("a", 0), Card("b", 0)], 0)
+    serve(0) {
+        "POST /{amount}/{months}" -> pay(book, toInt(amount) catch e -> 0, toInt(months) catch e -> 1) catch e -> told(e)
+    }?
+}
+"""
+OF_ITS_OWN = ["next.count = 5", "next.cards[0].used = 7", 'next.cards.add(Card("c", 1))', "for c in next.cards { c.used = 3 }", "spend(next, 4)",
+              "var again = next\n    again.count = 2", "var cards = book.cards\n    cards[0].used = 9", "next.cards = book.cards\n    next.cards[1].used = 6",
+              "for i in 0 until 2 { next.cards[i].used = i + 1 }"]
+OF_THE_SERVER = ["book.count = 5", "book.cards[0].used = 7", 'book.cards.add(Card("c", 1))', "for c in book.cards { c.used = 3 }", "spend(book, 4)",
+                 "next.count = 2\n    book.count = next.count"]
+
+
+def guarded(before):
+    src = COPY.replace("BEFORE", "    " + before)
+    text = src.replace("fn part(amount: Int, months: Int) -> Int = amount / months",
+                       'fn part(amount: Int, months: Int) -> Int throws {\n    if months == 0 {\n        throw "not in 0 parts"\n    }\n    return amount / months\n}') \
+        .replace("part(amount, months)\n    save", "part(amount, months)?\n    save")
+    assert "throw " in text and "part(amount, months)?" in text
+    return src, text
+
+
+@pytest.mark.parametrize("before", OF_ITS_OWN)
+def test_a_copy_that_goes_with_the_request_is_no_change(before):
+    """What Naya itself advises, and what the real AI wrote: change a copy, save it, and only then what the server remembers."""
+    src, text = guarded(before)
+    v = judge(compile_source(src), compile_source(text), src, text)
+    assert v.no is None and [g.exact for g in v.guards] == [True]
+
+
+@pytest.mark.parametrize("before", [*OF_THE_SERVER, "save(next)?", 'writeFile("a", "b")?'])
+def test_what_outlives_the_request_is_a_change_as_before(before):
+    src, text = guarded(before)
+    assert "already changed" in judge(compile_source(src), compile_source(text), src, text).no
+
+
+def test_whatever_is_done_before_it_a_refusal_that_passes_leaves_the_server_as_it_was():
+    """Every two of them after each other, and the interpreter as the judge: nothing may pass that leaves a trace."""
+    passed = 0
+    for a, b in itertools.product([*OF_ITS_OWN, *OF_THE_SERVER], repeat=2):
+        both = a + "\n    " + b.replace("again", "more").replace("cards = book.cards\n    cards[", "list = book.cards\n    list[")
+        src, text = guarded(both)
+        v = judge(compile_source(src), compile_source(text), src, text)
+        here = text[:text.index("    serve(0)")] + '    print(toJson(book))\n    let answer = pay(book, 10, 0) catch e -> told(e)\n    print(answer.status)\n    print(toJson(book))\n}\n'
+        runs = Interp(compile_source(here).program)
+        runs.run()
+        out = "".join(runs.out).split()
+        assert len(out) == 3 and out.pop(1) == "400"
+        passed += v.no is None
+        assert (out[0] == out[1]) >= (v.no is None), both
+        assert (v.no is None) == (a in OF_ITS_OWN and b in OF_ITS_OWN), (both, v.no)
+    assert passed == len(OF_ITS_OWN) ** 2
+
+
+@pytest.mark.parametrize("given, kept", [("count(book)", True), ("bump(book)", False)])
+def test_the_variables_of_the_server_are_no_copies_where_an_address_changes_them_itself(given, kept):
+    """They are variables of main, which has not ended when the request does."""
+    both = "fn count(book: Book) -> Int = book.count\n\nfn bump(book: Book) -> Int {\n    book.count = book.count + 1\n    return book.count\n}\n\nfn main()"
+    src, text = (x.replace("pay(book, toInt(amount) catch e -> 0,", f"pay(book, {given},").replace("fn main()", both) for x in guarded("next.count = 5"))
+    v = judge(compile_source(src), compile_source(text), src, text)
+    assert v.no is None if kept else "already changed" in v.no

@@ -188,5 +188,5 @@ fn main() throws {{
 }}
 ''')
         got = session.Session(tmp_path / f"{name}.naya", out=name).check()
-        assert all(t["pass"] for t in got["tests"]) and got["faults"]["tried"] == 4 and "cells" not in got["faults"]
+        assert all(t["pass"] for t in got["tests"]) and got["faults"]["tried"] == 2 and "cells" not in got["faults"]
         assert [(f["kind"], f["asked"], f["got"], f["should"]) for f in got["faults"]["wrong"]] == ([("remembered", "GET /names", '200 ["kim"]', "200 []")] if name == "first" else [])

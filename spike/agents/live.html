@@ -132,7 +132,7 @@ let sure=null;const files={},errs={},shut=n=>{const e=icon('',`<rect x="4" y="10
 function press(text,data,cls=''){const b=el('button','do '+cls,text);for(const k in data)b.dataset[k]=data[k];return b}
 function points(o){const d=el('div','pts');d.setAttribute('aria-hidden','true');for(const m of o.marks){const i=el('i',m=='s'?'':m);d.append(i)}return d}
 function mending(g){const M=T.mend,d=el('div','mend'),row=(...n)=>{const r=el('div','row');r.append(...n);return r};if(!S.mend){if(S.changed)return el('div');d.append(el('p','mute',M.off));return d}
-  const j=S.mend.jobs[g.key],busy=Object.values(S.mend.jobs).some(x=>x.step!='done');if(!j&&S.walk&&S.walk.state=='work')return el('div');if(!j||j.step=='done'&&!j.options.length){if(j){d.append(el('h3',0,j.cause?M.none:M.noask));if(j.cause)d.append(el('p',0,j.cause));d.append(el('p','mute',M.unsure+' ('+j.why+')'))}
+  const j=S.mend.jobs[g.key],busy=Object.values(S.mend.jobs).some(x=>x.step!='done');if(!j&&S.walk&&S.walk.state=='work')return el('div');if(!j||j.step=='done'&&!j.options.length){if(j){d.append(el('h3',0,j.cause?M.none:M.noask));if(j.cause)d.append(el('p',0,j.cause));d.append(el('p','mute',j.cause?M.unsure+' ('+j.why+')':j.why))}
     if(errs[g.key])d.append(el('p','mute',errs[g.key]));
     if(S.changed||!S.mend.left){d.append(el('p','mute',S.changed?T.changed:M.left(0)));return d}
     if(sure===g.key)d.append(el('p',0,M.goes),el('p','mute',M.stays),row(press(M.send,{ask:g.key}),press(M.no,{unsure:1},'b')));else{const b=press(j?M.again:M.ask,{sure:g.key});b.disabled=busy;d.append(row(b,el('span','mute',M.left(S.mend.left))))}return d}

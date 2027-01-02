@@ -1,5 +1,6 @@
-"""What `naya verify` breaks on purpose (docs/faults-design.md): a server that saves is ended, or finds the disk full, at every moment at which one of
-its `// call` requests touches a file. It happens in the interpreter, so nothing is built and the program that customers use has nothing of it.
+"""What `naya verify` breaks on purpose (docs/faults-design.md): a server that saves finds the disk full at every moment at which one of its `// call` requests
+touches a file, and it is ended. What one request writes in one folder is kept together or not at all (saved.py), so the only end in the middle that leaves
+something is the one between two folders. It happens in the interpreter, so nothing is built and the program that customers use has nothing of it.
 
 Nobody writes down what would be right, since the program itself says it:
 - ended in the middle and run again, it is as if it had ended before the request or after it
@@ -23,12 +24,10 @@ NEXT = 30  # of the requests that come after the moment are sent again
 LOOKS = 20  # questions that show what a server knows
 TWICE = 2  # of requests that come at once, one after the other
 SHOWN = 200
-WHEN = {"before": "the server ends before the file is {done}", "after": "the server ends after the file is {done}", "full": "the disk is full"}
-DONE = {"write": "written", "append": "written", "remove": "removed"}
+WHEN = {"between": "the server ends when only one of the folders has it", "full": "the disk is full"}
 SAYS = {  # kind: (what happens, how it is mended)
-    "half": ("the request is half done", "Put what belongs together into one file, with one writeFile."),
+    "half": ("the request is half done", "Put the files into one folder: what a request writes in one folder is kept together or not at all."),
     "remembered": ("the request is refused, but the server goes on as if it were done", "Save first, then change what the server remembers."),
-    "kept": ("the request is refused, but a part of it is in the files", "Put what belongs together into one file, with one writeFile."),
     "lost": ("the request is answered yes, but it is not kept", "Refuse the request when it cannot be saved."),
     "ends": ("the server ends, for everybody", "Catch the error and refuse the request."),
     "memory": ("the request is refused, but {got} has changed in memory; no answer shows it here", "Save first, then change what the server remembers."),
@@ -41,24 +40,24 @@ class _Cut(BaseException):
 
 
 class _Folder(vfs.Files):
-    """The files of a run in which one moment goes wrong."""
+    """The files of a run in which the disk takes nothing at one moment."""
 
-    def __init__(self, start, run, at, how):
+    def __init__(self, start, run, at):
         super().__init__(start)
-        self.run, self.broken, self.how, self.done = run, at, how, []  # done: (number of the request, what was done, file, line of the program, its file)
+        self.run, self.broken, self.done = run, at, []  # done: (number of the request, what was done, file, line of the program, its file)
+        self.folders = []  # of each thing done: the folder, or None when nothing came of it
 
     def moment(self, does, doing, path, *rest):
         if not self.run.web.active:  # before the first request and after the last one nobody waits for an answer
             return does(path, *rest)
-        here = self.how if len(self.done) == self.broken else None
+        full = len(self.done) == self.broken
         self.done.append((self.run.web.asked - 1, doing, path, *self.run.line))
-        if here == "full":
+        self.folders.append(None)
+        if full:
             self.refuse("remove" if doing == "remove" else "write", path, "no storage space")
-        if here == "before":
-            raise _Cut
+        where = self.find(path)[1]
         does(path, *rest)
-        if here == "after":
-            raise _Cut
+        self.folders[-1] = where[:-1]
         return None
 
     def write_file(self, path, text):
@@ -76,6 +75,7 @@ class _Seen:
     got: list  # (status, body) of each request
     files: dict
     done: list
+    folders: list
     memory: list  # what the server remembers: at first, and after each request
     code: int | None  # None: it was ended
     why: str
@@ -89,15 +89,15 @@ class _Trial:
     used: int = 0
     ended: dict = field(default_factory=dict)
 
-    def run(self, asks, start, at=None, how=None, end=False, memory=False):
-        """asks: (request as in prog.calls, its number, which is its time too). at, how: the moment that goes wrong. end: the server is ended after the last answer."""
+    def run(self, asks, start, at=None, end=False, memory=False):
+        """asks: (request as in prog.calls, its number, which is its time too). at: the moment at which the disk is full. end: the server is ended after the last answer."""
         times = [n for _, n in asks]
 
         class One(Interp):
             def __init__(self, *a):
                 super().__init__(*a)
                 self.web = web.Given([c for c, _ in asks], self.out)
-                self.files, self.fn, self.line, self.held = _Folder(start, self, at, how), None, (0, ""), []
+                self.files, self.fn, self.line, self.held = _Folder(start, self, at), None, (0, ""), []
                 box.append(self)
 
             def call(self, f, argv):
@@ -125,7 +125,11 @@ class _Trial:
 
             def answer(self, st, frame, routes, asked):
                 self.clock = Clock(START + 1000 * (times[asked[3]] + 1))  # whatever came before it
+                files = self.files
+                was, first = dict(files.at), len(files.done)
                 super().answer(st, frame, routes, asked)
+                if at is not None and first <= at < len(files.done) and not _yes(self.web.answers[-1][3:5]):
+                    files.at = was  # refused because the disk failed, it leaves nothing (saved.py)
                 self.remember(frame)
 
         box, fuel = [], max(self.most, 1)
@@ -136,7 +140,7 @@ class _Trial:
             code, why = None, ""
         it = box[0]
         self.used += fuel - it.fuel + ASKED * len(asks) + sum(len(a[4]) for a in it.web.answers) // 100
-        return _Seen([(a[3], a[4]) for a in it.web.answers], it.files.left(), it.files.done, it.held, code, why)
+        return _Seen([(a[3], a[4]) for a in it.web.answers], it.files.left(), it.files.done, it.files.folders, it.held, code, why)
 
     def after(self, asks, start):
         """The files of a server that was ended after these requests."""
@@ -246,21 +250,37 @@ def _try(prog, start, most, out):
             found("told", "only_memory", i, "again", labels=rest, got=kept, should=live[1:])
         cell(i, "again", "told" if lost else "right")
 
+    for i, k, files in _between(trial, asks, start, whole):
+        if trial.used > most:
+            break
+        rest = [*looks, *asks[i:][:NEXT], *looks]
+        got, fair = trial.answers(rest, files), [trial.answers(rest, trial.after(asks[:n], start)) for n in (i, i + 1)]
+        if got not in fair:
+            found("wrong", "half", i, "between", whole.done[k], rest, got, fair[0])
+        cell(i, "between", "right" if got in fair else "wrong", whole.done[k])
+
     for k in _turns(whole.done):
         if trial.used > most:
             break
         out["looked"] += 1
         moment = whole.done[k]
         i = moment[0]
-        rest = [*looks, *asks[i:][:NEXT], *looks]
-        fair = [trial.answers(rest, trial.after(asks[:n], start)) for n in (i, i + 1)]
-        for how in ("before", "after"):
-            got = trial.answers(rest, trial.run(asks[:i + 1], start, k, how).files)
-            if got not in fair:
-                found("wrong", "half", i, how, moment, rest, got, fair[0])
-            cell(i, how, "right" if got in fair else "wrong", moment)
         rest = [*looks, *asks[i + 1:][:NEXT], *looks]
         cell(i, "full", _full(trial, asks, start, whole, k, rest, found), moment)
+
+
+def _between(trial, asks, start, whole):
+    """(number of the request, the moment at which it goes on in another folder, the files when the server ends before that folder has its part)"""
+    key = vfs.same_name()
+    for i in range(len(asks)):
+        mine = {}
+        for k, (d, folder) in enumerate(zip(whole.done, whole.folders)):
+            if d[0] == i and folder is not None:
+                mine.setdefault(folder, k)
+        for n, k in list(enumerate(mine.values()))[1:]:
+            there = lambda name, has=frozenset(list(mine)[:n]): tuple(map(key, name.split("/")[:-1])) in has
+            was, now = trial.after(asks[:i], start), trial.after(asks[:i + 1], start)
+            yield i, k, {name: data for name, data in was.items() if not there(name)} | {name: data for name, data in now.items() if there(name)}
 
 
 def _plain(asked):
@@ -271,37 +291,27 @@ def _plain(asked):
 def _full(trial, asks, start, whole, k, rest, found):
     """The disk takes nothing at this moment; afterwards it does again."""
     moment = whole.done[k]
-    i, was = moment[0], "right"
-    seen = trial.run([*asks[:i + 1], *rest], start, k, "full", memory=True)
-
-    def wrong(kind, *what):
-        nonlocal was
-        was = "wrong"
-        found("wrong", kind, i, "full", moment, *what)
+    i = moment[0]
+    seen = trial.run([*asks[:i + 1], *rest], start, k, memory=True)
     if len(seen.got) < i + 1 + len(rest):
-        wrong("ends", rest, [(0, seen.why)], [(0, "")])
-        return was
-    left = trial.run(asks[:i + 1], start, k, "full", end=True).files
-    now = trial.answers(rest, left)
+        found("wrong", "ends", i, "full", moment, rest, [(0, seen.why)], [(0, "")])
+        return "wrong"
     if _yes(seen.got[i]):
+        now = trial.answers(rest, trial.run(asks[:i + 1], start, k, end=True).files)
         should = trial.answers(rest, trial.after(asks[:i + 1], start))
         if now != should:
-            wrong("lost", rest, now, should)
-        return was
-    usual = not _yes(whole.got[i])  # it is refused in any case, and may keep that it was, as a wrong password is counted
-    done = trial.run([*asks[:i + 1], *rest], start).got[i + 1:] if usual else None
+            found("wrong", "lost", i, "full", moment, rest, now, should)
+        return "right" if now == should else "wrong"
+    usual = not _yes(whole.got[i])  # it is refused in any case, and may remember that it was, as a wrong password is counted
     should = trial.run([*asks[:i], *rest], start).got[i:]
     live = seen.got[i + 1:]
-    none, all_ = trial.answers(rest, trial.after(asks[:i], start)), trial.answers(rest, trial.after(asks[:i + 1], start)) if usual else None
-    half = now not in (none, all_)
-    if live not in (should, done) and not (half and live == now):  # what it remembers is what is in the files: they are the mistake
-        wrong("remembered", rest, live, should)
-    if half:
-        wrong("kept", rest, now, none)
-    if was == "right" and not usual and (names := [s.name for s, v in seen.memory[i + 1].items() if whole.memory[i].get(s) != v]):
+    if live != should and not (usual and live == trial.run([*asks[:i + 1], *rest], start).got[i + 1:]):
+        found("wrong", "remembered", i, "full", moment, rest, live, should)
+        return "wrong"
+    if not usual and (names := [s.name for s, v in seen.memory[i + 1].items() if whole.memory[i].get(s) != v]):
         found("told", "memory", i, "full", moment, names=", ".join(names))
-        was = "told"
-    return was
+        return "told"
+    return "right"
 
 
 def told(got):
@@ -309,8 +319,7 @@ def told(got):
     out = []
     for f in [*got["wrong"], *got["told"]] if got else ():
         what, mend = SAYS[f["kind"]]
-        doing = f["save"].partition(" ")[0]
-        when = f"{WHEN[f['how']].format(done=DONE[doing])}: " if f["how"] in WHEN else ""
+        when = f"{WHEN[f['how']]}: " if f["how"] in WHEN else ""
         out.append(f"{f['file']}:{f['line']}: {when}{what.format(got=f['got'])}" if f["line"] else f"note: {what}")
         out.append(f"  {f['request']}")
         if f["kind"] not in ("memory", "ends") and f["asked"]:
