@@ -292,10 +292,10 @@ def test_a_click_on_the_stop_goes_to_its_line(tried):
     assert tried[0]["stop"]["at"] == ["stop.naya", 11]
 
 
-def test_a_click_on_the_box_of_a_stop_goes_to_the_function_in_which_it_stops(tried):
+def test_a_click_on_the_box_of_a_stop_goes_to_the_very_line_and_one_on_a_function_to_its_first(tried):
     """The large red box is what somebody presses first."""
     went = [line for file, line in tried[0]["went"] if file == "card.naya"]
-    assert [n for n in ("plan", "read") if any(line.startswith(f"fn {n}(") for line in went)] == ["plan", "read"], went  # read: the small box of a function
+    assert any("/ a.months" in line and not line.startswith("fn ") for line in went) and any(line.startswith("fn read(") for line in went), went
 
 
 def test_the_agent_is_in_the_row_at_the_bottom(tried):

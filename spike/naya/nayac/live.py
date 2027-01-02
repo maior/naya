@@ -210,7 +210,7 @@ class Sight:
         if g:
             does = say(f". Agent: {last['step']}", f". 에이전트: {last['step']}") if last["is"] == "work" and last["step"] else ""
             return {"fn": g["on"], "tone": "bad", "title": say(f"Stops in {called.get(g['on'], name)}", f"{called.get(g['on'], name)}에서 멈춤"), "why": (g.get("cause") or ["", ""])[korean],
-                    "note": say(f"{g['count']} so far", f"지금까지 {g['count']}번") + does, "first": g["first"], "at": g["last"]}
+                    "note": say(f"{g['count']} so far", f"지금까지 {g['count']}번") + does, "first": g["first"], "at": g["last"], "file": g["file"], "line": g["line"]}
         if was:
             now, at = s["heal"]["now"], last["at"] if last["is"] == "hold" else s["heal"]["now"]["at"]
             return {"fn": was, "tone": "held", "title": say(f"Held at {called.get(was, name)}", f"{called.get(was, name)}에서 막음"), "why": now["title"], "note": say("It no longer stops", "이제 멈추지 않습니다"), "first": at, "at": at}

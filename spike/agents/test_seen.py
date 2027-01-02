@@ -79,6 +79,46 @@ def test_a_stop_is_found_by_the_line_of_the_rust_and_stands_first(program, tmp_p
     assert [q["name"] for q in one["requirements"]] == ["R2"]
 
 
+DEEP = SRC.replace("fn half(n: Int) -> Int = 10 / n", """fn half(n: Int) -> Int {
+    let all = 10
+    let one = all / n
+    return one + all % n
+}""").replace('"GET /look" -> Response(404, "")', '"GET /look/{n}" -> Response(200, "${7 / (toInt(n) catch e -> 1)}")')
+
+
+def stop_at(tmp_path, *words, kind="divide", address="GET /half/{}"):
+    """What is told of a stop in the one line of Rust that became of the line with these words."""
+    (tmp_path / "shop.naya").write_text(DEEP, encoding="utf-8")
+    lens = compile_source(DEEP, "shop.naya").lens
+    line = next(n for n, t in enumerate(DEEP.split("\n"), 1) if all(w in t for w in words))
+    rust = next(s for s in lens["stops"] if s["naya_pos"][0] == line)["rust_lines"][0]
+    f = written(tmp_path, answer(1, address, 500, None, event="stop", rust=f"main.rs:{rust}", kind=kind), source=lens["source_id"])
+    return seen.read(tmp_path / "shop.naya", f)["groups"][0]["place"], line
+
+
+def test_a_stop_is_told_with_its_own_line_and_not_with_the_first_of_its_function(tmp_path):
+    got, line = stop_at(tmp_path, "let one")
+    assert got == {"file": "shop.naya", "line": line, "code": "let one = all / n", "fn": "half"}
+    got, line = stop_at(tmp_path, "return one")
+    assert got == {"file": "shop.naya", "line": line, "code": "return one + all % n", "fn": "half"}
+
+
+def test_a_stop_in_the_answer_of_an_address_is_told_there(tmp_path):
+    got, line = stop_at(tmp_path, "GET /look", address="GET /look/{}")
+    assert (got["line"], got["fn"]) == (line, "main")
+
+
+def test_a_stop_that_can_be_of_two_lines_is_told_with_its_function_only(tmp_path):
+    (tmp_path / "shop.naya").write_text(DEEP, encoding="utf-8")
+    p = seen.Program(tmp_path / "shop.naya")
+    two = [s for s in p.lens["stops"] if s["fn"] == "half" and s["kind"] == "divide"]
+    for s in two:
+        s["rust_lines"] = two[0]["rust_lines"]
+    assert len({s["naya_pos"][0] for s in two}) == 2
+    at = {"event": "stop", "address": "GET /half/{}", "rust": f"main.rs:{two[0]['rust_lines'][0]}"}
+    assert p.place(at)["code"] == "fn half(n: Int) -> Int {"
+
+
 def test_an_answer_without_a_throw_points_at_the_line_of_its_address(program, tmp_path):
     one, = seen.read(program, written(tmp_path, answer(1, "GET /look", 404, None)))["groups"]
     assert one["place"] == {"file": "shop.naya", "line": 21, "code": '"GET /look" -> Response(404, "")', "fn": "main"}

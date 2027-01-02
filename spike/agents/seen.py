@@ -59,7 +59,8 @@ class Program:
         return {"file": file, "line": line, "code": self.lines[file][line - 1].strip(), "fn": fn}
 
     def place(self, e):
-        """Where it happened: the line that threw, the function that the line of the Rust belongs to, or the line of the address."""
+        """Where it happened: the line that threw, the line that became the line of Rust that stopped (its function, when that can have been one of
+        several), or the line of the address."""
         if e.get("threw"):
             file, line = e["threw"].rsplit(":", 1)
             return self.at(file, int(line))
@@ -67,7 +68,8 @@ class Program:
             line = int(e["rust"].split(":")[1])
             for n, s in self.fns.items():
                 if n != "main" and s["rust_span"]["start_line"] <= line <= s["rust_span"]["end_line"]:
-                    return self.at(s["naya_file"], s["naya_span"]["start"][0], n)
+                    can = {(x["naya_file"], x["naya_pos"][0]) for x in self.lens["stops"] if x["fn"] == n and line in x["rust_lines"] and e.get("kind") in (x["kind"], "", None)}
+                    return self.at(*(can.pop() if len(can) == 1 else (s["naya_file"], s["naya_span"]["start"][0])), n)
         a = self.addresses.get(e["address"])
         return a and self.at(a["naya_file"], a["naya_pos"][0], a["fn"])
 

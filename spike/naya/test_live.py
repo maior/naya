@@ -219,6 +219,7 @@ def test_a_stop_is_red_at_its_function_and_says_what_may_be_done(kept):
     assert [b["fn"] for b in pay["boxes"] if b["tone"] == "bad"] == ["monthly"] and [b["fn"] for b in pay["boxes"] if b["tone"] == ""] == ["pay", "within"]
     box = pay["box"]  # where, why, how often, and since when, without an AI and without what the customer sent
     assert (box["fn"], box["tone"], box["title"], box["why"]) == ("monthly", "bad", f"Stops in {named(pay, 'monthly')}", "It cannot divide by 0: months was 0")
+    assert (box["file"], box["line"]) == ("card.naya", 14)  # a click on it goes there
     assert "1 so far" in box["note"] and abs(box["at"] - time.time() * 1000) < 20000 and s["ops"]["addresses"][1]["box"] is None
     assert sum(b[2] for b in pay["bars"]) == 1 and len(pay["bars"]) == 60 and sum(map(sum, s["ops"]["addresses"][1]["bars"])) == 0
     assert [x["is"] for x in s["ops"]["trace"]][-1] == "wait" and s["ops"]["trace"][-1]["at"] == box["first"]  # nobody lets it repair: it waits for a person
