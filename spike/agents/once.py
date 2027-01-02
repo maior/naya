@@ -342,7 +342,7 @@ def find(was, settings, env, language="en", build=True, told=lambda step: None, 
 # ---------------------------------------------------------------- telling
 def words(language):
     return {"ko": {"stop": "멈춘 자리", "now": "지금", "then": "고치면", "same": "다른 입력 {n}가지: 멈추지 않던 답은 모두 그대로입니다", "none": "바꿔 볼 입력이 없어, 이 실행만 시험했습니다",
-                   "diff": "다른 입력 {n}가지 가운데 {c}가지에서 답이 달라집니다", "take": "고르기", "ends": "까닭을 말하고 끝납니다", "well": "끝까지 돕니다", "silent": "(더 나오는 글 없음)",
+                   "diff": "다른 입력 {n}가지 가운데 {c}가지에서 답이 달라집니다", "take": "고르기", "ends": "이유를 말하고 끝납니다", "well": "끝까지 돕니다", "silent": "(더 나오는 글 없음)",
                    "again": "고른 것은 옆에 새 파일로 저장됩니다. 프로그램은 다시 돌리지 않습니다", "halt": "여기서 멈춤", "s": "그대로", "f": "멈추던 것이 풀림", "c": "답이 달라짐"},
             "en": {"stop": "Where it stopped", "now": "now", "then": "repaired", "same": "{n} other inputs: every answer that never stopped is the same", "none": "it has no input to change: only this run was tried",
                    "diff": "{c} of {n} other inputs get another answer", "take": "take it", "ends": "ends and says why", "well": "goes on to the end", "silent": "(prints no more)",

@@ -139,11 +139,11 @@ WORDS = {
            "by": {"fromJson": "what was sent cannot be read", "pickJson": "what was sent cannot be read", "toInt": "a number was expected", "parseTime": "a time was expected", "readFile": "a file cannot be read", "listFiles": "a folder cannot be read", "writeFile": "a file cannot be written", "appendFile": "a file cannot be written", "removeFile": "a file cannot be removed", "httpGet": "another server did not answer", "httpSend": "another server did not answer"}},
     "ko": {"urgent": "급함", "warning": "주의", "info": "알림", "refused": "{what}: 거절이 평소보다 훨씬 많습니다 ({count}건)", "all": "{what}: 들어오는 요청이 모두 거절되고 있습니다 ({count}건)",
            "slow": "{what}: 느린 답이 평소보다 훨씬 많습니다 ({count}건)", "stop": "{what}: 처리하다가 멈췄습니다 ({count}건)", "over": "{what}: 다시 잘 됩니다",
-           "mended": "{what}: 에이전트가 스스로 멈춤을 막았습니다. 멈추던 요청은 이제 까닭을 말하며 거절합니다. 어떻게 답할지는 그림에서 골라 주세요",
-           "still": "    같은 줄에서 다른 까닭으로는 아직 멈출 수 있습니다. 그때 에이전트가 다시 봅니다",
-           "started": "서버 감시를 시작했습니다.", "ended": "서버가 꺼졌습니다.", "gone": "서버가 갑자기 꺼졌습니다. 까닭은 남기지 못했습니다.", "try": "시험 알림입니다. 알림이 여기로 옵니다.",
+           "mended": "{what}: 에이전트가 스스로 멈춤을 막았습니다. 멈추던 요청은 이제 이유를 말하며 거절합니다. 어떻게 답할지는 그림에서 골라 주세요",
+           "still": "    같은 줄에서 다른 원인으로는 아직 멈출 수 있습니다. 그때 에이전트가 다시 봅니다",
+           "started": "서버 감시를 시작했습니다.", "ended": "서버가 꺼졌습니다.", "gone": "서버가 갑자기 꺼졌습니다. 원인은 남기지 못했습니다.", "try": "시험 알림입니다. 알림이 여기로 옵니다.",
            "full": "기록이 가득 찼습니다(10 MB). 이제부터 거절되는 것은 보이지 않습니다. 새 기록으로 서버를 다시 실행해 주세요.",
-           "many": "알림이 너무 많습니다. 한 시간 동안은 그림에서만 알립니다.", "where": "    {function}, {file} {line}번째 줄", "file": "    {file} {line}번째 줄", "since": "    {since}부터", "why": "    까닭: {why}", "nowhere": "프로그램까지 가지 않은 요청",
+           "many": "알림이 너무 많습니다. 한 시간 동안은 그림에서만 알립니다.", "where": "    {function}, {file} {line}번째 줄", "file": "    {file} {line}번째 줄", "since": "    {since}부터", "why": "    이유: {why}", "nowhere": "프로그램까지 가지 않은 요청",
            "by": {"fromJson": "보낸 내용을 읽지 못함", "pickJson": "보낸 내용을 읽지 못함", "toInt": "숫자가 아님", "parseTime": "시각이 아님", "readFile": "파일을 읽지 못함", "listFiles": "폴더를 읽지 못함", "writeFile": "파일에 쓰지 못함", "appendFile": "파일에 쓰지 못함", "removeFile": "파일을 지우지 못함", "httpGet": "다른 서버가 답하지 않음", "httpSend": "다른 서버가 답하지 않음"}},
 }
 

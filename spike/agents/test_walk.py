@@ -33,7 +33,7 @@ def test_every_step_is_told_once_until_it_is_stopped():
 def test_a_line_that_can_still_stop_is_not_told_as_done(still):
     done = state({"K": {"step": "done"}}, None, {**BY, "still": still})
     _, last = walked(state(), state({"K": {"step": "done"}}, "build"), done)
-    assert last["walk"]["end"] == "done" and ("another way" in last["en"]["say"], "다른 까닭" in last["ko"]["say"]) == (still, still)
+    assert last["walk"]["end"] == "done" and ("another way" in last["en"]["say"], "다른 원인" in last["ko"]["say"]) == (still, still)
 
 
 def test_a_repair_of_another_stop_is_not_taken_for_this_one():

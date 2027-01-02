@@ -50,7 +50,7 @@ SHELVES = [
         ("agents", "spike/agents/README.md", "Naya Agents 쓰기", "서버의 기록을 묶어 보는 방법"),
         ("agents-design", "docs/agents-design.md", "Naya Agents 설계", "함께 켜지는 그림, 역할, 만드는 순서와 결과"),
         ("agents-together", "docs/agents-together-design.md", "AI를 컴파일과 실행에 결합하기", "분석, 견본의 결과, 제안하는 순서"),
-        ("agents-explain", "docs/agents-explain-design.md", "멈춘 까닭과 고칠 안", "AI의 말을 돌려 보고 보여 주는 방법과 잰 값"),
+        ("agents-explain", "docs/agents-explain-design.md", "멈춘 원인과 고칠 안", "AI의 말을 돌려 보고 보여 주는 방법과 잰 값"),
         ("agents-swap", "docs/agents-swap-design.md", "장부째 바꿔 끼우기", "도는 서버를 고친 것으로 바꾸고 되돌리는 방법과 잰 값"),
         ("agent-fn", "docs/agent-fn-design.md", "업무를 맡는 agent fn", "AI가 할 수 있는 일의 끝을 프로그램이 정하는 문법과 잰 값"),
         ("agents-architecture", "docs/naya-agents.html", "Naya Agents 아키텍처", "실행을 지켜보는 별도 제품의 그림"),

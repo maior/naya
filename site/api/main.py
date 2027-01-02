@@ -105,5 +105,5 @@ def run(program: Program):
         return {"kind": "stopped", "why": why, "output": "", "rust": ""}
     if p.returncode:
         print(out["stderr"].decode("utf-8", "replace"), file=sys.stderr)
-        raise HTTPException(500, "Naya가 이 프로그램을 처리하지 못했습니다. 사이트를 띄운 터미널에 까닭이 적혀 있습니다.")
+        raise HTTPException(500, "Naya가 이 프로그램을 처리하지 못했습니다. 사이트를 띄운 터미널에 이유가 적혀 있습니다.")
     return json.loads(out["stdout"])

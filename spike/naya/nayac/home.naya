@@ -123,7 +123,7 @@ fn trouble(f: Facts, r: Running) -> String {
 // req R7: What stopped is told with its place and its reason. It is never run again from here: it may have sent something already.
 fn broke(f: Facts, r: Run) -> String {
     if r.where == "" {
-        return say(f, "지난번에 돌다가 멈췄습니다. 까닭은 알 수 없습니다", "stopped in its last run, and Naya does not know why")
+        return say(f, "지난번에 돌다가 멈췄습니다. 원인은 알 수 없습니다", "stopped in its last run, and Naya does not know why")
     }
     return "${r.where}: ${r.why}"
 }

@@ -147,7 +147,7 @@ def state(file, out, code, korean):
             return s | {"title": say("Not run yet", "아직 돌리지 않았습니다"), "say": say("Press the run button above the code", "코드 위의 실행 단추를 누르세요"), "foot": say("Agent: waiting", "에이전트: 기다리는 중")}
         if s["kind"] == "server":
             return s | {"title": say("The server is off", "서버가 꺼졌습니다"), "say": say("Its last words are in the terminal below", "마지막에 한 말은 아래 터미널에 있습니다"), "foot": say("Agent: waiting", "에이전트: 기다리는 중")}
-        return s | {"title": say("It did not run to its end", "끝까지 돌지 않았습니다"), "say": say("Why is in the terminal below", "까닭은 아래 터미널에 있습니다"), "foot": say("Agent: waiting", "에이전트: 기다리는 중")}
+        return s | {"title": say("It did not run to its end", "끝까지 돌지 않았습니다"), "say": say("Why is in the terminal below", "원인은 아래 터미널에 있습니다"), "foot": say("Agent: waiting", "에이전트: 기다리는 중")}
     return ended(s, r, last[0], home.noted(out / home.LAST), file, out, say)
 
 
@@ -155,12 +155,12 @@ def ended(s, r, last, n, file, out, say):
     if last["kind"] == "well":
         return s | {"tone": "ok", "title": say("It ended well", "잘 끝났습니다"), "say": say("It stopped nowhere", "멈춘 곳이 없습니다"), "foot": say("Agent: it ended well", "에이전트: 잘 끝났습니다")}
     if last["kind"] == "own":
-        return s | {"tone": "bad", "title": say(f"The program ended itself with {last['code']}", f"프로그램이 스스로 {last['code']}번으로 끝냈습니다"), "say": say("Why is in the terminal below", "까닭은 아래 터미널에 있습니다"), "foot": say("Agent: it ended itself", "에이전트: 프로그램이 스스로 끝냈습니다")}
+        return s | {"tone": "bad", "title": say(f"The program ended itself with {last['code']}", f"프로그램이 스스로 {last['code']}번으로 끝냈습니다"), "say": say("Why is in the terminal below", "원인은 아래 터미널에 있습니다"), "foot": say("Agent: it ended itself", "에이전트: 프로그램이 스스로 끝냈습니다")}
     if not last["where"]:
         return s | {"tone": "bad", "title": say("It stopped", "멈췄습니다"), "say": say("Naya does not know where", "멈춘 자리는 알 수 없습니다"), "foot": say("Agent: it stopped", "에이전트: 멈췄습니다")}
     where = Path(n.get("in") or file).name
     s |= {"tone": "bad", "title": say(f"It stopped: {n['fn']}, line {n['line']} of {where}", f"멈췄습니다: {n['fn']}, {where} {n['line']}번 줄"), "say": last["why"], "stop": n["fn"], "line": n["line"], "file": n.get("in") or file.name,
-          "map": drawn(r, n["fn"], tuple(n["way"])), "foot": say("Agent: found why it stopped", "에이전트: 멈춘 까닭을 찾았습니다")}
+          "map": drawn(r, n["fn"], tuple(n["way"])), "foot": say("Agent: found why it stopped", "에이전트: 멈춘 원인을 찾았습니다")}
     try:
         of = settings(file)
     except (project.ProjectError, OSError) as e:
@@ -185,11 +185,11 @@ def tested(s, out, code, say):
     except (AttributeError, KeyError, TypeError):
         if code is None:
             return s | {"title": say("A part for other programs", "다른 프로그램이 부르는 부품입니다"), "say": say("The run button runs its tests", "실행 단추를 누르면 시험을 돌립니다"), "foot": say("Agent: waiting", "에이전트: 기다리는 중")}
-        return s | {"title": say("The tests did not run", "시험을 돌리지 못했습니다"), "say": say("Why is in the terminal below", "까닭은 아래 터미널에 있습니다"), "foot": say("Agent: waiting", "에이전트: 기다리는 중")}
+        return s | {"title": say("The tests did not run", "시험을 돌리지 못했습니다"), "say": say("Why is in the terminal below", "원인은 아래 터미널에 있습니다"), "foot": say("Agent: waiting", "에이전트: 기다리는 중")}
     bad = sum(not t["pass"] for t in s["tests"])
     if bad or code:
         return s | {"tone": "bad", "title": say(f"{bad} of {len(s['tests'])} tests failed", f"시험 {len(s['tests'])}개 가운데 {bad}개가 틀렸습니다") if bad else say("It could not be checked", "확인하지 못했습니다"),
-                    "say": say("Repair it before another program uses it", "다른 프로그램이 쓰기 전에 고치세요") if bad else say("Why is in the terminal below", "까닭은 아래 터미널에 있습니다"), "foot": say("Agent: a test failed", "에이전트: 틀린 시험이 있습니다") if bad else say("Agent: waiting", "에이전트: 기다리는 중")}
+                    "say": say("Repair it before another program uses it", "다른 프로그램이 쓰기 전에 고치세요") if bad else say("Why is in the terminal below", "원인은 아래 터미널에 있습니다"), "foot": say("Agent: a test failed", "에이전트: 틀린 시험이 있습니다") if bad else say("Agent: waiting", "에이전트: 기다리는 중")}
     if not s["tests"]:
         return s | {"title": say("It builds, and has no test yet", "잘 지어집니다. 아직 시험이 없습니다"), "say": say("Its tests are a main that calls its functions, with // test lines", "함수를 부르는 main과 // test 줄이 시험입니다"), "foot": say("Agent: nothing to test", "에이전트: 돌릴 시험이 없습니다")}
     return s | {"tone": "ok", "title": say("Every test passed", "시험이 모두 맞습니다"), "say": say("Other programs can call it", "다른 프로그램이 부르는 부품입니다"), "foot": say("Agent: every test passed", "에이전트: 시험이 모두 맞습니다")}

@@ -104,7 +104,7 @@ def bad(begin, n, own=None, **more):
 
 
 # ---- what is sent, and to whom
-@pytest.mark.parametrize("language, words", [("en", "another way"), ("ko", "다른 까닭")])
+@pytest.mark.parametrize("language, words", [("en", "another way"), ("ko", "다른 원인")])
 def test_an_alert_does_not_say_that_all_is_held_when_it_can_still_stop(language, words):
     item = {"what": "Pay", "address": "POST /pay", "count": 1, "all": False, "file": None, "line": None, "function": None, "since": 0, "why": None}
     said = {still: alerts.text({"level": "warning", "event": "mended", "program": "p", "items": [{**item, "still": still}]}, language) for still in (True, False)}
@@ -374,7 +374,7 @@ def test_a_record_of_yesterday_tells_nobody(program):
 def test_a_message_says_why_in_the_words_of_the_program_or_of_the_language():
     g = {"what": "Pay", "address": "POST /", "count": 14, "all": True, "file": "a.naya", "line": 3, "function": "pay", "since": 1000}
     alert = {"level": "urgent", "event": "refused", "program": "a.naya", "items": [{**g, "why": "over the limit"}]}
-    assert "\n    why: over the limit\n" in alerts.text(alert, "en") and "\n    까닭: over the limit\n" in alerts.text(alert, "ko")
+    assert "\n    why: over the limit\n" in alerts.text(alert, "en") and "\n    이유: over the limit\n" in alerts.text(alert, "ko")
     alert["items"][0]["why"] = None
     assert "why" not in alerts.text(alert, "en") and "Pay" in alerts.text(alert, "en")
 

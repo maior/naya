@@ -94,7 +94,7 @@ def judged(all_, say):
         if c["build"] == "no":
             c["why"] = say(f"line {a['error']['line']}", f"{a['error']['line']}번 줄") if "error" in a else ""
         if a["what"] == "test":
-            c |= {"tests": a.get("tests"), "faults": a.get("faults"), "else": None if a["ok"] else a.get("why") or say("The command said why", "까닭은 명령이 낸 글에 있습니다")}
+            c |= {"tests": a.get("tests"), "faults": a.get("faults"), "else": None if a["ok"] else a.get("why") or say("The command said why", "원인은 명령이 낸 글에 있습니다")}
     if not codes:
         return None
     some, disk, rows, there = codes[-ROWS:], any(c["faults"] for c in codes[-ROWS:]), [], set()
@@ -202,7 +202,7 @@ def wrong(a, r, file, text, say):
         return say("It cannot be built", "지을 수 없습니다"), {"fns": [fn] if fn else [], "title": say("Cannot be built at \0", "\0에서 지을 수 없음") if fn else say("Cannot be built", "지을 수 없음"), "why": why if where else f"{e['file']}, {why}", "note": ""}, fn
     bad = [t for t in a.get("tests", []) if not t["pass"]]
     if not bad:
-        return say("It could not be tested", "시험하지 못했습니다"), {"fns": [], "title": say("Not tested", "시험하지 못함"), "why": a.get("why") or say("The command said why", "까닭은 명령이 낸 글에 있습니다"), "note": ""}, None
+        return say("It could not be tested", "시험하지 못했습니다"), {"fns": [], "title": say("Not tested", "시험하지 못함"), "why": a.get("why") or say("The command said why", "원인은 명령이 낸 글에 있습니다"), "note": ""}, None
     t, n = bad[0], len(a["tests"])
     of = next((x["requirement"] for x in r.lens["tests"] if x["id"] == t["id"]), None) if r else None
     q = next((q for q in r.lens["requirements"] if q["id"] == of), None) if of else None
@@ -220,4 +220,4 @@ def ran(s, last, record, file, korean, say):
         t = panel.state(file, out, last.get("code", 0), korean)
         if t["stop"] or t["tone"] == "ok":
             return {k: t[k] for k in ("tone", "title", "say", "stop", "line", "file", "hint", "question", "options", "button")}
-    return {"tone": "ok", "title": say("It ended well", "잘 끝났습니다"), "say": ""} if last["ok"] else {"tone": "bad", "title": say("It did not end well", "잘 끝나지 않았습니다"), "say": say("The command said why", "까닭은 명령이 낸 글에 있습니다")}
+    return {"tone": "ok", "title": say("It ended well", "잘 끝났습니다"), "say": ""} if last["ok"] else {"tone": "bad", "title": say("It did not end well", "잘 끝나지 않았습니다"), "say": say("The command said why", "원인은 명령이 낸 글에 있습니다")}

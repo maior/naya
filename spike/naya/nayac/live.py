@@ -143,7 +143,7 @@ class Sight:
             hint.append(say(f"The chosen answer is in {self.file.name} now: the next start answers like this too", f"고른 답이 {self.file.name}에 남았습니다. 다시 실행해도 이렇게 답합니다") if give["sure"] else
                         say(f"The requirement is in {self.file.name} now. The answers were not compared", f"요구사항이 {self.file.name}에 남았습니다. 답은 비교하지 못했습니다"))
         if held and now.get("still"):
-            hint.append(say("It can still stop in the same line in another way: when it does, the agent looks again", "같은 줄에서 다른 까닭으로는 아직 멈출 수 있습니다. 그때 에이전트가 다시 봅니다"))
+            hint.append(say("It can still stop in the same line in another way: when it does, the agent looks again", "같은 줄에서 다른 원인으로는 아직 멈출 수 있습니다. 그때 에이전트가 다시 봅니다"))
         if text and not kept:
             hint.append(say(f"It is in the file {text}", f"{text} 파일에 두었습니다"))
         if wrong:

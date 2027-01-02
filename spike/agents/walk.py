@@ -7,7 +7,7 @@ STEPS = ("saw", "ask", "try", "build", "hand")
 AT = {"ask": 1, "try": 2, "build": 2}  # of a job of mend.py; its last step still tries the repairs, now with rustc
 KOREAN = {"steps": ["멈춤을 봄", "AI에게 물음", "시험하고 증명", "고친 서버 짓기", "바꿔 끼우기"],
           "now": ["멈춤을 봤습니다", "왜 멈추는지 AI에게 묻고 있습니다", "고친 것을 시험하고 안전한지 증명하고 있습니다", "고친 서버를 짓고 있습니다", "손님을 끊지 않고 바꿔 끼우고 있습니다"],
-          "again": "증명되지 않아 까닭을 알려 주고 한 번 더 묻고 있습니다", "watch": "지켜보고 있습니다"}
+          "again": "증명되지 않아 이유를 알려 주고 한 번 더 묻고 있습니다", "watch": "지켜보고 있습니다"}
 ENGLISH = {"steps": ["Saw the stop", "Asks the AI", "Tries and proves", "Builds the server", "Puts it in"],
            "now": ["saw a stop", "asking the AI why it stops", "trying the repair and proving that it is safe", "building the repaired server", "putting it in, without cutting anybody off"],
            "again": "not proved: saying why, and asking once more", "watch": "watching"}
@@ -22,8 +22,8 @@ def says(w, korean):
     t, seconds = words(korean), w["until"] and max(1, round((w["until"] - w["since"]) / 1000))
     if w["end"] == "done":
         if w["still"]:
-            return f"{seconds}초 만에 막았습니다. 같은 줄에서 다른 까닭으로 멈추면 다시 보겠습니다" if korean else f"stopped the stopping after {seconds} s. If it stops there in another way, the agent looks again"
-        return f"{seconds}초 만에 막았습니다. 멈추던 요청만 까닭을 말하며 거절합니다" if korean else f"stopped the stopping after {seconds} s: only what stopped the server is refused, with a reason"
+            return f"{seconds}초 만에 막았습니다. 같은 줄에서 다른 원인으로 멈추면 다시 보겠습니다" if korean else f"stopped the stopping after {seconds} s. If it stops there in another way, the agent looks again"
+        return f"{seconds}초 만에 막았습니다. 멈추던 요청만 이유를 말하며 거절합니다" if korean else f"stopped the stopping after {seconds} s: only what stopped the server is refused, with a reason"
     if w["end"] and not w["found"]:
         return "고칠 방법을 찾지 못했습니다. 그림에서 무엇이 멈추는지 보세요" if korean else "found no repair: see in the picture what stops it"
     if w["end"] and not w["own"]:

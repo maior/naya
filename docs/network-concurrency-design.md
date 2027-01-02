@@ -211,7 +211,7 @@ fn products(path: String) -> List<Product> throws reads only checked by areSound
 구현하며 정한 것(X4-1)
 
 - 렌즈의 `addresses`에 `reads`, `sets`(서버 변수), `files`, `outside`(`reads` 또는 `changes`), `promised`를 둔다. 부르는 함수와 `checked by` 함수까지 따라간다.
-- 어느 주소도 바꾸지 않는 변수는 `reads`에 적지 않는다. 모든 요청에 같은 값이라 기다릴 까닭이 없다.
+- 어느 주소도 바꾸지 않는 변수는 `reads`에 적지 않는다. 모든 요청에 같은 값이라 기다릴 이유가 없다.
 - 라이브러리는 파일도 만질 수 있다. 약속이 없으면 `files`와 `outside`를 모두 바꾸고, 있으면 둘 다 읽는다고 본다.
 - `httpGet`은 `outside`를 읽고 `httpSend`는 바꾼다. 화면에 찍기(`print`)와 시계는 X4-2에서 정했다(아래).
 - `reads only`여도 라이브러리가 멈추면 서버를 끝낸다. 약속은 겹쳐도 되는지를 정할 때만 쓴다.
