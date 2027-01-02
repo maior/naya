@@ -7,6 +7,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 
 exports.run = async () => {
   const seen = {}, clip = process.env.NAYA_NO_CLAUDE ? await vscode.env.clipboard.readText() : null; // of the person at this computer: it is put back, and never written down
+  vscode.window.onDidChangeTextEditorSelection(e => { (seen.went ||= []).push([path.basename(e.textEditor.document.uri.fsPath), e.textEditor.document.lineAt(e.selections[0].active.line).text.trim()]); });
   try {
     const dir = process.env.NAYA_WORK, turns = process.env.NAYA_TURNS;
     const ext = vscode.extensions.all.find(e => e.packageJSON.name === "naya-lang");

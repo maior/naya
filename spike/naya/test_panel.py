@@ -237,6 +237,32 @@ def test_from_a_real_run_to_the_picture(at):
         assert (p.returncode, s["tone"], [t["pass"] for t in s["tests"]]) == (code, tone, passed), p.stdout + p.stderr
 
 
+@needs_rust
+def test_an_editor_without_a_folder_names_the_one_in_which_the_program_runs(tmp_path):
+    """VS Code starts nothing outside the home folder when no folder is open: the editor says where the program belongs."""
+    shop, other = tmp_path / "my shop", tmp_path / "other"
+    shop.mkdir()
+    other.mkdir()
+    (shop / "price.txt").write_text("12000", encoding="utf-8")
+    (shop / "p.naya").write_text('fn main() throws {\n    writeFile("seen.txt", readFile("price.txt")?)?\n}\n', encoding="utf-8")
+    words = panel.state(shop / "p.naya", tmp_path / "out", None, False)["words"]
+    run = lambda *more: subprocess.run([sys.executable, str(HERE / "naya.py"), *words, *more], cwd=other, stdin=subprocess.DEVNULL, capture_output=True, encoding="utf-8", check=False)
+    assert run().returncode != 0 and not (shop / "seen.txt").exists()  # it looks where the command was given
+    p = run("--at", str(shop))
+    assert p.returncode == 0 and (shop / "seen.txt").read_text(encoding="utf-8") == "12000", p.stderr
+    assert list(other.iterdir()) == []
+    p = run("--at", str(tmp_path / "gone"))
+    assert p.returncode == 1 and "gone" in p.stderr and "Traceback" not in p.stderr
+    assert run("--at").returncode == 2  # a folder is missing
+
+
+def test_the_editor_is_told_that_the_folder_can_be_named(at):
+    """(at) else an editor that is newer than the compiler would say a word that it does not know."""
+    for src in (SHARE, SERVER, PART, "fn main() {\n    print(nothing)\n}\n"):
+        file, out = at(src)
+        assert panel.state(file, out, None, False)["at"] == str(file.resolve().parent)
+
+
 def test_a_stop_in_another_file_names_that_file(at):
     Path("lib.naya").write_text("fn part(n: Int) -> Int = 6 / n\n")
     file, out = at('import lib\n\nfn main() {\n    print("${part(args().size)}")\n}\n')

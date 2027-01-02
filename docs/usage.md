@@ -1878,10 +1878,10 @@ asked for, what holds, what does not, and what is theirs to decide.
 3. Open a sample. Errors are underlined while you type; hover over `tasks` in `todo.naya` to see what the compiler decided about it.
 4. The play button at the top right runs the file and opens a picture beside the code: the functions, how the run went, and what
    Naya's agent found. A program that stopped shows where, why and the way there, and its line is marked. What the program prints
-   is in the terminal below. If you close the picture it stays closed; a click on the agent in the bar at the bottom opens it again.
+   is in the terminal below. It works for a single file without an open folder too: the program runs in the folder of the file. If you close the picture it stays closed; a click on the agent in the bar at the bottom opens it again.
 5. If you chose an AI (`naya ai`), the button "Find what may be done" in the picture does what `naya why` does. Your file stays as it is.
 6. While a server runs, the picture shows the way of a request through your functions, a dot for each one that comes (some of them when there are many), the last five
-   minutes, and the steps of the agent. A function that stops turns red. When the agent [holds it](#let-the-agent-stop-the-stopping-by-itself),
+   minutes, and the steps of the agent. A function that stops turns red, with the reason in a box; a click on either goes to its code. When the agent [holds it](#let-the-agent-stop-the-stopping-by-itself),
    it turns green, and you choose another answer or go back right there. The server is replaced only after you confirm.
 7. "Naya: Open Result Page" opens the page of a verification.
 8. The agent in VS Code is offered the same tools as in section 6.

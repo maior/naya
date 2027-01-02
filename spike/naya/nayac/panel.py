@@ -109,7 +109,7 @@ def library(file):
 
 
 def blank(file, out, korean, running=False):
-    return {"kind": "once", "korean": korean, "name": file.name, "words": ["run", str(file), "--out", str(out)], "tone": "wait", "title": "", "say": "", "foot": "", "file": file.name, "line": None, "stop": None,
+    return {"kind": "once", "korean": korean, "name": file.name, "words": ["run", str(file), "--out", str(out)], "at": str(file.resolve().parent), "tone": "wait", "title": "", "say": "", "foot": "", "file": file.name, "line": None, "stop": None,
             "map": None, "tests": [], "bars": [], "button": None, "hint": "", "question": "", "options": [], "ops": None, "busy": False, "kept": False, "making": None, "running": running}
 
 

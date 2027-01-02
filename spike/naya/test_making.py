@@ -56,7 +56,7 @@ def seen(name="pay.naya", korean=False):
 
 def plain(s):
     """Without the times, and without the place."""
-    return {k: v for k, v in s.items() if k != "words"} | {"making": s["making"] | {"tries": [{k: v for k, v in t.items() if k != "took"} for t in s["making"]["tries"]]}}
+    return {k: v for k, v in s.items() if k not in ("words", "at")} | {"making": s["making"] | {"tries": [{k: v for k, v in t.items() if k != "took"} for t in s["making"]["tries"]]}}
 
 
 # ---------------------------------------------------------------- the record

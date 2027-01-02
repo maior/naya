@@ -289,6 +289,17 @@ def main(argv=None):
         from . import alongside
         argv = [a for a in argv if a != "--held"]
         alongside.hold()
+    if argv[:1] in (["run"], ["verify"]) and "--at" in argv:
+        k = argv.index("--at")
+        if k + 1 == len(argv):
+            print("--at needs a folder", file=sys.stderr)
+            return 2
+        try:
+            os.chdir(argv[k + 1])
+        except OSError as e:
+            print(f"cannot go to {argv[k + 1]}: {e.strerror}", file=sys.stderr)
+            return 1
+        argv = argv[:k] + argv[k + 2:]
     if argv[:1] == ["add"]:
         from .fetch import main as add
         return add(argv[1:])
@@ -326,6 +337,7 @@ def main(argv=None):
               "       naya.py why NAME|FILE.naya [--keep N]   what may be done about a program that has stopped: asks the chosen AI, and tries what it says\n"
               "       naya.py run --calls FILE.naya   put in the requests of the '// call' comments and the answers of FILE.web/, open no connection\n"
               "       naya.py run --alone ..   a server without the picture and the agent that come with it\n"
+              "       naya.py run|verify .. --at DIR   for an editor: as if the command was given in that folder\n"
               "       naya.py home [--no-open]   what runs, what the agent did and what needs you, as a picture in the browser\n"
               "       naya.py home|run .. --held   for an app that starts it: it ends when its stdin closes\n"
               "       naya.py panel FILE.naya --out DIR   for an editor that starts it: what it shows beside the code",

@@ -162,6 +162,10 @@ class Eyes(threading.Thread):
         self.frame(lambda x: "running" in x["title"])
         self.answers = [self.pay({**PAID, "id": f"P{n}"}) for n in range(5)] + [self.pay(ZERO)]
         self.look("red", lambda x: any(b[5] == "bad" for b in x["boxes"]) and x["ends"].get("good"))  # a stop is written down at once, the answers once a second
+        self.frame().click("#box")
+        time.sleep(1)
+        self.frame().click(".node[data-fn=read]")
+        time.sleep(1)
         self.look("held", lambda x: x["title"].startswith("Held") and x["choice"], 900)  # it builds and proves: on a busy computer that takes more than half a minute
         self.answers.append(self.pay(ZERO))
         self.press("#choice section:not(.on) .do", "swapped", lambda x: x["title"] == "It is running")
@@ -286,6 +290,12 @@ def test_a_repair_is_found_and_kept_with_two_clicks_and_the_program_is_not_run_a
 
 def test_a_click_on_the_stop_goes_to_its_line(tried):
     assert tried[0]["stop"]["at"] == ["stop.naya", 11]
+
+
+def test_a_click_on_the_box_of_a_stop_goes_to_the_function_in_which_it_stops(tried):
+    """The large red box is what somebody presses first."""
+    went = [line for file, line in tried[0]["went"] if file == "card.naya"]
+    assert [n for n in ("plan", "read") if any(line.startswith(f"fn {n}(") for line in went)] == ["plan", "read"], went  # read: the small box of a function
 
 
 def test_the_agent_is_in_the_row_at_the_bottom(tried):

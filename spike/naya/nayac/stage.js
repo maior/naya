@@ -19,7 +19,7 @@ function stage(a,t){const root=$('stage'),w=root.clientWidth||$('flow').clientWi
   const node=(b,i,l,top,ww,h)=>{const e=el(b.fn==' '?'div':'button',`node ${i===hi?x.tone:live?hi>=0&&i>hi&&x.tone!='warn'?'dim':'':'off'}`);e.append(el('span','',b.name));if(b.fn!=' '){e.dataset.fn=b.fn;e.dataset.k='fn '+b.fn;e.title=`${b.name}\n${t.line}`;e.onclick=()=>open(b)}put(e,l,top,ww,h)};
   const end=(k,n,l,top,ww,hot)=>{const e=el('div','end '+(hot?x.tone:live&&(n||k=='good')&&!(hi>=0&&x.tone=='bad'&&k!='stop')?'':'off'),t[k]);e.dataset.end=k;if(O.trace.length)e.append(el('b','',n.toLocaleString()));put(e,l,top,ww,flat?28:26)};
   const way=(key,d,hot)=>{const g=`data-w="${safe(key)}" ${rest}`;hot?front.push(line(d,ink,3.2,g)):back.push(line(d,'var(--line)',2.2,g))};
-  const box=(l,top,ww)=>{const e=el('div',x.tone);e.id='box';e.append(el('b','',x.title));if(x.why)e.append(el('span','',x.why));e.append(el(x.why?'span':'p',x.why?'':'mute',x.note));put(e,l,top,ww);return e.offsetHeight};
+  const box=(l,top,ww)=>{const b=a.boxes.find(b=>b.fn===x.fn),e=el(b?'button':'div',x.tone);e.id='box';if(b){e.dataset.k='box';e.title=t.line;e.onclick=()=>open(b)}e.append(el('b','',x.title));if(x.why)e.append(el('span','',x.why));e.append(el(x.why?'span':'p',x.why?'':'mute',x.note));put(e,l,top,ww);return e.offsetHeight};
   let H,from=null;
   if(flat){const ew=Math.max(need,Math.min(150,w/(m+1)-20)),nw=Math.min(150,(w-ew)/m-20),nh=42,y=72,right=w-ew-1,at=i=>nw/2+1+i*(right-1)/m,up=y-52,low=y+52;H=low+16;
     const rail={held:i=>`M${at(i)} ${y-nh/2}V${up+8}q0 -8 8 -8H${right}`,stop:i=>`M${at(i)+nw/4} ${y+nh/2}V${low-8}q0 8 8 8H${right}`};

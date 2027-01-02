@@ -3,6 +3,7 @@ const vscode = require("vscode");
 const { execFile, spawn } = require("child_process");
 const { createHash, randomBytes } = require("crypto");
 const fs = require("fs");
+const os = require("os");
 const path = require("path");
 
 const compiler = () => vscode.workspace.getConfiguration("naya").get("path") || "naya";
@@ -289,8 +290,11 @@ async function run() {
   const mine = shown;
   if (state && !memory.get("closed")) mine.open();
   else if (!state) tooOld();
-  const words = state ? state.words : ["run", file, "--out", mine.out];
-  const task = new vscode.Task({ type: "naya" }, vscode.TaskScope.Workspace, path.basename(file), "naya", new vscode.ProcessExecution(compiler(), words, { cwd: path.dirname(file), env: { NAYA_MAKING: "off" } })); // this picture is told by itself
+  const words = state ? [...state.words] : ["run", file, "--out", mine.out];
+  // without a folder VS Code says that a program outside the home folder has ended, and starts it all the same: the compiler goes there itself
+  const at = !vscode.workspace.workspaceFolders?.length && state?.at;
+  if (at) words.push("--at", at);
+  const task = new vscode.Task({ type: "naya" }, vscode.TaskScope.Workspace, path.basename(file), "naya", new vscode.ProcessExecution(compiler(), words, { cwd: at ? os.homedir() : path.dirname(file), env: { NAYA_MAKING: "off" } })); // this picture is told by itself
   mine.tell({ began: true });
   const listening = [];
   const over = code => {
