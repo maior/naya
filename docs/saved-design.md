@@ -1,6 +1,6 @@
 # 저장한 것은 남는다: 서버가 파일을 쓰는 방법 (설계와 결과)
 
-상태: **만들었다(2027-01-02, 다음 버전).** 요청을 받으면서 `writeFile`, `appendFile`, `removeFile`을 쓰는 프로그램은 모두 이렇게 저장한다. 고를 것도, 적을 것도 없다. 코드는 `spike/naya/nayac/saved.py`, 시험은 `spike/naya/test_saved.py`.
+상태: **만들었다(2027-01-02, 0.32.0).** 요청을 받으면서 `writeFile`, `appendFile`, `removeFile`을 쓰는 프로그램은 모두 이렇게 저장한다. 고를 것도, 적을 것도 없다. 코드는 `spike/naya/nayac/saved.py`, 시험은 `spike/naya/test_saved.py`.
 
 ## 왜
 
