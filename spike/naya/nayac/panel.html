@@ -33,9 +33,10 @@ main{position:relative}#thread{position:absolute;inset:0;width:100%;height:100%;
 </style></head><body><main>
 <button id="head" aria-live="polite"></button>
 <div id="promises" hidden></div><div id="tabs" hidden></div><div id="flow" hidden><div id="stage"></div><div id="key" class="key"></div><div id="why"></div></div>
+<div id="map" tabindex="-1"></div><div id="wrong" hidden></div><div id="judge" hidden></div>
 <div id="choice" class="sheet" hidden></div><div id="askai" hidden></div><div id="give" class="sheet" hidden></div>
 <div id="agent" hidden></div><div id="numbers" hidden></div>
-<div id="map" tabindex="-1"></div><div id="wrong" hidden></div><div id="tries" hidden></div><div id="tests"></div><h2 id="ask"></h2><div id="ways" class="two"></div><p id="hint" class="mute" role="status"></p><button id="act" class="do"></button><button id="web" hidden></button><svg id="thread" aria-hidden="true"></svg>
+<div id="tries" hidden></div><div id="tests"></div><h2 id="ask"></h2><div id="ways" class="two"></div><p id="hint" class="mute" role="status"></p><button id="act" class="do"></button><button id="web" hidden></button><svg id="thread" aria-hidden="true"></svg>
 </main><script nonce="naya">
 /*stage.js*/
 const vs=acquireVsCodeApi(),$=i=>document.getElementById(i),calm=matchMedia('(prefers-reduced-motion:reduce)');
@@ -62,12 +63,12 @@ function names(m,t){const d=el('div','names');d.append(...m.boxes.map(b=>{const 
 function made(m,t){part('promises',m&&[m.promises,m.more,t.good],()=>!m?[]:[...m.promises.map(q=>{const d=el('div'),p=el('p'),w=el('span','',q.text||q.name);w.title=q.text;q.tests.slice(0,24).forEach(x=>p.append(el('i',x==null?'':x?'y':'n')));if(q.tests.length>24)p.append(`+${q.tests.length-24}`);if(!q.tests.length)p.append(t.untested);else{p.setAttribute('role','img');p.setAttribute('aria-label',`${q.tests.filter(x=>x).length}/${q.tests.length}`)}d.append(w,p);return d}),...(m.more?[(()=>{const d=el('div');d.append(el('span','',t.morep(m.more)));return d})()]:[])]);
   part('wrong',m?.box,()=>m?.box?[el('b','',m.box.title),...[m.box.why,m.box.note].filter(Boolean).map(x=>el('span','',x))]:[]);
   const w=$('promises').parentNode.clientWidth-(innerWidth>900?56:28),fit=Math.max(2,Math.floor((w-(m?.agent?118:0)-44)/76));
-  part('tries',m&&[m.tries,m.agent,fit,t.good],()=>{if(!m)return[];const some=m.tries.slice(-fit),left=m.tries.length-some.length;$('tries').setAttribute('role','list');$('tries').setAttribute('aria-label',t.tried);
+  part('tries',m&&[m.tries,m.agent,fit,t.good,!m.judge],()=>{if(!m||m.judge)return[];const some=m.tries.slice(-fit),left=m.tries.length-some.length;$('tries').setAttribute('role','list');$('tries').setAttribute('aria-label',t.tried);
     return[...(left?[el('div','gap',`+${left}`)]:[]),...some.map(x=>{const d=el('div');d.setAttribute('role','listitem');d.append(el('i',x.ok==null?'w':x.ok?'y':'n'),el('b','',m.words[x.what]),el('span','',x.ok==null?'':x.ok?x.took:t.cut));return d}),...(m.agent?[(()=>{const d=el('div','agent');d.append(el('i'),el('b','',t.agent),el('span','',t.starts));return d})()]:[])]});
   document.querySelectorAll('[data-fn]').forEach(e=>{const f=e.dataset.fn;e.classList.toggle('wrong',!!m?.box?.fns.includes(f));e.classList.toggle('good',!!m&&!m.box?.fns.includes(f)&&m.good.includes(f))});thread(m)}
-function thread(m){const s=$('thread');s.replaceChildren();if(!m?.box)return;const o=$('thread').parentNode.getBoundingClientRect(),r=e=>{const b=e.getBoundingClientRect();return{x:b.left-o.left,y:b.top-o.top,w:b.width,h:b.height}},b=r($('wrong')),fn=[...document.querySelectorAll('[data-fn]')].find(e=>e.classList.contains('wrong')),dots=$('tries').querySelectorAll('i.n'),last=[...$('tries').children].filter(e=>e.querySelector('i.n')).at(-1);let d='';
+function thread(m){const s=$('thread');s.replaceChildren();if(!m?.box)return;const o=$('thread').parentNode.getBoundingClientRect(),r=e=>{const b=e.getBoundingClientRect();return{x:b.left-o.left,y:b.top-o.top,w:b.width,h:b.height}},b=r($('wrong')),fn=[...document.querySelectorAll('[data-fn]')].find(e=>e.classList.contains('wrong')),last=[...document.querySelectorAll('#tries i.n')].at(-1);let d='';
   if(fn){const f=r(fn),under=[...document.querySelectorAll('[data-fn],.end')].some(e=>{const q=r(e);return e!==fn&&q.w&&q.y>=f.y+f.h-1&&q.x<f.x+f.w/2&&q.x+q.w>f.x+f.w/2}),side=f.x+f.w+12<o.width-4?1:-1,x=under?side>0?f.x+f.w+12:f.x-12:f.x+f.w/2,y=under?f.y+f.h/2:f.y+f.h,to=Math.max(b.x+16,Math.min(b.x+b.w-16,x)),m2=b.y-8;d+=`M${under?f.x+(side>0?f.w:0):x} ${y}H${x}V${m2}H${to}V${b.y}`}
-  if(last){const i=r(last.querySelector('i')),x=i.x+i.w/2,from=Math.max(b.x+16,Math.min(b.x+b.w-16,x));d+=`M${from} ${b.y+b.h}V${b.y+b.h+10}H${x}V${i.y-3}`}
+  if(last){const i=r(last),x=i.x+i.w/2,from=Math.max(b.x+16,Math.min(b.x+b.w-16,x));d+=`M${from} ${b.y+b.h}V${b.y+b.h+10}H${x}V${i.y-3}`}
   s.innerHTML=`<path d="${d}" fill="none" stroke="var(--bad)" stroke-width="2" stroke-linejoin="round"/>`}
 new ResizeObserver(()=>S&&made(S.making,W)).observe(document.body);
 const mark=ok=>svg('0 0 18 18',`<circle cx="9" cy="9" r="8" fill="var(--${ok?'ok':'bad'})"/><path d="${ok?'M5 9.3l2.8 2.8L13 6.2':'M6 6l6 6M12 6l-6 6'}" fill="none" stroke="var(--bg)" stroke-width="2"/>`);
@@ -96,7 +97,7 @@ function draw(s){S=s;const t=W=s.korean?T.ko:T.en;document.documentElement.lang=
   picture.head(s,s.line&&(()=>vs.postMessage({go:{file:s.file,line:s.line}})),t.at);
   running(s,t);
   part('map',[s.map,s.stop,s.tone,s.moving],()=>!s.map?[]:s.map.known===false?[names(s.map,t)]:[map(s.map,s,t)]);
-  made(s.making,t);
+  picture.judge(s.ops?.judge||s.making?.judge);made(s.making,t);
   part('tests',s.tests,()=>s.tests.map(x=>{const d=el('div',x.pass?'':'no');d.append(mark(x.pass),el('span','',String(x.id).replace(/^test:/,'')),el('span','',x.pass?String(x.expect):`${t.want}: ${x.expect}`));if(!x.pass)d.append(el('span','',`${t.got}: ${x.actual??t.none}`));return d}));
   part('ask',s.question,()=>s.question?[s.question]:[]);
   part('ways',[s.options,s.busy],()=>s.options.map((o,n)=>{const c=el('section'),d=el('div'),p=el('div','screen'),b=press(t.take,()=>vs.postMessage({do:'keep',n:n+1}));d.append(el('h3','',o.title),el('p','mute',o.gets));p.append(...o.before.map(x=>el('i','',x)),...o.after.map(x=>el('b',o.refused?'no':'',x)));b.disabled=s.busy;c.append(d,p,b);return c}));

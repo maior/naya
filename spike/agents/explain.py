@@ -69,7 +69,11 @@ EACH = ('"changes": [{"file": "..", "old"', '"file" names one of the files below
 
 
 class Wrong(Exception):
-    """What is wrong with what the model said, in words that it is told."""
+    """What is wrong with what the model said, in words that it is told. kind: for those who look (nayac/live.py), who have words of their own for some."""
+
+    def __init__(self, words, kind="other"):
+        super().__init__(words)
+        self.kind = kind
 
 
 @dataclass
@@ -103,6 +107,7 @@ class Explained:
     calls: int = 0               # how often the model was asked
     ms: int = 0
     program: object = field(default=None, repr=False)  # the Program that the options repair
+    ways: list = field(default_factory=list)     # each repair and how it went at the gates (Gates)
 
 
 @dataclass(frozen=True)
@@ -282,22 +287,22 @@ def same_files(texts, r):
         raise Wrong(f"it is to have the same files as before, and not {', '.join(sorted(more))}")
 
 
-def tried(p, stop, asked, r):
+def tried(p, stop, asked, r, told=lambda marks, of: None):
     """The Option that a repair is, or Wrong."""
     texts = changed(p.texts, r["changes"])
     try:
         new = p.with_texts(texts)
     except NayaError as e:
-        raise Wrong(f"it does not compile: {e}") from None
+        raise Wrong(f"it does not compile: {e}", "compile") from None
     same_files(texts, new)
     base = [tuple(c[:3]) for c in p.compiled.program.calls]
     if differ.run(p.compiled, base, p.start).answers != differ.run(new, base, p.start).answers:
-        raise Wrong("an example of the program is answered differently")
-    d = differ.compare(p.compiled, new, p.src, asked, p.start)
+        raise Wrong("an example of the program is answered differently", "example")
+    d = differ.compare(p.compiled, new, p.src, asked, p.start, told)
     if d.answer in (None, differ.STOPPED):
-        raise Wrong("it still stops")
+        raise Wrong("it still stops", "stops")
     if c := next((c for c in d.still if (c.file, c.line) == (stop.file, stop.line)), None):
-        raise Wrong(f"it still stops there, for {' '.join(c.asked[-1]).strip()}")
+        raise Wrong(f"it still stops there, for {' '.join(c.asked[-1]).strip()}", "stops")
     if (d.answer[0] < 400) != (r["kind"] == "answer"):
         raise Wrong(f"it says {r['kind']}, and the request gets status {d.answer[0]}")
     if d.answer[0] >= 500:
@@ -375,13 +380,58 @@ def verified(p, texts, work, name, env):
         raise Wrong(f"it does not pass naya verify: {(done.stdout + done.stderr).strip()[-300:]}")
 
 
-def explain(p, event, env=None, language="en", work=None, build=True, seconds=SECONDS, spent=None, told=lambda step: None, prove=None, choice=None):
-    """Explained. told(step) hears how far it is: "ask", "try", "build". prove(p, option): None when it may be put in without a person, or why not;
+class Gates:
+    """Each repair of an answer of the model and how far it is, for those who look: {"title", "gets", "status", "marks" and "of" as in differ.compare, "try",
+    "prove" and "build": None, "on", "ok" or "no", "why": the kind of what is against it, "option": which of the options it has become}."""
+
+    def __init__(self, told):
+        self.told, self.ways, self.of = told, [], {}  # of: the id of an Option -> its way
+
+    def begin(self, repairs):
+        self.ways[:] = [{"title": r["title"], "gets": r["gets"], "status": None, "marks": "", "of": 0, "try": None, "prove": None, "build": None, "why": None, "option": None} for r in repairs]
+        self.of = {}
+
+    def put(self, way, **more):
+        way.update(more)
+        self.told(self.ways)
+
+    def tried(self, way, p, stop, asked, r):
+        """As tried()."""
+        self.put(way, **{"try": "on"})
+        try:
+            o = tried(p, stop, asked, r, lambda marks, of: self.put(way, marks=marks, of=of))
+        except Wrong as e:
+            self.put(way, **{"try": "no", "why": e.kind})
+            raise
+        self.of[id(o)] = way
+        self.put(way, **{"try": "ok", "status": o.status})
+        return o
+
+    def instead(self, was, new):
+        """What was asked for once more, and is proved, takes the place of the one before."""
+        way, d = self.of.pop(id(was), None), new.difference
+        if way is None:
+            self.ways.append(way := {"option": None})
+        self.of[id(new)] = way
+        self.put(way, title=new.title, gets=new.gets, status=new.status, marks=d.marks, of=d.tried, **{"try": "ok"}, prove="ok", build=None, why=None)
+
+    def proved(self, o, prove, p):
+        """What prove(p, o) says."""
+        way = self.of[id(o)]
+        self.put(way, prove="on")
+        why = prove(p, o)
+        self.put(way, prove="no" if why else "ok", why=getattr(why, "kind", "unproved") if why else None)
+        return why
+
+
+def explain(p, event, env=None, language="en", work=None, build=True, seconds=SECONDS, spent=None, told=lambda step: None, prove=None, choice=None, judged=lambda ways: None):
+    """Explained. told(step) hears how far it is: "ask", "try", "build"; judged(ways) hears the same of each repair (Gates). prove(p, option): None when it may be put in without a person, or why not;
     where none may, the plain refusal is asked for once more. choice: the model that a person has chosen (nayac/ai.py)."""
     env, begun = dict(os.environ if env is None else env), time.monotonic()
     work = Path(work or p.path.parent / "out/repairs") if not p.packages else p.home.parent / "out/repairs"  # there its naya.toml is found
     lines = p.lines(event)
-    out = Explained(program=p)
+    gates = Gates(judged)
+    out = Explained(program=p, ways=gates.ways)
     if len(lines) == 1:
         [(out.file, out.line)] = lines
     if not lines:
@@ -413,15 +463,17 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
         best = said
         out.file, out.line, out.why, out.options, out.dropped = stop.file, stop.line, None, [], []
         good = []
-        for r in said["repairs"]:
+        gates.begin(said["repairs"])
+        for way, r in zip(list(gates.ways), said["repairs"]):
             try:
-                good.append(tried(p, stop, said["asked"], r))
+                good.append(gates.tried(way, p, stop, said["asked"], r))
             except Wrong as e:
                 out.dropped.append(f"{r['title']}: {e}")
-        if prove and good and all(prove(p, o) for o in good):
+        against = {id(o): gates.proved(o, prove, p) for o in good} if prove else {}
+        if good and prove and all(against.values()):
             mine = next((r for r in reversed(said["repairs"]) if r["kind"] == "refuse"), None)
             was = next((o for o in reversed(good) if mine and o.title == mine["title"]), None)
-            why = prove(p, was) if was else out.dropped[-1] if out.dropped else "there is no refusal"
+            why = against[id(was)] if was else out.dropped[-1] if out.dropped else "there is no refusal"
             try:
                 told("ask")
                 out.calls += 1
@@ -430,13 +482,14 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
                 new = next((o for r in again["repairs"] if r["kind"] == "refuse" and not prove(p, o := tried(p, stop, said["asked"], r))), None)
                 if new:
                     good = [*(o for o in good if o is not was), new]
+                    gates.instead(was, new)
             except (NoAnswer, Wrong, differ.Cannot):
                 pass  # what was found first is left to a person
         if warm:
             told("build")
             warm.join()
             with ThreadPoolExecutor(REPAIRS) as several:
-                bad = list(several.map(lambda o, k: _built(p, o, work, f"repair{k}", env), good, range(1, len(good) + 1)))
+                bad = list(several.map(lambda o, k: _built(p, o, work, f"repair{k}", env, lambda how: gates.put(gates.of[id(o)], build=how)), good, range(1, len(good) + 1)))
         else:
             bad = [None] * len(good)
         out.options, out.dropped = [o for o, why in zip(good, bad) if not why], [*out.dropped, *filter(None, bad)]
@@ -447,16 +500,21 @@ def explain(p, event, env=None, language="en", work=None, build=True, seconds=SE
     if best:
         out.cause, out.question, out.asked = best["cause"], best["question"], best["asked"]
         out.options.sort(key=lambda o: (len(o.difference.changed), len(o.difference.other_words)))
+    for n, o in enumerate(out.options):
+        gates.of[id(o)]["option"] = n
     out.ms = int((time.monotonic() - begun) * 1000)
     return out
 
 
-def _built(p, o, work, name, env):
+def _built(p, o, work, name, env, told):
     """None, or why it cannot be used."""
+    told("on")
     try:
         verified(p, o.texts, work, name, env)
         o.built = True
+        told("ok")
     except Wrong as e:
+        told("no")
         return f"{o.title}: {e}"
 
 

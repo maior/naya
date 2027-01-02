@@ -16,6 +16,7 @@ sys.path[:0] = [str(HERE.parent / "agent"), str(HERE.parent / "agents")]
 import author
 import session
 from test_explain import CARD
+from test_faults import COUNTS_FIRST, RIGHT
 
 GOOD = '''// req R1: The first month takes what is left over.
 fn first(won: Int, months: Int) -> Int {
@@ -299,3 +300,92 @@ def test_every_sample_has_a_picture_whole_and_broken(at, korean, tmp_path):
                 assert set(s["making"]["box"]["fns"]) <= names
         n += 1
     assert n > 15
+
+
+# ---------------------------------------------------------------- each try goes through the gates
+def gates(s):
+    j = s["making"]["judge"]
+    return j and [[x["is"] for x in r["at"]] + [r["end"] and r["end"]["is"]] for r in j["rows"]]
+
+
+def told(what, src, name="pay.naya", **end):
+    """A command as it is written down, without running it."""
+    Path(name).write_text(src, encoding="utf-8")
+    with making.trying(name, what) as t:
+        t.end |= end
+    return seen(name)
+
+
+T = [{"id": "test:T1", "expect": "10200", "actual": "10198", "pass": False}, {"id": "test:T2", "expect": "1", "actual": "1", "pass": True}]
+OK = [{**t, "actual": t["expect"], "pass": True} for t in T]
+
+
+def test_each_try_goes_through_the_gates_and_stops_at_the_one_that_it_fails(at):
+    assert gates(told("build", BROKEN, ok=False, error={"file": "pay.naya", "line": 4, "why": "expected ')'"})) == [["no", "", "out"]]
+    told("build", WRONG, ok=True)
+    s = told("test", WRONG, ok=False, tests=T)
+    j = s["making"]["judge"]
+    assert j["gates"] == ["Build", "Tests"] and gates(s) == [["no", "", "out"], ["ok", "no", "out"]]  # two commands on the same code are one try
+    assert [r["name"] for r in j["rows"]] == ["Try 1", "Try 2"] and j["rows"][1]["at"][1]["say"] == "expected 10200, got 10198" and j["rows"][1]["at"][1]["dots"] == "xs"
+    s = told("test", GOOD, ok=True, tests=OK, faults="sssst")
+    j = s["making"]["judge"]
+    assert j["gates"] == ["Build", "Tests", "Disk faults"] and gates(s) == [["no", "", "", "out"], ["ok", "no", "", "out"], ["ok", "ok", "ok", "in"]]
+    assert j["rows"][2]["at"][1]["say"] == "2 of 2 right" and (j["rows"][2]["at"][2]["dots"], j["rows"][2]["at"][2]["say"]) == ("sssst", "5 faults, none wrong")
+    assert seen(korean=True)["making"]["judge"]["gates"] == ["짓기", "시험", "디스크 고장"]
+
+
+def test_of_a_long_answer_only_what_differs_stands_at_the_gate(at):
+    long = [{"id": "test:T1", "expect": '201 {"id":"a","amount":10200}', "actual": '201 {"id":"a","amount":10198}', "pass": False}]
+    s = told("test", WRONG, ok=False, tests=long)
+    assert s["making"]["judge"]["rows"][0]["at"][1]["say"] == 'expected "amount":10200, got "amount":10198'
+    assert "201" in s["making"]["box"]["why"]  # the box at the function has room for all of it
+
+
+def test_a_fault_that_is_not_held_stops_the_try_at_the_last_gate(at):
+    s = told("test", GOOD, ok=False, tests=OK, faults="sxs", why="the disk was full")
+    assert gates(s) == [["ok", "ok", "no", "out"]] and s["making"]["judge"]["rows"][0]["at"][2]["say"] == "1 of 3 faults is not held"
+
+
+def test_a_try_that_failed_for_another_reason_never_looks_good(at):
+    """Every test is right and no fault was wrong, and naya verify says no all the same, as for an agent that did what it must not."""
+    s = told("test", GOOD, ok=False, tests=OK, faults="ss", why="the agent broke a rule")
+    assert gates(s) == [["ok", "no", "ok", "out"]] and s["making"]["judge"]["rows"][0]["at"][1]["say"] == "the agent broke a rule"
+
+
+def test_what_is_at_work_is_seen_at_its_gate(at):
+    told("build", GOOD, ok=True)
+    with making.trying("pay.naya", "test"):
+        assert gates(seen()) == [["ok", "on", None]]
+    with making.trying("pay.naya", "test") as t:
+        t.end |= {"ok": True, "tests": OK}
+    assert gates(seen()) == [["ok", "ok", "in"]]
+    with making.trying("pay.naya", "test"):
+        assert gates(seen()) == [["ok", "on", None]]  # the same code once more: what was right before is not said of it yet
+
+
+def test_a_run_and_what_was_cut_off_are_no_judgement(at):
+    told("run", GOOD, ok=True)
+    assert gates(seen()) is None
+    told("test", GOOD, ok=False, cut=True)
+    assert gates(seen()) is None
+    assert gates(told("build", GOOD, ok=True)) == [["ok", "", None]]  # built and not tested: nobody says yet that it is good
+
+
+def test_only_the_last_tries_are_drawn_and_they_keep_their_numbers(at):
+    for n in range(7):
+        s = told("build", f"{GOOD}// {n}\n", ok=True)
+    rows = s["making"]["judge"]["rows"]
+    assert len(rows) == made.ROWS < 7 and rows[-1]["name"] == "Try 7" and rows[0]["name"] == f"Try {8 - made.ROWS}"
+
+
+@needs_rust
+def test_naya_verify_leaves_behind_what_the_broken_disk_showed(at, capsys):
+    """From the command to the picture."""
+    assert at(COUNTS_FIRST, "verify") == 2
+    s = seen()
+    (row,) = s["making"]["judge"]["rows"]
+    assert gates(s) == [["ok", "ok", "no", "out"]] and "x" in row["at"][2]["dots"]
+    assert at(RIGHT, "verify") == 0, capsys.readouterr()
+    s = seen()
+    assert gates(s)[1] == ["ok", "ok", "ok", "in"] and len(s["making"]["judge"]["rows"][1]["at"][2]["dots"]) >= 2
+    assert "sales.txt" not in making.place("pay.naya").read_text(encoding="utf-8")  # only how it went

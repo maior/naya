@@ -475,6 +475,85 @@ def test_the_agent_has_held_it_and_a_person_may_decide_otherwise(said):
     assert said.heard[-1][3]["do"] == "back"
 
 
+# ---------------------------------------------------------------- how the agent judges
+WAYS = [{"title": "Pay at once", "gets": "the whole", "status": 201, "marks": "fsss", "of": 4, "try": "ok", "prove": "no", "build": "ok", "why": "answer", "option": 0},
+        {"title": "Refuse it", "gets": "no", "status": 400, "marks": "fsss", "of": 4, "try": "ok", "prove": "ok", "build": "ok", "why": None, "option": 1},
+        {"title": "No good", "gets": "no", "status": None, "marks": "fs", "of": 4, "try": "no", "prove": None, "build": None, "why": "stops", "option": None}]
+ALONE = {"able": True, "why": None, "step": None, "option": None, "back": False, "error": None, "now": None, "alone": {"rests": False, "person": []}}
+
+
+def judged(s):
+    j = s["ops"]["judge"]
+    return j and [[x["is"] for x in r["at"]] + [r["end"] and r["end"]["is"]] for r in j["rows"]]
+
+
+def test_nothing_is_judged_before_there_is_something_to_judge(said):
+    assert judged(said.until(lambda s: True)) is None
+    said.says(groups=[STOP], walk=walk(1), heal=ALONE, mend={"left": 3, "jobs": {KEY: {"step": "ask"}}})
+    assert judged(said.until(lambda s: s["tone"] == "work")) is None
+
+
+def test_the_repairs_go_through_the_gates_in_sight(said):
+    now = [{**WAYS[0], "marks": "fs", "try": "on", "prove": None, "build": None, "why": None, "option": None}, {**WAYS[1], "marks": "", "of": 0, "try": None, "prove": None, "build": None, "option": None}]
+    said.says(groups=[STOP], walk=walk(2), heal=ALONE, mend={"left": 3, "jobs": {KEY: {"step": "try", "ways": now}}})
+    s = said.until(lambda s: s["ops"]["judge"])
+    j = s["ops"]["judge"]
+    assert j["gates"] == ["Compare", "Proof", "Build"] and judged(s) == [["on", "", "", None], ["", "", "", None]]
+    assert (j["rows"][0]["name"], j["rows"][0]["at"][0]["dots"], j["rows"][0]["at"][0]["of"], j["rows"][0]["at"][0]["say"]) == ("Pay at once", "fs", 4, "2 of 4 requests")
+    assert said.live.view(True)["ops"]["judge"]["gates"] == ["견주기", "증명", "짓기"]
+
+
+def test_how_it_was_judged_and_what_became_of_it_stay_in_sight(said):
+    job = {"step": "done", "cause": "c", "question": "What of 0 months?", "why": None, "asked": ["POST /payments SECRET-ASKED"], "dropped": 1, "options": OPTIONS, "ways": WAYS}
+    said.says(groups=[STOP], walk=walk(3), heal={**ALONE, "step": "build", "option": 1}, mend={"left": 3, "jobs": {KEY: job}})
+    s = said.until(lambda s: s["ops"]["judge"])
+    assert judged(s) == [["ok", "ask", "ok", "person"], ["ok", "ok", "ok", "on"], ["no", "", "", "out"]]
+    now = {"by": "agent", "key": KEY, "option": 1, "title": "Refuse it", "gets": "no", "status": 400, "file": "card.fix.naya", "at": NOW, "question": "What of 0 months?", "stop": {}, "others": [], "ways": WAYS}
+    said.says(groups=[], walk=walk(4, "watch", "done", until=NOW), heal={**ALONE, "now": now}, mend={"left": 3, "jobs": {}})
+    s = said.until(lambda s: trace(s)[-1][0] == "hold")
+    j, ko = s["ops"]["judge"], said.live.view(True)["ops"]["judge"]
+    assert judged(s) == [["ok", "ask", "ok", "person"], ["ok", "ok", "ok", "in"], ["no", "", "", "out"]]
+    assert j["say"] == "What of 0 months?" and [r["at"][1]["say"] for r in j["rows"][:2]] == ["It gives a new answer, which a person decides", "It refuses only what would have stopped"]
+    assert [r["end"]["say"] for r in j["rows"]] == ["Left to a person", "Put in by the agent", "Not used"] and [r["end"]["say"] for r in ko["rows"]] == ["사람에게 맡김", "에이전트가 넣음", "쓰지 않음"]
+    assert j["rows"][2]["at"][0]["say"] == "It still stops" and j["keys"] == [["s", "the same answer"], ["f", "stopped before, and no longer does"]]
+    assert "SECRET" not in json.dumps([j, ko])
+    said.says(heal={**ALONE, "now": {**now, "by": "person", "option": 0}}, walk=IDLE)
+    s = said.until(lambda s: judged(s)[0][-1] == "in")
+    assert judged(s)[1][-1] == "person" and s["ops"]["judge"]["rows"][0]["end"]["say"] == "Chosen by a person"
+
+
+def test_nobody_is_said_to_decide_before_it_is_decided(said):
+    """Between the last gate and the swap the agent still chooses: what it may put in by itself is not left to a person yet."""
+    job = {"step": "done", "cause": "c", "question": "q", "why": None, "asked": [], "dropped": 0, "options": OPTIONS, "ways": WAYS[:2]}
+    said.says(groups=[STOP], walk=walk(2), heal=ALONE, mend={"left": 3, "jobs": {KEY: job}})
+    assert [r[-1] for r in judged(said.until(lambda s: s["ops"]["judge"]))] == ["person", None]
+    said.says(walk=walk(2, "watch", "person", until=NOW), heal={**ALONE, "alone": {"rests": False, "person": [KEY]}})
+    assert [r[-1] for r in judged(said.until(lambda s: judged(s)[1][-1]))] == ["person", "person"]
+
+
+def test_a_repair_that_was_not_built_is_out_at_once_and_other_answers_are_counted(said):
+    """Nobody is asked for a proof here, so that there is no gate for one."""
+    now = [{**WAYS[0], "marks": "fcws", "prove": None, "build": "no", "why": None, "option": None}, {**WAYS[1], "prove": None, "build": "on", "option": None}]
+    said.says(groups=[STOP], walk=walk(2), heal={k: v for k, v in ALONE.items() if k != "alone"}, mend={"left": 3, "jobs": {KEY: {"step": "build", "ways": now}}})
+    s = said.until(lambda s: s["ops"]["judge"])
+    j = s["ops"]["judge"]
+    assert judged(s) == [["ok", "no", "out"], ["ok", "on", None]] and j["gates"] == ["Compare", "Build"]
+    assert [r["at"][0]["say"] for r in j["rows"]] == ["4 requests, 2 answered differently", "4 requests, 0 answered differently"]
+
+
+def test_where_nothing_may_be_put_in_it_is_left_to_a_person(said):
+    """Also the one that is proved: this server cannot be replaced while it runs."""
+    said.says(groups=[STOP], walk=walk(2, "cannot", "person", own=False, until=NOW), heal={**ALONE, "able": False}, mend={"left": 3, "jobs": {KEY: {"step": "done", "cause": "c", "question": "q", "why": None, "asked": [], "dropped": 0, "options": OPTIONS, "ways": WAYS[:2]}}})
+    s = said.until(lambda s: s["ops"]["judge"])
+    assert [r[-1] for r in judged(s)] == ["person", "person"]
+
+
+def test_an_older_keeper_tells_nothing_of_it(said):
+    """The program of the editor may be newer than the one that started the server."""
+    said.says(groups=[STOP], walk=walk(3), heal={k: v for k, v in ALONE.items() if k != "option"}, mend={"left": 3, "jobs": {KEY: {"step": "try"}}})
+    assert judged(said.until(lambda s: s["tone"] == "work")) is None
+
+
 FIXED = CARD.replace("fn monthly(amount: Int, months: Int) -> Int = amount / months", "// req R2: Nothing is refused.\nfn monthly(amount: Int, months: Int) -> Int {\n    if months == 0 { return amount }\n    return amount / months\n}") + "\n// call C1: POST /payments 12\n// test T1 R2: 201 4\n"
 
 

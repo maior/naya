@@ -9,7 +9,7 @@ from .errors import NayaError
 from .lexer import SYMBOLS
 
 FN = re.compile(r"^\s*(?:agent\s+|extern\s+)?fn\s+(?:<[^>]*>\s*)?(\w+)")
-PROMISES = 6
+PROMISES, ROWS = 6, 4
 SIGNS = {name: f"'{sign}'" for sign, name in SYMBOLS} | {"IDENT": "a name"}
 
 
@@ -28,7 +28,7 @@ def view(record, korean):
     last, file = all_[-1], making.program(record)
     what = {"build": say("Build", "짓기"), "test": say("Test", "시험"), "run": say("Run", "실행")}
     strip = [{"what": a["what"], "ok": a["ok"], "took": took(a["took"], korean)} for a in all_[-making.KEPT:]]
-    making_ = {"promises": [], "more": 0, "box": None, "good": [], "tries": strip, "words": what, "agent": False}
+    making_ = {"promises": [], "more": 0, "box": None, "good": [], "tries": strip, "words": what, "agent": False, "judge": judged(all_, say)}
     s = panel.blank(file or record.with_suffix(".naya"), record.parent, korean) | {"making": making_, "out": None, "running": last["ok"] is None, "foot": say("Agent: waiting", "에이전트: 기다리는 중")}
     try:
         raw = file.read_bytes()
@@ -78,6 +78,50 @@ def view(record, korean):
     return drawn(s, r, text, stop)
 
 
+def judged(all_, say):
+    """Each code that was tried, at the gates, for the same picture as the repairs of the agent (live.judged). Commands on the same code, one after the other, are one try."""
+    codes = []
+    for a in all_:
+        if a["what"] == "run" or a.get("cut"):
+            continue
+        if not codes or codes[-1]["files"] != a["files"]:
+            codes.append({"files": a["files"], "build": "", "tests": None, "faults": None, "on": None, "why": "", "else": None})
+        c = codes[-1]
+        c["on"] = a["what"] if a["ok"] is None else None
+        if a["ok"] is None:
+            continue
+        c["build"] = "no" if "error" in a or not a["ok"] and not a.get("tests") else "ok"
+        if c["build"] == "no":
+            c["why"] = say(f"line {a['error']['line']}", f"{a['error']['line']}번 줄") if "error" in a else ""
+        if a["what"] == "test":
+            c |= {"tests": a.get("tests"), "faults": a.get("faults"), "else": None if a["ok"] else a.get("why") or say("The command said why", "까닭은 명령이 낸 글에 있습니다")}
+    if not codes:
+        return None
+    some, disk, rows, there = codes[-ROWS:], any(c["faults"] for c in codes[-ROWS:]), [], set()
+    for n, c in enumerate(some, len(codes) - len(some) + 1):
+        tests, faults = c["tests"] or [], c["faults"] or ""
+        bad, wrong = [t for t in tests if not t["pass"]], faults.count("x")
+        other = c["else"] if tests and not bad and not wrong else None  # naya verify looks at more than what has a gate here
+        here = {"is": "on" if c["on"] == "build" else c["build"], "say": c["why"] or (say("It is built", "지어짐") if c["build"] == "ok" else say("It cannot be built", "지을 수 없음") if c["build"] else ""), "dots": "", "of": 0}
+        at = [here, {"is": "on" if c["on"] == "test" else "no" if bad or other else "ok" if tests else "", "dots": "".join("s" if t["pass"] else "x" for t in tests)[:making.CELLS], "of": min(len(tests), making.CELLS),
+                     "say": differs(bad[0], say, 16) if bad else other or say(f"{len(tests)} of {len(tests)} right", f"{len(tests)}개 모두 맞음") if tests else ""}]
+        if disk:
+            at.append({"is": "no" if wrong else "ok" if faults else "", "dots": faults, "of": len(faults), "say": say(f"{wrong} of {len(faults)} faults {'is' if wrong == 1 else 'are'} not held", f"고장 {len(faults)}번 가운데 {wrong}번을 못 견딤") if wrong else
+                       say(f"{len(faults)} faults, none wrong", f"고장 {len(faults)}번, 틀림 없음") if faults else ""})
+        there |= {m for x in at for m in x["dots"]}
+        is_ = [x["is"] for x in at]
+        end = {"is": "out", "say": say("To be repaired", "고칠 것")} if "no" in is_ else {"is": "in", "say": say("It holds", "통과")} if tests and "on" not in is_ else None
+        rows.append({"name": say(f"Try {n}", f"시도 {n}"), "say": "", "at": at, "end": end})
+    keys = {"s": say("right", "맞음"), "x": say("wrong", "틀림"), "t": say("right, and something to know", "맞고, 알아 둘 것이 있음")}
+    return {"title": say("How each try was judged", "시도마다 이렇게 판단했습니다"), "say": "", "gates": [say("Build", "짓기"), say("Tests", "시험"), *([say("Disk faults", "디스크 고장")] if disk else [])], "rows": rows,
+            "keys": [[m, keys[m]] for m in keys if m in there]}
+
+
+def differs(t, say, most=60):
+    want, got = (t["expect"], say("nothing", "아무것도 없음")) if t["actual"] is None else apart(t["expect"], t["actual"], most)
+    return say(f"expected {want}, got {got}", f"기대 {want}, 나온 것 {got}")
+
+
 def view_wrong(s, tested, r, file, text, say):
     """It was built once more, and is still the code whose test failed."""
     s["tone"] = "bad"
@@ -124,9 +168,9 @@ def took(ms, korean):
     return f"{n}초" if korean else f"{n} s"
 
 
-def apart(a, b):
+def apart(a, b, most=60):
     """Two long answers, each cut down to the part in which they are not the same."""
-    if max(len(a), len(b)) <= 60:
+    if max(len(a), len(b)) <= most:
         return a, b
     p, q = (re.findall(r"[^,{}\[\]\n]+|[,{}\[\]\n]", x) for x in (a, b))
     k = next((i for i, (x, y) in enumerate(zip(p, q, strict=False)) if x != y), min(len(p), len(q)))
@@ -155,9 +199,8 @@ def wrong(a, r, file, text, say):
     of = next((x["requirement"] for x in r.lens["tests"] if x["id"] == t["id"]), None) if r else None
     q = next((q for q in r.lens["requirements"] if q["id"] == of), None) if of else None
     fns = [f for f in q["fns"]] if q else []
-    want, got = (t["expect"], say("nothing", "아무것도 없음")) if t["actual"] is None else apart(t["expect"], t["actual"])
     return say(f"{len(bad)} of {n} tests failed", f"시험 {n}개 가운데 {len(bad)}개가 틀렸습니다"), {
-        "fns": fns, "title": say("A test of \0 failed", "\0의 시험이 틀림") if fns else say("A test failed", "시험이 틀림"), "why": say(f"expected {want}, got {got}", f"기대 {want}, 나온 것 {got}"), "note": f"{q['name']}. {q['text']}" if q else ""}, fns[0] if fns else None
+        "fns": fns, "title": say("A test of \0 failed", "\0의 시험이 틀림") if fns else say("A test failed", "시험이 틀림"), "why": differs(t, say), "note": f"{q['name']}. {q['text']}" if q else ""}, fns[0] if fns else None
 
 
 def ran(s, last, record, file, korean, say):

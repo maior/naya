@@ -4,6 +4,7 @@ import json
 import os
 import shutil
 import sys
+from itertools import pairwise
 from pathlib import Path
 
 import pytest
@@ -42,7 +43,7 @@ def why(tmp_path):
     """why(said, ..): what is shown when the model says these things, one after the other. built=False leaves the build with Rust out."""
     (tmp_path / "card.naya").write_text(CARD, encoding="utf-8")
 
-    def go(*said, src=None, built=False, line=21, env=None, seconds=20, language="en", prove=None):
+    def go(*said, src=None, built=False, line=21, env=None, seconds=20, language="en", prove=None, judged=lambda ways: None):
         if src:
             (tmp_path / "card.naya").write_text(src, encoding="utf-8")
         for k, s in enumerate(said):
@@ -62,7 +63,7 @@ sys.stdout.write(f.read_text(encoding="utf-8"))
         rust = next(s["rust_lines"][0] for s in r.compiled.lens["stops"] if s["naya_pos"][0] == line and s["kind"] in ("divide", "overflow"))
         event = {"event": "stop", "address": "POST /payments", "rust": f"main.rs:{rust}", "count": 3}
         return explain.explain(r, event, {**os.environ, "NAYA_AI": f'"{sys.executable}" "{tmp_path / "model.py"}"', "NAYA_ALERT_SLACK": "secret", **(env or {})},
-                               language=language, work=tmp_path / "work", build=built, seconds=seconds, prove=prove)
+                               language=language, work=tmp_path / "work", build=built, seconds=seconds, prove=prove, judged=judged)
     go.at = tmp_path
     return go
 
@@ -251,3 +252,55 @@ def test_an_address_may_hold_a_name_in_korean(why):
 def test_what_is_shown_was_built_and_its_tests_pass(why):
     x = why(SAID, built=True)
     assert len(x.options) == 2 and all(o.built for o in x.options), x.dropped
+
+
+# ---------------------------------------------------------------- what is shown while it judges
+def gates(ways):
+    return [(w["title"], w["try"], w["prove"], w["build"]) for w in ways]
+
+
+def test_each_repair_is_seen_on_its_way_through_the_gates(why):
+    """One after the other, with every request that was tried, and never further than it is."""
+    seen = []
+    x = why(with_(repairs=[WHOLE, SAFE]), prove=proves, judged=lambda ways: seen.append([dict(w) for w in ways]))
+    assert gates(seen[0]) == [("Pay at once", "on", None, None), ("Refuse it", None, None, None)]
+    marks = [w[0]["marks"] for w in seen]
+    assert all(b.startswith(a) for a, b in pairwise(marks)) and len(set(marks)) > 20 and seen[0][0]["marks"] == ""
+    assert all(len(w["marks"]) <= w["of"] for s in seen for w in s if w["try"])
+    assert not any(s[1]["marks"] for s in seen if s[0]["try"] == "on")  # the second waits for the first
+    assert gates(seen[-1]) == gates(x.ways) == [("Pay at once", "ok", "no", None), ("Refuse it", "ok", "ok", None)]
+    assert {"on"} < {s[0]["prove"] for s in seen} and {"on"} < {s[1]["prove"] for s in seen}  # also while it is proved
+    for w in x.ways:
+        o = x.options[w["option"]]
+        assert (w["title"], w["gets"], w["status"], w["marks"], w["of"]) == (o.title, o.gets, o.status, o.difference.marks, o.difference.tried)
+
+
+STILL = {**REFUSE, "title": "Not here", "changes": [{"old": MONTHS, "new": MONTHS + "    // zero\n"}]}
+BROKEN = {**REFUSE, "title": "No code", "changes": [{"old": MONTHS, "new": MONTHS + "    if {\n"}]}
+
+
+def test_what_was_dropped_says_at_which_gate_and_why(why):
+    x = why(with_(repairs=[BROKEN, STILL, SAFE]))
+    assert [(w["title"], w["try"], w["why"], w["option"]) for w in x.ways] == [("No code", "no", "compile", None), ("Not here", "no", "stops", None), ("Refuse it", "ok", None, 0)]
+
+
+def test_a_new_answer_of_the_model_begins_anew(why):
+    """None of the first could be used, and they are no longer shown beside the second."""
+    seen = []
+    x = why(with_(repairs=[BROKEN, STILL]), with_(repairs=[SAFE]), judged=lambda ways: seen.append(gates(ways)))
+    assert [("No code", "no", None, None), ("Not here", "no", None, None)] in seen and gates(x.ways) == [("Refuse it", "ok", None, None)]
+
+
+def test_without_an_agent_that_acts_by_itself_nothing_is_said_of_a_proof(why):
+    assert [w["prove"] for w in why(with_(repairs=[WHOLE, SAFE])).ways] == [None, None]
+
+
+def test_the_refusal_that_was_asked_for_once_more_takes_the_place_of_the_first(why):
+    x = why(with_(repairs=[WHOLE, CALLER]), with_(repairs=[SAFE]), prove=proves)
+    assert gates(x.ways) == [("Pay at once", "ok", "no", None), ("Refuse it", "ok", "ok", None)] and [x.options[w["option"]].title for w in x.ways] == ["Pay at once", "Refuse it"]
+
+
+@quick
+def test_the_build_is_a_gate_too(why):
+    x = why(with_(repairs=[SAFE]), built=True, prove=proves)
+    assert gates(x.ways) == [("Refuse it", "ok", "ok", "ok")]

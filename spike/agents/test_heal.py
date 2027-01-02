@@ -176,7 +176,7 @@ def test_a_repair_is_put_in_and_the_old_server_comes_back(run):
     first = r.ask("POST", "/payments", paid)  # known already: 200 and not 201
     assert first[0] == 200 and r.ask("POST", "/payments", ZERO)[0] == 500
     d = r.desk()
-    assert d.state["heal"] == {"able": True, "why": None, "step": None, "back": False, "error": None, "denied": None, "person": True, "now": None}
+    assert d.state["heal"] == {"able": True, "why": None, "step": None, "option": None, "back": False, "error": None, "denied": None, "person": True, "now": None}
     d.post(do="ask")
     d.done()
     key = d.key
@@ -650,6 +650,9 @@ def test_the_agent_stops_the_stopping_by_itself_and_a_person_decides_later(run):
         d.state = d.next()["state"]
     now = d.state["heal"]["now"]
     assert now["by"] == "agent" and [o["title"] for o in now["others"]] == ["Pay at once"]
+    j = d.state["view"]["en"]["ops"]["judge"]  # how it came to that, with what was tried
+    assert {r["name"]: ([x["is"] for x in r["at"]], r["end"]["is"]) for r in j["rows"]} == {"Pay at once": (["ok", "ask", "ok"], "person"), "Refuse it": (["ok", "ok", "ok"], "in")}
+    assert all(len(r["at"][0]["dots"]) == r["at"][0]["of"] > 50 for r in j["rows"])
     said = [ln for ln in "".join(r.lines).splitlines() if ln.startswith("agent ")]  # what it did, in the terminal, one line for each step
     assert [ln.count("●") for ln in said] == [0, 1, 2, 3, 4, 5, 5] and "watching" in said[0] and "stopped the stopping" in said[-1], said
     c = http.client.HTTPConnection("127.0.0.1", r.picture, timeout=30)
@@ -752,6 +755,24 @@ def test_it_says_why_a_repair_is_not_safe(tmp_path):
     assert "can still stop" in words[0] and "201" in words[1] and "differently" in words[2] and "differently" in words[3], words
     os_[4].difference.changed = []  # as if no request had shown it
     assert "a.months < 1" in heal.unsafe(p, os_[4])
+
+
+def test_why_a_repair_is_not_safe_has_a_kind_for_the_picture(tmp_path):
+    """(live.py) the words for the model are no words for somebody who looks."""
+    p, os_ = options(tmp_path, SAFE, CALLER, WHOLE, REFUSE, guard("a.months < 1"))
+    os_[4].difference.changed = []
+    assert [getattr(heal.unsafe(p, o), "kind", None) for o in os_] == [None, "unproved", "answer", "changes", "wide"]
+
+
+def test_what_was_judged_goes_along_with_the_server_that_runs(tmp_path):
+    """The program that it was found out about runs no more, and the picture still says why."""
+    s = Stopped(tmp_path, WHOLE, SAFE)
+    s.desk.get("K").ways = ways = [{"title": "Pay at once", "option": 0}, {"title": "Refuse it", "option": 1}]
+    assert s.look() == ["swap"]
+    assert s.h.state()["option"] == 1  # which of them is being put in
+    s.h.answer({"done": True})
+    now = s.h.state()
+    assert (now["option"], now["now"]["option"], now["now"]["ways"]) == (None, 1, ways)
 
 
 @real

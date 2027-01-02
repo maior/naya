@@ -212,14 +212,16 @@ def between(base, asked):
 
 
 # ---------------------------------------------------------------- what is different
-def compare(old, new, src, asked, start=None):
+def compare(old, new, src, asked, start=None, told=lambda marks, of: None):
     """old, new: what compile_source gave for the program and its repair; src: the text of the program, of all its files; asked: the requests, as (method,
-    target, body), that make the old one stop after its `// call` comments."""
+    target, body), that make the old one stop after its `// call` comments. told(marks, of)
+    hears after each what came out so far, and how many it will be."""
     base = [tuple(c[:3]) for c in old.program.calls]
     asked = [tuple(q[:3]) for q in asked]
     d = Difference(None)
     ways = [([*base, *way, way[-1], *base], len(base)) for way in variations(src, base, asked)]
-    for whole, skip in [*ways, *between(base, asked)]:
+    ways += between(base, asked)
+    for whole, skip in ways:
         was, now = run(old, whole, start), run(new, whole, start)
         mark, change = _first(was, _without_stops(was, now, new, whole, start), whole, skip)
         if d.tried == 0 and len(now.answers) >= len(base) + len(asked):
@@ -227,6 +229,7 @@ def compare(old, new, src, asked, start=None):
         d.tried, d.marks = d.tried + 1, d.marks + mark
         if change:
             {"f": d.fixed, "c": d.changed, "w": d.other_words, "x": d.still}[mark].append(change)
+        told(d.marks, len(ways))
     return d
 
 

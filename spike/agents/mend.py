@@ -10,11 +10,14 @@ import difflib
 import json
 import secrets
 import threading
+import time
 from pathlib import Path
 
 import differ
 import explain
 from nayac import several
+
+OFTEN = 0.25  # seconds between two looks at how the trials go
 
 
 class No(Exception):
@@ -84,14 +87,23 @@ class Mend:
         def told(step):
             if step == "ask" and not self.calls.take():
                 raise explain.NoAnswer("no more questions today", "오늘은 더 물을 수 없습니다")
-            self.step(on, key, {"step": step})
+            at["step"] = step
+            self.step(on, key, {"step": step, **({"ways": at["ways"]} if at["ways"] else {})})
+
+        def judged(ways):
+            """After every request that was tried, which is more often than anybody can see."""
+            now = [(w["try"], w["prove"], w["build"]) for w in ways]
+            if now != at["gates"] or time.monotonic() - at["told"] > OFTEN:
+                at.update(gates=now, told=time.monotonic(), ways=[dict(w) for w in ways])
+                self.step(on, key, {"step": at["step"], "ways": at["ways"]})
+        at = {"step": "ask", "ways": None, "gates": None, "told": 0}
         try:
             p = explain.Program(on, self.path, self.swap)
-            x = explain.explain(p, event, language=self.language, told=told, prove=self.prove, choice=self.choice)
+            x = explain.explain(p, event, language=self.language, told=told, prove=self.prove, choice=self.choice, judged=judged)
             with self.lock:
                 self.found[on, key] = x
             self.step(on, key, {"step": "done", "file": x.file or self.path.name, "line": x.line, "cause": x.cause, "question": x.question, "why": x.why,
-                            "asked": [" ".join(q).strip() for q in x.asked], "dropped": len(x.dropped), "options": [shown(p, o) for o in x.options]})
+                            "asked": [" ".join(q).strip() for q in x.asked], "dropped": len(x.dropped), "options": [shown(p, o) for o in x.options], "ways": x.ways})
         except Exception as e:  # noqa: BLE001 - whatever it is, the picture goes on
             self.step(on, key, {"step": "done", "why": f"{type(e).__name__}: {e}"[:300], "cause": None, "options": []})
 

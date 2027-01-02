@@ -71,6 +71,17 @@ setInterval(()=>{if(O?.live&&!document.hidden)time()},1000);
 function came(a){const l=last[a.id],outs=Object.fromEntries(a.outs.map(o=>[`${o.fn} ${o.kind}`,o.count]));last[a.id]={c:a.counts,outs};if(!l||calm.matches||document.hidden)return;
   ray=l.c.some((n,i)=>a.counts[i]>n);const chain=a.boxes.length?a.boxes.map(b=>b.fn):[' '],tail=chain.at(-1),add=(n,kind,fn)=>{const p=chain.includes(fn)?fn:tail,way=chain.slice(0,chain.indexOf(p)+1).map((k,i,all)=>i<all.length-1?k+all[i+1]:k+'.'+kind);for(let i=0;i<Math.min(n,12);i++)dots.push({way,kind,i:0,d:-(i+Math.random())/Math.min(n,12)*220})};
   add(a.counts[0]-l.c[0],'good',tail);for(const o of a.outs)add(o.count-(l.outs[`${o.fn} ${o.kind}`]||0),o.kind,o.fn)}
+// how each repair, or each try, goes through its gates (live.judged, made.judged): a row for each, a column for each gate, a dot for everything that was tried there
+let stood={};const SIGN={ok:'M5 9.3l2.8 2.8L13 6.2',no:'M6 6l6 6M12 6l-6 6',ask:'M9 4.4a1.9 1.9 0 1 1-.01 0M4.8 13.1a4.3 3.3 0 0 1 8.4 0'};
+const sign=is=>svg('0 0 18 18',`<circle cx="9" cy="9" r="8"/>${SIGN[is]?`<path d="${SIGN[is]}"/>`:''}`);
+function tried(x){const n=Math.max(x.of,x.dots.length),per=n>150?Math.min(48,Math.ceil(n/12)):n>40?24:Math.min(n,12),g=n>150?6:n>40?9:12;let h='';
+  for(let i=0;i<n;i++)h+=`<circle class="${x.dots[i]||'left'}" cx="${i%per*g+g/2}" cy="${Math.floor(i/per)*g+g/2}" r="${g*.36}"/>`;const e=svg(`0 0 ${per*g} ${Math.ceil(n/per)*g}`,h);e.classList.add('j-tried');e.style.maxWidth=per*g+'px';return e}
+function judge(v){if(!v)stood={};part('judge',v,()=>{if(!v)return[];const top=el('div','j-top'),grid=el('div'),key=el('div','key'),new_={};top.append(el('h2','',v.title));if(v.say)top.append(el('p','mute',v.say));grid.style.setProperty('--cols',`minmax(0,${v.rows.some(r=>r.say)?1.1:.45}fr) ${v.gates.map((_,i)=>`minmax(0,${v.rows.some(r=>r.at[i].of>40)?1.75:1}fr)`).join(' ')} minmax(96px,.75fr)`);
+  const head=el('div','j-gates');head.setAttribute('aria-hidden','true');head.append(el('span'),...v.gates.map(g=>el('b','',g)),el('span'));grid.append(head);
+  v.rows.forEach((r,n)=>{const way=el('div','j-way'),name=el('div','j-who');name.append(el('h3','',r.name));if(r.say)name.append(el('p','mute',r.say));way.append(name);
+    r.at.forEach((x,i)=>{const d=el('div','j-at'),say=el('span','',x.say),k=`${n} ${i}`;new_[k]=x.is;d.dataset.is=x.is;if(stood[k]!=null&&stood[k]!==x.is)d.classList.add('new');const g=el('b','',v.gates[i]);d.append(sign(x.is),g,say);if(x.of)d.append(tried(x));way.append(d)});
+    const e=el('div','j-became',r.end?.say||'');e.dataset.is=r.end?.is||'';new_[n]=e.dataset.is;if(stood[n]!=null&&stood[n]!==e.dataset.is)e.classList.add('new');way.append(e);grid.append(way)});stood=new_;
+  key.append(...v.keys.map(([m,w])=>{const e=el('span');e.append(el('i','m'+m),w);return e}));return[top,grid,...(v.keys.length>1?[key]:[])]})}
 let then=0;function frame(t){const dt=Math.min((t-then)/1000,.05);then=t;const g=$('dots');if(g&&dots.length){const v=Math.max(240,wide/2.6);let h='';dots=dots.filter(d=>{d.d+=v*dt;for(let e=lines[d.way[d.i]];e;){const n=e.getTotalLength();if(d.d<n){if(d.d>0){const p=e.getPointAtLength(d.d);h+=`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${d.kind=='stop'?4.4:3.4}" fill="var(--${d.kind=='stop'?'bad':d.kind=='held'?'held':'go'})"/>`}return true}d.d-=n;e=lines[d.way[++d.i]]}return false});g.innerHTML=h}requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
 // ---- all of it: head {tone,title,say}, and o, the "ops" of live.py; none when nothing runs
@@ -84,4 +95,4 @@ function show(o,ko,more=[]){O=o;W=PICTURE[ko?'ko':'en'];shown=[o,ko,more];if(!o)
     o.addresses.forEach(x=>x.id===a.id?(came(x),time()):(last[x.id]={c:x.counts,outs:Object.fromEntries(x.outs.map(q=>[`${q.fn} ${q.kind}`,q.count]))}))}else L=null;
   return a}
 new ResizeObserver(()=>{if(O&&$('flow').clientWidth!==wide)api.changed()}).observe(document.body);
-const api={head,show,changed:()=>show(...shown)};return api}
+const api={head,show,judge,changed:()=>show(...shown)};return api}

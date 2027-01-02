@@ -14,7 +14,7 @@ from pathlib import Path
 from . import faults
 from .errors import NayaError
 
-KEPT, LONG = 50, 300
+KEPT, LONG, CELLS = 50, 300, 600
 TURN = itertools.count()
 OLD = 60 * 60 * 1000  # a number of a process is given out again some day
 
@@ -88,6 +88,9 @@ class Try:
         """What verify.verify gives."""
         errors = check.get("errors") or []
         self.tested((check.get("run") or {}).get("tests", []) if not errors else [], check["ok"], str(errors[0].get("message", "")) if errors else faults.told(check["faults"])[0] if (check.get("faults") or {}).get("wrong") else check["agents"]["told"] if "agents" in check and not check["ok"] else "")
+
+        if got := (check.get("faults") or {}).get("cells"):  # how each fault went, and nothing of the program: s right, t told, x wrong
+            self.end["faults"] = "".join({"right": "s", "told": "t"}.get(c["is"], "x") for c in got)[:CELLS]
 
     def code(self, code):
         self.end |= {"ok": code == 0, "code": code}
@@ -168,7 +171,7 @@ def tries(record):
             m = json.loads(ln)
             if "end" in m:
                 a = found[m["id"]]
-                found[m["id"]] = a | {"ok": m["ok"] is True, "took": max(0, int(m["end"]) - a["at"])} | {k: m[k] for k in ("error", "tests", "why", "code", "cut") if k in m}
+                found[m["id"]] = a | {"ok": m["ok"] is True, "took": max(0, int(m["end"]) - a["at"])} | {k: m[k] for k in ("error", "tests", "why", "code", "cut", "faults") if k in m}
             elif m["what"] in ("build", "test", "run") and isinstance(m["files"], dict):
                 found[m["id"]] = {"what": m["what"], "at": int(m["at"]), "pid": int(m["pid"]), "files": m["files"], "out": m.get("out"), "ok": None, "took": 0}
     for a in found.values():

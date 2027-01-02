@@ -105,6 +105,25 @@ def test_pressing_finds_it_out_step_by_step(desk):
     assert job["cause"] and job["file"] == "card.naya" and "+    if a.months == 0" in a["diff"]
 
 
+def test_the_picture_follows_each_repair_while_it_is_tried(desk):
+    """From the trial to the page: the dots grow, not at every request, and at the end each repair is one that can be chosen."""
+    d = desk()
+    assert d.post(do="ask").status == 202
+    seen = []
+    while True:
+        s = d.next()["state"]
+        job, j = s["mend"]["jobs"].get(d.key), s["view"]["en"]["ops"]["judge"]
+        if j:
+            seen.append(j)
+        if job and job["step"] == "done":
+            break
+    tried = [sum(len(r["at"][0]["dots"]) for r in j["rows"]) for j in seen]
+    assert tried == sorted(tried) and len(set(tried)) >= 3 and len(seen) < tried[-1] / 4
+    assert [w["option"] for w in job["ways"]] and {job["options"][w["option"]]["title"] for w in job["ways"]} == {r["name"] for r in seen[-1]["rows"]}
+    assert seen[-1]["gates"] == ["Compare", "Build"]  # nobody asked for a proof: a person decides
+    assert [[x["is"] for x in r["at"]] + [r["end"]["is"]] for r in seen[-1]["rows"]] == [["ok", "ok", "person"]] * len(job["options"])
+
+
 def test_what_is_chosen_is_written_beside_the_program(desk):
     d = desk()
     d.post(do="ask")

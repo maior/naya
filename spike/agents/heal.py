@@ -29,21 +29,30 @@ def safe(p, o):
     return unsafe(p, o) is None
 
 
+class Unsafe(str):
+    """Why not, in words for the model. kind: for those who look (nayac/live.py)."""
+
+    def __new__(cls, kind, words):
+        it = super().__new__(cls, words)
+        it.kind = kind
+        return it
+
+
 def unsafe(p, o):
-    """None, or why not. Only a refusal of what would have stopped anyway may: the compiler has to prove it (nayac/refusals.py), and none of the
+    """None, or why not (Unsafe). Only a refusal of what would have stopped anyway may: the compiler has to prove it (nayac/refusals.py), and none of the
     requests that were tried may be answered in another way."""
     if not 400 <= o.status < 500:
-        return f"the request that stopped gets an answer with the status {o.status}, which is no refusal"
+        return Unsafe("answer", f"the request that stopped gets an answer with the status {o.status}, which is no refusal")
     if other := o.difference.changed or o.difference.other_words:
-        return f"another request is answered differently than before: {' '.join(other[0].asked[-1]).strip()}"
+        return Unsafe("changes", f"another request is answered differently than before: {' '.join(other[0].asked[-1]).strip()}")
     try:
         v = proved(p, o)
     except NayaError as e:
-        return f"it does not compile: {e}"
+        return Unsafe("unproved", f"it does not compile: {e}")
     if v.no is not None or not v.guards:
-        return v.no or "there is no refusal in it"
+        return Unsafe("unproved", v.no or "there is no refusal in it")
     wide = next((g for g in v.guards if not g.exact), None)
-    return wide and f"it is not certain that the program would stop whenever `{wide.cond}` is true"
+    return Unsafe("wide", f"it is not certain that the program would stop whenever `{wide.cond}` is true") if wide else None
 
 
 def proved(p, o):
@@ -65,7 +74,7 @@ class Heal:
 
     def state(self):
         with self.lock:
-            return {"able": self.why is None, "why": self.why, "step": self.step, "back": bool(self.asked and self.asked["do"] == "back"), "error": self.error, "denied": self.denied,
+            return {"able": self.why is None, "why": self.why, "step": self.step, "option": self.asked.get("option") if self.step else None, "back": bool(self.asked and self.asked["do"] == "back"), "error": self.error, "denied": self.denied,
                     "person": self.person.why is None, "now": self.runs[-1]["now"],
                     **({"alone": self.alone.state()} if self.alone else {})}
 
@@ -118,9 +127,9 @@ class Heal:
             raise No(409, "the program was changed since")  # else what somebody is still writing would run
         if x is None or type(option) is not int or not 0 <= option < len(x.options):
             raise No(400, "no such repair")
-        o, more = x.options[option], {"by": by, "stop": self.runs[-1]["now"]["stop"] if on else {"key": key, **self.about(key)}}
+        o, more = x.options[option], {"by": by, "stop": self.runs[-1]["now"]["stop"] if on else {"key": key, **self.about(key)}, "option": option, "ways": x.ways}
         if by == "agent":
-            more |= {"key": key, "option": option, "still": still, "question": x.question, "others": [{"option": n, "title": z.title, "gets": z.gets, "status": z.status} for n, z in enumerate(x.options) if n != option]}
+            more |= {"key": key, "still": still, "question": x.question, "others": [{"option": n, "title": z.title, "gets": z.gets, "status": z.status} for n, z in enumerate(x.options) if n != option]}
         path = self.folder / several.short(o.texts) / self.desk.path.name if self.folder else None
 
         def go():
@@ -133,7 +142,7 @@ class Heal:
             self.ready(path)
         with self.lock:
             asking = by == "person" and self.confirmed({"do": "swap", "title": o.title, "gets": o.gets, "status": o.status}, go)
-            self.begin({"do": "swap", "path": path, "files": list(o.texts), "now": {"title": o.title, "gets": o.gets, "status": o.status, "file": None, **more}}, "person" if asking else "build")
+            self.begin({"do": "swap", "option": option, "path": path, "files": list(o.texts), "now": {"title": o.title, "gets": o.gets, "status": o.status, "file": None, **more}}, "person" if asking else "build")
         (asking or threading.Thread(target=self.by_itself, args=(go,), daemon=True)).start()
         self.desk.changed()
 

@@ -79,7 +79,7 @@ Hello, Lee!
 
 Each command that names a file adds a line to `out/making`, next to your file or next to `naya.toml`: what was done, when, and how it
 went, with the line and the reason of an error and the result of each test. The VS Code extension makes its picture of it while the program
-is made. Your code and what you say to an AI are not in there, only the last tries are kept, and git does not see the folder.
+is made: each try is a row that goes through the gates Build, Tests and Disk faults, and stops at the one that it fails. Your code and what you say to an AI are not in there, only the last tries are kept, and git does not see the folder.
 `NAYA_MAKING=off` turns it off.
 
 `exe` makes a native executable. It needs neither Naya nor Rust on the computer where it runs:
@@ -1082,6 +1082,7 @@ When a request stops the server, the agent now asks the AI without anybody press
 - What gives a new answer is a rule of your business and waits for you: is a payment over 0 months refused, or paid at once? Until you choose, it is refused, and the page offers the other answers.
 - You are told: on the page and as an alert (below). "Go back" takes it back, once you have confirmed that it is you, and then the agent changes nothing by itself until the next start.
 - You see what it does, step by step: a line for each step in the terminal of `naya run`, and a moving robot in the picture of the server and in `naya home`.
+- You see how it judges, too. Each repair is a row that goes through the gates: **Compare**, with a dot for each request that was tried, **Proof** and **Build**. At the end stands what became of it: put in by the agent, left to a person, or not used. A repair that fails says why at the gate where it failed.
 - When no repair is safe, it changes nothing, and the page asks you to choose.
 - A line that can stop in two ways (a division by 0 and a number that is too large) is held in the way that happened. The page and the alert say so when another way is left, and when it does stop, the agent looks again.
 - The code goes to the AI without a press, at most `ai_calls` times a day. Each stop is asked about once. When no repair of the answer can be proved safe, the AI is told why

@@ -21,6 +21,42 @@ def page(file):
     return text
 
 
+# why a repair does not get through a gate, in words for those who look: (English, Korean)
+AGAINST = {"compile": ("Its code does not compile", "코드가 맞지 않음"), "example": ("An example is answered differently", "예제의 답이 달라짐"), "stops": ("It still stops", "여전히 멈춤"), "other": ("It cannot be used", "쓸 수 없음"),
+           "answer": ("It gives a new answer, which a person decides", "새로 답하는 안이라 사람이 정할 일"), "changes": ("Other requests get another answer too", "다른 요청의 답도 달라짐"),
+           "wide": ("It may refuse what would not have stopped", "멈추지 않을 요청까지 거절할 수 있음"), "unproved": ("It is not proved that it only refuses", "거절만 한다고 증명되지 않음")}
+MARKS = {"s": ("the same answer", "답이 그대로"), "f": ("stopped before, and no longer does", "멈추던 것이 이제 안 멈춤"), "c": ("another answer", "답이 달라짐"), "w": ("refused in other words", "거절하는 말만 달라짐"),
+         "x": ("stops elsewhere, as before", "다른 자리에서 여전히 멈춤")}
+
+
+def judged(ways, say, *, proof, over, chosen, by, doing, open=False):
+    """The repairs at the gates, as stage.js draws them: {"title", "say", "gates", "rows": [{"name", "say", "at": [{"is", "say", "dots", "of"}], "end"}], "keys"}.
+    ways: as in explain.Gates. proof: is one asked for? over: has it been judged? chosen: the option that is put in, by: whom. doing: it is being put in right now.
+    open: the agent still chooses among those that it may put in by itself."""
+    rows = []
+    for w in ways:
+        n, tried = len(w["marks"]), w["try"]
+        other = sum(m in "cw" for m in w["marks"])
+        at = [{"is": tried or "", "dots": w["marks"], "of": w["of"], "say": say(*AGAINST.get(w["why"], AGAINST["other"])) if tried == "no" else "" if not w["of"] else
+               say(f"{n:,} of {w['of']:,} requests", f"요청 {w['of']:,}개 가운데 {n:,}개") if tried == "on" else
+               say(f"{n:,} requests, {other:,} answered differently", f"요청 {n:,}개, 달라진 답 {other:,}개")}]
+        if proof:
+            at.append({"is": "ask" if w["prove"] == "no" else w["prove"] or "", "dots": "", "of": 0, "say": {
+                "ok": say("It refuses only what would have stopped", "멈출 요청만 거절함"), "on": say("Proving it", "증명하는 중"), "no": say(*AGAINST.get(w["why"], AGAINST["unproved"]))}.get(w["prove"], "")})
+        at.append({"is": w["build"] or "", "dots": "", "of": 0, "say": {"ok": say("Built, and its tests pass", "지어졌고 시험도 맞음"), "on": say("Building and testing it", "짓고 시험하는 중"), "no": say("It was not built, or a test failed", "짓지 못했거나 시험이 틀림")}.get(w["build"], "")})
+        end = None
+        if "no" in (tried, w["build"]) or over and w["option"] is None:
+            end = {"is": "out", "say": say("Not used", "쓰지 않음")}
+        elif over and w["option"] == chosen:
+            end = {"is": "on", "say": say("Being put in", "넣는 중")} if doing else {"is": "in", "say": say("Put in by the agent", "에이전트가 넣음") if by == "agent" else say("Chosen by a person", "사람이 고름")}
+        elif over and not (open and w["prove"] == "ok"):
+            end = {"is": "person", "say": say("Left to a person", "사람에게 맡김")}
+        rows.append({"name": str(w["title"]), "say": str(w["gets"]), "at": at, "end": end})
+    there = {m for w in ways for m in w["marks"]}
+    return {"title": say("How each repair was judged", "고침마다 이렇게 판단했습니다") if over else say("Each repair is being judged", "고침을 하나씩 판단하고 있습니다"),
+            "gates": [say("Compare", "견주기"), *([say("Proof", "증명")] if proof else []), say("Build", "짓기")], "rows": rows, "keys": [[m, say(*MARKS[m])] for m in MARKS if m in there]}
+
+
 class Sight:
     def __init__(self, r, file, texts):
         """r: what the compiler knows of the program, whose texts are those of its files as it was started: {file: text}."""
@@ -130,7 +166,7 @@ class Sight:
         bars, at = self.bars(s)
         trace = self.trace(s, walk, words, steps, saw, stops, held, step)
         out |= {"hint": "\n".join(hint), "ops": {"live": not s["ended"], "url": url, "port": s["port"], "numbers": self.numbers(s, bars, say), "bars": bars, "at": at,
-                "addresses": [self.address(x, names, s, hot, held, trace[-1], korean, say) for x in self.ways], "trace": trace, "now": self.does(trace[-1], s, walk, now, hot, step, say), "give": give, "agent": self.may(w["state"], heal, mend, say), "alerts": s.get("alerts") or [], "choice": choice, "ask": ask,
+                "addresses": [self.address(x, names, s, hot, held, trace[-1], korean, say) for x in self.ways], "trace": trace, "now": self.does(trace[-1], s, walk, now, hot, step, say), "give": give, "judge": self.judge(mend, heal, now, walk, first, say), "agent": self.may(w["state"], heal, mend, say), "alerts": s.get("alerts") or [], "choice": choice, "ask": ask,
                 "back": {"title": now["title"], "by": now["by"]} if now and can and not working and not s["ended"] else None}}
         return out
 
@@ -179,6 +215,19 @@ class Sight:
         if s["changed"]:
             return None, None, hint
         return None, {"key": first["key"], "text": say("Find what may be done", "고칠 방법 찾기"), "note": say("The code of this program and the place where it stopped go to the AI. What customers sent does not.", "이 프로그램의 코드와 멈춘 자리가 AI에게 갑니다. 손님이 보낸 내용은 가지 않습니다.")}, hint
+
+    def judge(self, mend, heal, now, walk, first, say):
+        """What is judged now, or how the repair that runs was: when that one runs, the questions about the program before are gone (mend.py)."""
+        jobs = (mend or {}).get("jobs", {})
+        keys = [walk["key"]] if walk and not walk["end"] else []
+        job = next((j for k in [*keys, *([first["key"]] if first else [])] if (j := jobs.get(k)) and j.get("ways")), None)
+        doing = heal.get("step") not in (None, "person")
+        if job:
+            over = job["step"] == "done"
+            return judged(job["ways"], say, proof="alone" in heal, over=over, chosen=heal.get("option"), by=None, doing=doing, open=bool(keys) and bool(walk["own"])) | {"say": job.get("question") or ""}
+        if now and now.get("ways"):
+            return judged(now["ways"], say, proof="alone" in heal, over=True, chosen=now["option"], by=now["by"], doing=False) | {"say": now.get("question") or ""}
+        return None
 
     def option(self, o, n):
         return {"n": n, "title": str(o["title"]), "gets": str(o["gets"]), "status": o["status"], "on": o.get("on", False), "fixed": o.get("fixed"), "changed": o.get("changed")}
